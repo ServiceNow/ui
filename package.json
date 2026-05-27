@@ -1,0 +1,58 @@
+{
+  "name": "now-schema-ui",
+  "version": "0.0.1",
+  "description": "Schema-driven, vanilla-JS custom elements for ServiceNow table UI.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@9.0.0",
+  "engines": {
+    "node": ">=20.18"
+  },
+  "keywords": [
+    "servicenow",
+    "glide",
+    "custom-element",
+    "web-components",
+    "jsonforms"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "AGENTS.md"
+  ],
+  "sideEffects": [
+    "./src/index.ts",
+    "./src/components/form/element.ts",
+    "./src/components/form/children-elements.ts",
+    "./dist/index.js",
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./style.css": "./dist/index.css"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "prepublishOnly": "pnpm build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@jsonforms/core": "^3.5.0",
+    "@jsonforms/react": "^3.5.0",
+    "@jsonforms/vanilla-renderers": "^3.5.0",
+    "@types/react": "19.x",
+    "@types/react-dom": "19.x",
+    "tsup": "^8.0.0",
+    "typescript": "5.5.4"
+  }
+}

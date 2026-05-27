@@ -1,0 +1,7 @@
+node_modules/
+@types/
+static-content/
+dist/
+.now/
+*.log
+.DS_Store
