@@ -1,7 +1,7 @@
 import type { JsonSchema, UISchemaElement } from '@jsonforms/core'
 import type { GlideColumnMeta, GlideRecord, GlideTableMeta } from '../../types'
 import type { DslConfig, FieldOverride } from './dsl'
-import { isDslConfigActive } from './dsl'
+import { isSelectiveMode } from './dsl'
 
 /**
  * Standard Glide system columns suppressed from the form by default.
@@ -161,21 +161,9 @@ function pickCandidates(
     cols: Record<string, GlideColumnMeta>,
     config?: DslConfig
 ): string[] {
-    // include-all mode: every column (minus defaults and explicitly hidden)
-    if (config?.includeAll) {
-        const hiddenByOverride = new Set(
-            Object.values(config.overrides)
-                .filter((o) => o.hidden)
-                .map((o) => o.name)
-        )
-        return Object.keys(cols).filter((name) => {
-            if (hiddenByOverride.has(name)) return false
-            return shouldInclude({ ...cols[name], name } as GlideColumnMeta)
-        })
-    }
-
-    // allow-list mode: only the fields the consumer named
-    if (isDslConfigActive(config)) {
+    // Selective mode (`selective` flag, or any <now-schema-section> child):
+    // render only the named fields, in the order the consumer wrote them.
+    if (isSelectiveMode(config)) {
         const out: string[] = []
         for (const node of config!.nodes) {
             if (node.kind === 'field') {
@@ -193,8 +181,18 @@ function pickCandidates(
         return out
     }
 
-    // default: every column minus defaults
-    return Object.keys(cols).filter((name) => shouldInclude({ ...cols[name], name } as GlideColumnMeta))
+    // Default mode: every column (minus HIDDEN_BY_DEFAULT). Any field-level
+    // `hidden` override removes that column from the candidate set; other
+    // overrides (label, widget, hint, etc.) apply during rendering.
+    const hiddenByOverride = new Set(
+        Object.values(config?.overrides ?? {})
+            .filter((o) => o.hidden)
+            .map((o) => o.name)
+    )
+    return Object.keys(cols).filter((name) => {
+        if (hiddenByOverride.has(name)) return false
+        return shouldInclude({ ...cols[name], name } as GlideColumnMeta)
+    })
 }
 
 /**
@@ -215,22 +213,16 @@ export function metaToUiSchema(
 ): UISchemaElement {
     const cols = meta.columns ?? {}
 
-    // No DSL or include-all: emit a flat VerticalLayout. For include-all,
-    // overrides come from config.overrides keyed by name.
-    if (!isDslConfigActive(config) || config?.includeAll) {
-        if (config?.includeAll && config.nodes.some((n) => n.kind === 'section')) {
-            console.warn(
-                '[now-schema-ui] <now-schema-section> is ignored when `include-all` is set on <now-schema-form>. ' +
-                    'Sections do not compose with override mode — remove them or drop include-all.'
-            )
-        }
+    // Default mode: emit a flat VerticalLayout in dictionary
+    // order, applying any per-field overrides via config.overrides[name].
+    if (!isSelectiveMode(config)) {
         const elements = fieldOrder.map((name) =>
             makeControl(name, cols[name], config?.overrides[name])
         )
         return { type: 'VerticalLayout', elements } as unknown as UISchemaElement
     }
 
-    // Allow-list mode: preserve the consumer's order and sectioning.
+    // Selective mode: preserve the consumer's order and sectioning.
     const visible = new Set(fieldOrder)
     const elements: any[] = []
     for (const node of config!.nodes) {

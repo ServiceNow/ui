@@ -7,8 +7,12 @@
  *     <now-schema-field ... />
  *   </now-schema-section>
  *
- * The presence of any <now-schema-field> children turns the form into "allow-list"
- * mode (only those fields render). With no children, every column is shown.
+ * Two modes:
+ *   - Default (no `selective` flag, no sections): every column from the table
+ *     renders. <now-schema-field> children are treated as per-field overrides
+ *     (e.g. add a hint, hide one column, change a widget).
+ *   - Selective (`selective` flag on the host, OR any <now-schema-section>
+ *     present): only the named fields render, in the order written.
  *
  * Field names map to columns in the host table's metadata — the DSL itself is
  * table-agnostic and never names specific fields or tables.
@@ -48,12 +52,11 @@ export type DslConfig = {
     /** Flat lookup keyed by field name, populated from both ungrouped and grouped fields. */
     overrides: Record<string, FieldOverride>
     /**
-     * If true, the form renders every column from the table (minus
-     * HIDDEN_BY_DEFAULT) and treats child <now-schema-field>s as per-field
-     * overrides rather than as an allow-list. Set via the `include-all`
-     * attribute on <now-schema-form>. Sections are ignored in this mode.
+     * If true, the form renders only the named children (allow-list mode).
+     * Set via the `selective` attribute on <now-schema-form>. The presence of
+     * any <now-schema-section> child also implies this mode.
      */
-    includeAll?: boolean
+    selective?: boolean
 }
 
 /** Widget hints we know how to translate into JSONForms UI Schema options. */
@@ -97,7 +100,7 @@ function parseField(el: Element): FieldOverride | null {
 export function parseChildren(host: Element): DslConfig {
     const nodes: DslNode[] = []
     const overrides: Record<string, FieldOverride> = {}
-    const includeAll = host.hasAttribute('include-all')
+    const selective = host.hasAttribute('selective')
 
     for (const child of Array.from(host.children)) {
         const tag = child.tagName.toLowerCase()
@@ -121,11 +124,19 @@ export function parseChildren(host: Element): DslConfig {
         }
     }
 
-    return { nodes, overrides, includeAll }
+    return { nodes, overrides, selective }
 }
 
-export function isDslConfigActive(config: DslConfig | undefined | null): boolean {
-    return !!config && (config.nodes.length > 0 || !!config.includeAll)
+/**
+ * Selective mode = allow-list. True when the `selective` flag is set OR any
+ * <now-schema-section> child is present (sections only make sense in
+ * allow-list mode, so we infer it).
+ */
+export function isSelectiveMode(config: DslConfig | undefined | null): boolean {
+    if (!config) return false
+    if (config.selective) return true
+    if (config.nodes.some((n) => n.kind === 'section')) return true
+    return false
 }
 
 /** Flatten the DSL tree into the field-name order the user wrote it in. */

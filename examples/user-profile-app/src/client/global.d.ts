@@ -13,7 +13,7 @@ declare module 'react' {
                     table?: string
                     'sys-id'?: string
                     view?: string
-                    'include-all'?: boolean | ''
+                    selective?: boolean | ''
                 },
                 HTMLElement
             >

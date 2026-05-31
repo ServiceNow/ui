@@ -17,7 +17,7 @@ import Form from './Form'
 import { parseChildren } from './dsl'
 import './children-elements' // side-effect: registers <now-schema-field>, <now-schema-section>
 
-const OBSERVED_ATTRS = ['table', 'sys-id', 'view', 'include-all'] as const
+const OBSERVED_ATTRS = ['table', 'sys-id', 'view', 'selective'] as const
 type ObservedAttr = (typeof OBSERVED_ATTRS)[number]
 
 export class NowSchemaFormElement extends HTMLElement {

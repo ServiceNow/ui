@@ -14,7 +14,7 @@ export { defineDslElements, NowSchemaFieldElement, NowSchemaSectionElement } fro
 
 // DSL types for power users / agents that build their own form variants.
 export type { DslConfig, DslNode, FieldOverride, SectionDef } from './components/form/dsl'
-export { parseChildren, collectFieldOrder, isDslConfigActive } from './components/form/dsl'
+export { parseChildren, collectFieldOrder, isSelectiveMode } from './components/form/dsl'
 
 // Lower-level building blocks — exported so a coding agent can compose its own
 // variants (e.g., a different layout) without forking the package.

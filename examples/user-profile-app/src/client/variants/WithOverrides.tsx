@@ -3,19 +3,19 @@ import 'now-schema-ui'             // registers <now-schema-form> + DSL elements
 import 'now-schema-ui/style.css'
 
 /**
- * Variant 3 — include-all with overrides.
+ * Variant 2 — default mode with overrides.
  *
- * Setting `include-all` on <now-schema-form> flips the DSL from allow-list mode
- * to override mode: every column from the table renders, and children only
- * customize a subset.
+ * No flag is set. The form still renders every column (default behavior),
+ * but the <now-schema-field> children act as per-field overrides — adding
+ * a hint here, hiding a noisy field there, changing a label.
  *
- * Useful when you want "show everything, just tweak a few." Sections are
- * disallowed in this mode (they don't compose with "everything else just
- * shows up" — the library logs a console warning if you try).
+ * Use this when you want "show everything, just tweak a few." For an
+ * allow-list (only the named fields), switch to the `selective` flag —
+ * see AllowList.tsx.
  */
-export default function IncludeAll({ sysId }: { sysId: string }) {
+export default function WithOverrides({ sysId }: { sysId: string }) {
     return (
-        <now-schema-form table="sys_user" sys-id={sysId} include-all>
+        <now-schema-form table="sys_user" sys-id={sysId}>
             <now-schema-field name="user_name" read-only label="Username" />
             <now-schema-field name="email" hint="Primary contact email" />
             <now-schema-field name="phone" addon-before="☎" />

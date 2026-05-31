@@ -56,29 +56,29 @@ The DSL is reactive — edits to the markup at runtime re-render the form.
 | `table` | yes | Table name, e.g. `"incident"`. |
 | `sys-id` | no | Record sys_id to load. Omit → empty schema preview (a full create-new flow is planned, not yet implemented). |
 | `view` | no | Glide view name (`sysparm_view`). |
-| `include-all` | no | Boolean. If present, render every column (minus system defaults) and treat children as **overrides** rather than an allow-list. `<now-schema-section>` is ignored in this mode. See "Two modes" below. |
+| `selective` | no | Boolean. Switches the form to **allow-list mode** — only the named `<now-schema-field>` children render. The presence of any `<now-schema-section>` child implies this mode (sections only make sense in allow-list). See "Two modes" below. |
 
-### Two modes: allow-list vs include-all
+### Two modes: default vs selective
 
 ```html
-<!-- Allow-list (default) — only the fields you name show. -->
+<!-- Default — every column renders. Children customize / hide a subset. -->
 <now-schema-form table="incident" sys-id="...">
-  <now-schema-field name="number" />
-  <now-schema-field name="state" />
-  <now-schema-field name="priority" widget="radio" />
-</now-schema-form>
-
-<!-- include-all — every column shows; children just customize a subset. -->
-<now-schema-form table="incident" sys-id="..." include-all>
   <now-schema-field name="priority" widget="radio" />
   <now-schema-field name="close_code" hidden />
   <now-schema-field name="state" label="Workflow state" />
 </now-schema-form>
+
+<!-- Selective — only the named fields show. -->
+<now-schema-form table="incident" sys-id="..." selective>
+  <now-schema-field name="number" />
+  <now-schema-field name="state" />
+  <now-schema-field name="priority" widget="radio" />
+</now-schema-form>
 ```
 
-Use allow-list when you want a small, curated form (~10 fields). Use
-`include-all` when you want everything plus a few tweaks ("hide these,
-customize these"). Sections only work in allow-list mode.
+Use the default when you want "show everything, just tweak a few." Add
+`selective` when you want a small, curated form. `<now-schema-section>` works
+in selective mode and turns it on implicitly when present.
 
 ### `<now-schema-field>`
 
@@ -88,7 +88,7 @@ customize these"). Sections only work in allow-list mode.
 | `widget` | `radio` (for choice fields) · `multiline` / `textarea` (force textarea). Unknown values warn + fall back to the default cell. |
 | `label` | Override the dictionary label. |
 | `read-only` | Force read-only. |
-| `hidden` | Skip this field. (In `include-all` mode this removes the field from the default set.) |
+| `hidden` | Skip this field. (In default mode, removes it from the all-columns set; in selective mode, drops it from the named list.) |
 | `rows` | Hint for textarea (number). |
 | `hint` | Small descriptive text shown alongside the label. Overrides `sys_dictionary.hint`. |
 | `placeholder` | Placeholder text for empty inputs. |
@@ -212,7 +212,7 @@ A fresh project consuming `now-schema-ui` needs:
          'now-schema-form': React.DetailedHTMLProps<
            React.HTMLAttributes<HTMLElement> & {
              table?: string; 'sys-id'?: string; view?: string
-             'include-all'?: boolean | ''
+             selective?: boolean | ''
            }, HTMLElement>
          'now-schema-field': React.DetailedHTMLProps<
            React.HTMLAttributes<HTMLElement> & {

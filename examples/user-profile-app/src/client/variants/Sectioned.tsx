@@ -3,11 +3,13 @@ import 'now-schema-ui'             // registers <now-schema-form> + DSL elements
 import 'now-schema-ui/style.css'
 
 /**
- * Variant 2 — sectioned allow-list.
+ * Variant 4 — sectioned.
  *
- * Same allow-list semantics as Variant 1, but fields are grouped into named
- * sections via <now-schema-section title="...">. Each section renders as a
- * labeled JSONForms Group in the output.
+ * The presence of any <now-schema-section> child implicitly triggers selective
+ * mode — sections only make sense when the consumer is naming the field set.
+ * No `selective` attribute needed (though adding one is harmless).
+ *
+ * Each section renders as a labeled JSONForms Group in the output.
  */
 export default function Sectioned({ sysId }: { sysId: string }) {
     return (

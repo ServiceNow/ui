@@ -3,14 +3,15 @@ import 'now-schema-ui'             // registers <now-schema-form> + DSL elements
 import 'now-schema-ui/style.css'
 
 /**
- * Variant 1 — allow-list.
+ * Variant 3 — allow-list (selective).
  *
- * The simplest DSL shape: list the fields you want, in the order you want them.
- * Anything not named here is excluded from the form.
+ * Setting the `selective` flag on <now-schema-form> switches modes: only the
+ * named <now-schema-field> children render. Anything not named here is
+ * excluded entirely. Order matches the order written.
  */
 export default function AllowList({ sysId }: { sysId: string }) {
     return (
-        <now-schema-form table="sys_user" sys-id={sysId}>
+        <now-schema-form table="sys_user" sys-id={sysId} selective>
             <now-schema-field name="user_name" read-only />
             <now-schema-field name="first_name" />
             <now-schema-field name="last_name" />
