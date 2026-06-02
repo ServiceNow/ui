@@ -7,3 +7,7 @@ build/
 *.tsbuildinfo
 .vscode/
 .idea/
+
+# smoke test bundle (built on demand by `pnpm smoke`)
+smoke-test/smoke.js
+smoke-test/smoke.js.map

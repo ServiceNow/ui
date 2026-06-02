@@ -1,39 +1,38 @@
 import React, { useState } from 'react'
 import Default from './variants/Default'
-import WithOverrides from './variants/WithOverrides'
-import AllowList from './variants/AllowList'
-import Sectioned from './variants/Sectioned'
+import SchemaFiltered from './variants/SchemaFiltered'
+import UiOverrides from './variants/UiOverrides'
+import ByoSchema from './variants/ByoSchema'
 
 /**
  * Shell for the demo: one sys_id input, a radio picker for the variant, and
  * a render slot. Each variant is a self-contained file under ./variants/ —
- * open one to see a single, focused DSL pattern.
+ * open one to see one schema-customization pattern.
  *
- * Variants are ordered from simplest to most structured so a reader can walk
- * the list top-to-bottom and learn one concept per step.
+ * Variants are ordered from "use the schema as-is" to "build your own".
  */
-type VariantId = 'default' | 'with-overrides' | 'allow-list' | 'sectioned'
+type VariantId = 'default' | 'schema-filtered' | 'ui-overrides' | 'byo-schema'
 
 const VARIANTS: { id: VariantId; label: string; blurb: string }[] = [
     {
         id: 'default',
         label: 'Default',
-        blurb: 'No children, no flags — every column renders.',
+        blurb: 'Glide schema + record, rendered as-is.',
     },
     {
-        id: 'with-overrides',
-        label: 'With overrides',
-        blurb: 'Default view, but children customize / hide a subset.',
+        id: 'schema-filtered',
+        label: 'Schema-filtered',
+        blurb: 'Agent edits the JSON Schema to keep only a few properties.',
     },
     {
-        id: 'allow-list',
-        label: 'Allow-list (selective)',
-        blurb: 'Add `selective` — only the named fields render.',
+        id: 'ui-overrides',
+        label: 'UI Schema overrides',
+        blurb: 'Layer extra ui:placeholder / ui:widget hints on top.',
     },
     {
-        id: 'sectioned',
-        label: 'Sectioned',
-        blurb: 'Sections imply selective mode; fields are grouped.',
+        id: 'byo-schema',
+        label: 'Bring-your-own schema',
+        blurb: 'No Glide call — hand-rolled schema + data.',
     },
 ]
 
@@ -79,12 +78,14 @@ export default function App() {
             </fieldset>
 
             <div className="example__form-host">
-                {sysId ? (
+                {variant === 'byo-schema' ? (
+                    // BYO schema doesn't need a sys_id.
+                    <ByoSchema sysId={sysId} />
+                ) : sysId ? (
                     <>
                         {variant === 'default' && <Default sysId={sysId} />}
-                        {variant === 'with-overrides' && <WithOverrides sysId={sysId} />}
-                        {variant === 'allow-list' && <AllowList sysId={sysId} />}
-                        {variant === 'sectioned' && <Sectioned sysId={sysId} />}
+                        {variant === 'schema-filtered' && <SchemaFiltered sysId={sysId} />}
+                        {variant === 'ui-overrides' && <UiOverrides sysId={sysId} />}
                     </>
                 ) : (
                     <p className="example__hint">Enter a user sys_id to load the profile.</p>

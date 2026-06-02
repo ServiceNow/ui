@@ -1,15 +1,31 @@
-import React from 'react'
-import 'now-schema-ui'             // registers <now-schema-form> + DSL elements
+import React, { useRef, useEffect } from 'react'
+import 'now-schema-ui'             // registers <now-schema-form>
 import 'now-schema-ui/style.css'
+import { useGlideForm } from '../use-glide-form'
 
 /**
  * Variant 1 — default.
  *
- * The simplest possible use of <now-schema-form>: no children, no flags.
- * Every column from the table (minus HIDDEN_BY_DEFAULT system fields)
- * renders in dictionary order. This is the baseline; the other variants
- * build on it.
+ * Calls the Glide loader for the table's schema + record and passes them
+ * straight into <now-schema-form> with no edits. The form renders every
+ * non-system column.
  */
 export default function Default({ sysId }: { sysId: string }) {
-    return <now-schema-form table="sys_user" sys-id={sysId} />
+    const { schema, record, error } = useGlideForm('sys_user', sysId)
+    const formRef = useRef<HTMLElement | null>(null)
+
+    useEffect(() => {
+        const el = formRef.current as any
+        if (!el || !schema) return
+        el.schema = schema.schema
+        el.ui = schema.ui
+        el.data = record?.data ?? {}
+        el.displayValues = record?.displayValues ?? {}
+    }, [schema, record])
+
+    if (error) return <p className="error">Error: {error}</p>
+    if (!schema) return <p>Loading schema…</p>
+    if (!record) return <p>Loading record…</p>
+
+    return <now-schema-form ref={formRef as any} />
 }

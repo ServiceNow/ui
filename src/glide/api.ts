@@ -1,3 +1,14 @@
+/**
+ * REST wrappers for the two glide-ng endpoints we depend on:
+ *
+ *   - GET  /api/now/ui/meta/{table}                 → table metadata
+ *   - GET  /api/now/ui/glideRecord/{table}/{sysId}  → single record
+ *   - PUT  /api/now/ui/glideRecord/{table}/{sysId}  → update
+ *
+ * Same-origin only — uses `window.g_ck` for the X-UserToken header. For
+ * cross-origin / external use, wrap or replace these functions.
+ */
+
 import type { GlideRecord, GlideTableMeta } from './types'
 
 declare global {
@@ -27,12 +38,9 @@ async function getJSON<T>(url: string): Promise<T> {
 }
 
 /**
- * Fetch table metadata.
- * Endpoint: MetadataService — /api/now/ui/meta/{tableName}
- * Returns: { tableName, columns: { <name>: { ...meta } } }
- *
- * MetadataService wraps the response in { result: ... } following the
- * standard REST convention.
+ * MetadataService — /api/now/ui/meta/{tableName}.
+ * Returns `{ tableName, columns: { <name>: { ...meta } } }` wrapped in
+ * `{ result: ... }`.
  */
 export async function fetchTableMeta(table: string): Promise<GlideTableMeta> {
     const body = await getJSON<{ result: GlideTableMeta } | GlideTableMeta>(
@@ -42,8 +50,9 @@ export async function fetchTableMeta(table: string): Promise<GlideTableMeta> {
 }
 
 /**
- * Fetch a single record with display values.
- * Endpoint: GlideRecordAPI — /api/now/ui/glideRecord/{tableName}/{sys_id}
+ * GlideRecordAPI — /api/now/ui/glideRecord/{tableName}/{sys_id}.
+ * Always requests `sysparm_display_value=all` so each field comes back as
+ * `{ value, display_value }`.
  */
 export async function fetchRecord(
     table: string,
@@ -62,7 +71,7 @@ export async function fetchRecord(
 }
 
 /**
- * Update a record. Used by the form's save handler (optional in the prototype).
+ * Update a record. Used by the save flow.
  */
 export async function updateRecord(
     table: string,

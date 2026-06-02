@@ -1,277 +1,285 @@
 # Agent guide — `now-schema-ui`
 
 Vanilla-JS custom elements for ServiceNow table UI. The current component is
-`<now-schema-form>`, an edit form for any Glide table, driven by:
+`<now-schema-form>`, a schema-driven edit form. Customization happens by
+editing the JSON Schema or UI Schema you pass it — no markup DSL, no
+imperative config.
 
-- `GET /api/now/ui/meta/{table}`
-- `GET /api/now/ui/glideRecord/{table}/{sysId}?sysparm_display_value=all`
+## The mental model
 
-Consumers see only HTML custom elements. JSONForms + React run inside the
-element; they don't leak.
-
-## Usage
-
-Always declare the fields you want via `<now-schema-field>` children. Use
-`<now-schema-section>` to group them.
-
-```html
-<script type="module">
-  import 'now-schema-ui'
-</script>
-
-<now-schema-form table="incident" sys-id="46e8...">
-  <now-schema-section title="Identification">
-    <now-schema-field name="number" read-only></now-schema-field>
-    <now-schema-field name="short_description"></now-schema-field>
-    <now-schema-field name="description" widget="multiline" rows="6"></now-schema-field>
-  </now-schema-section>
-
-  <now-schema-section title="Status">
-    <now-schema-field name="state"></now-schema-field>
-    <now-schema-field name="priority" widget="radio"></now-schema-field>
-  </now-schema-section>
-</now-schema-form>
+```
+                  ┌─────────────────────────────┐
+                  │  JSON Schema    (structure)  │
+                  │  UI Schema      (hints/copy) │
+                  │  data           (values)     │
+                  │  displayValues  (ref labels) │
+                  └────────────┬────────────────┘
+                               │  set as JS properties
+                               ▼
+                    <now-schema-form>
+                               │
+                  per field: dispatch widget
+                               │
+                               ▼
+                  <input> / <select> / <textarea>
+                  with stable BEM class names
 ```
 
-Same thing from React/TSX:
+To customize:
+- Edit the **JSON Schema** to control which fields exist, their types, what's required, etc.
+- Edit the **UI Schema** to swap a widget, add a placeholder, group fields, …
+- For brand-new control types, register a **widget** (see "Widget registry" below).
 
-```tsx
-import 'now-schema-ui'
+## Public API
 
-<now-schema-form table="incident" sys-id={sysId}>
-  <now-schema-field name="short_description" />
-  <now-schema-field name="state" />
-  <now-schema-field name="priority" widget="radio" />
-</now-schema-form>
-```
+### `<now-schema-form>` properties
 
-The DSL is reactive — edits to the markup at runtime re-render the form.
+Assigned as JS properties, not attributes (so they carry full objects).
+Every assignment schedules a re-render on the next microtask.
 
-## Attribute reference
-
-### `<now-schema-form>`
-
-| Attribute | Required | Effect |
+| Property | Type | Notes |
 |---|---|---|
-| `table` | yes | Table name, e.g. `"incident"`. |
-| `sys-id` | no | Record sys_id to load. Omit → empty schema preview (a full create-new flow is planned, not yet implemented). |
-| `view` | no | Glide view name (`sysparm_view`). |
-| `selective` | no | Boolean. Switches the form to **allow-list mode** — only the named `<now-schema-field>` children render. The presence of any `<now-schema-section>` child implies this mode (sections only make sense in allow-list). See "Two modes" below. |
+| `schema` | `JSONSchema7` | The form's structural schema. |
+| `ui` | `UISchema` | Per-field hints + optional layout. Optional. |
+| `data` | `Record<string, unknown>` | Current values. Optional. |
+| `displayValues` | `Record<string, string>` | Resolved labels (e.g. for reference fields). Optional. |
 
-### Two modes: default vs selective
-
-```html
-<!-- Default — every column renders. Children customize / hide a subset. -->
-<now-schema-form table="incident" sys-id="...">
-  <now-schema-field name="priority" widget="radio" />
-  <now-schema-field name="close_code" hidden />
-  <now-schema-field name="state" label="Workflow state" />
-</now-schema-form>
-
-<!-- Selective — only the named fields show. -->
-<now-schema-form table="incident" sys-id="..." selective>
-  <now-schema-field name="number" />
-  <now-schema-field name="state" />
-  <now-schema-field name="priority" widget="radio" />
-</now-schema-form>
+```ts
+const form = document.createElement('now-schema-form')
+form.schema = schema
+form.ui = ui
+form.data = data
+form.displayValues = displayValues
+document.body.append(form)
 ```
 
-Use the default when you want "show everything, just tweak a few." Add
-`selective` when you want a small, curated form. `<now-schema-section>` works
-in selective mode and turns it on implicitly when present.
-
-### `<now-schema-field>`
-
-| Attribute | Effect |
-|---|---|
-| `name` | **Required.** Column name. |
-| `widget` | `radio` (for choice fields) · `multiline` / `textarea` (force textarea). Unknown values warn + fall back to the default cell. |
-| `label` | Override the dictionary label. |
-| `read-only` | Force read-only. |
-| `hidden` | Skip this field. (In default mode, removes it from the all-columns set; in selective mode, drops it from the named list.) |
-| `rows` | Hint for textarea (number). |
-| `hint` | Small descriptive text shown alongside the label. Overrides `sys_dictionary.hint`. |
-| `placeholder` | Placeholder text for empty inputs. |
-| `addon-before` | Static content rendered immediately before the field block (e.g. `"$"`). Stylable via `.now-schema-form__addon-before`. |
-| `addon-after` | Static content rendered immediately after the field block (e.g. `"%"`). Stylable via `.now-schema-form__addon-after`. |
-
-### `<now-schema-section>`
-
-| Attribute | Effect |
-|---|---|
-| `title` | Group label rendered above the fields. |
-
-## Events
+### Events
 
 | Event | `event.detail` | When |
 |---|---|---|
-| `now-schema-form:change` | current data object | Every JSONForms data change. |
-| `now-schema-form:saved` | server response body | After a successful save. |
+| `now-schema-form:change` | `{ data, field?, value? }` | Any field changes. `field` + `value` are the field that just changed; `data` is the full current data object. Bubbles + composed. |
 
-Both bubble and cross shadow boundaries.
+### UI Schema shape
+
+```ts
+type UISchema = {
+    /** Optional layout. If omitted, every property in the JSON Schema renders in order. */
+    layout?: UISchemaElement
+
+    /** Per-field hints, keyed by JSON Schema property name. */
+    fields?: Record<string, UIOptions>
+}
+
+type UIOptions = {
+    'ui:widget'?: string            // 'textarea' | 'radio' | 'password' | ...
+    'ui:title'?: string             // override the label
+    'ui:description'?: string       // help text under the field
+    'ui:placeholder'?: string
+    'ui:options'?: { rows?: number; [key: string]: unknown }
+}
+```
+
+### Recipe — keep only certain fields
+
+```ts
+const KEEP = ['user_name', 'first_name', 'email']
+const filtered = {
+    ...schema,
+    properties: Object.fromEntries(
+        Object.entries(schema.properties ?? {})
+            .filter(([name]) => KEEP.includes(name)),
+    ),
+}
+form.schema = filtered
+```
+
+### Recipe — switch a widget
+
+```ts
+form.ui = {
+    ...ui,
+    fields: {
+        ...ui.fields,
+        priority: { 'ui:widget': 'radio' },
+        description: { 'ui:widget': 'textarea', 'ui:options': { rows: 6 } },
+    },
+}
+```
+
+### Recipe — bring-your-own schema (no Glide)
+
+```ts
+form.schema = {
+    type: 'object',
+    properties: {
+        title: { type: 'string', title: 'Title' },
+        priority: { type: 'string', oneOf: [
+            { const: 'low', title: 'Low' }, { const: 'high', title: 'High' },
+        ] },
+    },
+    required: ['title'],
+}
+form.data = { title: 'Hello' }
+```
+
+## Glide loaders — `now-schema-ui/glide`
+
+Optional sub-bundle that translates Glide metadata + records into shapes the
+form expects. Same-origin only — uses `window.g_ck` for `X-UserToken`.
+
+```ts
+import { loadGlideSchema, loadGlideRecord, updateRecord } from 'now-schema-ui/glide'
+
+const { schema, ui, meta } = await loadGlideSchema('incident')
+const { data, displayValues } = await loadGlideRecord('incident', sysId, { meta })
+
+// To save:
+await updateRecord('incident', sysId, { short_description: 'New value' })
+```
+
+Lower-level primitives also exported: `fetchTableMeta`, `fetchRecord`,
+`glideMetaToJsonSchema`, `glideMetaToUiSchema`, `recordToData`,
+`recordToDisplayValues`.
+
+### Extension keyword
+
+Glide reference fields come back tagged with the custom JSON Schema keyword:
+
+```json
+{
+  "type": "string",
+  "x-snc-reference": { "table": "sys_user", "displayField": "name" }
+}
+```
+
+The bundled `reference` widget picks these up by tester (rank 50) and renders
+a read-only display with the resolved `displayValue`.
+
+## Widget registry
+
+The dispatch is tester-based: each widget registers a `Tester` that takes the
+field's JSON Schema + UI options and returns a numeric rank (or `false`).
+Highest rank wins.
+
+Default widgets and ranks:
+
+| Widget | Tester | Rank |
+|---|---|---|
+| string | `type === 'string'` | 1 |
+| boolean | `type === 'boolean'` | 5 |
+| number | `type === 'number' \|\| 'integer'` | 5 |
+| select | `oneOf` / `enum` | 5 |
+| date | `format === 'date'` | 10 |
+| datetime | `format === 'date-time'` | 10 |
+| email | `format === 'email'` | 10 |
+| url | `format === 'uri' \| 'url'` | 10 |
+| password | `'ui:widget' === 'password'` | 20 |
+| textarea | `'ui:widget' === 'textarea'` | 20 |
+| radio | `'ui:widget' === 'radio'` | 20 |
+| reference | `'x-snc-reference' in schema` | 50 |
+| fallback | `* | () => 0` | 0 |
+
+### Register a custom widget
+
+```ts
+import { registerWidget, matchUiWidget, fieldWrapper } from 'now-schema-ui'
+
+registerWidget({
+    name: 'rating',
+    test: matchUiWidget('rating', 20),
+    widget: (ctx) => {
+        const input = document.createElement('input')
+        input.type = 'range'; input.min = '1'; input.max = '5'
+        input.value = String(ctx.value ?? 3)
+        input.addEventListener('input', () => ctx.setValue(Number(input.value)))
+        return fieldWrapper(ctx, { control: input })
+    },
+})
+```
+
+### Replace a default widget
+
+```ts
+import { clearWidgets, registerDefaultWidgets, registerWidget, matchType } from 'now-schema-ui'
+
+clearWidgets()
+registerDefaultWidgets()    // re-register everything we ship
+registerWidget({
+    name: 'shoelace-string',
+    test: matchType('string', 10),
+    widget: (ctx) => {
+        const el = document.createElement('sl-input')
+        // ... wire it up
+        return el
+    },
+})
+```
+
+This is the path to swap the bundled widgets for a design system (Shoelace /
+Web Awesome / your own) without forking the library.
 
 ## Styling
 
-The form output uses a stable BEM-style class taxonomy. Scope your CSS by
-`.now-schema-form` so it doesn't leak into the rest of the page.
-
-### Form structure (BEM)
+Light DOM — consumer CSS cascades in freely. Class taxonomy is BEM-shaped:
 
 | Class | What it is |
 |---|---|
-| `.now-schema-form` | The form's root container. |
-| `.now-schema-form--loading` / `--error` / `--empty` | Modifier states on the whole form. |
-| `.now-schema-form__header` | The header row (table name + sys_id badge). |
-| `.now-schema-form__title` | The table-name `<h2>`. |
-| `.now-schema-form__sys-id` | The `<code>` badge showing the sys_id. |
-| `.now-schema-form__field` | Wrapper around each rendered field. |
-| `.now-schema-form__field--reference` | Modifier on reference-field wrappers. |
-| `.now-schema-form__label` | A field label. |
-| `.now-schema-form__reference-value` | The display value of a reference field. |
-| `.now-schema-form__reference-target` | The small "ref: table.field" hint. |
-| `.now-schema-form__actions` | The action-button row. |
-| `.now-schema-form__save` | The Save button. |
-| `.now-schema-form__error` | An inline error message. |
+| `.now-schema-form` | Root container. |
+| `.now-schema-form__group` | Section / fieldset. |
+| `.now-schema-form__group-title` | Section legend. |
+| `.now-schema-form__field` | Wrapper around one field. |
+| `.now-schema-form__field--boolean` / `--radio` / `--reference` / `--fallback` | Layout modifiers. |
+| `.now-schema-form__label` | Field label. |
+| `.now-schema-form__required-marker` | Asterisk on required fields. |
+| `.now-schema-form__input` / `__select` / `__textarea` | Native controls. |
+| `.now-schema-form__radio-group` / `__radio-option` | Radio list. |
+| `.now-schema-form__hint` | Description / help text. |
+| `.now-schema-form__reference-value` / `__reference-target` | Reference field display. |
+| `.now-schema-form__fallback` | Read-only display for unknown types. |
 
-### Per-field targeting
-
-Every rendered field's wrapper carries a `data-field` attribute with the
-column name. Use it to target one specific field by name:
+Every field wrapper carries `data-field="<name>"` for per-field targeting:
 
 ```css
-.now-schema-form [data-field="state"] { background: #fff7ed; }
-.now-schema-form [data-field="priority"] label { font-weight: 600; }
-.now-schema-form [data-field="short_description"] input { font-size: 16px; }
+.now-schema-form [data-field="priority"] { background: #fff7ed; }
+.now-schema-form [data-field="email"] .now-schema-form__input { font-family: ui-monospace; }
 ```
-
-### Inputs (from `@jsonforms/vanilla-renderers`)
-
-The standard HTML elements rendered inside `.now-schema-form` can be targeted
-with descendant selectors:
-
-```css
-.now-schema-form input { /* all text inputs */ }
-.now-schema-form select { /* all selects */ }
-.now-schema-form textarea { /* all textareas */ }
-```
-
-### What doesn't work — common footgun
-
-`<now-schema-form>`'s DSL children (`<now-schema-field>` and
-`<now-schema-section>`) are **inert markers**. They tell the parent which
-fields to render but contain no content themselves, and the library applies
-`display: none` to them. Styling them has no visible effect:
-
-```css
-/* ❌ These do nothing. */
-now-schema-field { padding: 10px; }
-now-schema-field[name="state"] { background: yellow; }
-now-schema-section { border: 1px solid black; }
-```
-
-Target the BEM classes or the `data-field` attribute on the rendered output
-instead (shown above).
-
-## Console warnings
-
-All prefixed `[now-schema-ui]`.
-
-| Warning | Meaning | Fix |
-|---|---|---|
-| `<now-schema-field> requires a "name" attribute` | Missing `name`. | Add `name="..."`. |
-| `<now-schema-field name="x"> — no such column on this table.` | Field not in the table's metadata. | Check spelling against `/api/now/ui/meta/{table}`. |
-| `<now-schema-field name="x"> uses unknown widget "y".` | `widget` is not `radio` / `multiline` / `textarea`. | Use a known widget or drop the attribute. |
-
-## Anti-patterns
-
-- ❌ Don't pass JSON config as a string attribute. Use children.
-- ❌ Don't try to register field overrides imperatively (`form.configure({...})`). The DSL is the source of truth.
-- ❌ Don't reach into the rendered DOM to mutate field nodes. They're managed by JSONForms; mutations get overwritten on re-render. Use a custom renderer instead (see "Escape hatch" below).
 
 ## Consumer setup checklist
 
-A fresh project consuming `now-schema-ui` needs:
-
-1. **React 19** + **react-dom 19** as direct dependencies of the consumer
-   (they're declared as peer deps on this library).
-2. **`now-schema-ui` in dependencies.** That's the only package — JSONForms
-   is bundled into our `dist/`, you don't install it separately.
-3. **Import the stylesheet once** in your entry file:
-
+1. **Install:** `pnpm add now-schema-ui` (file: deps inside this repo).
+2. **Import once** in your entry file:
    ```ts
+   import 'now-schema-ui'
    import 'now-schema-ui/style.css'
    ```
-
-4. **JSX type declaration** in a `global.d.ts`:
-
+3. **Same-origin with the Glide instance** (only if you use `/glide`).
+4. **TypeScript JSX** (if mounting via React/JSX) — declare the element:
    ```ts
-   import type {} from 'react'
    declare module 'react' {
-     namespace JSX {
-       interface IntrinsicElements {
-         'now-schema-form': React.DetailedHTMLProps<
-           React.HTMLAttributes<HTMLElement> & {
-             table?: string; 'sys-id'?: string; view?: string
-             selective?: boolean | ''
-           }, HTMLElement>
-         'now-schema-field': React.DetailedHTMLProps<
-           React.HTMLAttributes<HTMLElement> & {
-             name?: string; widget?: string; label?: string
-             'read-only'?: boolean | ''; rows?: number | string
-             hint?: string; placeholder?: string
-             'addon-before'?: string; 'addon-after'?: string
-           }, HTMLElement>
-         'now-schema-section': React.DetailedHTMLProps<
-           React.HTMLAttributes<HTMLElement>, HTMLElement>
+       namespace JSX {
+           interface IntrinsicElements {
+               'now-schema-form': React.DetailedHTMLProps<
+                   React.HTMLAttributes<HTMLElement>, HTMLElement>
+           }
        }
-     }
    }
    ```
+   Assign `schema` / `ui` / `data` / `displayValues` via `ref + useEffect`,
+   not JSX attributes, so React doesn't try to coerce them to strings.
 
-5. **Same-origin with the Glide instance.** The library uses `window.g_ck` for
-   `X-UserToken` and relative URLs.
+## Anti-patterns
+
+- ❌ Don't pass schemas as attributes. They're JS objects — use properties.
+- ❌ Don't mutate the schema in place. Each assignment is a checkpoint; build a new object.
+- ❌ Don't reach into the rendered DOM to override values. Set `form.data` instead — the next render will reconcile.
+- ❌ Don't put data-fetching logic in a widget. Widgets are pure — fetch outside, then assign.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Form renders but is unstyled / "raw HTML" look | Stylesheet not imported. | `import 'now-schema-ui/style.css'` in your entry file. |
-| TS: `Property 'now-schema-form' does not exist on type 'JSX.IntrinsicElements'` | JSX type declaration missing. | Add the snippet from setup step 4. |
-| `<now-schema-form>` shows as literal text in the DOM | Side-effect import didn't run. | `import 'now-schema-ui'` once in your entry file. |
-| Build: `Cannot find module 'now-schema-ui'` after pulling library changes | The `dist/` is stale. | In the library: `npm run build` (or `npm run dev` for watch mode). |
-| `[now-schema-ui] no such column on this table` | Field name doesn't match metadata. | Check against `/api/now/ui/meta/{table}`. |
-
-## Escape hatch
-
-If the DSL can't express what you need (custom field type, non-standard layout,
-custom validation), drop down to the building blocks and compose a React form
-yourself. Everything you need is re-exported from `now-schema-ui` — no need to
-install `@jsonforms/*` separately.
-
-```tsx
-import { useNowSchemaForm, renderers, cells, JsonForms } from 'now-schema-ui'
-
-function MyForm({ sysId }) {
-  const { schema, uischema, data, setData } = useNowSchemaForm({ table: 'incident', sysId })
-  if (!schema) return null
-  // ...tweak schema / uischema, add a custom renderer, etc.
-  return <JsonForms schema={schema} uischema={uischema} data={data}
-    renderers={renderers} cells={cells} onChange={({ data }) => setData(data)} />
-}
-```
-
-For a custom field-type renderer (e.g. a traffic-light widget):
-
-```tsx
-import {
-  rankWith, and, isControl, schemaMatches,
-  withJsonFormsControlProps,
-} from 'now-schema-ui'
-
-const TrafficLight = ({ data, handleChange, path }) => (/* ... */)
-export const trafficLightTester = rankWith(20,
-  and(isControl, schemaMatches((s) => s?.title === 'State')))
-export default withJsonFormsControlProps(TrafficLight)
-```
-
-Then prepend it to `renderers` before passing to `<JsonForms>`.
+| Element appears as literal text | Side-effect import didn't run. | `import 'now-schema-ui'` in your entry. |
+| Form looks unstyled | Stylesheet not imported. | `import 'now-schema-ui/style.css'`. |
+| Build error: `Could not load .../dist/index.css` | Library hasn't been built. | `pnpm build` in `now-schema-ui/`. |
+| Reference field shows raw sys_id | `displayValues` not set. | Pass `displayValues` from `loadGlideRecord`. |
+| Schema changes don't render | Mutated in place. | Assign a new object: `form.schema = { ...schema, ... }`. |

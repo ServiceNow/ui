@@ -3,27 +3,23 @@ import { defineConfig } from 'tsup'
 /**
  * Build pipeline for `now-schema-ui`.
  *
- * Outputs to `dist/`:
- *   - index.js   — ESM bundle. @jsonforms/* is inlined; only react / react-dom
- *                  are left as externals (the consumer brings their own).
- *   - index.d.ts — type declarations. JSONForms types are inlined too via
- *                  dts.resolve, so consumers don't need @jsonforms installed
- *                  to type-check usage.
- *   - index.css  — emitted automatically by esbuild from `import './Form.css'`
- *                  inside the source. Consumer imports it via
- *                  `import 'now-schema-ui/style.css'`.
+ * Two entry points → two bundles. The default entry registers the form
+ * element + widget catalog and emits the stylesheet; the `glide` entry is
+ * loaded only when consumers reach for the Glide loaders.
+ *
+ *   dist/index.js   — form element + widgets (the side-effecting bundle)
+ *   dist/index.d.ts
+ *   dist/index.css  — emitted from Form.css imported by src/index.ts
+ *   dist/glide.js   — Glide loader module (now-schema-ui/glide)
+ *   dist/glide.d.ts
  */
 export default defineConfig({
-    entry: ['src/index.ts'],
-    format: ['esm'],
-    dts: {
-        resolve: [
-            '@jsonforms/core',
-            '@jsonforms/react',
-            '@jsonforms/vanilla-renderers',
-        ],
+    entry: {
+        index: 'src/index.ts',
+        glide: 'src/glide/index.ts',
     },
+    format: ['esm'],
+    dts: true,
     sourcemap: true,
     clean: true,
-    external: ['react', 'react-dom'],
 })

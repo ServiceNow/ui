@@ -1,43 +1,54 @@
 # `now-schema-ui`
 
 Schema-driven, vanilla-JS custom elements for ServiceNow table UI. The first
-component, `<now-schema-form>`, renders an edit form for any Glide table.
+component, `<now-schema-form>`, renders an edit form from any JSON Schema.
 
-> **Full API reference:** [`AGENTS.md`](./AGENTS.md)
-> **Architecture / design notes:** [`DESIGN.md`](./DESIGN.md)
+No React. No JSONForms. No build-time framework — just custom elements,
+DOM, and CSS that you can use from anywhere.
+
+> Agent reference: [`AGENTS.md`](./AGENTS.md)
 
 ## Use
 
 ```ts
-import 'now-schema-ui'
-import 'now-schema-ui/style.css'
+import 'now-schema-ui'             // registers <now-schema-form>
+import 'now-schema-ui/style.css'   // default styles
 ```
 
-```html
-<now-schema-form table="incident" sys-id="46e8...">
-  <now-schema-field name="number" read-only />
-  <now-schema-field name="short_description" />
-  <now-schema-field name="priority" widget="radio" />
-</now-schema-form>
+```js
+const form = document.querySelector('now-schema-form')
+form.schema = { type: 'object', properties: { title: { type: 'string' } } }
+form.ui    = { fields: { title: { 'ui:placeholder': 'Enter title…' } } }
+form.data  = { title: 'Hello' }
+form.addEventListener('now-schema-form:change', e => console.log(e.detail.data))
 ```
 
-Attributes, events, decorators, escape hatch: [`AGENTS.md`](./AGENTS.md).
-Prereqs (React 19, JSX types): [AGENTS.md → Consumer setup checklist](./AGENTS.md#consumer-setup-checklist).
+For a Glide-backed form:
+
+```ts
+import { loadGlideSchema, loadGlideRecord } from 'now-schema-ui/glide'
+
+const { schema, ui, meta } = await loadGlideSchema('sys_user')
+const { data, displayValues } = await loadGlideRecord('sys_user', sysId, { meta })
+form.schema = schema; form.ui = ui; form.data = data; form.displayValues = displayValues
+```
 
 ## Examples
 
 - [`examples/user-profile-app/`](./examples/user-profile-app) — now-sdk app
-  rendering `<now-schema-form>` for `sys_user`.
+  showing four customization patterns: default, schema-filtered, UI overrides,
+  bring-your-own schema.
+- [`smoke-test/`](./smoke-test) — standalone widget gallery served by
+  `pnpm smoke` at `localhost:5174`.
 
 ## Library development
 
 ```bash
 pnpm install
-pnpm build
-pnpm dev
+pnpm build       # → dist/index.{js,css,d.ts} + dist/glide.{js,d.ts}
+pnpm dev         # watch
+pnpm smoke       # widget gallery on :5174
 ```
-
-pnpm is pinned via `packageManager`. Consumers can install with any package manager.
 
 ## License
 

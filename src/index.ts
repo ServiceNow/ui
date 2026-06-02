@@ -1,47 +1,49 @@
 /**
- * Public API of the form package.
+ * Public API of now-schema-ui.
  *
- * Side-effect: importing this module registers the <now-schema-form>, <now-schema-field>,
- * and <now-schema-section> custom elements so they can be used immediately from HTML
- * or JSX.
+ * Side-effect: importing this module registers the <now-schema-form> custom
+ * element AND populates the default widget catalog. Most consumers just need:
+ *
+ *     import 'now-schema-ui'
+ *     import 'now-schema-ui/style.css'
+ *
+ *     <now-schema-form schema={...} ui={...} data={...} />
+ *
+ * For Glide-backed forms, use the loader module:
+ *
+ *     import { loadGlideSchema, loadGlideRecord } from 'now-schema-ui/glide'
  */
 
 import './components/form/element'
-import './components/form/children-elements'
+import { registerDefaultWidgets } from './widgets/index'
 
+// Side-effect: bundle the default stylesheet alongside dist/index.js. tsup
+// emits this as dist/index.css, which consumers pull via the `./style.css`
+// subpath export. Removing this import means no CSS file is produced.
+import './components/form/Form.css'
+
+// Default widget catalog is registered on import. Consumers who want to
+// override the registration (e.g. start with a different default set) can
+// call `clearWidgets()` and re-register selectively before mounting.
+registerDefaultWidgets()
+
+/* ─── element ─── */
 export { defineNowSchemaForm, NowSchemaFormElement } from './components/form/element'
-export { defineDslElements, NowSchemaFieldElement, NowSchemaSectionElement } from './components/form/children-elements'
 
-// DSL types for power users / agents that build their own form variants.
-export type { DslConfig, DslNode, FieldOverride, SectionDef } from './components/form/dsl'
-export { parseChildren, collectFieldOrder, isSelectiveMode } from './components/form/dsl'
-
-// Lower-level building blocks — exported so a coding agent can compose its own
-// variants (e.g., a different layout) without forking the package.
-export { useNowSchemaForm } from './components/form/use-form'
-export { metaToJsonSchema, metaToUiSchema, recordToData } from './components/form/transform'
-export { fetchTableMeta, fetchRecord, updateRecord } from './api'
-export { renderers, cells } from './components/form/renderers'
-
-// JSONForms re-exports for escape-hatch / custom-renderer authoring.
-// Surfacing the most commonly used primitives means consumers don't need to
-// install @jsonforms separately just to write a custom renderer.
-export { JsonForms, withJsonFormsControlProps } from '@jsonforms/react'
+/* ─── widgets — escape hatch + custom-renderer registration ─── */
+export type { Tester, Widget, WidgetContext, WidgetEntry, UIOptions } from './widgets/types'
 export {
-    rankWith,
-    and,
-    or,
-    not,
-    isControl,
-    schemaMatches,
-    schemaTypeIs,
-    optionIs,
-    formatIs,
-    uiTypeIs,
-} from '@jsonforms/core'
-export type {
-    ControlProps,
-    RankedTester,
-    JsonSchema,
-    UISchemaElement,
-} from '@jsonforms/core'
+    registerWidget,
+    dispatchWidget,
+    clearWidgets,
+    matchType,
+    matchFormat,
+    matchUiWidget,
+    matchKeyword,
+} from './widgets/registry'
+export { fieldWrapper, labelOf, hintOf } from './widgets/field-wrapper'
+export { registerDefaultWidgets } from './widgets/index'
+
+/* ─── lower-level building blocks for power users ─── */
+export { FormStore } from './components/form/store'
+export { renderForm, type UISchema, type UISchemaElement, type RenderContext } from './components/form/render'

@@ -1,98 +1,124 @@
-/*
- * DSL marker elements are inert — they tell <now-schema-form> which fields
- * and sections to render, but contain no content themselves. Hide them so
- * accidental rules can't push them into the layout as empty boxes.
+/**
+ * Default styles for the form rendered by <now-schema-form>.
+ *
+ * Light DOM, so consumer CSS can override freely.
+ *
+ * Class taxonomy (stable, BEM-style):
+ *
+ *   .now-schema-form               root container
+ *   .now-schema-form__group        section (fieldset)
+ *   .now-schema-form__group-title  section legend
+ *   .now-schema-form__field        wrapper around one field
+ *   .now-schema-form__field--boolean    layout modifier
+ *   .now-schema-form__field--radio      layout modifier
+ *   .now-schema-form__field--reference  layout modifier
+ *   .now-schema-form__field--fallback   layout modifier
+ *   .now-schema-form__label
+ *   .now-schema-form__label--inline
+ *   .now-schema-form__label--required
+ *   .now-schema-form__required-marker
+ *   .now-schema-form__input        <input> (most widgets)
+ *   .now-schema-form__select       <select>
+ *   .now-schema-form__textarea
+ *   .now-schema-form__checkbox
+ *   .now-schema-form__radio
+ *   .now-schema-form__radio-group
+ *   .now-schema-form__radio-option
+ *   .now-schema-form__hint         description / help text
+ *   .now-schema-form__reference-value
+ *   .now-schema-form__reference-target
+ *   .now-schema-form__fallback     read-only display for unknown types
+ *
+ * Per-field targeting: every field wrapper carries data-field="<name>", so
+ * consumers can write rules like
+ *   .now-schema-form [data-field="priority"] { ... }
  */
-now-schema-field,
-now-schema-section {
-    display: none;
-}
 
 .now-schema-form {
-    font-family: system-ui, -apple-system, sans-serif;
-    max-width: 720px;
-    padding: 16px;
-}
-
-.now-schema-form--loading,
-.now-schema-form--error,
-.now-schema-form--empty {
-    padding: 16px;
-    color: #555;
-}
-
-.now-schema-form--error {
-    color: #b00020;
-}
-
-.now-schema-form__header {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #e0e0e0;
-    margin-bottom: 16px;
+    flex-direction: column;
+    gap: 12px;
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #1a1a1a;
 }
 
-.now-schema-form__title {
-    margin: 0;
-    font-size: 18px;
-    text-transform: capitalize;
-}
-
-.now-schema-form__sys-id {
-    font-size: 11px;
-    color: #888;
-    background: #f5f5f5;
-    padding: 2px 6px;
-    border-radius: 3px;
-}
-
-/* Vanilla renderers leave the structure alone — we just give it a little air. */
-.now-schema-form .vertical-layout > * + * {
-    margin-top: 12px;
-}
-
-.now-schema-form input[type='text'],
-.now-schema-form input[type='number'],
-.now-schema-form input[type='date'],
-.now-schema-form input[type='datetime-local'],
-.now-schema-form input[type='email'],
-.now-schema-form input[type='url'],
-.now-schema-form input[type='password'],
-.now-schema-form select,
-.now-schema-form textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 6px 8px;
-    border: 1px solid #c0c0c0;
+.now-schema-form__group {
+    border: 1px solid #e5e7eb;
     border-radius: 4px;
-    font-size: 14px;
-    font-family: inherit;
+    padding: 12px 16px;
+    margin: 4px 0;
 }
 
-.now-schema-form textarea {
-    min-height: 100px;
+.now-schema-form__group-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #444;
+    padding: 0 4px;
 }
 
-.now-schema-form label {
-    display: block;
-    margin-bottom: 4px;
+.now-schema-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.now-schema-form__field--boolean {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+
+.now-schema-form__field--radio {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.now-schema-form__label {
     font-size: 13px;
     color: #333;
 }
 
-.now-schema-form__field--reference .now-schema-form__label {
-    font-weight: 500;
+.now-schema-form__label--inline {
+    font-weight: normal;
 }
 
-/* Optional decorator slots rendered by FieldWrapper. Unstyled by default —
- * consumers position them via CSS (.now-schema-form__field can be made
- * flex / grid to inline the addons next to the input). */
-.now-schema-form__addon-before,
-.now-schema-form__addon-after {
-    color: #888;
+.now-schema-form__required-marker {
+    color: #b00020;
+}
+
+.now-schema-form__input,
+.now-schema-form__select,
+.now-schema-form__textarea {
+    padding: 6px 8px;
+    border: 1px solid #c0c7d0;
+    border-radius: 3px;
+    font: inherit;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.now-schema-form__textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.now-schema-form__radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.now-schema-form__radio-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 13px;
+}
+
+.now-schema-form__hint {
+    color: #6b7280;
+    font-size: 12px;
 }
 
 .now-schema-form__reference-value {
@@ -103,40 +129,26 @@ now-schema-section {
     background: #f5f7f9;
     border: 1px dashed #b8c2cc;
     border-radius: 4px;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .now-schema-form__reference-target {
-    font-size: 11px;
     color: #888;
+    font-size: 11px;
     font-family: ui-monospace, monospace;
 }
 
-.now-schema-form__actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 20px;
-    padding-top: 12px;
-    border-top: 1px solid #e0e0e0;
-}
-
-.now-schema-form__save {
-    padding: 8px 16px;
-    background: #0070d2;
-    color: #fff;
-    border: none;
-    border-radius: 4px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.now-schema-form__save:disabled {
-    background: #aac6e0;
-    cursor: not-allowed;
-}
-
-.now-schema-form__error {
-    color: #b00020;
+.now-schema-form__fallback {
+    padding: 6px 8px;
+    background: #f3f4f6;
+    border: 1px dashed #c0c7d0;
+    border-radius: 3px;
+    color: #666;
     font-size: 13px;
+}
+
+.now-schema-form__input:invalid,
+.now-schema-form__select:invalid,
+.now-schema-form__textarea:invalid {
+    border-color: #b00020;
 }

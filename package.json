@@ -14,7 +14,7 @@
     "glide",
     "custom-element",
     "web-components",
-    "jsonforms"
+    "json-schema"
   ],
   "files": [
     "dist",
@@ -24,7 +24,6 @@
   "sideEffects": [
     "./src/index.ts",
     "./src/components/form/element.ts",
-    "./src/components/form/children-elements.ts",
     "./dist/index.js",
     "*.css"
   ],
@@ -35,23 +34,20 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./glide": {
+      "types": "./dist/glide.d.ts",
+      "default": "./dist/glide.js"
+    },
     "./style.css": "./dist/index.css"
   },
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
+    "smoke": "esbuild smoke-test/smoke.ts --bundle --format=esm --outfile=smoke-test/smoke.js --serve=localhost:5174 --servedir=smoke-test",
     "prepublishOnly": "pnpm build"
   },
-  "peerDependencies": {
-    "react": ">=18",
-    "react-dom": ">=18"
-  },
   "devDependencies": {
-    "@jsonforms/core": "^3.5.0",
-    "@jsonforms/react": "^3.5.0",
-    "@jsonforms/vanilla-renderers": "^3.5.0",
-    "@types/react": "19.x",
-    "@types/react-dom": "19.x",
+    "@types/json-schema": "^7.0.15",
     "tsup": "^8.0.0",
     "typescript": "5.5.4"
   }
