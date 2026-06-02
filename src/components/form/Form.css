@@ -34,6 +34,16 @@
  *   .now-schema-form [data-field="priority"] { ... }
  */
 
+/*
+ * Custom elements are `display: inline` by default, which breaks parent
+ * height/overflow constraints. Make the host block-level so sizing flows
+ * normally from its container.
+ */
+now-schema-form {
+    display: block;
+    box-sizing: border-box;
+}
+
 .now-schema-form {
     display: flex;
     flex-direction: column;

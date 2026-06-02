@@ -244,6 +244,51 @@ Every field wrapper carries `data-field="<name>"` for per-field targeting:
 .now-schema-form [data-field="email"] .now-schema-form__input { font-family: ui-monospace; }
 ```
 
+### Host vs. inner — two selectors
+
+Two different things are styleable, and they behave differently:
+
+| Selector | Targets | Use for |
+|---|---|---|
+| `now-schema-form` (tag) | The custom element itself | Sizing, scrolling, outer layout |
+| `.now-schema-form` (class) | The rendered inner `<div>` | Field layout (flex / grid / gap) |
+
+The bundled stylesheet sets `display: block` + `box-sizing: border-box` on the host so it participates in the parent's block layout normally. Override either freely.
+
+### Sizing & scrolling for tall forms
+
+When the form has many fields and you want it to scroll inside a constrained container, pick one of two patterns:
+
+**A. Scroll on the parent** (simplest)
+
+```css
+.form-host {
+    height: 400px;       /* or flex: 1; min-height: 0; in a flex column */
+    overflow-y: auto;
+}
+```
+
+The host is `display: block` by default, so its natural height flows up and the parent's `overflow-y` takes effect.
+
+**B. Scroll on the form itself**
+
+```css
+now-schema-form {
+    height: 100%;        /* or any constraint */
+    overflow-y: auto;
+}
+```
+
+Combine with grid on the inner div for a two-column layout:
+
+```css
+.now-schema-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+```
+
 ## Consumer setup checklist
 
 1. **Install:** `pnpm add now-schema-ui` (file: deps inside this repo).
@@ -283,3 +328,4 @@ Every field wrapper carries `data-field="<name>"` for per-field targeting:
 | Build error: `Could not load .../dist/index.css` | Library hasn't been built. | `pnpm build` in `now-schema-ui/`. |
 | Reference field shows raw sys_id | `displayValues` not set. | Pass `displayValues` from `loadGlideRecord`. |
 | Schema changes don't render | Mutated in place. | Assign a new object: `form.schema = { ...schema, ... }`. |
+| Form ignores parent `overflow-y` / `height` | Targeted `.now-schema-form` instead of `now-schema-form`. The class hits the inner div; the tag hits the host. | Style the tag for sizing/scrolling — see "Sizing & scrolling". |
