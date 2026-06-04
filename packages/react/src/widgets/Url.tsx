@@ -1,4 +1,5 @@
 import type { JSONSchema7 } from 'json-schema'
+import { TextField } from '@radix-ui/themes'
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { isDisabled, isReadOnly, placeholderOf } from '@servicenow/now-schema-ui-core'
 import { FieldWrapper } from '../components/FieldWrapper'
@@ -11,10 +12,9 @@ export const urlWidget: ReactWidget = (ctx) => {
     const s = ctx.schema as JSONSchema7
     return (
         <FieldWrapper ctx={ctx}>
-            <input
+            <TextField.Root
                 type="url"
                 name={ctx.name}
-                className="now-schema-form__input"
                 value={(ctx.value as string | undefined) ?? ''}
                 onChange={(e) => ctx.setValue(e.target.value)}
                 required={ctx.required || undefined}

@@ -35,6 +35,7 @@ import {
     type ReactElement,
     type ReactNode,
 } from 'react'
+import { Theme } from '@radix-ui/themes'
 import type { JSONSchema7 } from 'json-schema'
 import type { UIOptions } from '@servicenow/now-schema-ui-core'
 import { walkSchema, type FieldSpec, type UISchema } from '@servicenow/now-schema-ui-core'
@@ -91,10 +92,10 @@ type FieldOverride = {
 }
 
 export function NowSchemaForm(props: NowSchemaFormProps) {
-    if ('table' in props && typeof props.table === 'string') {
-        return <GlideBackedForm {...(props as TableModeProps)} />
-    }
-    return <SchemaDrivenForm {...(props as SchemaModeProps)} />
+    const inner = 'table' in props && typeof props.table === 'string'
+        ? <GlideBackedForm {...(props as TableModeProps)} />
+        : <SchemaDrivenForm {...(props as SchemaModeProps)} />
+    return <Theme>{inner}</Theme>
 }
 
 /* ─── table mode wrapper ─── */

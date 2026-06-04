@@ -1,4 +1,5 @@
 import type { JSONSchema7 } from 'json-schema'
+import { TextField } from '@radix-ui/themes'
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hasOptions, isDisabled, isReadOnly, placeholderOf } from '@servicenow/now-schema-ui-core'
 import { FieldWrapper } from '../components/FieldWrapper'
@@ -24,10 +25,9 @@ export const numberWidget: ReactWidget = (ctx) => {
 
     return (
         <FieldWrapper ctx={ctx}>
-            <input
+            <TextField.Root
                 type="number"
                 name={ctx.name}
-                className="now-schema-form__input"
                 value={displayValue}
                 step={step}
                 min={typeof s.minimum === 'number' ? s.minimum : undefined}

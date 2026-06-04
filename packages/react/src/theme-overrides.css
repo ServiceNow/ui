@@ -1,0 +1,159 @@
+/*
+ * Radix Themes → Now Design System token bridge.
+ *
+ * @radix-ui/themes ships its own color system (12-step accent and gray
+ * scales, plus background/surface/overlay/panel tokens). We override
+ * those tokens with values composed from ServiceNow's --now-* tokens
+ * so that Radix Themes components automatically inherit the instance
+ * theme.
+ *
+ * IMPORTANT: Now Design System stores color tokens as bare RGB triplets
+ * (e.g. `0,128,163`), NOT as full CSS color values. Every reference is
+ * wrapped with rgb()/rgba() at the consumption point. Fallbacks inside
+ * var() use the same triplet shape so the rgb() wrapper produces a
+ * valid color even when the host variable is missing.
+ *
+ * Mapping strategy:
+ * - Radix accent (the brand / interactive scale) is mapped to the
+ *   ServiceNow primary-brand scale (which spans 0..20). Radix uses 12
+ *   steps so we sample at roughly every-other step.
+ * - Radix gray is mapped to --now-color--neutral-*.
+ * - --color-background / --color-panel-* are mapped to the secondary /
+ *   primary background tokens (note: the names are inverted on the
+ *   ServiceNow side — secondary is the page canvas, primary is the
+ *   surface for cards/dialogs).
+ * - Fonts use the body / heading family tokens.
+ *
+ * The .radix-themes selector is the wrapper class that <Theme> attaches
+ * to its root element; overrides inside that selector cascade to every
+ * Radix Themes component in the tree.
+ */
+
+.radix-themes {
+    /* ===== Accent scale (interactive blue) ===== */
+    --accent-1: rgb(var(--now-color--primary-brand-0, 230, 242, 246));
+    --accent-2: rgb(var(--now-color--primary-brand-1, 207, 231, 238));
+    --accent-3: rgb(var(--now-color--primary-brand-2, 184, 219, 229));
+    --accent-4: rgb(var(--now-color--primary-brand-3, 161, 208, 221));
+    --accent-5: rgb(var(--now-color--primary-brand-5, 115, 185, 204));
+    --accent-6: rgb(var(--now-color--primary-brand-6, 92, 174, 196));
+    --accent-7: rgb(var(--now-color--primary-brand-8, 46, 151, 180));
+    --accent-8: rgb(var(--now-color--primary-brand-9, 23, 139, 171));
+    /* accent-9 is the solid color used for primary buttons — match the
+     * canonical ServiceNow interactive blue. */
+    --accent-9: rgb(var(--now-color--interactive-2, 0, 128, 163));
+    --accent-10: rgb(var(--now-color--primary-brand-12, 0, 111, 142));
+    --accent-11: rgb(var(--now-color--primary-brand-16, 0, 79, 101));
+    --accent-12: rgb(var(--now-color--primary-brand-19, 0, 55, 70));
+
+    --accent-contrast: rgb(var(--now-color_text--primary-actionable, 255, 255, 255));
+    --accent-surface: rgb(var(--now-color--primary-brand-1, 207, 231, 238));
+    --accent-indicator: rgb(var(--now-color--interactive-2, 0, 128, 163));
+    --accent-track: rgb(var(--now-color--interactive-2, 0, 128, 163));
+
+    /* Alpha-blended accent scale — Radix uses these for hover/focus
+     * tints over arbitrary backgrounds. Compose from the solid color
+     * + an increasing alpha. */
+    --accent-a1: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.04);
+    --accent-a2: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.07);
+    --accent-a3: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.11);
+    --accent-a4: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.16);
+    --accent-a5: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.22);
+    --accent-a6: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.30);
+    --accent-a7: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.40);
+    --accent-a8: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.55);
+    --accent-a9: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.75);
+    --accent-a10: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.85);
+    --accent-a11: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.92);
+    --accent-a12: rgba(var(--now-color--interactive-2, 0, 128, 163), 0.96);
+
+    /* ===== Gray scale (neutral) ===== */
+    --gray-1: rgb(var(--now-color--neutral-0, 255, 255, 255));
+    --gray-2: rgb(var(--now-color--neutral-1, 235, 243, 246));
+    --gray-3: rgb(var(--now-color--neutral-2, 216, 227, 231));
+    --gray-4: rgb(var(--now-color--neutral-3, 198, 212, 217));
+    --gray-5: rgb(var(--now-color--neutral-4, 177, 195, 201));
+    --gray-6: rgb(var(--now-color--neutral-5, 158, 180, 187));
+    --gray-7: rgb(var(--now-color--neutral-7, 122, 148, 157));
+    --gray-8: rgb(var(--now-color--neutral-8, 105, 131, 140));
+    --gray-9: rgb(var(--now-color--neutral-10, 74, 94, 101));
+    --gray-10: rgb(var(--now-color--neutral-11, 56, 78, 85));
+    --gray-11: rgb(var(--now-color_text--secondary, 41, 65, 73));
+    --gray-12: rgb(var(--now-color_text--primary, 23, 43, 49));
+
+    --gray-a1: rgba(var(--now-color_text--primary, 23, 43, 49), 0.02);
+    --gray-a2: rgba(var(--now-color_text--primary, 23, 43, 49), 0.04);
+    --gray-a3: rgba(var(--now-color_text--primary, 23, 43, 49), 0.08);
+    --gray-a4: rgba(var(--now-color_text--primary, 23, 43, 49), 0.13);
+    --gray-a5: rgba(var(--now-color_text--primary, 23, 43, 49), 0.20);
+    --gray-a6: rgba(var(--now-color_text--primary, 23, 43, 49), 0.28);
+    --gray-a7: rgba(var(--now-color_text--primary, 23, 43, 49), 0.38);
+    --gray-a8: rgba(var(--now-color_text--primary, 23, 43, 49), 0.50);
+    --gray-a9: rgba(var(--now-color_text--primary, 23, 43, 49), 0.65);
+    --gray-a10: rgba(var(--now-color_text--primary, 23, 43, 49), 0.74);
+    --gray-a11: rgba(var(--now-color_text--primary, 23, 43, 49), 0.86);
+    --gray-a12: rgba(var(--now-color_text--primary, 23, 43, 49), 0.94);
+
+    /* ===== Surfaces / backgrounds =====
+     * NDS names are inverted here from what you'd expect: --primary is
+     * the white surface (cards, dialogs), --secondary is the page
+     * canvas. Radix's --color-background is the canvas; the panel
+     * tokens are the surfaces. */
+    --color-background: rgb(var(--now-color_background--secondary, 243, 248, 249));
+    --color-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+    --color-panel-solid: rgb(var(--now-color_background--primary, 255, 255, 255));
+    --color-panel-translucent: rgba(var(--now-color_background--primary, 255, 255, 255), 0.85);
+
+    /* Modal/dialog dimmer — composed from the host's modal-overlay
+     * color + alpha pair. */
+    --color-overlay: rgba(
+        var(--now-modal_overlay--background-color, 0, 0, 0),
+        var(--now-modal_overlay--background-color-alpha, 0.5)
+    );
+
+    /* ===== Typography ===== */
+    --default-font-family: var(--now-font-family, Lato, Arial, sans-serif);
+    --heading-font-family: var(
+        --now-heading--header-primary--font-family,
+        Cabin,
+        Arial,
+        sans-serif
+    );
+    --code-font-family: 'SF Mono', Monaco, Menlo, Consolas, monospace;
+    --strong-font-family: var(--now-font-family, Lato, Arial, sans-serif);
+    --em-font-family: var(--now-font-family, Lato, Arial, sans-serif);
+    --quote-font-family: var(--now-font-family, Lato, Arial, sans-serif);
+
+    /* ===== Cursors =====
+     * Radix Themes defaults all interactive elements to cursor: default to
+     * match native HTML. Flip the relevant elements to pointer so hover
+     * affordance matches the proto showcase and most modern web UIs. */
+    --cursor-button: pointer;
+    --cursor-checkbox: pointer;
+    --cursor-link: pointer;
+    --cursor-menu-item: pointer;
+    --cursor-radio: pointer;
+    --cursor-switch: pointer;
+    --cursor-slider-thumb: pointer;
+    --cursor-slider-thumb-active: pointer;
+    --cursor-disabled: not-allowed;
+
+    /* ===== Focus ring =====
+     * Theme uses a green focus accent (36,138,19). Radix doesn't have
+     * a single focus-ring token — focus is composed from accent shadows
+     * on each component. The cleanest override is to align accent-8/9
+     * with focus visibility, which we've done above; for the actual
+     * outline ring, override the dedicated --focus-* tokens. */
+    --focus-1: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-2: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-3: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-4: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-5: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-6: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-7: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-8: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-9: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-10: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-11: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    --focus-12: rgb(var(--now-color--focus-ring, 36, 138, 19));
+}

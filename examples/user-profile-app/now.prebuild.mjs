@@ -19,6 +19,10 @@ export default async ({ rootDir, config, fs, path, logger, registerExplicitId })
     const rollupBundle = await rollup({
         fs,
         input: htmlFilePattern,
+        onwarn(warning, warn) {
+            if (warning.code === 'MODULE_LEVEL_DIRECTIVE') return
+            warn(warning)
+        },
         plugins: [
             servicenowFrontEndPlugins({
                 scope: config.scope,

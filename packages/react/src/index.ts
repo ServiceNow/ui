@@ -7,6 +7,8 @@
  */
 
 import { registerDefaultWidgets } from './widgets/index'
+import '@radix-ui/themes/styles.css'
+import './theme-overrides.css'
 import './Form.css'
 
 registerDefaultWidgets()
