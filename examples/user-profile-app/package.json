@@ -1,7 +1,7 @@
 {
   "name": "user-profile-app",
   "version": "0.0.1",
-  "description": "Minimal now-sdk app demonstrating <now-schema-form> for sys_user.",
+  "description": "Minimal now-sdk app demonstrating @servicenow/now-schema-ui-react for sys_user.",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
@@ -20,16 +20,17 @@
     "dev": "now-sdk run dev"
   },
   "dependencies": {
-    "react": "19.x",
-    "react-dom": "19.x",
-    "now-schema-ui": "workspace:*"
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "@servicenow/now-schema-ui-react": "workspace:*",
+    "@servicenow/now-schema-ui-glide": "workspace:*"
   },
   "devDependencies": {
     "@servicenow/sdk": "latest",
     "@servicenow/glide": "27.0.5",
     "@servicenow/isomorphic-rollup": "latest",
-    "@types/react": "19.x",
-    "@types/react-dom": "19.x",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "typescript": "5.5.4",
     "undici": "^7.0.0"
   }

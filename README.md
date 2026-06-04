@@ -1,55 +1,73 @@
-# `now-schema-ui`
+# `@servicenow/now-schema-ui`
 
-Schema-driven, vanilla-JS custom elements for ServiceNow table UI. The first
-component, `<now-schema-form>`, renders an edit form from any JSON Schema.
-
-No React. No JSONForms. No build-time framework — just custom elements,
-DOM, and CSS that you can use from anywhere.
+Schema-driven components for ServiceNow UI.
 
 > Agent reference: [`AGENTS.md`](./AGENTS.md)
 
 ## Use
 
 ```ts
-import 'now-schema-ui'             // registers <now-schema-form>
-import 'now-schema-ui/style.css'   // default styles
+import { NowSchemaForm, NowSchemaField } from '@servicenow/now-schema-ui-react'
+import '@servicenow/now-schema-ui-react/style.css'
 ```
 
-```js
-const form = document.querySelector('now-schema-form')
-form.schema = { type: 'object', properties: { title: { type: 'string' } } }
-form.ui    = { fields: { title: { 'ui:placeholder': 'Enter title…' } } }
-form.data  = { title: 'Hello' }
-form.addEventListener('now-schema-form:change', e => console.log(e.detail.data))
+### Glide-backed (table mode)
+
+The shortest path: the form fetches schema + record, manages data state,
+and saves on submit.
+
+```tsx
+<NowSchemaForm table="sys_user" sysId={sysId} />
 ```
 
-For a Glide-backed form:
+Add `<NowSchemaField>` children for selective rendering or per-field overrides:
 
-```ts
-import { loadGlideSchema, loadGlideRecord } from 'now-schema-ui/glide'
-
-const { schema, ui, meta } = await loadGlideSchema('sys_user')
-const { data, displayValues } = await loadGlideRecord('sys_user', sysId, { meta })
-form.schema = schema; form.ui = ui; form.data = data; form.displayValues = displayValues
+```tsx
+<NowSchemaForm table="sys_user" sysId={sysId} selective>
+    <NowSchemaField name="user_name" readOnly />
+    <NowSchemaField name="email" placeholder="me@example.com" />
+</NowSchemaForm>
 ```
 
-## Examples
+```tsx
+<NowSchemaForm table="sys_user" sysId={sysId}>
+    <NowSchemaField name="priority" widget="radio" />
+    <NowSchemaField
+        name="status"
+        render={({ value, setValue }) => <MyBadge value={value} onChange={setValue} />}
+    />
+</NowSchemaForm>
+```
 
-- [`examples/user-profile-app/`](./examples/user-profile-app) — now-sdk app
-  showing four customization patterns: default, schema-filtered, UI overrides,
-  bring-your-own schema.
-- [`smoke-test/`](./smoke-test) — standalone widget gallery served by
-  `pnpm smoke` at `localhost:5174`.
+### Schema-driven (BYO)
 
-## Library development
+Skip table mode and supply schema + data directly. Submit wiring is yours.
+
+```tsx
+<NowSchemaForm
+    schema={schema}
+    ui={ui}
+    data={data}
+    onChange={setData}
+    onSubmit={(next) => myApi.save(next)}
+/>
+```
+
+For manual Glide wiring (e.g. transforming the schema before render), use
+the hooks:
+
+```tsx
+import { useGlideForm, useGlideSubmit } from '@servicenow/now-schema-ui-react'
+
+const { schema } = useGlideForm('sys_user', sysId)
+const { submit } = useGlideSubmit('sys_user', sysId)
+```
+
+## Development
 
 ```bash
-pnpm install
-pnpm build       # → dist/index.{js,css,d.ts} + dist/glide.{js,d.ts}
-pnpm dev         # watch
-pnpm smoke       # widget gallery on :5174
+pnpm install        # one shot — workspace deps resolve via workspace:*
+pnpm build          # → packages/{core,react,glide}/dist/
+pnpm typecheck      # tsc --noEmit on each package
+pnpm playground     # JSON-editing playground on :5174
 ```
-
-## License
-
-UNLICENSED. Internal use only.

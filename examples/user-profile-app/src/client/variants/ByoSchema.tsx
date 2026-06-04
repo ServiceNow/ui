@@ -1,14 +1,12 @@
-import React, { useEffect, useRef } from 'react'
-import 'now-schema-ui'
-import 'now-schema-ui/style.css'
+import { useState } from 'react'
+import { NowSchemaForm, type UISchema } from '@servicenow/now-schema-ui-react'
 
 /**
  * Variant 4 — bring-your-own schema.
  *
- * Does NOT call the Glide loader. Hand-rolls a small JSON Schema + UI Schema
- * + data object and passes them directly. Demonstrates that <now-schema-form>
- * is table-agnostic — it'll render any JSON Schema, not just Glide-derived
- * ones. This is the path an agent would use to compose forms from scratch.
+ * No Glide call. Hand-rolled JSON Schema + UI Schema + data. Demonstrates
+ * that the form is table-agnostic; it renders any JSON Schema. The path an
+ * agent would use to compose forms from scratch.
  */
 const schema = {
     type: 'object',
@@ -28,9 +26,9 @@ const schema = {
         due_date: { type: 'string', format: 'date', title: 'Due date' },
     },
     required: ['title'],
-}
+} as const
 
-const ui = {
+const ui: UISchema = {
     fields: {
         body: { 'ui:widget': 'textarea', 'ui:options': { rows: 4 } },
         priority: { 'ui:widget': 'radio' },
@@ -38,15 +36,11 @@ const ui = {
 }
 
 export default function ByoSchema(_props: { sysId: string }) {
-    const formRef = useRef<HTMLElement | null>(null)
+    const [data, setData] = useState<Record<string, unknown>>({
+        title: 'Hello, world',
+        priority: 'med',
+        published: true,
+    })
 
-    useEffect(() => {
-        const el = formRef.current as any
-        if (!el) return
-        el.schema = schema
-        el.ui = ui
-        el.data = { title: 'Hello, world', priority: 'med', published: true }
-    }, [])
-
-    return <now-schema-form ref={formRef as any} />
+    return <NowSchemaForm schema={schema as any} ui={ui} data={data} onChange={setData} />
 }

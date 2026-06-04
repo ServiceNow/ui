@@ -1,0 +1,36 @@
+{
+    "name": "@servicenow/now-schema-ui-react",
+    "version": "0.0.2",
+    "description": "React components for schema-driven ServiceNow table forms.",
+    "license": "UNLICENSED",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./style.css": "./dist/index.css"
+    },
+    "files": ["dist"],
+    "sideEffects": [
+        "./src/index.ts",
+        "./dist/index.js",
+        "*.css"
+    ],
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@servicenow/now-schema-ui-core": "workspace:*",
+        "@servicenow/now-schema-ui-glide": "workspace:*",
+        "@types/json-schema": "catalog:"
+    },
+    "peerDependencies": {
+        "react": ">=18",
+        "react-dom": ">=18"
+    }
+}

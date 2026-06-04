@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import Default from './variants/Default'
 import SchemaFiltered from './variants/SchemaFiltered'
 import UiOverrides from './variants/UiOverrides'
+import CustomRender from './variants/CustomRender'
 import ByoSchema from './variants/ByoSchema'
 
 /**
@@ -11,7 +12,7 @@ import ByoSchema from './variants/ByoSchema'
  *
  * Variants are ordered from "use the schema as-is" to "build your own".
  */
-type VariantId = 'default' | 'schema-filtered' | 'ui-overrides' | 'byo-schema'
+type VariantId = 'default' | 'schema-filtered' | 'ui-overrides' | 'custom-render' | 'byo-schema'
 
 const VARIANTS: { id: VariantId; label: string; blurb: string }[] = [
     {
@@ -21,13 +22,18 @@ const VARIANTS: { id: VariantId; label: string; blurb: string }[] = [
     },
     {
         id: 'schema-filtered',
-        label: 'Schema-filtered',
-        blurb: 'Agent edits the JSON Schema to keep only a few properties.',
+        label: 'Selective markup',
+        blurb: 'Render only the fields listed in <NowSchemaField> children.',
     },
     {
         id: 'ui-overrides',
-        label: 'UI Schema overrides',
-        blurb: 'Layer extra ui:placeholder / ui:widget hints on top.',
+        label: 'UI overrides',
+        blurb: 'Default mode + per-field <NowSchemaField> tweaks.',
+    },
+    {
+        id: 'custom-render',
+        label: 'Custom render',
+        blurb: 'Use the `render` prop to fully replace one field.',
     },
     {
         id: 'byo-schema',
@@ -44,7 +50,7 @@ export default function App() {
         <div className="example">
             <h1 className="example__title">User profile</h1>
             <p className="example__blurb">
-                Powered by <code>&lt;now-schema-form&gt;</code> from <code>now-schema-ui</code>.
+                Powered by <code>&lt;NowSchemaForm&gt;</code> from <code>@servicenow/now-schema-ui-react</code>.
                 Enter a user sys_id and pick a variant.
             </p>
 
@@ -86,6 +92,7 @@ export default function App() {
                         {variant === 'default' && <Default sysId={sysId} />}
                         {variant === 'schema-filtered' && <SchemaFiltered sysId={sysId} />}
                         {variant === 'ui-overrides' && <UiOverrides sysId={sysId} />}
+                        {variant === 'custom-render' && <CustomRender sysId={sysId} />}
                     </>
                 ) : (
                     <p className="example__hint">Enter a user sys_id to load the profile.</p>

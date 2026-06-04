@@ -1,52 +1,23 @@
 {
-  "name": "now-schema-ui",
+  "name": "@servicenow/now-schema-ui",
   "version": "0.0.2",
-  "description": "Schema-driven, vanilla-JS custom elements for ServiceNow table UI.",
+  "description": "Schema-driven components for ServiceNow UI.",
   "license": "UNLICENSED",
+  "private": true,
   "type": "module",
-  "packageManager": "pnpm@9.0.0",
+  "packageManager": "pnpm@9.15.0",
   "engines": {
     "node": ">=20.18"
   },
-  "keywords": [
-    "servicenow",
-    "glide",
-    "custom-element",
-    "web-components",
-    "json-schema"
-  ],
-  "files": [
-    "dist",
-    "README.md",
-    "AGENTS.md"
-  ],
-  "sideEffects": [
-    "./src/index.ts",
-    "./src/components/form/element.ts",
-    "./dist/index.js",
-    "*.css"
-  ],
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./glide": {
-      "types": "./dist/glide.d.ts",
-      "default": "./dist/glide.js"
-    },
-    "./style.css": "./dist/index.css"
-  },
   "scripts": {
-    "build": "tsup",
-    "dev": "tsup --watch",
-    "smoke": "esbuild smoke-test/smoke.ts --bundle --format=esm --outfile=smoke-test/smoke.js --serve=localhost:5174 --servedir=smoke-test",
-    "prepublishOnly": "pnpm build"
+    "build": "pnpm -r --filter \"./packages/*\" build",
+    "dev": "pnpm -r --filter \"./packages/*\" --parallel dev",
+    "typecheck": "pnpm -r --filter \"./packages/*\" typecheck",
+    "playground": "pnpm build && pnpm --filter @servicenow/now-schema-ui-playground dev",
+    "bump": "node scripts/bump-version.mjs",
+    "publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
   },
   "devDependencies": {
-    "@types/json-schema": "^7.0.15",
     "tsup": "^8.0.0",
     "typescript": "5.5.4"
   }

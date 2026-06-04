@@ -1,2 +1,13 @@
 packages:
+  - packages/*
   - examples/*
+  - playground
+
+# Shared dep versions referenced across the workspace via `catalog:`.
+# Bump once here, every consumer follows.
+catalog:
+  react: 19.x
+  react-dom: 19.x
+  '@types/react': 19.x
+  '@types/react-dom': 19.x
+  '@types/json-schema': ^7.0.15

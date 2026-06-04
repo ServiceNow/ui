@@ -1,155 +1,180 @@
-# Agent guide — `now-schema-ui`
+# Agent guide — `@servicenow/now-schema-ui`
 
-Vanilla-JS custom elements for ServiceNow table UI. The current component is
-`<now-schema-form>`, a schema-driven edit form. Customization happens by
-editing the JSON Schema or UI Schema you pass it — no markup DSL, no
-imperative config.
+React components for schema-driven ServiceNow forms. Customize by editing
+the JSON Schema, layering UI hints, or writing markup overrides — three
+levels of escape hatch.
 
-## The mental model
+## Mental model
 
 ```
-                  ┌─────────────────────────────┐
-                  │  JSON Schema    (structure)  │
-                  │  UI Schema      (hints/copy) │
-                  │  data           (values)     │
-                  │  displayValues  (ref labels) │
-                  └────────────┬────────────────┘
-                               │  set as JS properties
-                               ▼
-                    <now-schema-form>
-                               │
-                  per field: dispatch widget
-                               │
-                               ▼
-                  <input> / <select> / <textarea>
-                  with stable BEM class names
+                  ┌──────────────────────────────┐
+                  │  JSON Schema    (structure)   │
+                  │  UI Schema      (hints/copy)  │
+                  │  data           (values)      │
+                  │  displayValues  (ref labels)  │
+                  └──────────────┬───────────────┘
+                                 │ props
+                                 ▼
+                       <NowSchemaForm>
+                                 │
+                  optional <NowSchemaField> children
+                                 │
+                  per field: dispatch widget (tester rank)
+                                 │
+                                 ▼
+                  React widget (default catalog or custom)
 ```
 
-To customize:
-- Edit the **JSON Schema** to control which fields exist, their types, what's required, etc.
-- Edit the **UI Schema** to swap a widget, add a placeholder, group fields, …
-- For brand-new control types, register a **widget** (see "Widget registry" below).
+## API
 
-## Public API
+### `<NowSchemaForm>`
 
-### `<now-schema-form>` properties
+Props split into two mutually-exclusive modes:
 
-Assigned as JS properties, not attributes (so they carry full objects).
-Every assignment schedules a re-render on the next microtask.
+**Table mode** — form fetches schema + record and saves via Glide.
 
-| Property | Type | Notes |
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `table` | `string` | yes | Glide table name. |
+| `sysId` | `string` | yes | Record sys_id. |
+| `onSubmit` | `(data) => void \| Promise<void>` | no | Overrides the auto-wired Glide save. |
+| `submitLabel` | `string` | no | Save-button text. Defaults to `"Save"`. |
+| `selective` | `boolean` | no | Render only listed `<NowSchemaField>` children. |
+| `className` | `string` | no | Extra class on the root. |
+| `children` | `<NowSchemaField>` × N | no | Per-field overrides. |
+
+**Schema mode** — BYO schema + data.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `schema` | `JSONSchema7` | yes | Object schema. Properties become fields. |
+| `ui` | `UISchema` | no | Per-field hints; `{ fields: { name: { 'ui:widget': ... } } }`. |
+| `data` | `Record<string, unknown>` | controlled | Current values. Pair with `onChange`. |
+| `defaultData` | `Record<string, unknown>` | uncontrolled | Initial values; form owns the state. |
+| `onChange` | `(data, { field, value }) => void` | no | Fires on every edit. |
+| `onSubmit` | `(data) => void \| Promise<void>` | no | Wired to the default Save button. |
+| `submitLabel` | `string` | no | Save-button text. |
+| `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
+| `selective` | `boolean` | no | Render only listed `<NowSchemaField>` children. |
+| `className` | `string` | no | Extra class on the root. |
+| `children` | `<NowSchemaField>` × N | no | Overrides or field list. |
+
+Mixing the two (e.g. `table` and `schema` both set) is a TS error.
+
+### `<NowSchemaField>`
+
+Marker component — never renders itself. Read by `<NowSchemaForm>` for
+selective mode or per-field overrides.
+
+| Prop | Type | Effect |
 |---|---|---|
-| `schema` | `JSONSchema7` | The form's structural schema. |
-| `ui` | `UISchema` | Per-field hints + optional layout. Optional. |
-| `data` | `Record<string, unknown>` | Current values. Optional. |
-| `displayValues` | `Record<string, string>` | Resolved labels (e.g. for reference fields). Optional. |
+| `name` | `string` | **Required.** JSON Schema property name. |
+| `widget` | `string` | Force a widget — `'textarea'`, `'radio'`, `'password'`, or any custom widget you've registered. |
+| `label` | `string` | Override field label. |
+| `description` | `string` | Help text under the field. |
+| `placeholder` | `string` | Input placeholder. |
+| `readOnly` | `boolean` | Mark read-only. |
+| `disabled` | `boolean` | Disable the field. |
+| `rows` | `number` | Textarea row hint. |
+| `uiOptions` | `UIOptions` | Escape hatch for raw UI Schema keys (`'ui:options'`, …). |
+| `render` | `(ctx) => ReactNode` | Custom render. When set, all other props except `name` are ignored. |
+
+### `render` context shape
 
 ```ts
-const form = document.createElement('now-schema-form')
-form.schema = schema
-form.ui = ui
-form.data = data
-form.displayValues = displayValues
-document.body.append(form)
-```
-
-### Events
-
-| Event | `event.detail` | When |
-|---|---|---|
-| `now-schema-form:change` | `{ data, field?, value? }` | Any field changes. `field` + `value` are the field that just changed; `data` is the full current data object. Bubbles + composed. |
-
-### UI Schema shape
-
-```ts
-type UISchema = {
-    /** Optional layout. If omitted, every property in the JSON Schema renders in order. */
-    layout?: UISchemaElement
-
-    /** Per-field hints, keyed by JSON Schema property name. */
-    fields?: Record<string, UIOptions>
-}
-
-type UIOptions = {
-    'ui:widget'?: string            // 'textarea' | 'radio' | 'password' | ...
-    'ui:title'?: string             // override the label
-    'ui:description'?: string       // help text under the field
-    'ui:placeholder'?: string
-    'ui:options'?: { rows?: number; [key: string]: unknown }
+type NowSchemaFieldRenderContext = {
+    name: string
+    schema: JSONSchema7
+    ui?: UIOptions
+    value: unknown
+    setValue: (value: unknown) => void
+    displayValue?: string
+    required?: boolean
 }
 ```
 
-### Recipe — keep only certain fields
+Editable widgets call `setValue` on user input — that propagates back into
+the form's data and out via `onChange`.
 
-```ts
-const KEEP = ['user_name', 'first_name', 'email']
-const filtered = {
-    ...schema,
-    properties: Object.fromEntries(
-        Object.entries(schema.properties ?? {})
-            .filter(([name]) => KEEP.includes(name)),
-    ),
-}
-form.schema = filtered
+## Precedence (highest wins)
+
+For a single field's resolved widget choice + UI hints:
+
+1. `<NowSchemaField render={...}>` — owns the entire field, bypasses widgets
+2. Typed `<NowSchemaField>` props (`widget`, `placeholder`, `readOnly`, …)
+3. `<NowSchemaField uiOptions={...}>` (escape hatch for raw UI Schema keys)
+4. `ui.fields[name]` from the UI Schema prop
+5. JSON Schema defaults (`type`, `format`, `oneOf`, `readOnly`, …)
+
+## Modes
+
+### Default — schema-driven with optional overrides
+
+Every property in the schema renders. `<NowSchemaField>` children layer
+per-field tweaks on top:
+
+```tsx
+<NowSchemaForm schema={schema} data={data} onChange={setData}>
+    <NowSchemaField name="priority" widget="radio" />
+    <NowSchemaField name="description" widget="textarea" rows={6} />
+</NowSchemaForm>
 ```
 
-### Recipe — switch a widget
+### Selective — markup is the field list
 
-```ts
-form.ui = {
-    ...ui,
-    fields: {
-        ...ui.fields,
-        priority: { 'ui:widget': 'radio' },
-        description: { 'ui:widget': 'textarea', 'ui:options': { rows: 6 } },
-    },
-}
+Only the listed fields render, in the order given:
+
+```tsx
+<NowSchemaForm schema={schema} data={data} onChange={setData} selective>
+    <NowSchemaField name="user_name" readOnly />
+    <NowSchemaField name="email" placeholder="me@example.com" />
+</NowSchemaForm>
 ```
 
-### Recipe — bring-your-own schema (no Glide)
+The schema is still required — it tells the form each listed field's type so
+the right widget gets picked. `ui.layout` is ignored (the markup IS the layout).
 
-```ts
-form.schema = {
-    type: 'object',
-    properties: {
-        title: { type: 'string', title: 'Title' },
-        priority: { type: 'string', oneOf: [
-            { const: 'low', title: 'Low' }, { const: 'high', title: 'High' },
-        ] },
-    },
-    required: ['title'],
-}
-form.data = { title: 'Hello' }
+### Custom render — bypass widgets entirely
+
+```tsx
+<NowSchemaForm schema={schema} data={data} onChange={setData}>
+    <NowSchemaField
+        name="status"
+        render={({ value, setValue }) => (
+            <MyChip value={value} onChange={setValue} />
+        )}
+    />
+</NowSchemaForm>
 ```
 
-## Glide loaders — `now-schema-ui/glide`
+## Glide loaders + hooks
 
-Optional sub-bundle that translates Glide metadata + records into shapes the
-form expects. Same-origin only — uses `window.g_ck` for `X-UserToken`.
+In **table mode** the form does all of this for you. For more control, the
+two hooks are exported from the React package:
 
-```ts
-import { loadGlideSchema, loadGlideRecord, updateRecord } from 'now-schema-ui/glide'
+```tsx
+import { useGlideForm, useGlideSubmit } from '@servicenow/now-schema-ui-react'
 
-const { schema, ui, meta } = await loadGlideSchema('incident')
-const { data, displayValues } = await loadGlideRecord('incident', sysId, { meta })
-
-// To save:
-await updateRecord('incident', sysId, { short_description: 'New value' })
+const { schema, record, error } = useGlideForm('incident', sysId)
+const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
 ```
 
-Lower-level primitives also exported: `fetchTableMeta`, `fetchRecord`,
-`glideMetaToJsonSchema`, `glideMetaToUiSchema`, `recordToData`,
-`recordToDisplayValues`.
+For loaders without React (Vue/Angular adapters, raw scripts):
+
+```ts
+import { loadGlideSchema, loadGlideRecord, updateRecord } from '@servicenow/now-schema-ui-glide'
+```
+
+Lower-level primitives also exported from `@servicenow/now-schema-ui-glide`:
+`fetchTableMeta`, `fetchRecord`, `glideMetaToJsonSchema`, `glideMetaToUiSchema`,
+`recordToData`, `recordToDisplayValues`.
 
 ### Extension keyword
 
-Glide reference fields come back tagged with the custom JSON Schema keyword:
+Reference fields come back tagged with the custom JSON Schema keyword:
 
 ```json
-{
-  "type": "string",
-  "x-snc-reference": { "table": "sys_user", "displayField": "name" }
-}
+{ "type": "string", "x-snc-reference": { "table": "sys_user", "displayField": "name" } }
 ```
 
 The bundled `reference` widget picks these up by tester (rank 50) and renders
@@ -157,175 +182,125 @@ a read-only display with the resolved `displayValue`.
 
 ## Widget registry
 
-The dispatch is tester-based: each widget registers a `Tester` that takes the
-field's JSON Schema + UI options and returns a numeric rank (or `false`).
-Highest rank wins.
+Tester-based dispatch. Each widget declares a tester that takes the field's
+schema + UI options and returns a rank or `false`. Highest rank wins.
 
-Default widgets and ranks:
+Default widgets:
 
-| Widget | Tester | Rank |
+| Widget | Match | Rank |
 |---|---|---|
 | string | `type === 'string'` | 1 |
 | boolean | `type === 'boolean'` | 5 |
-| number | `type === 'number' \|\| 'integer'` | 5 |
-| select | `oneOf` / `enum` | 5 |
+| number | `type === 'number' \| 'integer'` | 5 |
+| select | has `oneOf` or `enum` | 5 |
 | date | `format === 'date'` | 10 |
 | datetime | `format === 'date-time'` | 10 |
 | email | `format === 'email'` | 10 |
 | url | `format === 'uri' \| 'url'` | 10 |
 | password | `'ui:widget' === 'password'` | 20 |
 | textarea | `'ui:widget' === 'textarea'` | 20 |
-| radio | `'ui:widget' === 'radio'` | 20 |
+| radio | `'ui:widget' === 'radio'` (with options) | 20 |
 | reference | `'x-snc-reference' in schema` | 50 |
-| fallback | `* | () => 0` | 0 |
+| fallback | `*` | 0 |
 
 ### Register a custom widget
 
-```ts
-import { registerWidget, matchUiWidget, fieldWrapper } from 'now-schema-ui'
+```tsx
+import { registerWidget, matchUiWidget, FieldWrapper } from '@servicenow/now-schema-ui-react'
 
 registerWidget({
-    name: 'rating',
-    test: matchUiWidget('rating', 20),
-    widget: (ctx) => {
-        const input = document.createElement('input')
-        input.type = 'range'; input.min = '1'; input.max = '5'
-        input.value = String(ctx.value ?? 3)
-        input.addEventListener('input', () => ctx.setValue(Number(input.value)))
-        return fieldWrapper(ctx, { control: input })
-    },
+    tester: matchUiWidget('rating'),
+    widget: (ctx) => (
+        <FieldWrapper ctx={ctx}>
+            <input
+                type="range"
+                min={1}
+                max={5}
+                value={String(ctx.value ?? 3)}
+                onChange={(e) => ctx.setValue(Number(e.target.value))}
+            />
+        </FieldWrapper>
+    ),
 })
 ```
 
-### Replace a default widget
+### Replace the default catalog
 
-```ts
-import { clearWidgets, registerDefaultWidgets, registerWidget, matchType } from 'now-schema-ui'
+```tsx
+import { clearWidgets, registerDefaultWidgets, registerWidget, matchType } from '@servicenow/now-schema-ui-react'
 
 clearWidgets()
-registerDefaultWidgets()    // re-register everything we ship
+registerDefaultWidgets()   // re-add the bundled defaults
 registerWidget({
-    name: 'shoelace-string',
-    test: matchType('string', 10),
-    widget: (ctx) => {
-        const el = document.createElement('sl-input')
-        // ... wire it up
-        return el
-    },
+    tester: (s) => (s?.type === 'string' ? 10 : false),  // outrank default rank-1
+    widget: (ctx) => <ShoelaceInput ctx={ctx} />,
 })
 ```
 
-This is the path to swap the bundled widgets for a design system (Shoelace /
-Web Awesome / your own) without forking the library.
+This is the path to swap the bundled widgets for a design system (Shoelace,
+Web Awesome, your own) without forking the library.
+
+## Packages
+
+The repo is a pnpm workspace publishing three packages on lockstep versions.
+
+| Package | What it is | When to depend on it |
+|---|---|---|
+| `@servicenow/now-schema-ui-react` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, widget registry | All React consumers |
+| `@servicenow/now-schema-ui-core` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
+| `@servicenow/now-schema-ui-glide` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
+| `@servicenow/now-schema-ui-react/style.css` | Default stylesheet | Import alongside the React adapter |
+
+`core` is a transitive dependency of `react` and `glide` — you usually don't
+depend on it directly unless you're writing a new adapter.
 
 ## Styling
 
-Light DOM — consumer CSS cascades in freely. Class taxonomy is BEM-shaped:
+Light styles, BEM-shaped. Override freely from consumer CSS.
 
 | Class | What it is |
 |---|---|
 | `.now-schema-form` | Root container. |
-| `.now-schema-form__group` | Section / fieldset. |
-| `.now-schema-form__group-title` | Section legend. |
 | `.now-schema-form__field` | Wrapper around one field. |
 | `.now-schema-form__field--boolean` / `--radio` / `--reference` / `--fallback` | Layout modifiers. |
-| `.now-schema-form__label` | Field label. |
-| `.now-schema-form__required-marker` | Asterisk on required fields. |
+| `.now-schema-form__label` / `--required` | Field label. |
 | `.now-schema-form__input` / `__select` / `__textarea` | Native controls. |
 | `.now-schema-form__radio-group` / `__radio-option` | Radio list. |
 | `.now-schema-form__hint` | Description / help text. |
 | `.now-schema-form__reference-value` / `__reference-target` | Reference field display. |
 | `.now-schema-form__fallback` | Read-only display for unknown types. |
 
-Every field wrapper carries `data-field="<name>"` for per-field targeting:
+Each field wrapper also carries `data-field="<name>"` for per-field targeting:
 
 ```css
 .now-schema-form [data-field="priority"] { background: #fff7ed; }
-.now-schema-form [data-field="email"] .now-schema-form__input { font-family: ui-monospace; }
 ```
-
-### Host vs. inner — two selectors
-
-Two different things are styleable, and they behave differently:
-
-| Selector | Targets | Use for |
-|---|---|---|
-| `now-schema-form` (tag) | The custom element itself | Sizing, scrolling, outer layout |
-| `.now-schema-form` (class) | The rendered inner `<div>` | Field layout (flex / grid / gap) |
-
-The bundled stylesheet sets `display: block` + `box-sizing: border-box` on the host so it participates in the parent's block layout normally. Override either freely.
 
 ### Sizing & scrolling for tall forms
 
-When the form has many fields and you want it to scroll inside a constrained container, pick one of two patterns:
-
-**A. Scroll on the parent** (simplest)
-
 ```css
 .form-host {
-    height: 400px;       /* or flex: 1; min-height: 0; in a flex column */
+    height: 400px;       /* or `flex: 1; min-height: 0;` */
     overflow-y: auto;
 }
 ```
 
-The host is `display: block` by default, so its natural height flows up and the parent's `overflow-y` takes effect.
-
-**B. Scroll on the form itself**
-
-```css
-now-schema-form {
-    height: 100%;        /* or any constraint */
-    overflow-y: auto;
-}
-```
-
-Combine with grid on the inner div for a two-column layout:
-
-```css
-.now-schema-form {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-}
-```
-
-## Consumer setup checklist
-
-1. **Install:** `pnpm add now-schema-ui` (file: deps inside this repo).
-2. **Import once** in your entry file:
-   ```ts
-   import 'now-schema-ui'
-   import 'now-schema-ui/style.css'
-   ```
-3. **Same-origin with the Glide instance** (only if you use `/glide`).
-4. **TypeScript JSX** (if mounting via React/JSX) — declare the element:
-   ```ts
-   declare module 'react' {
-       namespace JSX {
-           interface IntrinsicElements {
-               'now-schema-form': React.DetailedHTMLProps<
-                   React.HTMLAttributes<HTMLElement>, HTMLElement>
-           }
-       }
-   }
-   ```
-   Assign `schema` / `ui` / `data` / `displayValues` via `ref + useEffect`,
-   not JSX attributes, so React doesn't try to coerce them to strings.
+The form root is `display: flex` — drop in `display: grid` from your own
+stylesheet for multi-column layouts.
 
 ## Anti-patterns
 
-- ❌ Don't pass schemas as attributes. They're JS objects — use properties.
-- ❌ Don't mutate the schema in place. Each assignment is a checkpoint; build a new object.
-- ❌ Don't reach into the rendered DOM to override values. Set `form.data` instead — the next render will reconcile.
-- ❌ Don't put data-fetching logic in a widget. Widgets are pure — fetch outside, then assign.
+- ❌ Don't mutate `schema` or `ui` in place — assign new objects so React picks up the change.
+- ❌ Don't put data fetching inside a widget. Fetch outside, pass `data` in.
+- ❌ Don't pass both `data` and `defaultData` — pick controlled or uncontrolled.
+- ❌ Don't rely on field order for selective mode in non-deterministic children — use explicit `<NowSchemaField>` siblings, not mapped lists.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Element appears as literal text | Side-effect import didn't run. | `import 'now-schema-ui'` in your entry. |
-| Form looks unstyled | Stylesheet not imported. | `import 'now-schema-ui/style.css'`. |
-| Build error: `Could not load .../dist/index.css` | Library hasn't been built. | `pnpm build` in `now-schema-ui/`. |
-| Reference field shows raw sys_id | `displayValues` not set. | Pass `displayValues` from `loadGlideRecord`. |
-| Schema changes don't render | Mutated in place. | Assign a new object: `form.schema = { ...schema, ... }`. |
-| Form ignores parent `overflow-y` / `height` | Targeted `.now-schema-form` instead of `now-schema-form`. The class hits the inner div; the tag hits the host. | Style the tag for sizing/scrolling — see "Sizing & scrolling". |
+| Form renders unstyled | Stylesheet not imported. | `import '@servicenow/now-schema-ui-react/style.css'`. |
+| `<NowSchemaField>` ignored | Not a direct child of `<NowSchemaForm>`. | Move it up — only top-level children are scanned. |
+| Edits don't show up | Controlled but no `onChange`. | Either add `onChange`, or switch to `defaultData`. |
+| Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideRecord`. |
+| Build error: `Could not load .../dist/index.css` | Library hasn't been built. | `pnpm build` at the workspace root. |
