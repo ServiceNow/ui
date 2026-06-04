@@ -6,7 +6,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "esbuild playground.tsx --bundle --format=esm --outfile=playground.js --loader:.css=css --jsx=automatic --serve=localhost:5174 --servedir=.",
     "build": "esbuild playground.tsx --bundle --format=esm --minify --outfile=dist/playground.js --loader:.css=css --jsx=automatic && cp index.html dist/ && touch dist/.nojekyll",
     "deploy": "gh-pages -d dist --dotfiles"
   },
