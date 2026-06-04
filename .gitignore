@@ -8,6 +8,8 @@ build/
 .vscode/
 .idea/
 
-# smoke test bundle (built on demand by `pnpm smoke`)
-smoke-test/smoke.js
-smoke-test/smoke.js.map
+# playground dev bundle (emitted in-place by `pnpm playground`)
+playground/playground.js
+playground/playground.js.map
+playground/playground.css
+playground/playground.css.map

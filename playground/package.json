@@ -1,23 +1,24 @@
 {
-    "name": "@servicenow/now-schema-ui-playground",
+  "name": "@servicenow/now-schema-ui-playground",
     "version": "0.0.2",
-    "description": "Live JSON + JSX editing playground for @servicenow/now-schema-ui. Not published.",
-    "license": "UNLICENSED",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "dev": "esbuild playground.tsx --bundle --format=esm --outfile=playground.js --loader:.css=css --jsx=automatic --serve=localhost:5174 --servedir=."
-    },
-    "dependencies": {
-        "@babel/standalone": "^7.25.0",
-        "@servicenow/now-schema-ui-react": "workspace:*",
-        "react": "catalog:",
-        "react-dom": "catalog:"
-    },
-    "devDependencies": {
-        "@types/babel__standalone": "^7.1.7",
-        "@types/react": "catalog:",
-        "@types/react-dom": "catalog:",
-        "esbuild": "^0.24.0"
-    }
+  "description": "Live JSON + JSX editing playground for @servicenow/now-schema-ui. Not published.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "esbuild playground.tsx --bundle --format=esm --outfile=playground.js --loader:.css=css --jsx=automatic --serve=localhost:5174 --servedir=.",
+    "build": "esbuild playground.tsx --bundle --format=esm --minify --outfile=dist/playground.js --loader:.css=css --jsx=automatic && cp index.html dist/"
+  },
+  "dependencies": {
+    "@babel/standalone": "^7.25.0",
+    "@servicenow/now-schema-ui-react": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/babel__standalone": "^7.1.7",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "esbuild": "^0.24.0"
+  }
 }
