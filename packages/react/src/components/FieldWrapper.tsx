@@ -24,7 +24,7 @@ export type FieldWrapperProps = {
     children: ReactNode
 }
 
-function extraHtmlAttrs(ui: UIOptions | undefined): { extraClass: string | undefined; attrs: Record<string, unknown> } {
+export function extraHtmlAttrs(ui: UIOptions | undefined): { extraClass: string | undefined; attrs: Record<string, unknown> } {
     if (!ui) return { extraClass: undefined, attrs: {} }
     let extraClass: string | undefined
     const attrs: Record<string, unknown> = {}

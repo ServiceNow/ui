@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hintOf, isDisabled, isReadOnly, labelOf } from '@servicenow/now-schema-ui-core'
+import { extraHtmlAttrs } from '../components/FieldWrapper'
 import type { ReactWidget } from '../widget-types'
 
 export const booleanTester: Tester = (schema) =>
@@ -14,8 +15,10 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
     const id = useId()
     const hint = hintOf(ctx)
     const checked = ctx.value === true || ctx.value === 'true'
+    const { extraClass, attrs } = extraHtmlAttrs(ctx.ui)
+    const wrapperClass = `now-schema-form__field now-schema-form__field--boolean${extraClass ? ` ${extraClass}` : ''}`
     return (
-        <div className="now-schema-form__field now-schema-form__field--boolean" data-field={ctx.name}>
+        <div className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
             <input
                 type="checkbox"
                 name={ctx.name}

@@ -1,5 +1,5 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
-import { hintOf, labelOf } from '@servicenow/now-schema-ui-core'
+import { FieldWrapper } from '../components/FieldWrapper'
 import type { ReactWidget } from '../widget-types'
 
 export const referenceTester: Tester = (schema) =>
@@ -11,20 +11,9 @@ export const referenceWidget: ReactWidget = (ctx) => {
         displayField?: string
     }
     const shown = ctx.displayValue || (ctx.value as string | undefined) || ''
-    const hint = hintOf(ctx)
 
     return (
-        <div className="now-schema-form__field now-schema-form__field--reference" data-field={ctx.name}>
-            <label
-                className={`now-schema-form__label${ctx.required ? ' now-schema-form__label--required' : ''}`}
-            >
-                {labelOf(ctx)}
-                {ctx.required && (
-                    <span className="now-schema-form__required-marker" aria-hidden="true">
-                        {' *'}
-                    </span>
-                )}
-            </label>
+        <FieldWrapper ctx={ctx} modifier="reference">
             <div className="now-schema-form__reference-value">
                 <span>{shown || '—'}</span>
                 {refMeta.table && (
@@ -34,7 +23,6 @@ export const referenceWidget: ReactWidget = (ctx) => {
                     </small>
                 )}
             </div>
-            {hint && <small className="now-schema-form__hint">{hint}</small>}
-        </div>
+        </FieldWrapper>
     )
 }

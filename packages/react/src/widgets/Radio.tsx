@@ -1,5 +1,6 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hasOptions, hintOf, isDisabled, isReadOnly, labelOf, optionsOf } from '@servicenow/now-schema-ui-core'
+import { extraHtmlAttrs } from '../components/FieldWrapper'
 import type { ReactWidget } from '../widget-types'
 
 export const radioTester: Tester = (schema, ui) => {
@@ -12,9 +13,11 @@ export const radioWidget: ReactWidget = (ctx) => {
     const currentValue = ctx.value == null ? '' : String(ctx.value)
     const options = optionsOf(ctx.schema)
     const disabled = isReadOnly(ctx) || isDisabled(ctx)
+    const { extraClass, attrs } = extraHtmlAttrs(ctx.ui)
+    const wrapperClass = `now-schema-form__field now-schema-form__field--radio${extraClass ? ` ${extraClass}` : ''}`
 
     return (
-        <fieldset className="now-schema-form__field now-schema-form__field--radio" data-field={ctx.name}>
+        <fieldset className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
             <legend
                 className={`now-schema-form__label${ctx.required ? ' now-schema-form__label--required' : ''}`}
             >
