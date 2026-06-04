@@ -10,7 +10,7 @@
  */
 
 import type { ReactNode } from 'react'
-import type { WidgetContext } from '@servicenow/now-schema-ui-core'
+import type { UIOptions, WidgetContext } from '@servicenow/now-schema-ui-core'
 import { hintOf, labelOf } from '@servicenow/now-schema-ui-core'
 
 export type FieldWrapperProps = {
@@ -24,15 +24,28 @@ export type FieldWrapperProps = {
     children: ReactNode
 }
 
+function extraHtmlAttrs(ui: UIOptions | undefined): { extraClass: string | undefined; attrs: Record<string, unknown> } {
+    if (!ui) return { extraClass: undefined, attrs: {} }
+    let extraClass: string | undefined
+    const attrs: Record<string, unknown> = {}
+    for (const [key, val] of Object.entries(ui)) {
+        if (key.startsWith('ui:')) continue
+        if (key === 'class' || key === 'className') extraClass = val as string
+        else attrs[key] = val
+    }
+    return { extraClass, attrs }
+}
+
 export function FieldWrapper({ ctx, modifier, showLabel = true, labelTag = 'label', children }: FieldWrapperProps) {
-    const wrapperClass = `now-schema-form__field${modifier ? ` now-schema-form__field--${modifier}` : ''}`
+    const { extraClass, attrs } = extraHtmlAttrs(ctx.ui)
+    const wrapperClass = `now-schema-form__field${modifier ? ` now-schema-form__field--${modifier}` : ''}${extraClass ? ` ${extraClass}` : ''}`
     const labelClass = `now-schema-form__label${ctx.required ? ' now-schema-form__label--required' : ''}`
     const label = labelOf(ctx)
     const hint = hintOf(ctx)
     const LabelTag = labelTag
 
     return (
-        <div className={wrapperClass} data-field={ctx.name}>
+        <div className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
             {showLabel && (
                 <LabelTag className={labelClass}>
                     {label}

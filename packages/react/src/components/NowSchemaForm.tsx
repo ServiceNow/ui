@@ -318,7 +318,12 @@ function extractOverrides(children: ReactNode): {
  */
 function mergeUi(baseUi: UIOptions | undefined, overrideProps: NowSchemaFieldProps | undefined): UIOptions | undefined {
     if (!overrideProps) return baseUi
-    const merged: UIOptions = { ...(baseUi ?? {}), ...(overrideProps.uiOptions ?? {}) }
+    const { 'ui:options': baseNestedOpts, ...baseRest } = baseUi ?? {}
+    const { 'ui:options': overrideNestedOpts, ...overrideRest } = overrideProps.uiOptions ?? {}
+    const merged: UIOptions = { ...baseRest, ...overrideRest }
+    if (baseNestedOpts || overrideNestedOpts) {
+        merged['ui:options'] = { ...(baseNestedOpts ?? {}), ...(overrideNestedOpts ?? {}) }
+    }
     if (overrideProps.widget !== undefined) merged['ui:widget'] = overrideProps.widget
     if (overrideProps.label !== undefined) merged['ui:title'] = overrideProps.label
     if (overrideProps.description !== undefined) merged['ui:description'] = overrideProps.description
