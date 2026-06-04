@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "dev": "esbuild playground.tsx --bundle --format=esm --outfile=playground.js --loader:.css=css --jsx=automatic --serve=localhost:5174 --servedir=.",
-    "build": "esbuild playground.tsx --bundle --format=esm --minify --outfile=dist/playground.js --loader:.css=css --jsx=automatic && cp index.html dist/"
+    "build": "esbuild playground.tsx --bundle --format=esm --minify --outfile=dist/playground.js --loader:.css=css --jsx=automatic && cp index.html dist/ && touch dist/.nojekyll",
+    "deploy": "gh-pages -d dist --dotfiles"
   },
   "dependencies": {
     "@babel/standalone": "^7.25.0",
@@ -19,6 +20,7 @@
     "@types/babel__standalone": "^7.1.7",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "gh-pages": "^6.3.0"
   }
 }
