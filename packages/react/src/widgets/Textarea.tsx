@@ -2,6 +2,7 @@ import type { JSONSchema7 } from 'json-schema'
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { isDisabled, isReadOnly, placeholderOf } from '@servicenow/now-schema-ui-core'
 import { FieldWrapper } from '../components/FieldWrapper'
+import { Textarea } from '../components/Textarea'
 import type { ReactWidget } from '../widget-types'
 
 export const textareaTester: Tester = (schema, ui) =>
@@ -14,9 +15,8 @@ export const textareaWidget: ReactWidget = (ctx) => {
 
     return (
         <FieldWrapper ctx={ctx}>
-            <textarea
+            <Textarea
                 name={ctx.name}
-                className="now-schema-form__textarea"
                 rows={rows}
                 value={(ctx.value as string | undefined) ?? ''}
                 onChange={(e) => ctx.setValue(e.target.value)}

@@ -1,7 +1,7 @@
-import { useId } from 'react'
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hintOf, isDisabled, isReadOnly, labelOf } from '@servicenow/now-schema-ui-core'
 import { extraHtmlAttrs } from '../components/FieldWrapper'
+import { Checkbox } from '../components/Checkbox'
 import type { ReactWidget } from '../widget-types'
 
 export const booleanTester: Tester = (schema) =>
@@ -12,26 +12,20 @@ export const booleanWidget: ReactWidget = (ctx) => {
 }
 
 function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
-    const id = useId()
     const hint = hintOf(ctx)
     const checked = ctx.value === true || ctx.value === 'true'
     const { extraClass, attrs } = extraHtmlAttrs(ctx.ui)
     const wrapperClass = `now-schema-form__field now-schema-form__field--boolean${extraClass ? ` ${extraClass}` : ''}`
     return (
         <div className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
-            <input
-                type="checkbox"
+            <Checkbox
                 name={ctx.name}
-                id={id}
-                className="now-schema-form__checkbox"
+                label={labelOf(ctx)}
                 checked={checked}
-                onChange={(e) => ctx.setValue(e.target.checked)}
+                onCheckedChange={(c) => ctx.setValue(c === true)}
                 required={ctx.required || undefined}
                 disabled={isReadOnly(ctx) || isDisabled(ctx) || undefined}
             />
-            <label htmlFor={id} className="now-schema-form__label now-schema-form__label--inline">
-                {labelOf(ctx)}
-            </label>
             {hint && <small className="now-schema-form__hint">{hint}</small>}
         </div>
     )

@@ -1,6 +1,7 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hasOptions, hintOf, isDisabled, isReadOnly, labelOf, optionsOf } from '@servicenow/now-schema-ui-core'
 import { extraHtmlAttrs } from '../components/FieldWrapper'
+import { RadioGroup, RadioItem } from '../components/RadioGroup'
 import type { ReactWidget } from '../widget-types'
 
 export const radioTester: Tester = (schema, ui) => {
@@ -28,23 +29,19 @@ export const radioWidget: ReactWidget = (ctx) => {
                     </span>
                 )}
             </legend>
-            <div className="now-schema-form__radio-group" role="radiogroup">
-                {options.map((opt) => (
-                    <label key={opt.value} className="now-schema-form__radio-option">
-                        <input
-                            type="radio"
-                            name={ctx.name}
-                            value={opt.value}
-                            className="now-schema-form__radio"
-                            checked={opt.value === currentValue}
-                            onChange={() => ctx.setValue(opt.value)}
-                            required={ctx.required || undefined}
-                            disabled={disabled || undefined}
-                        />
-                        <span>{opt.label}</span>
-                    </label>
-                ))}
-            </div>
+            <RadioGroup
+                name={ctx.name}
+                value={currentValue}
+                onValueChange={(v) => ctx.setValue(v)}
+                required={ctx.required || undefined}
+                disabled={disabled || undefined}
+            >
+                {options
+                    .filter((opt) => opt.value !== '')
+                    .map((opt) => (
+                        <RadioItem key={opt.value} value={opt.value} label={opt.label} />
+                    ))}
+            </RadioGroup>
             {hint && <small className="now-schema-form__hint">{hint}</small>}
         </fieldset>
     )

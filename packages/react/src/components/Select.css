@@ -1,0 +1,121 @@
+/* Wrapped in @layer proto so DaisyUI component classes can override these
+   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
+@layer proto {
+.ds-select-trigger {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2);
+    box-sizing: border-box;
+    min-width: 160px;
+    height: 32px;
+    padding: 0 var(--ds-space-3);
+    background: var(--ds-bg-surface);
+    color: var(--ds-text-primary);
+    border: 1px solid var(--ds-border-default);
+    border-radius: var(--ds-radius-md);
+    font-family: inherit;
+    font-size: var(--ds-font-size-md);
+    cursor: pointer;
+    transition: border-color var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+.ds-select-trigger:hover:not([data-disabled]) {
+    border-color: var(--ds-border-strong);
+}
+
+.ds-select-trigger:focus-visible {
+    outline: none;
+    border-color: var(--ds-border-focus);
+    box-shadow: var(--ds-ring-focus);
+}
+
+.ds-select-trigger[data-placeholder] {
+    color: var(--ds-text-tertiary);
+}
+
+.ds-select-trigger[data-disabled] {
+    background: var(--ds-bg-disabled);
+    color: var(--ds-text-disabled);
+    cursor: not-allowed;
+}
+
+.ds-select-trigger__icon {
+    color: var(--ds-text-tertiary);
+    display: inline-flex;
+}
+
+.ds-select-content {
+    overflow: hidden;
+    background: var(--ds-bg-surface);
+    border: 1px solid var(--ds-border-default);
+    border-radius: var(--ds-radius-md);
+    box-shadow: var(--ds-shadow-lg);
+    z-index: var(--ds-z-popover);
+}
+
+.ds-select-viewport {
+    padding: var(--ds-space-1);
+}
+
+.ds-select-item {
+    font-size: var(--ds-font-size-md);
+    color: var(--ds-text-primary);
+    display: flex;
+    align-items: center;
+    height: 28px;
+    padding: 0 var(--ds-space-3) 0 var(--ds-space-6);
+    border-radius: var(--ds-radius-sm);
+    user-select: none;
+    position: relative;
+    cursor: pointer;
+    outline: none;
+}
+
+.ds-select-item[data-highlighted] {
+    background: var(--ds-bg-selected);
+    color: var(--ds-color-accent-9);
+}
+
+.ds-select-item[data-disabled] {
+    color: var(--ds-text-disabled);
+    pointer-events: none;
+}
+
+.ds-select-item__indicator {
+    position: absolute;
+    left: var(--ds-space-2);
+    width: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ds-color-accent-7);
+}
+
+.ds-select-label {
+    padding: var(--ds-space-1) var(--ds-space-3);
+    font-size: var(--ds-font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ds-text-tertiary);
+    font-weight: var(--ds-font-weight-semibold);
+}
+
+.ds-select-separator {
+    height: 1px;
+    background: var(--ds-border-subtle);
+    margin: var(--ds-space-1) 0;
+}
+
+.ds-select-scroll-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    background: var(--ds-bg-surface);
+    color: var(--ds-text-tertiary);
+    cursor: default;
+}
+
+}

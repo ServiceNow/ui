@@ -12,6 +12,9 @@ export default defineConfig({
         'react/jsx-runtime',
         '@servicenow/now-schema-ui-core',
 
-        '@radix-ui/themes',
+        // All Radix primitive packages stay external so consumers resolve a
+        // single copy from their own node_modules (avoids duplicate React
+        // context across @radix-ui/react-* packages).
+        /^@radix-ui\//,
     ],
 })

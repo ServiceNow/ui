@@ -1,6 +1,7 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { isDisabled, isReadOnly, placeholderOf } from '@servicenow/now-schema-ui-core'
 import { FieldWrapper } from '../components/FieldWrapper'
+import { Input } from '../components/Input'
 import type { ReactWidget } from '../widget-types'
 
 export const dateTester: Tester = (schema) =>
@@ -8,10 +9,9 @@ export const dateTester: Tester = (schema) =>
 
 export const dateWidget: ReactWidget = (ctx) => (
     <FieldWrapper ctx={ctx}>
-        <input
+        <Input
             type="date"
             name={ctx.name}
-            className="now-schema-form__input"
             value={(ctx.value as string | undefined) ?? ''}
             onChange={(e) => ctx.setValue(e.target.value || undefined)}
             required={ctx.required || undefined}

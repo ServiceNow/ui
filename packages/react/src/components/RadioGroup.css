@@ -1,0 +1,78 @@
+/* Wrapped in @layer proto so DaisyUI component classes can override these
+   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
+@layer proto {
+.ds-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+}
+
+.ds-radio-group--horizontal {
+    flex-direction: row;
+    gap: var(--ds-space-4);
+}
+
+.ds-radio-row {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    color: var(--ds-text-primary);
+    font-size: var(--ds-font-size-md);
+    cursor: pointer;
+}
+
+.ds-radio-row[data-disabled] {
+    cursor: not-allowed;
+    color: var(--ds-text-disabled);
+}
+
+.ds-radio {
+    all: unset;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ds-bg-surface);
+    border: 1px solid var(--ds-border-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    transition: border-color var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+.ds-radio:hover:not([data-disabled]) {
+    border-color: var(--ds-color-accent-7);
+}
+
+.ds-radio:focus-visible {
+    box-shadow: var(--ds-ring-focus);
+}
+
+.ds-radio[data-state='checked'] {
+    border-color: var(--ds-color-accent-7);
+}
+
+.ds-radio[data-disabled] {
+    background: var(--ds-bg-disabled);
+    border-color: var(--ds-border-default);
+}
+
+.ds-radio__indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+.ds-radio__indicator::after {
+    content: '';
+    display: block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ds-color-accent-7);
+}
+
+}

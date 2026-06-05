@@ -1,7 +1,7 @@
-import { TextField } from '@radix-ui/themes'
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { isDisabled, isReadOnly, placeholderOf } from '@servicenow/now-schema-ui-core'
 import { FieldWrapper } from '../components/FieldWrapper'
+import { Input } from '../components/Input'
 import type { ReactWidget } from '../widget-types'
 
 export const passwordTester: Tester = (schema, ui) =>
@@ -9,7 +9,7 @@ export const passwordTester: Tester = (schema, ui) =>
 
 export const passwordWidget: ReactWidget = (ctx) => (
     <FieldWrapper ctx={ctx}>
-        <TextField.Root
+        <Input
             type="password"
             name={ctx.name}
             autoComplete="new-password"

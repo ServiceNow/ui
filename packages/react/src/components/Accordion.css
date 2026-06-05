@@ -1,0 +1,84 @@
+/* Wrapped in @layer proto so DaisyUI component classes can override these
+   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
+@layer proto {
+@keyframes ds-accordion-down {
+    from { height: 0; }
+    to { height: var(--radix-accordion-content-height); }
+}
+
+@keyframes ds-accordion-up {
+    from { height: var(--radix-accordion-content-height); }
+    to { height: 0; }
+}
+
+.ds-accordion {
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-radius-lg);
+    background: var(--ds-bg-surface);
+    overflow: hidden;
+}
+
+.ds-accordion-item {
+    border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+.ds-accordion-item:last-child {
+    border-bottom: 0;
+}
+
+.ds-accordion-header {
+    display: flex;
+    margin: 0;
+}
+
+.ds-accordion-trigger {
+    all: unset;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--ds-space-3) var(--ds-space-4);
+    color: var(--ds-text-primary);
+    font-size: var(--ds-font-size-md);
+    font-weight: var(--ds-font-weight-medium);
+    cursor: pointer;
+    transition: background-color var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+.ds-accordion-trigger:hover {
+    background: var(--ds-bg-hover);
+}
+
+.ds-accordion-trigger:focus-visible {
+    outline: none;
+    box-shadow: inset var(--ds-ring-focus);
+}
+
+.ds-accordion-trigger__chevron {
+    color: var(--ds-text-tertiary);
+    transition: transform var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-accordion-trigger[data-state='open'] .ds-accordion-trigger__chevron {
+    transform: rotate(180deg);
+}
+
+.ds-accordion-content {
+    overflow: hidden;
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-size-md);
+}
+
+.ds-accordion-content[data-state='open'] {
+    animation: ds-accordion-down var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-accordion-content[data-state='closed'] {
+    animation: ds-accordion-up var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-accordion-content__inner {
+    padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
+}
+
+}

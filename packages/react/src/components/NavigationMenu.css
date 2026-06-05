@@ -1,0 +1,82 @@
+/* Wrapped in @layer proto so DaisyUI component classes can override these
+   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
+@layer proto {
+.ds-nav-root {
+    position: relative;
+    display: flex;
+    justify-content: flex-start;
+    width: 100%;
+    z-index: 1;
+}
+
+.ds-nav-list {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: var(--ds-space-1);
+    gap: var(--ds-space-1);
+    background: var(--ds-bg-surface);
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-radius-md);
+}
+
+.ds-nav-trigger,
+.ds-nav-link {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    height: 28px;
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-radius-sm);
+    font-size: var(--ds-font-size-md);
+    font-weight: var(--ds-font-weight-medium);
+    color: var(--ds-text-secondary);
+    cursor: pointer;
+}
+
+.ds-nav-trigger:hover,
+.ds-nav-link:hover,
+.ds-nav-trigger:focus-visible,
+.ds-nav-link:focus-visible {
+    background: var(--ds-bg-hover);
+    color: var(--ds-text-primary);
+}
+
+.ds-nav-trigger[data-state='open'] {
+    background: var(--ds-bg-selected);
+    color: var(--ds-color-accent-9);
+}
+
+.ds-nav-trigger__caret {
+    transition: transform var(--ds-duration-normal) var(--ds-easing-standard);
+    color: var(--ds-text-tertiary);
+}
+
+.ds-nav-trigger[data-state='open'] .ds-nav-trigger__caret {
+    transform: rotate(180deg);
+}
+
+.ds-nav-content {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: var(--ds-space-2);
+    background: var(--ds-bg-surface);
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-radius-lg);
+    box-shadow: var(--ds-shadow-lg);
+    padding: var(--ds-space-3);
+    min-width: 280px;
+}
+
+.ds-nav-viewport {
+    position: relative;
+    transform-origin: top center;
+    width: var(--radix-navigation-menu-viewport-width);
+    height: var(--radix-navigation-menu-viewport-height);
+    transition: width var(--ds-duration-normal) var(--ds-easing-standard),
+        height var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+}

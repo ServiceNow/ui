@@ -1,6 +1,7 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { isDisabled, isReadOnly, placeholderOf } from '@servicenow/now-schema-ui-core'
 import { FieldWrapper } from '../components/FieldWrapper'
+import { Input } from '../components/Input'
 import type { ReactWidget } from '../widget-types'
 
 export const datetimeTester: Tester = (schema) =>
@@ -14,10 +15,9 @@ export const datetimeWidget: ReactWidget = (ctx) => {
 
     return (
         <FieldWrapper ctx={ctx}>
-            <input
+            <Input
                 type="datetime-local"
                 name={ctx.name}
-                className="now-schema-form__input"
                 value={display}
                 onChange={(e) => ctx.setValue(e.target.value || undefined)}
                 required={ctx.required || undefined}
