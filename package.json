@@ -12,9 +12,8 @@
   "scripts": {
     "build": "pnpm -r --filter \"./packages/*\" build",
     "typecheck":"pnpm -r --filter \"./packages/*\" typecheck",
-    "playground": "pnpm -r --filter \"./packages/*\" --parallel dev & pnpm --filter @servicenow/now-schema-ui-playground exec esbuild playground.tsx --bundle --format=esm --outfile=playground.js --loader:.css=css --jsx=automatic --watch --serve=localhost:5174 --servedir=.",
-    "playground:build": "pnpm build && pnpm --filter @servicenow/now-schema-ui-playground build",
-    "playground:deploy": "pnpm playground:build && pnpm --filter @servicenow/now-schema-ui-playground run deploy",
+    "playground": "pnpm build && (pnpm -r --filter \"./packages/*\" --parallel dev & pnpm --filter @servicenow/now-schema-ui-playground exec esbuild playground.tsx --bundle --format=esm --outfile=playground.js --loader:.css=css --jsx=automatic --watch --serve=localhost:5174 --servedir=.)",
+    "playground:deploy": "pnpm build && pnpm --filter @servicenow/now-schema-ui-playground build && pnpm --filter @servicenow/now-schema-ui-playground run deploy",
     "bump": "node scripts/bump-version.mjs",
     "publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
   },
