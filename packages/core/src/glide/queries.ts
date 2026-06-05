@@ -38,7 +38,33 @@
 
 export const NOW_SCHEMA_UI_FORM_OPERATION_NAME = 'nowSchemaUiForm'
 
-export const NOW_SCHEMA_UI_FORM_QUERY = /* GraphQL */ `
+/**
+ * Dictionary fields newer than the oldest instance schema we support. These
+ * are requested when available but stripped on a `FieldUndefined` retry, so
+ * an older instance that lacks the field degrades gracefully instead of
+ * failing the whole query.
+ */
+export const OPTIONAL_DICTIONARY_FIELDS = ['readOnlyOption'] as const
+
+/**
+ * Build the form query. `omitFields` drops the named (optional) dictionary
+ * fields from the selection — used to retry against instances whose schema
+ * predates them. See {@link OPTIONAL_DICTIONARY_FIELDS}.
+ */
+export function buildFormQuery(omitFields: readonly string[] = []): string {
+    const optionalDictionarySelection = OPTIONAL_DICTIONARY_FIELDS.filter(
+        (f) => !omitFields.includes(f)
+    )
+        .map((f) => `                        ${f}`)
+        .join('\n')
+
+    return NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE.replace(
+        '__OPTIONAL_DICTIONARY_FIELDS__',
+        optionalDictionarySelection
+    )
+}
+
+const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
     query nowSchemaUiForm(
         $table: String!
         $view: String
@@ -117,7 +143,7 @@ export const NOW_SCHEMA_UI_FORM_QUERY = /* GraphQL */ `
                         scope
                         schemaTableName
                         maxLength
-                        readOnlyOption
+__OPTIONAL_DICTIONARY_FIELDS__
                     }
                     ... on GlideLayout_ChoiceElementType {
                         choices {
@@ -140,3 +166,9 @@ export const NOW_SCHEMA_UI_FORM_QUERY = /* GraphQL */ `
         }
     }
 `
+
+/**
+ * The default query string, with all optional dictionary fields included.
+ * Prefer {@link buildFormQuery} when you need to omit fields for a fallback.
+ */
+export const NOW_SCHEMA_UI_FORM_QUERY = buildFormQuery()

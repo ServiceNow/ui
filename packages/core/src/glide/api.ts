@@ -47,7 +47,11 @@ async function getHttp(): Promise<SnHttpClient> {
 }
 
 import type { FormLayout, GraphQLFormLayoutResponse } from './types'
-import { NOW_SCHEMA_UI_FORM_OPERATION_NAME, NOW_SCHEMA_UI_FORM_QUERY } from './queries'
+import {
+    NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+    OPTIONAL_DICTIONARY_FIELDS,
+    buildFormQuery,
+} from './queries'
 
 export type FormQueryVariables = {
     table: string
@@ -67,26 +71,43 @@ export type FormQueryVariables = {
 export async function fetchFormLayout(variables: FormQueryVariables): Promise<FormLayout> {
     const http = await getHttp()
 
-    const response = await http.request('/api/now/graphql', 'POST', {
-        data: {
-            operationName: NOW_SCHEMA_UI_FORM_OPERATION_NAME,
-            query: NOW_SCHEMA_UI_FORM_QUERY,
-            variables: {
-                table: variables.table,
-                view: variables.view ?? 'default',
-                sysId: variables.sysId ?? '',
-                query: variables.query ?? '',
-                parentTable: variables.parentTable ?? '',
-                parentRecordSysId: variables.parentRecordSysId ?? '',
-                expandGlideVars: variables.expandGlideVars ?? true,
-                skipRelatedListEval: variables.skipRelatedListEval ?? true,
-            },
-        },
-    })
+    const requestVariables = {
+        table: variables.table,
+        view: variables.view ?? 'default',
+        sysId: variables.sysId ?? '',
+        query: variables.query ?? '',
+        parentTable: variables.parentTable ?? '',
+        parentRecordSysId: variables.parentRecordSysId ?? '',
+        expandGlideVars: variables.expandGlideVars ?? true,
+        skipRelatedListEval: variables.skipRelatedListEval ?? true,
+    }
 
-    // sn-http-request follows axios-style: response.data is the parsed body.
-    // Some wrappers return the body directly — fall through if so.
-    const body: GraphQLFormLayoutResponse = response?.data ?? response
+    const post = async (query: string): Promise<GraphQLFormLayoutResponse> => {
+        const response = await http.request('/api/now/graphql', 'POST', {
+            data: {
+                operationName: NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+                query,
+                variables: requestVariables,
+            },
+        })
+        // sn-http-request follows axios-style: response.data is the parsed body.
+        // Some wrappers return the body directly — fall through if so.
+        return response?.data ?? response
+    }
+
+    let body = await post(buildFormQuery())
+
+    // Optional dictionary fields may not exist on older instance schemas. If
+    // the server rejects them as undefined, drop just those fields and retry
+    // once so the form still loads instead of failing outright.
+    const undefinedOptionalFields = OPTIONAL_DICTIONARY_FIELDS.filter((field) =>
+        body.errors?.some(
+            (e) => e.message?.includes('FieldUndefined') && e.message.includes(field)
+        )
+    )
+    if (undefinedOptionalFields.length) {
+        body = await post(buildFormQuery(undefinedOptionalFields))
+    }
 
     if (body.errors?.length) {
         throw new Error(

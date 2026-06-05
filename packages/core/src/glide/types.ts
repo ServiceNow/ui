@@ -107,5 +107,9 @@ export type ElementDictionary = {
     scope: string
     schemaTableName: string
     maxLength: number
-    readOnlyOption: string
+    /**
+     * Optional — only present on instances whose schema defines it. Omitted
+     * when querying an older instance that doesn't support the field.
+     */
+    readOnlyOption?: string
 }
