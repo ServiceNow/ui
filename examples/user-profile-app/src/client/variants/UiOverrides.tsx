@@ -9,7 +9,7 @@ import { NowSchemaForm, NowSchemaField } from '@servicenow/now-schema-ui-react'
 export default function UiOverrides({ sysId }: { sysId: string }) {
     return (
         <NowSchemaForm table="sys_user" sysId={sysId}>
-            <NowSchemaField name="user_name" placeholder="e.g. admin" />
+            <NowSchemaField name="user_name" placeholder="e.g. admin" readOnly />
             <NowSchemaField name="email" description="Where we send notifications" />
             <NowSchemaField name="notification" widget="radio" />
         </NowSchemaForm>

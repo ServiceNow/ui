@@ -120,6 +120,45 @@ per-field tweaks on top:
 </NowSchemaForm>
 ```
 
+### Layout — sectioned multi-column rendering
+
+When `ui.layout.sections` is populated, the form renders **section by
+section**, each section as a `<fieldset>` with a multi-column grid
+matching the layout's rows / cells:
+
+```tsx
+const ui = {
+    layout: {
+        sections: [
+            {
+                sysId: 'incident-overview',
+                captionDisplay: 'Incident',
+                rows: [
+                    [{ fields: ['short_description'] }, { fields: ['state'] }],
+                    [{ fields: ['description'] }],
+                ],
+            },
+            // ...
+        ],
+    },
+}
+
+<NowSchemaForm schema={schema} ui={ui} data={data} onChange={setData} />
+```
+
+The Glide loader (`loadGlideForm` in table mode) populates this field
+automatically from the instance's form view. In schema mode, you can
+author it directly — useful for BYO schemas.
+
+Fields appear in the order they show up in the layout. Fields referenced
+in a section but missing from the schema log a warning and are skipped.
+Fields present in the schema but absent from any section are not
+rendered — the server's view rules already decided they shouldn't be
+visible.
+
+Selective mode (`selective` flag) **always** ignores layout — the markup
+order is the layout there.
+
 ### Selective — markup is the field list
 
 Only the listed fields render, in the order given:

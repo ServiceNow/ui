@@ -43,7 +43,7 @@ const VARIANTS: { id: VariantId; label: string; blurb: string }[] = [
 ]
 
 export default function App() {
-    const [sysId, setSysId] = useState('')
+    const [sysId, setSysId] = useState('62826bf03710200044e0bfc8bcbe5df1')
     const [variant, setVariant] = useState<VariantId>('default')
 
     return (

@@ -218,6 +218,34 @@ function SchemaDrivenForm(props: SchemaModeProps) {
         [onSubmit, currentData]
     )
 
+    // Use section layout when:
+    //   - not in selective mode (markup is the layout in that case)
+    //   - ui.layout.sections is populated (Glide loader does this; BYO can too)
+    const sections = !selective && ui.layout?.sections?.length ? ui.layout.sections : null
+
+    const renderField = (name: string) => {
+        const props = (schema.properties ?? {}) as Record<string, JSONSchema7>
+        const prop = props[name]
+        if (!prop) {
+            console.warn(
+                `[now-schema-ui] Section layout references "${name}" but it's not in the schema. Skipping.`
+            )
+            return null
+        }
+        const required = Array.isArray(schema.required) ? schema.required.includes(name) : false
+        const field: FieldSpec = { name, schema: prop, required, ui: ui.fields?.[name] }
+        return (
+            <FieldRenderer
+                key={name}
+                field={field}
+                override={overrides.byName[name]}
+                value={currentData[name]}
+                displayValue={displayValues[name]}
+                setValue={setValue}
+            />
+        )
+    }
+
     return (
         <FormContext.Provider value={ctxValue}>
             <form
@@ -225,16 +253,43 @@ function SchemaDrivenForm(props: SchemaModeProps) {
                 onSubmit={handleSubmit}
                 noValidate
             >
-                {fields.map((field) => (
-                    <FieldRenderer
-                        key={field.name}
-                        field={field}
-                        override={overrides.byName[field.name]}
-                        value={currentData[field.name]}
-                        displayValue={displayValues[field.name]}
-                        setValue={setValue}
-                    />
-                ))}
+                {sections
+                    ? sections.map((section, sIdx) => (
+                          <fieldset key={section.sysId || sIdx} className="now-schema-form__section">
+                              {section.captionDisplay && (
+                                  <legend className="now-schema-form__section-caption">
+                                      {section.captionDisplay}
+                                  </legend>
+                              )}
+                              <div className="now-schema-form__section-rows">
+                                  {section.rows.map((row, rIdx) => (
+                                      <div
+                                          key={rIdx}
+                                          className="now-schema-form__row"
+                                          style={{
+                                              gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`,
+                                          }}
+                                      >
+                                          {row.map((cell, cIdx) => (
+                                              <div key={cIdx} className="now-schema-form__cell">
+                                                  {cell.fields.map(renderField)}
+                                              </div>
+                                          ))}
+                                      </div>
+                                  ))}
+                              </div>
+                          </fieldset>
+                      ))
+                    : fields.map((field) => (
+                          <FieldRenderer
+                              key={field.name}
+                              field={field}
+                              override={overrides.byName[field.name]}
+                              value={currentData[field.name]}
+                              displayValue={displayValues[field.name]}
+                              setValue={setValue}
+                          />
+                      ))}
                 {onSubmit && (
                     <div className="now-schema-form__submit-row">
                         <button type="submit" className="now-schema-form__submit" disabled={submitting}>

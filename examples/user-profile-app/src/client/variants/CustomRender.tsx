@@ -11,7 +11,7 @@ export default function CustomRender({ sysId }: { sysId: string }) {
     return (
         <NowSchemaForm table="sys_user" sysId={sysId}>
             <NowSchemaField
-                name="title"
+                name="first_name"
                 render={({ value, setValue }) => (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span
@@ -24,7 +24,7 @@ export default function CustomRender({ sysId }: { sysId: string }) {
                                 fontWeight: 600,
                             }}
                         >
-                            {(value as string) || '— untitled —'}
+                            First name
                         </span>
                         <input
                             type="text"

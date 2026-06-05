@@ -43,6 +43,42 @@
     padding: 0 4px;
 }
 
+/* Section layout (rendered when ui.layout.sections is present). */
+.now-schema-form__section {
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    padding: 12px 16px 16px;
+    margin: 0;
+}
+
+.now-schema-form__section-caption {
+    font-weight: 600;
+    font-size: 13px;
+    color: #444;
+    padding: 0 4px;
+}
+
+.now-schema-form__section-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* `grid-template-columns` is set inline based on cell count per row. */
+.now-schema-form__row {
+    display: grid;
+    gap: 16px;
+}
+
+/* Cell: vertical stack of fields. `min-width: 0` prevents long inputs
+ * from forcing the grid track wider. */
+.now-schema-form__cell {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
 .now-schema-form__field {
     display: flex;
     flex-direction: column;
