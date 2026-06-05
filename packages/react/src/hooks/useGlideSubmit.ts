@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useState } from 'react'
-import { updateRecord } from '@servicenow/now-schema-ui-glide'
+import { updateRecord } from '@servicenow/now-schema-ui-core'
 
 export type SubmitStatus = 'idle' | 'saving' | 'error'
 

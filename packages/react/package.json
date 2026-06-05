@@ -26,7 +26,6 @@
     },
     "dependencies": {
         "@servicenow/now-schema-ui-core": "workspace:*",
-        "@servicenow/now-schema-ui-glide": "workspace:*",
         "@types/json-schema": "catalog:",
         "@radix-ui/themes": "catalog:"
     },

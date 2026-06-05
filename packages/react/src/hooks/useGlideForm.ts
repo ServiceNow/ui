@@ -21,7 +21,7 @@ import {
     loadGlideSchema,
     type LoadRecordResult,
     type LoadSchemaResult,
-} from '@servicenow/now-schema-ui-glide'
+} from '@servicenow/now-schema-ui-core'
 
 export type UseGlideFormState = {
     schema: LoadSchemaResult | null

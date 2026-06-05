@@ -13,7 +13,9 @@
 
 import type { JSONSchema7 } from 'json-schema'
 import type { GlideColumnMeta, GlideTableMeta } from './types'
-import type { UIOptions } from '@servicenow/now-schema-ui-core'
+import type { UIOptions } from '../context'
+import type { UISchema } from '../walk'
+export type { UISchema } from '../walk'
 
 /**
  * Glide system columns suppressed from the rendered form by default.
@@ -45,11 +47,6 @@ const MULTILINE_TYPES = new Set([
     'script_plain',
     'xml',
 ])
-
-/** UI Schema shape consumed by `<now-schema-form>`. */
-export type UISchema = {
-    fields?: Record<string, UIOptions>
-}
 
 function hasChoices(col: GlideColumnMeta): boolean {
     const ct = typeof col.choice_type === 'string' ? Number.parseInt(col.choice_type, 10) : col.choice_type

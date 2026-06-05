@@ -11,7 +11,7 @@ export default defineConfig({
         'react-dom',
         'react/jsx-runtime',
         '@servicenow/now-schema-ui-core',
-        '@servicenow/now-schema-ui-glide',
+
         '@radix-ui/themes',
     ],
 })

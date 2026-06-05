@@ -38,9 +38,9 @@ importers:
 
   examples/user-profile-app:
     dependencies:
-      '@servicenow/now-schema-ui-glide':
+      '@servicenow/now-schema-ui-core':
         specifier: workspace:*
-        version: link:../../packages/glide
+        version: link:../../packages/core
       '@servicenow/now-schema-ui-react':
         specifier: workspace:*
         version: link:../../packages/react
@@ -96,9 +96,6 @@ importers:
       '@servicenow/now-schema-ui-core':
         specifier: workspace:*
         version: link:../core
-      '@servicenow/now-schema-ui-glide':
-        specifier: workspace:*
-        version: link:../glide
       '@types/json-schema':
         specifier: 'catalog:'
         version: 7.0.15
