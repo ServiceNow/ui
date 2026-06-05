@@ -1,5 +1,6 @@
 /**
- * Coerce a Glide record response into typed data the widgets expect.
+ * Coerce GraphQL `recordValues` entries into typed JS values the widgets
+ * expect.
  *
  * Glide returns every scalar as a string ("true", "0", "2026-06-01 09:30:00"),
  * but widgets expect proper JS types:
@@ -11,25 +12,26 @@
  * entries and sys_ids respectively.
  */
 
-import type { GlideColumnMeta, GlideRecord, GlideTableMeta } from './types'
+import type { ElementData, ElementDictionary, RecordValue } from './types'
 
-function hasChoices(col: GlideColumnMeta): boolean {
-    const ct = typeof col.choice_type === 'string' ? Number.parseInt(col.choice_type, 10) : col.choice_type
-    return !!ct && ct !== 0 && Array.isArray(col.choices) && (col.choices as unknown[]).length > 0
+function isReferenceField(el: ElementData): boolean {
+    return typeof el.reference === 'string' && el.reference.length > 0 &&
+        (el.dictionary.internalType === 'reference' || el.dictionary.type === 'reference')
 }
 
-function isReferenceField(col: GlideColumnMeta): boolean {
-    return typeof col.reference === 'string' && col.reference.length > 0
+function hasChoices(el: ElementData): boolean {
+    return Array.isArray(el.choices) && el.choices.length > 0
 }
 
-function coerceValue(rawValue: unknown, col: GlideColumnMeta): unknown {
+function coerceValue(rawValue: string, el: ElementData): unknown {
     if (rawValue === '' || rawValue == null) return undefined
-    if (hasChoices(col) || isReferenceField(col)) return String(rawValue)
+    if (hasChoices(el) || isReferenceField(el)) return String(rawValue)
 
-    const t = (col.type ?? col.internal_type ?? '').toLowerCase()
+    const dict: ElementDictionary = el.dictionary
+    const t = (dict.internalType || dict.type || '').toLowerCase()
+
     switch (t) {
         case 'boolean': {
-            if (typeof rawValue === 'boolean') return rawValue
             const s = String(rawValue).toLowerCase()
             return s === 'true' || s === '1'
         }
@@ -55,39 +57,41 @@ function coerceValue(rawValue: unknown, col: GlideColumnMeta): unknown {
 }
 
 /**
- * Extract a typed `{ name: value }` object from a Glide record response,
- * using the table's metadata to drive per-column coercion.
+ * Build the form's initial `data` object — one entry per record value,
+ * coerced to the right JS type via the matching element's dictionary.
  */
-export function recordToData(record: GlideRecord, meta: GlideTableMeta): Record<string, unknown> {
+export function recordValuesToData(
+    recordValues: RecordValue[],
+    elementsData: ElementData[]
+): Record<string, unknown> {
+    const byName = new Map(elementsData.map((e) => [e.name, e]))
     const out: Record<string, unknown> = {}
-    const cols = meta.columns ?? {}
 
-    for (const name of Object.keys(cols)) {
-        const col = { ...cols[name], name } as GlideColumnMeta
-        const raw = (record as any)[name]
-        if (raw == null) continue
-        const rawValue = typeof raw === 'object' && 'value' in raw ? (raw as any).value : raw
-        const coerced = coerceValue(rawValue, col)
-        if (coerced !== undefined) out[name] = coerced
+    for (const rv of recordValues ?? []) {
+        const el = byName.get(rv.name)
+        if (!el) {
+            // Unknown element — surface the raw value so it isn't lost.
+            if (rv.value !== '' && rv.value != null) out[rv.name] = rv.value
+            continue
+        }
+        const coerced = coerceValue(rv.value, el)
+        if (coerced !== undefined) out[rv.name] = coerced
     }
 
     return out
 }
 
 /**
- * Pull the `display_value` per field. Used by the reference widget to show
- * the resolved sys_user name (etc.) instead of the raw sys_id.
+ * Per-field display values, keyed by element name. Used by the reference
+ * widget (and others) to show the resolved label instead of the raw
+ * sys_id / coded value.
  */
-export function recordToDisplayValues(record: GlideRecord, meta: GlideTableMeta): Record<string, string> {
+export function recordValuesToDisplayValues(recordValues: RecordValue[]): Record<string, string> {
     const out: Record<string, string> = {}
-    const cols = meta.columns ?? {}
-
-    for (const name of Object.keys(cols)) {
-        const raw = (record as any)[name]
-        if (raw && typeof raw === 'object' && 'display_value' in raw && raw.display_value != null) {
-            out[name] = String(raw.display_value)
+    for (const rv of recordValues ?? []) {
+        if (rv.displayValue != null && rv.displayValue !== '') {
+            out[rv.name] = rv.displayValue
         }
     }
-
     return out
 }

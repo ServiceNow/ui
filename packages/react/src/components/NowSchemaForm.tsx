@@ -102,29 +102,29 @@ export function NowSchemaForm(props: NowSchemaFormProps) {
 
 function GlideBackedForm(props: TableModeProps) {
     const { table, sysId, onSubmit, selective, className, submitLabel, children } = props
-    const { schema, record, error } = useGlideForm(table, sysId)
+    const { form, error } = useGlideForm(table, sysId)
     const { submit } = useGlideSubmit(table, sysId)
     const [data, setData] = useState<Record<string, unknown>>({})
 
-    // Seed local data once the record arrives; let edits flow through useState.
+    // Seed local data once the form arrives; let edits flow through useState.
     useEffect(() => {
-        if (record) setData(record.data)
-    }, [record])
+        if (form) setData(form.data)
+    }, [form])
 
     if (error) {
         return <p className="now-schema-form__error">Error loading {table}: {error}</p>
     }
-    if (!schema || !record) {
+    if (!form) {
         return <p className="now-schema-form__loading">Loading…</p>
     }
 
     return (
         <SchemaDrivenForm
-            schema={schema.schema}
-            ui={schema.ui}
+            schema={form.schema}
+            ui={form.ui}
             data={data}
             onChange={(next) => setData(next)}
-            displayValues={record.displayValues}
+            displayValues={form.displayValues}
             onSubmit={onSubmit ?? submit}
             selective={selective}
             className={className}

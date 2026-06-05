@@ -19,6 +19,7 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@types/json-schema": "catalog:"
+        "@types/json-schema": "catalog:",
+        "sn-http-request": "catalog:"
     }
 }

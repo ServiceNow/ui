@@ -1,103 +1,120 @@
 /**
- * REST wrappers for the two glide-ng endpoints we depend on:
+ * HTTP client for the ServiceNow instance.
  *
- *   - GET  /api/now/ui/meta/{table}                 → table metadata
- *   - GET  /api/now/ui/glideRecord/{table}/{sysId}  → single record
- *   - PUT  /api/now/ui/glideRecord/{table}/{sysId}  → update
+ * Two operations:
+ *   - `fetchFormLayout` — POST /api/now/graphql with the nowSchemaUiForm
+ *     operation. Returns combined layout + metadata + record values.
+ *   - `updateRecord`    — PUT /api/now/ui/glideRecord/{table}/{sys_id} for
+ *     save (still REST; no GraphQL mutation in use yet).
  *
- * Same-origin only — uses `window.g_ck` for the X-UserToken header. For
- * cross-origin / external use, wrap or replace these functions.
+ * Uses `sn-http-request` instead of `fetch`. The factory auto-injects
+ * `X-UserToken` from `window.g_ck` — we don't manage it ourselves.
+ *
+ * Same-origin only. For cross-origin / external use, wrap or replace.
  */
 
-import type { GlideRecord, GlideTableMeta } from './types'
-
-declare global {
-    interface Window {
-        g_ck: string
-    }
-}
-
-const baseHeaders = (): HeadersInit => ({
-    Accept: 'application/json',
-    'X-UserToken': window.g_ck,
-})
-
-async function getJSON<T>(url: string): Promise<T> {
-    const res = await fetch(url, { method: 'GET', headers: baseHeaders() })
-    if (!res.ok) {
-        let detail = `HTTP ${res.status}`
-        try {
-            const body = await res.json()
-            detail = body?.error?.message ?? detail
-        } catch {
-            // body wasn't JSON
+// `sn-http-request` ships without TypeScript types today; declared as a
+// loose factory contract here. Tighten when upstream ships d.ts.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SnHttpClient = {
+    request: (
+        url: string,
+        method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
+        options: {
+            headers?: Record<string, unknown>
+            params?: Record<string, unknown>
+            data?: unknown
         }
-        throw new Error(`GET ${url} failed: ${detail}`)
-    }
-    return (await res.json()) as T
+    ) => Promise<any>
 }
 
-/**
- * MetadataService — /api/now/ui/meta/{tableName}.
- * Returns `{ tableName, columns: { <name>: { ...meta } } }` wrapped in
- * `{ result: ... }`.
- */
-export async function fetchTableMeta(table: string): Promise<GlideTableMeta> {
-    const body = await getJSON<{ result: GlideTableMeta } | GlideTableMeta>(
-        `/api/now/ui/meta/${encodeURIComponent(table)}`
+type SnHttpFactoryOptions = { xsrfToken?: string; batching?: boolean }
+
+// Lazy import — factory and module-load happen on first use so consumers
+// (e.g. the playground bundling core into a static page) don't fail at
+// import time when `window.g_ck` isn't defined.
+let _http: SnHttpClient | null = null
+async function getHttp(): Promise<SnHttpClient> {
+    if (_http) return _http
+    const mod: { snHttpFactory: (opts: SnHttpFactoryOptions) => SnHttpClient } = await import(
+        'sn-http-request'
     )
-    return 'result' in (body as any) ? (body as { result: GlideTableMeta }).result : (body as GlideTableMeta)
+    _http = mod.snHttpFactory({
+        xsrfToken: typeof window !== 'undefined' ? (window as any).g_ck ?? '' : '',
+        batching: false,
+    })
+    return _http
 }
 
-/**
- * GlideRecordAPI — /api/now/ui/glideRecord/{tableName}/{sys_id}.
- * Always requests `sysparm_display_value=all` so each field comes back as
- * `{ value, display_value }`.
- */
-export async function fetchRecord(
-    table: string,
-    sysId: string,
+import type { FormLayout, GraphQLFormLayoutResponse } from './types'
+import { NOW_SCHEMA_UI_FORM_OPERATION_NAME, NOW_SCHEMA_UI_FORM_QUERY } from './queries'
+
+export type FormQueryVariables = {
+    table: string
+    sysId?: string
     view?: string
-): Promise<GlideRecord> {
-    const params = new URLSearchParams()
-    params.set('sysparm_display_value', 'all')
-    params.set('sysparm_exclude_reference_link', 'true')
-    if (view) params.set('sysparm_view', view)
-
-    const body = await getJSON<{ result: GlideRecord } | GlideRecord>(
-        `/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}?${params}`
-    )
-    return 'result' in (body as any) ? (body as { result: GlideRecord }).result : (body as GlideRecord)
+    query?: string
+    parentTable?: string
+    parentRecordSysId?: string
+    expandGlideVars?: boolean
+    skipRelatedListEval?: boolean
 }
 
 /**
- * Update a record. Used by the save flow.
+ * One round-trip to fetch schema + record + layout. Throws on GraphQL
+ * errors or when `formLayout` is missing from the response.
+ */
+export async function fetchFormLayout(variables: FormQueryVariables): Promise<FormLayout> {
+    const http = await getHttp()
+
+    const response = await http.request('/api/now/graphql', 'POST', {
+        data: {
+            operationName: NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+            query: NOW_SCHEMA_UI_FORM_QUERY,
+            variables: {
+                table: variables.table,
+                view: variables.view ?? 'default',
+                sysId: variables.sysId ?? '',
+                query: variables.query ?? '',
+                parentTable: variables.parentTable ?? '',
+                parentRecordSysId: variables.parentRecordSysId ?? '',
+                expandGlideVars: variables.expandGlideVars ?? true,
+                skipRelatedListEval: variables.skipRelatedListEval ?? true,
+            },
+        },
+    })
+
+    // sn-http-request follows axios-style: response.data is the parsed body.
+    // Some wrappers return the body directly — fall through if so.
+    const body: GraphQLFormLayoutResponse = response?.data ?? response
+
+    if (body.errors?.length) {
+        throw new Error(
+            `[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join('; ')}`
+        )
+    }
+
+    const formLayout = body.data?.GlideLayout_Query?.formLayout
+    if (!formLayout) {
+        throw new Error('[now-schema-ui] GraphQL response missing formLayout')
+    }
+    return formLayout
+}
+
+/**
+ * Update a record. Still uses the REST GlideRecord endpoint — we'll
+ * migrate to a GraphQL mutation in a later PR when we have a sample.
  */
 export async function updateRecord(
     table: string,
     sysId: string,
     payload: Record<string, unknown>
 ): Promise<unknown> {
-    const res = await fetch(
+    const http = await getHttp()
+    const response = await http.request(
         `/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
-        {
-            method: 'PUT',
-            headers: {
-                ...baseHeaders(),
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(payload),
-        }
+        'PUT',
+        { data: payload }
     )
-    if (!res.ok) {
-        let detail = `HTTP ${res.status}`
-        try {
-            const body = await res.json()
-            detail = body?.error?.message ?? detail
-        } catch {
-            // body wasn't JSON
-        }
-        throw new Error(`PUT failed: ${detail}`)
-    }
-    return res.json()
+    return response?.data ?? response
 }

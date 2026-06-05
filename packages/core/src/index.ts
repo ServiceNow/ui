@@ -21,23 +21,40 @@ export {
     hasOptions,
     type Option,
 } from './schema'
-export { walkSchema, type FieldSpec, type UISchema } from './walk'
-
-/* ─── Glide loaders (ServiceNow-specific) ─── */
-export type {
-    GlideChoice,
-    GlideColumnMeta,
-    GlideTableMeta,
-    GlideFieldValue,
-    GlideRecord,
-} from './glide/types'
-export { fetchTableMeta, fetchRecord, updateRecord } from './glide/api'
-export { recordToData, recordToDisplayValues } from './glide/coerce'
-export { glideMetaToJsonSchema, glideMetaToUiSchema } from './glide/transform'
 export {
-    loadGlideSchema,
-    loadGlideRecord,
-    type LoadSchemaResult,
-    type LoadRecordResult,
-    type LoadRecordOptions,
+    walkSchema,
+    type FieldSpec,
+    type UISchema,
+    type UILayout,
+    type UISection,
+    type UISectionRow,
+    type UISectionCell,
+} from './walk'
+
+/* ─── Glide loader (ServiceNow-specific) ─── */
+export type {
+    FormLayout,
+    SectionLayout,
+    SectionRow,
+    SectionCell,
+    ElementData,
+    ElementDictionary,
+    RecordValue,
+    FormMessage,
+    FieldMessage,
+    GraphQLFormLayoutResponse,
+    GraphQLError,
+} from './glide/types'
+export { fetchFormLayout, updateRecord, type FormQueryVariables } from './glide/api'
+export { recordValuesToData, recordValuesToDisplayValues } from './glide/coerce'
+export { formLayoutToJsonSchema, formLayoutToUiSchema } from './glide/transform'
+export {
+    loadGlideForm,
+    type LoadGlideFormResult,
+    type LoadGlideFormMeta,
+    type LoadGlideFormOptions,
 } from './glide/load'
+export {
+    NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+    NOW_SCHEMA_UI_FORM_QUERY,
+} from './glide/queries'

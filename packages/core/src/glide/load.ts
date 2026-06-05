@@ -1,71 +1,76 @@
 /**
- * High-level loaders for Glide table data.
+ * High-level loader for Glide form data.
  *
- *   loadGlideSchema(table)        → { schema, ui, meta }
- *   loadGlideRecord(table, sysId) → { data, displayValues }
+ *     const result = await loadGlideForm('sys_user', sysId)
+ *     // result.schema   — JSONSchema7
+ *     // result.ui       — UISchema with .layout.sections populated
+ *     // result.data     — typed record values
+ *     // result.displayValues — per-field resolved labels
+ *     // result.meta     — modCount + auth flags + last error
+ *     // result.formMessages / result.fieldMessages — server-pushed UI state
  *
- * They're separate functions on purpose: schema-only consumers (e.g. a form
- * preview / schema editor) don't need to fetch a record, and record-only
- * consumers who already have the schema can skip the meta round-trip by
- * passing the previously-loaded `meta` in `LoadRecordOptions`.
+ * Single GraphQL round-trip (`nowSchemaUiForm` op). Replaces the previous
+ * `loadGlideSchema` + `loadGlideRecord` pair, which required two REST
+ * calls — that data is all in one response now.
  *
- * The underlying primitives (`fetchTableMeta`, `fetchRecord`, transformers,
- * coerce) are also exported — drop down if you need finer control.
+ * Drop down to `fetchFormLayout` / `recordValuesToData` / transformers
+ * directly if you need finer control over the pipeline.
  */
 
 import type { JSONSchema7 } from 'json-schema'
-import type { GlideTableMeta } from './types'
-import { fetchRecord, fetchTableMeta } from './api'
-import { recordToData, recordToDisplayValues } from './coerce'
-import { glideMetaToJsonSchema, glideMetaToUiSchema, type UISchema } from './transform'
+import { fetchFormLayout, type FormQueryVariables } from './api'
+import { recordValuesToData, recordValuesToDisplayValues } from './coerce'
+import { formLayoutToJsonSchema, formLayoutToUiSchema, type UISchema } from './transform'
+import type { FieldMessage, FormMessage } from './types'
 
-export type LoadSchemaResult = {
+export type LoadGlideFormResult = {
     schema: JSONSchema7
     ui: UISchema
-    /** The raw metadata, kept so callers can reuse it (e.g. pass to loadGlideRecord). */
-    meta: GlideTableMeta
-}
-
-export type LoadRecordResult = {
     data: Record<string, unknown>
     displayValues: Record<string, string>
+    meta: LoadGlideFormMeta
+    formMessages: FormMessage[]
+    fieldMessages: FieldMessage[]
 }
 
-export type LoadRecordOptions = {
-    view?: string
-    /**
-     * If you already fetched meta (e.g. from a prior loadGlideSchema call),
-     * pass it here to skip a redundant /api/now/ui/meta call.
-     */
-    meta?: GlideTableMeta
+export type LoadGlideFormMeta = {
+    sysId: string
+    /** Optimistic-concurrency token. Send back on save to detect write conflicts. */
+    modCount: number
+    baseTable: string
+    canRead: boolean
+    isValid: boolean
+    lastErrorMessage: string
 }
 
-/**
- * Fetch metadata for `table` and return a renderer-ready JSON Schema + UI
- * Schema pair. Agents can edit either before passing them to <now-schema-form>.
- */
-export async function loadGlideSchema(table: string): Promise<LoadSchemaResult> {
-    const meta = await fetchTableMeta(table)
-    return {
-        schema: glideMetaToJsonSchema(meta),
-        ui: glideMetaToUiSchema(meta),
-        meta,
-    }
-}
+export type LoadGlideFormOptions = Omit<FormQueryVariables, 'table' | 'sysId'>
 
 /**
- * Fetch a single record and coerce it into typed data. Pass `options.meta` to
- * skip a redundant metadata call if you already have it.
+ * Fetch the schema + layout + record values for a Glide table (and
+ * optionally a record). Omit `sysId` to request the empty form layout
+ * (useful for "show me the shape" previews).
  */
-export async function loadGlideRecord(
+export async function loadGlideForm(
     table: string,
-    sysId: string,
-    options: LoadRecordOptions = {}
-): Promise<LoadRecordResult> {
-    const meta = options.meta ?? (await fetchTableMeta(table))
-    const record = await fetchRecord(table, sysId, options.view)
+    sysId?: string,
+    options: LoadGlideFormOptions = {}
+): Promise<LoadGlideFormResult> {
+    const layout = await fetchFormLayout({ table, sysId, ...options })
+
     return {
-        data: recordToData(record, meta),
-        displayValues: recordToDisplayValues(record, meta),
+        schema: formLayoutToJsonSchema(layout),
+        ui: formLayoutToUiSchema(layout),
+        data: recordValuesToData(layout.recordValues, layout.elementsData),
+        displayValues: recordValuesToDisplayValues(layout.recordValues),
+        meta: {
+            sysId: layout.sysId,
+            modCount: layout.recordMetadata?.modCount ?? 0,
+            baseTable: layout.baseTable,
+            canRead: layout.canReadRecord,
+            isValid: layout.isValidRecord,
+            lastErrorMessage: layout.lastErrorMessage,
+        },
+        formMessages: layout.formMessages ?? [],
+        fieldMessages: layout.fieldMessages ?? [],
     }
 }

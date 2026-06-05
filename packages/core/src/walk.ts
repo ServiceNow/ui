@@ -26,8 +26,33 @@ export type FieldSpec = {
 export type UISchema = {
     /** Optional per-field hints, keyed by property name. */
     fields?: Record<string, UIOptions>
-    /** Reserved for future use; today the walker emits all properties in declaration order. */
-    layout?: unknown
+    /** Optional section/row layout. When present, adapters can render
+     * sections + rows instead of the schema's declaration order. */
+    layout?: UILayout
+}
+
+/**
+ * Layout hint: form is laid out as sections; each section is a list of
+ * rows; each row is a list of cells (one or more fields per cell).
+ * Mirrors the shape returned by the Glide form layout query.
+ */
+export type UILayout = {
+    sections: UISection[]
+}
+
+export type UISection = {
+    sysId: string
+    /** Internal caption (may be empty). */
+    caption: string
+    /** Display caption shown to the user. */
+    captionDisplay: string
+    rows: UISectionRow[]
+}
+
+export type UISectionRow = UISectionCell[]
+
+export type UISectionCell = {
+    fields: string[]
 }
 
 /**

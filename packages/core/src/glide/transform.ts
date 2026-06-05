@@ -1,41 +1,21 @@
 /**
- * Glide table metadata → JSON Schema + UI Schema.
+ * GraphQL `formLayout` response → JSON Schema + UI Schema.
  *
- * Reads the response from /api/now/ui/meta/{table} and produces:
- *   - a standard-shaped JSON Schema (with our `x-snc-reference` extension
- *     keyword for reference fields, picked up by the reference widget)
- *   - a UI Schema with per-field `'ui:widget'` hints for textarea, password,
- *     etc. — the rest of the rendering is decided by JSON Schema type/format
+ * One traversal of `elementsData` produces both the JSON Schema (types,
+ * required, x-snc-reference for refs) and the UI Schema (widget hints +
+ * section layout copied from `sectionLayout`).
  *
- * No DSL, no per-component config. Agents customize by editing the schemas
- * the loader returns.
+ * Server-side view rules already filter visibility, so we don't need a
+ * client-side `HIDDEN_BY_DEFAULT` list anymore. Anything the server sends
+ * gets rendered; anything it withholds (sys_id, sys_created_*, etc.) isn't.
  */
 
 import type { JSONSchema7 } from 'json-schema'
-import type { GlideColumnMeta, GlideTableMeta } from './types'
 import type { UIOptions } from '../context'
 import type { UISchema } from '../walk'
-export type { UISchema } from '../walk'
+import type { ElementData, ElementDictionary, FormLayout } from './types'
 
-/**
- * Glide system columns suppressed from the rendered form by default.
- * Most are server-managed (sys_id, sys_created_*, sys_updated_*, sys_mod_count);
- * sys_tags / sys_class_name / sys_domain* are editable in some workflows but
- * rarely useful inline. Agents can re-introduce any of these by editing the
- * returned schema before passing it to <now-schema-form>.
- */
-const HIDDEN_BY_DEFAULT = new Set([
-    'sys_id',
-    'sys_created_by',
-    'sys_created_on',
-    'sys_updated_by',
-    'sys_updated_on',
-    'sys_mod_count',
-    'sys_tags',
-    'sys_class_name',
-    'sys_domain',
-    'sys_domain_path',
-])
+export type { UISchema } from '../walk'
 
 /** Internal types that should render as `<textarea>`. */
 const MULTILINE_TYPES = new Set([
@@ -48,51 +28,46 @@ const MULTILINE_TYPES = new Set([
     'xml',
 ])
 
-function hasChoices(col: GlideColumnMeta): boolean {
-    const ct = typeof col.choice_type === 'string' ? Number.parseInt(col.choice_type, 10) : col.choice_type
-    return !!ct && ct !== 0 && Array.isArray(col.choices) && (col.choices as unknown[]).length > 0
+function isReferenceElement(el: ElementData): boolean {
+    return typeof el.reference === 'string' && el.reference.length > 0 &&
+        (el.dictionary.internalType === 'reference' || el.dictionary.type === 'reference')
 }
 
-function isReferenceField(col: GlideColumnMeta): boolean {
-    return typeof col.reference === 'string' && col.reference.length > 0
+function hasChoices(el: ElementData): boolean {
+    return Array.isArray(el.choices) && el.choices.length > 0
 }
 
-function shouldInclude(col: GlideColumnMeta): boolean {
-    if (HIDDEN_BY_DEFAULT.has(col.name)) return false
-    // function fields are computed server-side; not editable.
-    if ((col as any).is_function) return false
-    return true
-}
+function elementToProperty(el: ElementData): JSONSchema7 {
+    const dict = el.dictionary
+    const base: JSONSchema7 = { title: dict.label || dict.name }
+    if (dict.fieldHint) (base as any).description = dict.fieldHint
+    if (dict.sys_readonly) (base as any).readOnly = true
 
-function columnToProperty(col: GlideColumnMeta): JSONSchema7 {
-    const base: JSONSchema7 = {
-        title: col.label ?? col.name,
-    }
-    if (col.hint) (base as any).description = col.hint
-    if (col.read_only) (base as any).readOnly = true
-
-    // Reference fields are tagged with our extension keyword so the reference
-    // widget (Phase 4) can match by tester rather than guessing from format.
-    if (isReferenceField(col)) {
+    // Reference fields tagged with our extension keyword so the reference
+    // widget picks them up via tester match.
+    if (isReferenceElement(el)) {
         return {
             ...base,
             type: 'string',
             ['x-snc-reference' as any]: {
-                table: col.reference,
-                displayField: col.reference_display_field ?? 'name',
+                table: el.reference,
+                displayField: el.referenceKey ?? 'name',
             },
         } as JSONSchema7
     }
 
-    if (hasChoices(col)) {
+    // Choice fields get a oneOf — the select / radio widgets read this.
+    if (hasChoices(el)) {
         return {
             ...base,
             type: 'string',
-            oneOf: (col.choices ?? []).map((c) => ({ const: c.value, title: c.label })),
+            oneOf: el.choices!.map((c) => ({ const: c.value, title: c.displayValue })),
         } as JSONSchema7
     }
 
-    const t = (col.internal_type ?? col.type ?? '').toLowerCase()
+    const t = (dict.internalType || dict.type || '').toLowerCase()
+    const maxLength = el.maxLength ?? dict.maxLength
+
     switch (t) {
         case 'boolean':
             return { ...base, type: 'boolean' }
@@ -111,9 +86,9 @@ function columnToProperty(col: GlideColumnMeta): JSONSchema7 {
         case 'glide_time':
             return { ...base, type: 'string', format: 'date-time' }
         case 'url':
-            return { ...base, type: 'string', format: 'uri', maxLength: col.max_length }
+            return { ...base, type: 'string', format: 'uri', ...(maxLength ? { maxLength } : {}) }
         case 'email':
-            return { ...base, type: 'string', format: 'email', maxLength: col.max_length }
+            return { ...base, type: 'string', format: 'email', ...(maxLength ? { maxLength } : {}) }
         case 'journal':
         case 'journal_input':
         case 'journal_list':
@@ -123,33 +98,27 @@ function columnToProperty(col: GlideColumnMeta): JSONSchema7 {
         case 'xml':
         case 'password':
         case 'password2':
-            return { ...base, type: 'string', maxLength: col.max_length }
+            return { ...base, type: 'string', ...(maxLength ? { maxLength } : {}) }
         case 'string':
         case 'varchar':
         default:
-            return {
-                ...base,
-                type: 'string',
-                ...(col.max_length ? { maxLength: col.max_length } : {}),
-            }
+            return { ...base, type: 'string', ...(maxLength ? { maxLength } : {}) }
     }
 }
 
 /**
- * Build a JSON Schema from Glide table metadata. Every non-system column
- * becomes a property; mandatory writable columns go into `required`.
+ * Build a JSON Schema from the GraphQL formLayout response. One property
+ * per element; mandatory writable elements go into `required`.
  */
-export function glideMetaToJsonSchema(meta: GlideTableMeta): JSONSchema7 {
+export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
     const properties: Record<string, JSONSchema7> = {}
     const required: string[] = []
 
-    const cols = meta.columns ?? {}
-    for (const name of Object.keys(cols)) {
-        const col = { ...cols[name], name } as GlideColumnMeta
-        if (!shouldInclude(col)) continue
-
-        properties[name] = columnToProperty(col)
-        if (col.mandatory && !col.read_only) required.push(name)
+    for (const el of layout.elementsData ?? []) {
+        properties[el.name] = elementToProperty(el)
+        if (el.dictionary.isMandatory && !el.dictionary.sys_readonly) {
+            required.push(el.name)
+        }
     }
 
     return {
@@ -160,31 +129,38 @@ export function glideMetaToJsonSchema(meta: GlideTableMeta): JSONSchema7 {
 }
 
 /**
- * Build a UI Schema from Glide metadata. Today this only sets `'ui:widget'`
- * hints for multiline (journal/html/script/xml) and password types — most
- * fields render via the JSON Schema alone.
+ * Build a UI Schema from the GraphQL formLayout response. Sets per-field
+ * widget hints (textarea/password) and populates `ui.layout.sections`
+ * from `sectionLayout`.
  */
-export function glideMetaToUiSchema(meta: GlideTableMeta): UISchema {
+export function formLayoutToUiSchema(layout: FormLayout): UISchema {
     const fields: Record<string, UIOptions> = {}
-    const cols = meta.columns ?? {}
 
-    for (const name of Object.keys(cols)) {
-        const col = { ...cols[name], name } as GlideColumnMeta
-        if (!shouldInclude(col)) continue
-
+    for (const el of layout.elementsData ?? []) {
         const ui: UIOptions = {}
-        const t = (col.internal_type ?? col.type ?? '').toLowerCase()
+        const t = (el.dictionary.internalType || el.dictionary.type || '').toLowerCase()
 
         if (MULTILINE_TYPES.has(t)) {
             ui['ui:widget'] = 'textarea'
-            ui['ui:options'] = { rows: 4 }
+            const rows = el.defaultRows ?? 4
+            ui['ui:options'] = { rows }
         }
         if (t === 'password' || t === 'password2') {
             ui['ui:widget'] = 'password'
         }
 
-        if (Object.keys(ui).length > 0) fields[name] = ui
+        if (Object.keys(ui).length > 0) fields[el.name] = ui
     }
 
-    return { fields }
+    return {
+        fields,
+        layout: {
+            sections: (layout.sectionLayout ?? []).map((s) => ({
+                sysId: s.sysId,
+                caption: s.caption,
+                captionDisplay: s.captionDisplay,
+                rows: s.rows ?? [],
+            })),
+        },
+    }
 }

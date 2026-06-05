@@ -12,3 +12,4 @@ catalog:
   '@types/react-dom': 19.x
   '@types/json-schema': ^7.0.15
   '@radix-ui/themes': 3.2.1
+  sn-http-request: 29.x
