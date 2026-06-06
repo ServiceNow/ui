@@ -46,7 +46,15 @@ async function getHttp(): Promise<SnHttpClient> {
     return _http
 }
 
-import type { FormLayout, GraphQLFormLayoutResponse } from './types'
+import type {
+    FormLayout,
+    GraphQLFormLayoutResponse,
+    ListFieldValue,
+    ListRecord,
+    TableApiCell,
+    TableApiRecord,
+    TableApiResponse,
+} from './types'
 import {
     NOW_SCHEMA_UI_FORM_OPERATION_NAME,
     OPTIONAL_DICTIONARY_FIELDS,
@@ -138,4 +146,120 @@ export async function updateRecord(
         { data: payload }
     )
     return response?.data ?? response
+}
+
+/* ─── record list (Table REST API) ─── */
+
+export type TableQueryVariables = {
+    /** Table to read (e.g. `incident`). */
+    table: string
+    /**
+     * Restrict the columns returned. `sys_id` is always added so each row
+     * has a stable key. Omit to let the platform return every field.
+     */
+    fields?: string[]
+    /** Encoded query (the `sysparm_query` string, e.g. `active=true^ORDERBYnumber`). */
+    query?: string
+    /** Max rows to return. Defaults to 50. */
+    limit?: number
+    /** Row offset for paging. Defaults to 0. */
+    offset?: number
+    /** Form/list view whose column set + ACLs apply. */
+    view?: string
+    /**
+     * Sort field. Appended to the query as an `ORDERBY` clause (server-side
+     * sort), so it composes with any `ORDERBY` already in `query`.
+     */
+    orderBy?: string
+    /** Sort direction for `orderBy`. Defaults to `asc`. */
+    orderDir?: 'asc' | 'desc'
+}
+
+/**
+ * Fetch a page of records from a table via the REST Table API
+ * (`GET /api/now/table/{table}`), requested with `sysparm_display_value=all`
+ * so each field carries both its raw `value` and `displayValue`. Rows are
+ * normalized to {@link ListRecord}. `total` is read from the
+ * `X-Total-Count` header when the gateway includes it.
+ *
+ * Same-origin, `X-UserToken`-authenticated, like {@link fetchFormLayout}.
+ */
+export async function fetchTableRecords(
+    variables: TableQueryVariables
+): Promise<{ records: ListRecord[]; total?: number }> {
+    const http = await getHttp()
+    const { table, fields, query, limit = 50, offset = 0, view, orderBy, orderDir } = variables
+
+    const params: Record<string, unknown> = {
+        sysparm_display_value: 'all',
+        sysparm_limit: limit,
+        sysparm_offset: offset,
+    }
+    // Server-side sort: ServiceNow encodes ordering in the query as
+    // `ORDERBY{field}` / `ORDERBYDESC{field}`. Append it so it composes with
+    // any ordering the caller already put in `query`.
+    const orderClause = orderBy ? `ORDERBY${orderDir === 'desc' ? 'DESC' : ''}${orderBy}` : ''
+    const fullQuery = [query, orderClause].filter(Boolean).join('^')
+    if (fullQuery) params.sysparm_query = fullQuery
+    if (view) params.sysparm_view = view
+    if (fields && fields.length) {
+        // Always include sys_id so each row has a stable key. Dedupe with
+        // concat + filter rather than `Array.from(new Set(...))`: ServiceNow
+        // classic UI pages load Prototype.js, whose non-spec `Array.from`
+        // returns [] for a Set — which would blank out sysparm_fields.
+        const wanted = ['sys_id']
+            .concat(fields)
+            .filter((field, i, arr) => arr.indexOf(field) === i)
+        params.sysparm_fields = wanted.join(',')
+    }
+
+    const response = await http.request(
+        `/api/now/table/${encodeURIComponent(table)}`,
+        'GET',
+        { params }
+    )
+    const body: TableApiResponse = response?.data ?? response
+
+    if (body?.error) {
+        throw new Error(
+            `[now-schema-ui] Table API error: ${body.error.message ?? body.error.detail ?? 'unknown'}`
+        )
+    }
+
+    return {
+        records: (body.result ?? []).map(normalizeRow),
+        total: readTotalCount(response),
+    }
+}
+
+/** Normalize one raw Table API row into a {@link ListRecord}. */
+function normalizeRow(raw: TableApiRecord): ListRecord {
+    const fields: Record<string, ListFieldValue> = {}
+    let sysId = ''
+    for (const [name, cell] of Object.entries(raw)) {
+        const fv = toFieldValue(cell)
+        fields[name] = fv
+        if (name === 'sys_id') sysId = fv.value
+    }
+    return { sysId, fields }
+}
+
+/** Coerce a raw cell (object with display_value=all, or a bare string) to {@link ListFieldValue}. */
+function toFieldValue(cell: TableApiCell): ListFieldValue {
+    if (cell && typeof cell === 'object') {
+        const value = cell.value ?? ''
+        const displayValue = cell.display_value ?? value
+        return { value: String(value), displayValue: String(displayValue), link: cell.link }
+    }
+    const s = cell == null ? '' : String(cell)
+    return { value: s, displayValue: s }
+}
+
+/** Best-effort read of the `X-Total-Count` response header (case-insensitive). */
+function readTotalCount(response: unknown): number | undefined {
+    const headers = (response as { headers?: Record<string, unknown> } | null)?.headers
+    if (!headers) return undefined
+    const raw = headers['x-total-count'] ?? headers['X-Total-Count']
+    const n = raw != null ? Number(raw) : NaN
+    return Number.isFinite(n) ? n : undefined
 }
