@@ -26,8 +26,12 @@
  *
  * Use dialog-specific keyframes that preserve the translate alongside
  * the scale, so the centering is maintained throughout the animation.
- * Declared after the shared `.ds-panel[data-state='open']` rule, so we
- * win on cascade by source order at equal specificity.
+ * The content element carries both `ds-panel` and `ds-dialog-content`
+ * (see Dialog.tsx), so we qualify the selector with BOTH classes: that
+ * out-specifies the shared `.ds-panel[data-state]` rule and wins no
+ * matter how the component CSS files are concatenated. (The proto-css
+ * bundle orders them alphabetically, so Overlay's `.ds-panel` rule
+ * actually lands AFTER this file — source order alone would lose.)
  */
 @keyframes ds-dialog-in {
     from {
@@ -51,11 +55,11 @@
     }
 }
 
-.ds-dialog-content[data-state='open'] {
+.ds-dialog-content.ds-panel[data-state='open'] {
     animation: ds-dialog-in var(--ds-duration-normal) var(--ds-easing-standard);
 }
 
-.ds-dialog-content[data-state='closed'] {
+.ds-dialog-content.ds-panel[data-state='closed'] {
     animation: ds-dialog-out var(--ds-duration-fast) var(--ds-easing-standard);
 }
 

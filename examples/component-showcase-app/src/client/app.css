@@ -1,0 +1,190 @@
+/*
+ * Layout for the component showcase page. Component styling itself comes from
+ * the library: `@servicenow/now-schema-ui-react/style.css` ships the `--ds-*`
+ * design tokens, and the `@layer proto` component CSS is injected at runtime
+ * when the package is imported (see the package's index.ts). Everything here
+ * is just page chrome — and it reads from the same `--ds-*` tokens, so the
+ * chrome re-themes together with the primitives (off the host `--now-*` vars
+ * inside ServiceNow, or the token fallbacks standalone).
+ */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--ds-bg-page);
+    color: var(--ds-text-primary);
+    font-family: var(--ds-font-family-body);
+    font-size: var(--ds-font-size-md);
+    line-height: var(--ds-line-height-normal);
+}
+
+a {
+    color: var(--ds-text-accent);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* ----- Toolbar (DaisyUI toggle) ----- */
+.showcase-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--ds-z-sticky);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-3) var(--ds-space-6);
+    background: var(--ds-bg-surface);
+    border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+/* ----- Showcase page layout ----- */
+.showcase {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: var(--ds-space-8) var(--ds-space-6) var(--ds-space-12);
+}
+
+.showcase__header {
+    margin-bottom: var(--ds-space-8);
+}
+
+.showcase__eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ds-text-tertiary);
+    font-size: var(--ds-font-size-xs);
+    font-weight: var(--ds-font-weight-semibold);
+    margin: 0 0 var(--ds-space-2);
+}
+
+.showcase__title {
+    font-family: var(--ds-font-family-heading);
+    font-size: var(--ds-font-size-3xl);
+    font-weight: var(--ds-font-weight-semibold);
+    color: var(--ds-text-primary);
+    margin: 0 0 var(--ds-space-2);
+    letter-spacing: -0.01em;
+}
+
+.showcase__subtitle {
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-size-lg);
+    margin: 0;
+    max-width: 70ch;
+}
+
+.showcase__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    margin: var(--ds-space-6) 0 var(--ds-space-8);
+    /* Visibly distinct from the page surface so the sticky nav reads as
+     * a separate UI element rather than blending with the body. */
+    background: var(--ds-bg-subtle);
+    border: 1px solid var(--ds-border-default);
+    border-radius: var(--ds-radius-lg);
+    box-shadow: var(--ds-shadow-md);
+    position: sticky;
+    /* Offset below the sticky toolbar (measured at runtime in app.tsx and
+     * published to <html> as --showcase-toolbar-height). Fallback covers the
+     * first paint before the layout effect runs. */
+    top: calc(var(--showcase-toolbar-height, 3.25rem) + var(--ds-space-2));
+    z-index: var(--ds-z-sticky);
+}
+
+.showcase__nav a {
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-size-sm);
+    font-weight: var(--ds-font-weight-medium);
+    padding: var(--ds-space-1) var(--ds-space-2);
+    border-radius: var(--ds-radius-md);
+    text-decoration: none;
+}
+
+.showcase__nav a:hover {
+    background: var(--ds-bg-hover);
+    color: var(--ds-text-primary);
+    text-decoration: none;
+}
+
+.section {
+    background: var(--ds-bg-surface);
+    border: 1px solid var(--ds-border-subtle);
+    border-radius: var(--ds-radius-xl);
+    box-shadow: var(--ds-shadow-sm);
+    margin-bottom: var(--ds-space-6);
+    /* No `overflow: hidden` so absolutely-positioned descendants like
+     * the NavigationMenu dropdown can extend past the section's bottom. */
+    /* When the jump-nav scrolls to a section, keep its top clear of the two
+     * stacked sticky bars (toolbar + nav). Both heights are published at
+     * runtime (see app.tsx / Showcase.tsx); fallbacks cover first paint. */
+    scroll-margin-top: calc(
+        var(--showcase-toolbar-height, 3.25rem) + var(--showcase-nav-height, 3.5rem) +
+            var(--ds-space-4)
+    );
+}
+
+.section__header {
+    padding: var(--ds-space-4) var(--ds-space-5);
+    border-bottom: 1px solid var(--ds-border-subtle);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ds-space-4);
+}
+
+.section__title {
+    margin: 0;
+    font-family: var(--ds-font-family-heading);
+    font-size: var(--ds-font-size-xl);
+    font-weight: var(--ds-font-weight-semibold);
+    color: var(--ds-text-primary);
+    letter-spacing: -0.01em;
+}
+
+.section__description {
+    margin: var(--ds-space-1) 0 0;
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-size-sm);
+}
+
+.section__body {
+    padding: var(--ds-space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-5);
+}
+
+/* These helpers use a `sc-` (showcase) prefix on purpose: DaisyUI ships
+ * component classes named `.stack`, `.label`, etc., and the optional DaisyUI
+ * bridge injects them globally. An unprefixed `.stack` here would collide with
+ * DaisyUI's `.stack > * { height: 100% }`, collapsing fixed-height children
+ * like the Progress bar to 0. Namespacing keeps the layout chrome isolated. */
+.sc-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-3);
+}
+
+.sc-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+}
+
+.sc-label {
+    font-size: var(--ds-font-size-sm);
+    font-weight: var(--ds-font-weight-medium);
+    color: var(--ds-text-secondary);
+}
+
+.sc-muted {
+    color: var(--ds-text-tertiary);
+    font-size: var(--ds-font-size-sm);
+}

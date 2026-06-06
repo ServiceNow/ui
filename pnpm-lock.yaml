@@ -36,6 +36,46 @@ importers:
         specifier: 5.5.4
         version: 5.5.4
 
+  examples/component-showcase-app:
+    dependencies:
+      '@radix-ui/react-icons':
+        specifier: ^1.3.2
+        version: 1.3.2(react@19.2.7)
+      '@servicenow/now-schema-ui-core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@servicenow/now-schema-ui-react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      react:
+        specifier: 'catalog:'
+        version: 19.2.7
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.7(react@19.2.7)
+    devDependencies:
+      '@servicenow/glide':
+        specifier: 27.0.5
+        version: 27.0.5
+      '@servicenow/isomorphic-rollup':
+        specifier: latest
+        version: 1.3.5
+      '@servicenow/sdk':
+        specifier: latest
+        version: 4.7.2
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.16
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.2.3(@types/react@19.2.16)
+      typescript:
+        specifier: 5.5.4
+        version: 5.5.4
+      undici:
+        specifier: ^7.0.0
+        version: 7.27.0
+
   examples/playground-app:
     dependencies:
       '@babel/standalone':
