@@ -113,3 +113,40 @@ export type ElementDictionary = {
      */
     readOnlyOption?: string
 }
+
+/* ─── record list (Table REST API) ─── */
+
+/**
+ * One field's value as returned by the Table API with
+ * `sysparm_display_value=all`: both the raw stored `value` and the
+ * human-readable `displayValue`, plus a relative API `link` for reference
+ * fields.
+ */
+export type ListFieldValue = {
+    value: string
+    displayValue: string
+    /** Relative API link for reference fields, when the platform supplies one. */
+    link?: string
+}
+
+/**
+ * A normalized list row: the record's `sysId` plus a map of field name →
+ * {@link ListFieldValue}. Produced by {@link import('./api').fetchTableRecords}.
+ */
+export type ListRecord = {
+    sysId: string
+    fields: Record<string, ListFieldValue>
+}
+
+/**
+ * Raw Table API row. With `sysparm_display_value=all` each field is an
+ * object; older/scalar responses may hand back a bare string, so accept both.
+ */
+export type TableApiCell = string | { value?: string; display_value?: string; link?: string }
+export type TableApiRecord = Record<string, TableApiCell>
+
+export type TableApiResponse = {
+    result?: TableApiRecord[]
+    /** Present (instead of `result`) when the request is rejected. */
+    error?: { message?: string; detail?: string }
+}

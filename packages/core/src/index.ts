@@ -44,8 +44,19 @@ export type {
     FieldMessage,
     GraphQLFormLayoutResponse,
     GraphQLError,
+    ListFieldValue,
+    ListRecord,
+    TableApiCell,
+    TableApiRecord,
+    TableApiResponse,
 } from './glide/types'
-export { fetchFormLayout, updateRecord, type FormQueryVariables } from './glide/api'
+export {
+    fetchFormLayout,
+    updateRecord,
+    fetchTableRecords,
+    type FormQueryVariables,
+    type TableQueryVariables,
+} from './glide/api'
 export { recordValuesToData, recordValuesToDisplayValues } from './glide/coerce'
 export { formLayoutToJsonSchema, formLayoutToUiSchema } from './glide/transform'
 export {
@@ -54,6 +65,11 @@ export {
     type LoadGlideFormMeta,
     type LoadGlideFormOptions,
 } from './glide/load'
+export {
+    loadGlideList,
+    type LoadGlideListResult,
+    type LoadGlideListOptions,
+} from './glide/list'
 export {
     NOW_SCHEMA_UI_FORM_OPERATION_NAME,
     NOW_SCHEMA_UI_FORM_QUERY,

@@ -42,8 +42,17 @@ export {
 } from './components/NowSchemaField'
 export { FieldWrapper, type FieldWrapperProps } from './components/FieldWrapper'
 
+/* ─── record list (Workspace-style; table mode fetches via core) ─── */
+export {
+    NowList,
+    type NowListProps,
+    type NowListColumn,
+    type NowListSort,
+} from './components/NowList'
+
 /* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
 export { useGlideForm, type UseGlideFormState } from './hooks/useGlideForm'
+export { useGlideList, type UseGlideListState } from './hooks/useGlideList'
 export { useGlideSubmit, type UseGlideSubmitResult, type SubmitStatus } from './hooks/useGlideSubmit'
 
 /* ─── widget registry (escape hatch for custom widgets) ─── */
@@ -72,3 +81,9 @@ export {
     hasOptions,
 } from '@servicenow/now-schema-ui-core'
 export type { Option, FieldSpec, UISchema } from '@servicenow/now-schema-ui-core'
+export type {
+    ListRecord,
+    ListFieldValue,
+    LoadGlideListResult,
+    LoadGlideListOptions,
+} from '@servicenow/now-schema-ui-core'

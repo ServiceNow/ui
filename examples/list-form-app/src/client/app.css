@@ -1,0 +1,84 @@
+/*
+ * Shell layout for the list → form demo. All colors / spacing / type read
+ * from the library's `--ds-*` design tokens (delivered by the package at
+ * runtime), so the chrome re-themes together with the NowList / NowSchemaForm
+ * primitives — off the host `--now-*` vars inside ServiceNow, or the token
+ * fallbacks standalone.
+ */
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--ds-bg-page);
+    color: var(--ds-text-primary);
+    font-family: var(--ds-font-family-body);
+    line-height: var(--ds-line-height-normal);
+}
+
+.lf {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: var(--ds-space-8) var(--ds-space-4) var(--ds-space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-5);
+}
+
+.lf__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+}
+
+.lf__title {
+    margin: 0;
+    font-family: var(--ds-font-family-heading);
+    font-size: var(--ds-font-size-2xl);
+    font-weight: var(--ds-font-weight-semibold);
+    color: var(--ds-text-primary);
+}
+
+.lf__subtitle {
+    margin: 0;
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-font-size-md);
+}
+
+.lf__subtitle code,
+.lf__crumb code {
+    background: var(--ds-bg-subtle);
+    padding: 1px var(--ds-space-1);
+    border-radius: var(--ds-radius-sm);
+    font-family: var(--ds-font-family-mono);
+    font-size: var(--ds-font-size-xs);
+}
+
+/* Controls row: the two fields grow, the Load button sits at the baseline. */
+.lf__controls {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--ds-space-3);
+    flex-wrap: wrap;
+}
+
+.lf__controls .ds-field {
+    flex: 1 1 220px;
+}
+
+/* Drill-down toolbar (back nav + breadcrumb). */
+.lf__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+}
+
+.lf__crumb {
+    color: var(--ds-text-tertiary);
+    font-size: var(--ds-font-size-sm);
+}
+
+.lf__hint {
+    margin: 0;
+    color: var(--ds-text-tertiary);
+    font-size: var(--ds-font-size-sm);
+}
