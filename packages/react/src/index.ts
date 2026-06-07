@@ -6,22 +6,30 @@
  * `dist/index.css`, available at the `@servicenow/now-schema-ui-react/style.css`
  * subpath export).
  *
- * Two stylesheet delivery paths, by necessity:
- *   - Static (this bundle → dist/index.css): only sass-safe CSS — tokens.css
- *     (`--ds-*` design tokens), daisy-fixes.css (unlayered DaisyUI corrections),
- *     and Form.css. These contain no `@layer`, so the ServiceNow SDK's CSS
- *     pipeline can inline them when a consumer imports the stylesheet.
- *   - Runtime injection (ensureProtoStyles): the `@layer proto` primitive
- *     component CSS. It can't go through the SDK's importable-CSS pipeline (see
- *     lib/inject-proto.ts), so it's injected as a <style> string on import.
+ * Styles are injected as <style> strings on import (ensureBaseStyles +
+ * ensureProtoStyles) rather than imported as .css. The ServiceNow SDK can't
+ * consume a published package's out-of-client-dir stylesheet — it bails and
+ * emits a relative-path asset that Rollup rejects (see lib/inject-proto.ts) —
+ * so injection is the only delivery path that works in now-sdk apps.
+ *
+ *   - ensureBaseStyles: the static "base" CSS — tokens.css (`--ds-*` design
+ *     tokens), daisy-fixes.css, Form.css.
+ *   - ensureProtoStyles: the `@layer proto` primitive component CSS.
+ *
+ * The same base CSS is still bundled into dist/index.css (the `style.css`
+ * export) for bundler-based consumers (Vite/webpack) who prefer an import; the
+ * `import './*.css'` lines below feed that artifact. Importing it is optional —
+ * injection already covers it — and must be avoided in now-sdk apps.
  */
 
 import './tokens.css'
 import './daisy-fixes.css'
 import './Form.css'
+import { ensureBaseStyles } from './lib/inject-static'
 import { ensureProtoStyles } from './lib/inject-proto'
 import { registerDefaultWidgets } from './widgets/index'
 
+ensureBaseStyles()
 ensureProtoStyles()
 registerDefaultWidgets()
 
@@ -33,6 +41,7 @@ export { cx, type ClassValue } from './lib/cx'
 export { isDaisyEnabled, setDaisyEnabled, DAISY_MAP } from './lib/daisy'
 export { ensureDaisyuiStyles } from './lib/inject-daisyui'
 export { ensureProtoStyles } from './lib/inject-proto'
+export { ensureBaseStyles } from './lib/inject-static'
 
 export { NowSchemaForm, type NowSchemaFormProps } from './components/NowSchemaForm'
 export {
@@ -54,6 +63,11 @@ export {
 export { useGlideForm, type UseGlideFormState } from './hooks/useGlideForm'
 export { useGlideList, type UseGlideListState } from './hooks/useGlideList'
 export { useGlideSubmit, type UseGlideSubmitResult, type SubmitStatus } from './hooks/useGlideSubmit'
+export {
+    useReferenceLookup,
+    type UseReferenceLookupOptions,
+    type UseReferenceLookupResult,
+} from './hooks/useReferenceLookup'
 
 /* ─── widget registry (escape hatch for custom widgets) ─── */
 export {

@@ -5,13 +5,34 @@
  *   <div class="now-schema-form__field" data-field="name">
  *     <label class="now-schema-form__label">…</label>
  *     {control}
- *     {hint && <small class="now-schema-form__hint">…</small>}
  *   </div>
+ *
+ * The field's hint/description is surfaced as a tooltip on the field (label +
+ * control) rather than inline subtext, matching the platform form.
  */
 
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import type { UIOptions, WidgetContext } from '@servicenow/now-schema-ui-core'
 import { hintOf, labelOf } from '@servicenow/now-schema-ui-core'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './Tooltip'
+
+/**
+ * Wrap a field element so its hint/description shows as a tooltip on hover
+ * (over the label + control) instead of as inline subtext. Returns the
+ * element unchanged when there's no hint. Shared by FieldWrapper and the
+ * widgets that render their own wrapper (Boolean, Radio).
+ */
+export function withHintTooltip(hint: ReactNode, element: ReactElement): ReactElement {
+    if (!hint) return element
+    return (
+        <TooltipProvider delayDuration={300} disableHoverableContent>
+            <Tooltip>
+                <TooltipTrigger asChild>{element}</TooltipTrigger>
+                <TooltipContent>{hint}</TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    )
+}
 
 export type FieldWrapperProps = {
     ctx: WidgetContext
@@ -44,7 +65,7 @@ export function FieldWrapper({ ctx, modifier, showLabel = true, labelTag = 'labe
     const hint = hintOf(ctx)
     const LabelTag = labelTag
 
-    return (
+    const field = (
         <div className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
             {showLabel && (
                 <LabelTag className={labelClass}>
@@ -57,7 +78,8 @@ export function FieldWrapper({ ctx, modifier, showLabel = true, labelTag = 'labe
                 </LabelTag>
             )}
             {children}
-            {hint && <small className="now-schema-form__hint">{hint}</small>}
         </div>
     )
+
+    return withHintTooltip(hint, field)
 }

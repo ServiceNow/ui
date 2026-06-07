@@ -4,6 +4,14 @@ import { FieldWrapper } from '../components/FieldWrapper'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/Select'
 import type { ReactWidget } from '../widget-types'
 
+// Radix Select reserves value="" for "no selection" and throws on an item with
+// an empty value. ServiceNow choice lists routinely use the empty string for a
+// real, displayable option ("-- None --", "System default", …), so we map it
+// to/from this sentinel for Radix and translate back on change.
+const EMPTY_VALUE = ' '
+const toRadix = (v: string) => (v === '' ? EMPTY_VALUE : v)
+const fromRadix = (v: string) => (v === EMPTY_VALUE ? '' : v)
+
 export const selectTester: Tester = (schema) => (hasOptions(schema) ? 5 : false)
 
 export const selectWidget: ReactWidget = (ctx) => {
@@ -15,8 +23,20 @@ export const selectWidget: ReactWidget = (ctx) => {
         <FieldWrapper ctx={ctx}>
             <Select
                 name={ctx.name}
-                value={currentValue}
-                onValueChange={(v) => ctx.setValue(v)}
+                // When the value matches an option (incl. the empty-string one),
+                // bind via the sentinel map so its label shows. An unmatched
+                // non-empty value binds directly (rendered as a fallback item
+                // below); an unmatched empty value leaves the placeholder showing.
+                value={matched ? toRadix(currentValue) : currentValue || undefined}
+                onValueChange={(v) => {
+                    // Radix fires onValueChange("") on mount for a controlled value
+                    // (its items aren't registered while the popover is closed, so it
+                    // "resets"). Our items never use an empty Radix value — the empty
+                    // choice maps to EMPTY_VALUE — so a raw "" is always that spurious
+                    // reset and must be ignored, or it would wipe the field's value.
+                    if (v === '') return
+                    ctx.setValue(fromRadix(v))
+                }}
                 required={ctx.required || undefined}
                 disabled={isReadOnly(ctx) || isDisabled(ctx) || undefined}
             >
@@ -24,18 +44,16 @@ export const selectWidget: ReactWidget = (ctx) => {
                     <SelectValue placeholder={placeholderOf(ctx)} />
                 </SelectTrigger>
                 <SelectContent>
-                    {/* Radix Select forbids empty-string item values; the unmatched
-                     * fallback only renders when there's a (non-empty) current value. */}
+                    {/* Surface a value the schema's options don't cover so it's
+                     * still visible/selected rather than silently blank. */}
                     {!matched && currentValue && (
                         <SelectItem value={currentValue}>{`${currentValue} (unmapped)`}</SelectItem>
                     )}
-                    {options
-                        .filter((opt) => opt.value !== '')
-                        .map((opt) => (
-                            <SelectItem key={opt.value} value={opt.value}>
-                                {opt.label}
-                            </SelectItem>
-                        ))}
+                    {options.map((opt) => (
+                        <SelectItem key={opt.value} value={toRadix(opt.value)}>
+                            {opt.label}
+                        </SelectItem>
+                    ))}
                 </SelectContent>
             </Select>
         </FieldWrapper>

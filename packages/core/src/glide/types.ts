@@ -150,3 +150,32 @@ export type TableApiResponse = {
     /** Present (instead of `result`) when the request is rejected. */
     error?: { message?: string; detail?: string }
 }
+
+/* ─── reference field typeahead (snRecordReferenceConnected) ─── */
+
+export type GraphQLReferenceDataResponse = {
+    data?: {
+        GlideLayout_Query?: {
+            referenceDataRetriever?: ReferenceDataRetriever | null
+        }
+    }
+    errors?: GraphQLError[]
+}
+
+export type ReferenceDataRetriever = {
+    totalCount: number
+    recentCount: number
+    matchesCount: number
+    /** Recently selected records for this field. */
+    referenceRecentDataList: ReferenceDataRecord[]
+    /** Records matching the typed `chars`. */
+    referenceDataList: ReferenceDataRecord[]
+}
+
+export type ReferenceDataRecord = {
+    sysId: string
+    /** Display value — the referenceKey field's value (e.g. user's name). */
+    referenceKeyValue: string
+    /** Extra columns the platform surfaces for this reference (key/value). */
+    referenceData: { key: string; value: string }[]
+}

@@ -17,8 +17,10 @@
  *   .now-schema-form__input / __select / __textarea / __checkbox / __radio
  *   .now-schema-form__radio-group / __radio-option
  *   .now-schema-form__hint         description / help text
- *   .now-schema-form__reference-value / __reference-target
  *   .now-schema-form__fallback     read-only display for unknown types
+ *
+ * Reference fields use the shared <Typeahead> primitive (ds-typeahead, see
+ * components/Typeahead.css), not classes in this file.
  *
  * Per-field targeting: every field wrapper carries `data-field="<name>"`.
  */
@@ -150,23 +152,9 @@
     font-size: var(--ds-font-size-sm);
 }
 
-.now-schema-form__reference-value {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    padding: var(--ds-space-2);
-    background: var(--ds-bg-subtle);
-    color: var(--ds-text-primary);
-    border: 1px dashed var(--ds-border-default);
-    border-radius: var(--ds-radius-md);
-    font-size: var(--ds-font-size-sm);
-}
-
-.now-schema-form__reference-target {
-    color: var(--ds-text-tertiary);
-    font-size: var(--ds-font-size-xs);
-    font-family: var(--ds-font-family-mono);
-}
+/* Reference fields render the shared <Typeahead> primitive (see
+   components/Typeahead.css); read-only / schema-mode references render a
+   disabled <Input>. No reference-specific chrome lives here. */
 
 .now-schema-form__fallback {
     padding: var(--ds-space-2);
@@ -183,7 +171,8 @@
     border-color: var(--ds-text-negative);
 }
 
-/* Submit row + button (rendered when onSubmit is provided). */
+/* Submit row (rendered when onSubmit is provided). The button itself is the
+   <Button> primitive (ds-button--primary), so it carries its own styling. */
 .now-schema-form__submit-row {
     display: flex;
     align-items: center;
@@ -191,37 +180,6 @@
     padding-top: var(--ds-space-3);
     margin-top: var(--ds-space-2);
     border-top: 1px solid var(--ds-border-subtle);
-}
-
-.now-schema-form__submit {
-    padding: var(--ds-space-2) var(--ds-space-4);
-    background: var(--ds-color-accent-7);
-    color: var(--ds-text-inverse);
-    border: none;
-    border-radius: var(--ds-radius-md);
-    font: inherit;
-    font-weight: var(--ds-font-weight-medium);
-    cursor: pointer;
-    transition: background-color var(--ds-duration-fast) var(--ds-easing-standard);
-}
-
-.now-schema-form__submit:hover:not(:disabled) {
-    background: var(--ds-color-accent-8);
-}
-
-.now-schema-form__submit:active:not(:disabled) {
-    background: var(--ds-color-accent-9);
-}
-
-.now-schema-form__submit:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-}
-
-.now-schema-form__submit:disabled {
-    background: var(--ds-bg-disabled);
-    color: var(--ds-text-disabled);
-    cursor: not-allowed;
 }
 
 .now-schema-form__submit-error {

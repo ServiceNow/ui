@@ -31,9 +31,14 @@
  * DaisyUI's `.select` paints its own dropdown caret via background-image. The
  * proto select trigger already renders a chevron icon, so the two stack up as a
  * double arrow. Drop DaisyUI's painted caret and keep the proto one.
+ *
+ * DaisyUI also reserves ~1.75rem of inline-end padding for that (now removed)
+ * caret, which floats our chevron too far from the edge. Match the proto
+ * trigger's even padding so the chevron sits where it does in default mode.
  */
 .ds-select-trigger.select {
     background-image: none;
+    padding-inline-end: var(--ds-space-3);
 }
 
 /*

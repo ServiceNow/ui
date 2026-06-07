@@ -1,6 +1,6 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hasOptions, hintOf, isDisabled, isReadOnly, labelOf, optionsOf } from '@servicenow/now-schema-ui-core'
-import { extraHtmlAttrs } from '../components/FieldWrapper'
+import { extraHtmlAttrs, withHintTooltip } from '../components/FieldWrapper'
 import { RadioGroup, RadioItem } from '../components/RadioGroup'
 import type { ReactWidget } from '../widget-types'
 
@@ -17,7 +17,8 @@ export const radioWidget: ReactWidget = (ctx) => {
     const { extraClass, attrs } = extraHtmlAttrs(ctx.ui)
     const wrapperClass = `now-schema-form__field now-schema-form__field--radio${extraClass ? ` ${extraClass}` : ''}`
 
-    return (
+    return withHintTooltip(
+        hint,
         <fieldset className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
             <legend
                 className={`now-schema-form__label${ctx.required ? ' now-schema-form__label--required' : ''}`}
@@ -42,7 +43,6 @@ export const radioWidget: ReactWidget = (ctx) => {
                         <RadioItem key={opt.value} value={opt.value} label={opt.label} />
                     ))}
             </RadioGroup>
-            {hint && <small className="now-schema-form__hint">{hint}</small>}
         </fieldset>
     )
 }

@@ -172,3 +172,79 @@ __OPTIONAL_DICTIONARY_FIELDS__
  * Prefer {@link buildFormQuery} when you need to omit fields for a fallback.
  */
 export const NOW_SCHEMA_UI_FORM_QUERY = buildFormQuery()
+
+/* ─── reference field typeahead ─── */
+
+export const SN_REFERENCE_DATA_OPERATION_NAME = 'snRecordReferenceConnected'
+
+/**
+ * `referenceDataRetriever` — server-side reference lookup for a (table,
+ * field) pair. Mirrors the operation the platform's reference field uses.
+ *
+ * The server resolves the field's reference target table and applies its
+ * reference qualifier automatically from `tableName` + `fieldName`; the
+ * `chars` argument is the typed search text. ServiceNow honors a leading
+ * `*` in `chars` as a "contains" search (otherwise it's "starts with").
+ *
+ * Returns two lists: `referenceRecentDataList` (recently selected) and
+ * `referenceDataList` (matches for `chars`). Each record carries its
+ * `sysId`, the display value (`referenceKeyValue`), and the extra columns
+ * the platform chose to surface (`referenceData` key/value pairs).
+ */
+export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
+    query snRecordReferenceConnected(
+        $table: String!
+        $field: String!
+        $sys_id: String
+        $encodedRecord: String
+        $serializedChanges: String
+        $chars: String!
+        $ignoreRefQual: Glide_Boolean
+        $paginationLimit: Int
+        $paginationOffset: Int
+        $sortBy: String
+        $referenceKey: String
+        $overrideReferenceTable: String
+        $query: String
+        $orderByDisplayColumn: Glide_Boolean
+    ) {
+        GlideLayout_Query {
+            referenceDataRetriever(
+                tableName: $table
+                fieldName: $field
+                encodedRecord: $encodedRecord
+                serializedChanges: $serializedChanges
+                pagination: { limit: $paginationLimit offset: $paginationOffset }
+                ignoreTotalCount: true
+                sysId: $sys_id
+                chars: $chars
+                sysparm_ignore_ref_qual: $ignoreRefQual
+                sortBy: $sortBy
+                sysparm_ref_override: $overrideReferenceTable
+                query: $query
+                orderByDisplayColumn: $orderByDisplayColumn
+                referenceKey: $referenceKey
+            ) {
+                totalCount
+                recentCount
+                matchesCount
+                referenceRecentDataList {
+                    sysId
+                    referenceKeyValue
+                    referenceData {
+                        key
+                        value
+                    }
+                }
+                referenceDataList {
+                    sysId
+                    referenceKeyValue
+                    referenceData {
+                        key
+                        value
+                    }
+                }
+            }
+        }
+    }
+`

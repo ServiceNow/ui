@@ -49,14 +49,34 @@ export type {
     TableApiCell,
     TableApiRecord,
     TableApiResponse,
+    GraphQLReferenceDataResponse,
+    ReferenceDataRetriever,
+    ReferenceDataRecord,
 } from './glide/types'
 export {
     fetchFormLayout,
     updateRecord,
     fetchTableRecords,
+    fetchReferenceData,
     type FormQueryVariables,
     type TableQueryVariables,
+    type ReferenceDataVariables,
 } from './glide/api'
+export {
+    REFERENCE_KEYWORD,
+    getReferenceExtension,
+    getReferenceTarget,
+    getReferenceSelection,
+    getReferenceQueryParams,
+    lookupReferences,
+    toReferenceOption,
+    type ReferenceExtension,
+    type ReferenceTarget,
+    type ReferenceSelection,
+    type ReferenceOption,
+    type ReferenceQueryParams,
+    type LookupReferencesOptions,
+} from './glide/reference'
 export { recordValuesToData, recordValuesToDisplayValues } from './glide/coerce'
 export { formLayoutToJsonSchema, formLayoutToUiSchema } from './glide/transform'
 export {

@@ -1,0 +1,168 @@
+/**
+ * Reference-field logic — the three capabilities a ServiceNow reference
+ * field needs, kept adapter-neutral so any UI (react/, future vue/) can
+ * wire them into a widget:
+ *
+ *   1. {@link getReferenceTarget} / {@link getReferenceSelection} — the
+ *      field's target table + display field, and its current value/label.
+ *   2. {@link getReferenceQueryParams} — the query/filter params (reference
+ *      qualifier and overrides) used to scope the lookup.
+ *   3. {@link lookupReferences} — async search by typed text, honoring a
+ *      leading `*` as a "contains" search (ServiceNow `chars` semantics).
+ *
+ * The reference target + display field come from the `x-snc-reference`
+ * keyword that `transform.ts` writes onto the field's JSON Schema.
+ */
+
+import type { JSONSchema7 } from 'json-schema'
+import { fetchReferenceData, type ReferenceDataVariables } from './api'
+import type { ReferenceDataRecord } from './types'
+
+/** Extension keyword the transform writes onto reference-field schemas. */
+export const REFERENCE_KEYWORD = 'x-snc-reference'
+
+/** Shape of the `x-snc-reference` extension on a field's JSON Schema. */
+export type ReferenceExtension = {
+    table?: string
+    displayField?: string
+    /** Optional pre-applied encoded query / reference qualifier. */
+    query?: string
+}
+
+/** Where a reference field points and what column it displays. */
+export type ReferenceTarget = {
+    /** Target table (e.g. `sys_user`). */
+    table: string
+    /** Field used as the display value (e.g. `name`). */
+    displayField: string
+}
+
+/** The currently-stored value of a reference field. */
+export type ReferenceSelection = {
+    /** Record sys_id stored on the field. */
+    value: string
+    /** Human-readable label (display value), falling back to the sys_id. */
+    label: string
+}
+
+/** A normalized, selectable reference option from a lookup. */
+export type ReferenceOption = {
+    /** Record sys_id — the value stored on the field when chosen. */
+    value: string
+    /** Display label (the referenceKey field's value). */
+    label: string
+    /** Secondary columns the platform surfaced, keyed by column name. */
+    fields: Record<string, string>
+}
+
+/** Query/filter params that scope a reference lookup. */
+export type ReferenceQueryParams = Pick<
+    ReferenceDataVariables,
+    'query' | 'ignoreRefQual' | 'referenceKey' | 'overrideReferenceTable' | 'orderByDisplayColumn'
+>
+
+/* ─── 1. target table + current value ─── */
+
+/** Read the raw `x-snc-reference` extension, or null if absent/malformed. */
+export function getReferenceExtension(schema: JSONSchema7): ReferenceExtension | null {
+    if (!schema || typeof schema !== 'object') return null
+    const ext = (schema as Record<string, unknown>)[REFERENCE_KEYWORD]
+    return ext && typeof ext === 'object' ? (ext as ReferenceExtension) : null
+}
+
+/**
+ * The field's reference target. Returns null when the schema isn't a
+ * reference field. `displayField` defaults to `name`.
+ */
+export function getReferenceTarget(schema: JSONSchema7): ReferenceTarget | null {
+    const ext = getReferenceExtension(schema)
+    if (!ext?.table) return null
+    return { table: ext.table, displayField: ext.displayField || 'name' }
+}
+
+/**
+ * The field's current value, pairing the stored sys_id with its display
+ * label. Returns null when there's no value. `displayValue` is the
+ * server-resolved label (from the form layout's recordValues).
+ */
+export function getReferenceSelection(
+    value: unknown,
+    displayValue?: string
+): ReferenceSelection | null {
+    if (value == null || value === '') return null
+    const sysId = String(value)
+    return { value: sysId, label: displayValue || sysId }
+}
+
+/* ─── 2. query / filter params ─── */
+
+/**
+ * Build the query/filter params for a lookup, seeded from the schema's
+ * reference extension (its display field + any pre-applied query) and
+ * merged with caller `overrides`. The server still applies the field's own
+ * reference qualifier from (table, field) unless `ignoreRefQual` is set.
+ */
+export function getReferenceQueryParams(
+    schema: JSONSchema7,
+    overrides: ReferenceQueryParams = {}
+): ReferenceQueryParams {
+    const target = getReferenceTarget(schema)
+    const ext = getReferenceExtension(schema)
+    return {
+        query: ext?.query || undefined,
+        referenceKey: target?.displayField,
+        orderByDisplayColumn: true,
+        ...stripUndefined(overrides),
+    }
+}
+
+/* ─── 3. async lookup ─── */
+
+export type LookupReferencesOptions = {
+    /** Parent record table (e.g. `sc_req_item`). */
+    table: string
+    /** Reference field name on that table (e.g. `watch_list`). */
+    field: string
+    /** Typed text. A leading `*` makes it a "contains" search. */
+    chars: string
+    /** Parent record sys_id, for reference-qualifier context. */
+    sysId?: string
+    /** Max rows. Defaults to 25. */
+    limit?: number
+    /** Query/filter params, e.g. from {@link getReferenceQueryParams}. */
+    params?: ReferenceQueryParams
+}
+
+/**
+ * Look up reference records matching the typed text. The `chars` value is
+ * passed through verbatim so ServiceNow's wildcard semantics are honored —
+ * a leading `*` (e.g. `*abel`) performs a "contains" search, otherwise it's
+ * "starts with". Returns the matched records mapped to {@link ReferenceOption}.
+ */
+export async function lookupReferences(
+    options: LookupReferencesOptions
+): Promise<ReferenceOption[]> {
+    const { table, field, chars, sysId, limit, params = {} } = options
+    const retriever = await fetchReferenceData({
+        table,
+        field,
+        chars,
+        sysId,
+        limit,
+        ...params,
+    })
+    return retriever.referenceDataList.map(toReferenceOption)
+}
+
+/** Map a raw reference record to a normalized option. */
+export function toReferenceOption(record: ReferenceDataRecord): ReferenceOption {
+    const fields: Record<string, string> = {}
+    for (const { key, value } of record.referenceData ?? []) fields[key] = value
+    return { value: record.sysId, label: record.referenceKeyValue, fields }
+}
+
+function stripUndefined<T extends object>(obj: T): Partial<T> {
+    return Object.fromEntries(
+        Object.entries(obj).filter(([, v]) => v !== undefined)
+    ) as Partial<T>
+}

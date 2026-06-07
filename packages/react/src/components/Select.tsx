@@ -1,6 +1,6 @@
 import React from 'react'
 import * as RadixSelect from '@radix-ui/react-select'
-import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from '@radix-ui/react-icons'
+import { CheckIcon, ChevronDownIcon } from '@radix-ui/react-icons'
 import { cx } from '../lib/cx'
 
 export const Select = RadixSelect.Root
@@ -40,15 +40,11 @@ export const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps
                     className={cx('ds-select-content', className)}
                     {...rest}
                 >
-                    <RadixSelect.ScrollUpButton className="ds-select-scroll-button">
-                        <ChevronUpIcon />
-                    </RadixSelect.ScrollUpButton>
+                    {/* No ScrollUp/DownButton — the viewport uses a plain
+                        scrollbar (overflow-y: auto in Select.css). */}
                     <RadixSelect.Viewport className="ds-select-viewport">
                         {children}
                     </RadixSelect.Viewport>
-                    <RadixSelect.ScrollDownButton className="ds-select-scroll-button">
-                        <ChevronDownIcon />
-                    </RadixSelect.ScrollDownButton>
                 </RadixSelect.Content>
             </RadixSelect.Portal>
         )

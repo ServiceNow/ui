@@ -141,8 +141,20 @@ export default function App() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
+    // Drive the DaisyUI/Karuna theme from <html> rather than the .example
+    // wrapper, so it also reaches Radix portals: the Select panel and menus
+    // render at <body>, and the daisy-fixes rules that size + theme them are
+    // scoped to `[data-theme] …`. Scoped to the wrapper, those portals escape
+    // it (e.g. the Select dropdown renders narrower than its trigger).
+    useEffect(() => {
+        const root = document.documentElement
+        if (daisy) root.setAttribute('data-theme', daisyTheme)
+        else root.removeAttribute('data-theme')
+        return () => root.removeAttribute('data-theme')
+    }, [daisy, daisyTheme])
+
     return (
-        <div className="example" data-theme={daisy ? daisyTheme : undefined}>
+        <div className="example">
             <Card raised>
                 <CardHeader>
                     <div>

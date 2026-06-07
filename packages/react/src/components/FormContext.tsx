@@ -14,6 +14,12 @@ export type FormContextValue = {
     data: Record<string, unknown>
     displayValues: Record<string, string>
     setValue: (name: string, value: unknown) => void
+    /**
+     * Glide table + record sys_id, present in table mode only. Reference
+     * fields use these (plus the field name) to run server-side lookups.
+     */
+    table?: string
+    sysId?: string
 }
 
 export const FormContext = createContext<FormContextValue | null>(null)

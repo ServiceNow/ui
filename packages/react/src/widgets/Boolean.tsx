@@ -1,6 +1,6 @@
 import type { Tester } from '@servicenow/now-schema-ui-core'
 import { hintOf, isDisabled, isReadOnly, labelOf } from '@servicenow/now-schema-ui-core'
-import { extraHtmlAttrs } from '../components/FieldWrapper'
+import { extraHtmlAttrs, withHintTooltip } from '../components/FieldWrapper'
 import { Checkbox } from '../components/Checkbox'
 import type { ReactWidget } from '../widget-types'
 
@@ -16,7 +16,8 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
     const checked = ctx.value === true || ctx.value === 'true'
     const { extraClass, attrs } = extraHtmlAttrs(ctx.ui)
     const wrapperClass = `now-schema-form__field now-schema-form__field--boolean${extraClass ? ` ${extraClass}` : ''}`
-    return (
+    return withHintTooltip(
+        hint,
         <div className={wrapperClass} data-field={ctx.name} {...(attrs as Record<string, string | number | boolean | undefined>)}>
             <Checkbox
                 name={ctx.name}
@@ -26,7 +27,6 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
                 required={ctx.required || undefined}
                 disabled={isReadOnly(ctx) || isDisabled(ctx) || undefined}
             />
-            {hint && <small className="now-schema-form__hint">{hint}</small>}
         </div>
     )
 }

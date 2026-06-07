@@ -54,11 +54,15 @@ import type {
     TableApiCell,
     TableApiRecord,
     TableApiResponse,
+    GraphQLReferenceDataResponse,
+    ReferenceDataRetriever,
 } from './types'
 import {
     NOW_SCHEMA_UI_FORM_OPERATION_NAME,
     OPTIONAL_DICTIONARY_FIELDS,
     buildFormQuery,
+    SN_REFERENCE_DATA_OPERATION_NAME,
+    SN_REFERENCE_DATA_QUERY,
 } from './queries'
 
 export type FormQueryVariables = {
@@ -262,4 +266,84 @@ function readTotalCount(response: unknown): number | undefined {
     const raw = headers['x-total-count'] ?? headers['X-Total-Count']
     const n = raw != null ? Number(raw) : NaN
     return Number.isFinite(n) ? n : undefined
+}
+
+/**
+ * Variables for the reference typeahead. `table` + `field` identify the
+ * reference field on the parent record; the server resolves the target
+ * table and applies the field's reference qualifier itself.
+ */
+export type ReferenceDataVariables = {
+    /** Parent record's table (e.g. `sc_req_item`). */
+    table: string
+    /** Reference field name on that table (e.g. `watch_list`). */
+    field: string
+    /** Typed search text. A leading `*` triggers a "contains" search. */
+    chars: string
+    /** Parent record sys_id (for ref-qual context). */
+    sysId?: string
+    /** Max rows to return. Defaults to 25. */
+    limit?: number
+    offset?: number
+    /** Skip the field's reference qualifier. Defaults to false. */
+    ignoreRefQual?: boolean
+    /** Additional encoded query to AND with the ref qualifier. */
+    query?: string
+    /** Display column key (referenceKey). */
+    referenceKey?: string
+    /** Resolve against a different table than the field's declared target. */
+    overrideReferenceTable?: string
+    sortBy?: string
+    orderByDisplayColumn?: boolean
+    /** Unsaved field changes on the parent record, serialized. */
+    serializedChanges?: string
+    encodedRecord?: string
+}
+
+/**
+ * Run the reference field lookup. Returns the raw `referenceDataRetriever`
+ * payload (recent + matched lists). Throws on GraphQL errors or a missing
+ * payload. See {@link ReferenceDataVariables} for `chars` / `*` semantics.
+ */
+export async function fetchReferenceData(
+    variables: ReferenceDataVariables
+): Promise<ReferenceDataRetriever> {
+    const http = await getHttp()
+
+    const response = await http.request('/api/now/graphql', 'POST', {
+        data: {
+            operationName: SN_REFERENCE_DATA_OPERATION_NAME,
+            query: SN_REFERENCE_DATA_QUERY,
+            variables: {
+                table: variables.table,
+                field: variables.field,
+                chars: variables.chars,
+                sys_id: variables.sysId ?? '',
+                encodedRecord: variables.encodedRecord ?? '',
+                serializedChanges: variables.serializedChanges ?? '{}',
+                ignoreRefQual: variables.ignoreRefQual ?? false,
+                paginationLimit: variables.limit ?? 25,
+                paginationOffset: variables.offset ?? 0,
+                sortBy: variables.sortBy ?? '',
+                referenceKey: variables.referenceKey ?? '',
+                overrideReferenceTable: variables.overrideReferenceTable ?? '',
+                query: variables.query ?? '',
+                orderByDisplayColumn: variables.orderByDisplayColumn ?? true,
+            },
+        },
+    })
+
+    const body: GraphQLReferenceDataResponse = response?.data ?? response
+
+    if (body.errors?.length) {
+        throw new Error(
+            `[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join('; ')}`
+        )
+    }
+
+    const retriever = body.data?.GlideLayout_Query?.referenceDataRetriever
+    if (!retriever) {
+        throw new Error('[now-schema-ui] GraphQL response missing referenceDataRetriever')
+    }
+    return retriever
 }

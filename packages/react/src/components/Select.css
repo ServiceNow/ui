@@ -53,10 +53,19 @@
     border-radius: var(--ds-radius-md);
     box-shadow: var(--ds-shadow-lg);
     z-index: var(--ds-z-popover);
+    /* Match the trigger's width (Radix popper exposes this), and tie the row
+       height to a variable so the 5-row cap below stays in sync. */
+    --ds-select-item-height: 28px;
+    width: var(--radix-select-trigger-width);
+    box-sizing: border-box;
 }
 
 .ds-select-viewport {
     padding: var(--ds-space-1);
+    /* Show at most 10 option rows, then a simple scrollbar (matching the
+       reference field's typeahead). The scrollbar is forced visible below. */
+    max-height: calc(var(--ds-select-item-height) * 10);
+    overflow-y: auto;
 }
 
 .ds-select-item {
@@ -64,7 +73,7 @@
     color: var(--ds-text-primary);
     display: flex;
     align-items: center;
-    height: 28px;
+    height: var(--ds-select-item-height);
     padding: 0 var(--ds-space-3) 0 var(--ds-space-6);
     border-radius: var(--ds-radius-sm);
     user-select: none;
@@ -108,14 +117,31 @@
     margin: var(--ds-space-1) 0;
 }
 
-.ds-select-scroll-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 24px;
-    background: var(--ds-bg-surface);
-    color: var(--ds-text-tertiary);
-    cursor: default;
 }
 
+/* ── Scrollbar (deliberately UNLAYERED) ──
+   Radix injects an unlayered rule hiding the viewport scrollbar
+   (`[data-radix-select-viewport]{scrollbar-width:none}` +
+   `::-webkit-scrollbar{display:none}`) because it expects scroll buttons. We
+   dropped the buttons for a plain scrollbar, so we must override that. Layered
+   rules can't win against unlayered ones, so these live outside @layer proto
+   and use higher specificity (class + attribute) than Radix's selector. */
+.ds-select-viewport[data-radix-select-viewport] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ds-border-strong) transparent;
+}
+
+.ds-select-viewport[data-radix-select-viewport]::-webkit-scrollbar {
+    display: block;
+    width: 12px;
+}
+
+.ds-select-viewport[data-radix-select-viewport]::-webkit-scrollbar-thumb {
+    background: var(--ds-border-strong);
+    border-radius: 6px;
+    border: 3px solid var(--ds-bg-surface);
+}
+
+.ds-select-viewport[data-radix-select-viewport]::-webkit-scrollbar-track {
+    background: transparent;
 }

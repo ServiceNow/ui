@@ -114,6 +114,8 @@ export const DAISY_MAP: Record<string, string> = {
     'ds-select-content': 'menu',
     'ds-select-label': 'menu-title',
     // `ds-select-separator` is NOT mapped, for the same reason as the menu one.
+    // (The reference typeahead reuses `ds-select-content` for its popover, so it
+    // inherits the `menu` mapping above — no separate entry needed.)
 
     // Avatar
     'ds-avatar': 'avatar',

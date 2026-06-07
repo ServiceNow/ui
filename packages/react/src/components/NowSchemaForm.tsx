@@ -38,6 +38,7 @@ import {
 import type { JSONSchema7 } from 'json-schema'
 import type { UIOptions } from '@servicenow/now-schema-ui-core'
 import { walkSchema, type FieldSpec, type UISchema } from '@servicenow/now-schema-ui-core'
+import { Button } from './Button'
 import { FormContext } from './FormContext'
 import { NowSchemaField, type NowSchemaFieldProps } from './NowSchemaField'
 import { dispatchWidget } from '../registry'
@@ -127,6 +128,8 @@ function GlideBackedForm(props: TableModeProps) {
             selective={selective}
             className={className}
             submitLabel={submitLabel}
+            glideTable={table}
+            glideSysId={sysId}
         >
             {children}
         </SchemaDrivenForm>
@@ -135,7 +138,13 @@ function GlideBackedForm(props: TableModeProps) {
 
 /* ─── schema-mode renderer ─── */
 
-function SchemaDrivenForm(props: SchemaModeProps) {
+/** Internal props the table-mode wrapper threads through for reference lookups. */
+type SchemaDrivenFormProps = SchemaModeProps & {
+    glideTable?: string
+    glideSysId?: string
+}
+
+function SchemaDrivenForm(props: SchemaDrivenFormProps) {
     const {
         schema,
         ui = {},
@@ -147,6 +156,8 @@ function SchemaDrivenForm(props: SchemaModeProps) {
         className,
         onSubmit,
         submitLabel = 'Save',
+        glideTable,
+        glideSysId,
         children,
     } = props
 
@@ -192,8 +203,8 @@ function SchemaDrivenForm(props: SchemaModeProps) {
     }, [schema, ui, selective, overrides])
 
     const ctxValue = useMemo(
-        () => ({ schema, ui, data: currentData, displayValues, setValue }),
-        [schema, ui, currentData, displayValues, setValue]
+        () => ({ schema, ui, data: currentData, displayValues, setValue, table: glideTable, sysId: glideSysId }),
+        [schema, ui, currentData, displayValues, setValue, glideTable, glideSysId]
     )
 
     // Submit flow.
@@ -290,9 +301,9 @@ function SchemaDrivenForm(props: SchemaModeProps) {
                       ))}
                 {onSubmit && (
                     <div className="now-schema-form__submit-row">
-                        <button type="submit" className="now-schema-form__submit" disabled={submitting}>
+                        <Button type="submit" disabled={submitting}>
                             {submitting ? 'Saving…' : submitLabel}
-                        </button>
+                        </Button>
                         {submitError && (
                             <span className="now-schema-form__submit-error">{submitError}</span>
                         )}
