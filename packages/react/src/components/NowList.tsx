@@ -4,10 +4,13 @@
  * Two input shapes, mutually exclusive at the type level (mirrors
  * <NowSchemaForm>):
  *
- *   1. Table mode (Glide-backed) — the list fetches its own rows from the
- *      REST Table API via the `loadGlideList` core loader, with server-side
- *      sorting (clickable headers → `ORDERBY`) and pagination (limit/offset,
- *      total from `X-Total-Count`).
+ *   1. Table mode (Glide-backed) — the list fetches its own rows via the
+ *      `loadGlideList` core loader (the `GlideListLayout` GraphQL backend),
+ *      with server-side sorting (clickable headers → `ORDERBY`) and pagination
+ *      (limit/offset, total from the layout's `count`). Column headers come
+ *      from the layout's labels (the `label` in the gql response); a `columns`
+ *      prop sets order/overrides but still inherits the gql label per field
+ *      unless it supplies its own.
  *
  *        <NowList
  *            table="incident"
@@ -87,7 +90,10 @@ type TableModeProps = CommonProps & {
     /** Restrict fetched fields. Defaults to the `columns` fields (+ sys_id). */
     fields?: string[]
     view?: string
-    /** Initial sort. Clicking a column header changes it (server-side). */
+    /**
+     * Initial sort. Clicking a column header changes it (server-side).
+     * When omitted, the list follows the table's configured default order.
+     */
     defaultSort?: NowListSort
     /** Show the pager footer + page through results. Defaults to true. */
     paginated?: boolean
@@ -145,6 +151,8 @@ function GlideBackedList(props: TableModeProps) {
         ...rest
     } = props
 
+    // `null` means "no explicit sort" — let the platform apply the table's
+    // configured default order, which it reports back as `serverDefaultSort`.
     const [sort, setSort] = React.useState<NowListSort | null>(defaultSort ?? null)
     const [pageSize, setPageSize] = React.useState(defaultLimit)
     const [offset, setOffset] = React.useState(0)
@@ -152,7 +160,14 @@ function GlideBackedList(props: TableModeProps) {
     // Default the fetched field set to the declared columns so the request
     // is no wider than what's rendered.
     const fetchFields = fields ?? (columns?.length ? columns.map((c) => c.field) : undefined)
-    const { records, total, loading, error } = useGlideList(table, {
+    const {
+        records,
+        total,
+        columns: layoutColumns,
+        defaultSort: serverDefaultSort,
+        loading,
+        error,
+    } = useGlideList(table, {
         query,
         limit: pageSize,
         offset,
@@ -162,12 +177,44 @@ function GlideBackedList(props: TableModeProps) {
         orderDir: sort?.dir,
     })
 
-    // Clicking a header cycles asc → desc → unsorted, and resets to page 1.
+    // When the consumer hasn't sorted explicitly, follow (and display) the
+    // table's default order the platform reported.
+    const activeSort = sort ?? serverDefaultSort ?? null
+
+    // Headers come from the layout's column metadata (the `label` in the gql
+    // response). When the consumer supplied `columns`, keep their order and any
+    // explicit overrides but fill the label/sortability from the layout so an
+    // unlabelled column shows the gql label rather than the bare field name.
+    // With no `columns` prop, derive the column set entirely from the layout.
+    const layoutByField = React.useMemo(
+        () => new Map(layoutColumns.map((c) => [c.name, c])),
+        [layoutColumns]
+    )
+    const effectiveColumns: NowListColumn[] | undefined = columns?.length
+        ? columns.map((col) => {
+              const layout = layoutByField.get(col.field)
+              if (!layout) return col
+              return {
+                  ...col,
+                  label: col.label ?? layout.label,
+                  sortable: col.sortable ?? layout.sortable,
+              }
+          })
+        : layoutColumns.length
+          ? layoutColumns.map(
+                (c): NowListColumn => ({ field: c.name, label: c.label, sortable: c.sortable })
+            )
+          : undefined
+
+    // Clicking a header cycles asc → desc → table default, and resets to
+    // page 1. The cycle starts from whatever sort is currently shown (the
+    // explicit sort, or the platform default when none is set).
     function handleSort(field: string) {
         setOffset(0)
         setSort((prev) => {
-            if (!prev || prev.field !== field) return { field, dir: 'asc' }
-            if (prev.dir === 'asc') return { field, dir: 'desc' }
+            const current = prev ?? serverDefaultSort ?? null
+            if (!current || current.field !== field) return { field, dir: 'asc' }
+            if (current.dir === 'asc') return { field, dir: 'desc' }
             return null
         })
     }
@@ -208,8 +255,8 @@ function GlideBackedList(props: TableModeProps) {
     return (
         <ListView
             records={records}
-            columns={columns}
-            sort={sort}
+            columns={effectiveColumns}
+            sort={activeSort}
             onSort={handleSort}
             pagination={pagination}
             loading={loading}

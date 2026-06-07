@@ -131,6 +131,14 @@ export type LookupReferencesOptions = {
     limit?: number
     /** Query/filter params, e.g. from {@link getReferenceQueryParams}. */
     params?: ReferenceQueryParams
+    /**
+     * The parent record's unsaved field values, serialized as a JSON object of
+     * field name → value (see {@link serializeReferenceChanges}). The server
+     * merges these onto the record before evaluating the field's reference
+     * qualifier, so dependent references (e.g. a department filtered by the
+     * just-picked company) reflect edits that haven't been saved yet.
+     */
+    serializedChanges?: string
 }
 
 /**
@@ -142,16 +150,36 @@ export type LookupReferencesOptions = {
 export async function lookupReferences(
     options: LookupReferencesOptions
 ): Promise<ReferenceOption[]> {
-    const { table, field, chars, sysId, limit, params = {} } = options
+    const { table, field, chars, sysId, limit, params = {}, serializedChanges } = options
     const retriever = await fetchReferenceData({
         table,
         field,
         chars,
         sysId,
         limit,
+        serializedChanges,
         ...params,
     })
     return retriever.referenceDataList.map(toReferenceOption)
+}
+
+/**
+ * Serialize a record's live field values into the `serializedChanges` JSON the
+ * `referenceDataRetriever` expects: a flat object of field name → string value.
+ * Values are coerced to strings (matching how the platform serializes field
+ * state); null/undefined/empty entries are dropped. Returns `undefined` when
+ * there's nothing to send, so callers can omit it.
+ */
+export function serializeReferenceChanges(
+    data: Record<string, unknown> | undefined
+): string | undefined {
+    if (!data) return undefined
+    const changes: Record<string, string> = {}
+    for (const [key, value] of Object.entries(data)) {
+        if (value == null || value === '') continue
+        changes[key] = typeof value === 'string' ? value : String(value)
+    }
+    return Object.keys(changes).length ? JSON.stringify(changes) : undefined
 }
 
 /** Map a raw reference record to a normalized option. */

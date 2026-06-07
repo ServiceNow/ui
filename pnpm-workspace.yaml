@@ -8,6 +8,7 @@ packages:
 catalog:
   react: 19.x
   react-dom: 19.x
+  react-router-dom: 7.x
   '@types/react': 19.x
   '@types/react-dom': 19.x
   '@types/json-schema': ^7.0.15

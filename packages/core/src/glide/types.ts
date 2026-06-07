@@ -114,41 +114,99 @@ export type ElementDictionary = {
     readOnlyOption?: string
 }
 
-/* ─── record list (Table REST API) ─── */
+/* ─── record list (GlideListLayout) ─── */
 
 /**
- * One field's value as returned by the Table API with
- * `sysparm_display_value=all`: both the raw stored `value` and the
- * human-readable `displayValue`, plus a relative API `link` for reference
- * fields.
+ * One field's value in a list row: the raw stored `value`, the human-readable
+ * `displayValue`, and `link` set (truthy) for reference fields so the list can
+ * style them.
  */
 export type ListFieldValue = {
     value: string
     displayValue: string
-    /** Relative API link for reference fields, when the platform supplies one. */
+    /** Set for reference cells (the referenced record's sys_id). */
     link?: string
 }
 
 /**
  * A normalized list row: the record's `sysId` plus a map of field name →
- * {@link ListFieldValue}. Produced by {@link import('./api').fetchTableRecords}.
+ * {@link ListFieldValue}. Produced by {@link import('./api').fetchRecordList}.
  */
 export type ListRecord = {
     sysId: string
     fields: Record<string, ListFieldValue>
+    /** Record's table (GraphQL `className`). */
+    className?: string
+    /** Record's display value (its display field). */
+    displayValue?: string
 }
 
-/**
- * Raw Table API row. With `sysparm_display_value=all` each field is an
- * object; older/scalar responses may hand back a bare string, so accept both.
- */
-export type TableApiCell = string | { value?: string; display_value?: string; link?: string }
-export type TableApiRecord = Record<string, TableApiCell>
+/** Normalized column metadata from the list layout (`allColumns`). */
+export type ListColumn = {
+    /** Field name (key into {@link ListRecord.fields}). */
+    name: string
+    /** Human label. */
+    label: string
+    /** Glide internal type (`string`, `integer`, `reference`, `glide_date_time`, …). */
+    internalType: string
+    /** Target table when this column is a reference, else undefined. */
+    referenceTable?: string
+    /** Whether the platform allows sorting on this column. */
+    sortable: boolean
+}
 
-export type TableApiResponse = {
-    result?: TableApiRecord[]
-    /** Present (instead of `result`) when the request is rejected. */
-    error?: { message?: string; detail?: string }
+/* ─── GlideListLayout GraphQL response shapes ─── */
+
+export type GraphQLRecordListResponse = {
+    data?: {
+        GlideListLayout_Query?: {
+            getListLayout?: RecordListLayout | null
+        }
+    }
+    errors?: GraphQLError[]
+}
+
+export type RecordListLayout = {
+    tableLabel: string
+    allColumns: RecordListColumnDef[]
+    layoutQuery: RecordListLayoutQuery | null
+}
+
+export type RecordListColumnDef = {
+    columnName: string
+    internalType: string
+    columnData: {
+        label: string
+        fullLabel: string
+        internalType: string
+        isSortable: boolean
+        referenceDisplayName: string
+        tableName: string
+    } | null
+}
+
+export type RecordListLayoutQuery = {
+    table: string
+    /** Total matching rows (`-1` when the count was omitted). */
+    count: number
+    orderByColumn: string
+    orderByIsDescending: boolean
+    queryRows: RecordListQueryRow[]
+}
+
+export type RecordListQueryRow = {
+    className?: string
+    uniqueId?: string
+    displayValue?: string
+    rowData?: {
+        columnName: string
+        columnData: {
+            displayValue: string
+            value: string
+            recordClassName: string
+            referenceKeySysId: string | null
+        }
+    }[]
 }
 
 /* ─── reference field typeahead (snRecordReferenceConnected) ─── */

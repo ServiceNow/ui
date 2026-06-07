@@ -51,9 +51,10 @@ import type {
     GraphQLFormLayoutResponse,
     ListFieldValue,
     ListRecord,
-    TableApiCell,
-    TableApiRecord,
-    TableApiResponse,
+    ListColumn,
+    GraphQLRecordListResponse,
+    RecordListColumnDef,
+    RecordListQueryRow,
     GraphQLReferenceDataResponse,
     ReferenceDataRetriever,
 } from './types'
@@ -61,6 +62,8 @@ import {
     NOW_SCHEMA_UI_FORM_OPERATION_NAME,
     OPTIONAL_DICTIONARY_FIELDS,
     buildFormQuery,
+    SN_RECORD_LIST_OPERATION_NAME,
+    SN_RECORD_LIST_QUERY,
     SN_REFERENCE_DATA_OPERATION_NAME,
     SN_REFERENCE_DATA_QUERY,
 } from './queries'
@@ -152,24 +155,28 @@ export async function updateRecord(
     return response?.data ?? response
 }
 
-/* ─── record list (Table REST API) ─── */
+/* ─── record list (GlideListLayout GraphQL) ─── */
 
-export type TableQueryVariables = {
+export type RecordListVariables = {
     /** Table to read (e.g. `incident`). */
     table: string
     /**
-     * Restrict the columns returned. `sys_id` is always added so each row
-     * has a stable key. Omit to let the platform return every field.
+     * Columns to fetch, in order. Becomes the `columns` arg (comma-joined).
+     * Omit to let the platform return the default list layout.
      */
     fields?: string[]
-    /** Encoded query (the `sysparm_query` string, e.g. `active=true^ORDERBYnumber`). */
+    /** Encoded query (the `sysparm_query` string, e.g. `active=true`). */
     query?: string
+    /** Encoded fixed query the user can't remove. */
+    fixedQuery?: string
     /** Max rows to return. Defaults to 50. */
     limit?: number
     /** Row offset for paging. Defaults to 0. */
     offset?: number
-    /** Form/list view whose column set + ACLs apply. */
+    /** List view whose column set + ACLs apply. */
     view?: string
+    /** List context category. Defaults to `list`. */
+    queryCategory?: string
     /**
      * Sort field. Appended to the query as an `ORDERBY` clause (server-side
      * sort), so it composes with any `ORDERBY` already in `query`.
@@ -179,93 +186,116 @@ export type TableQueryVariables = {
     orderDir?: 'asc' | 'desc'
 }
 
-/**
- * Fetch a page of records from a table via the REST Table API
- * (`GET /api/now/table/{table}`), requested with `sysparm_display_value=all`
- * so each field carries both its raw `value` and `displayValue`. Rows are
- * normalized to {@link ListRecord}. `total` is read from the
- * `X-Total-Count` header when the gateway includes it.
- *
- * Same-origin, `X-UserToken`-authenticated, like {@link fetchFormLayout}.
- */
-export async function fetchTableRecords(
-    variables: TableQueryVariables
-): Promise<{ records: ListRecord[]; total?: number }> {
-    const http = await getHttp()
-    const { table, fields, query, limit = 50, offset = 0, view, orderBy, orderDir } = variables
+export type RecordListResult = {
+    records: ListRecord[]
+    /** Total matching rows, when the platform returns a count. */
+    total?: number
+    /** Column metadata from the resolved list layout. */
+    columns: ListColumn[]
+    /** The table's label (e.g. "Incident"). */
+    tableLabel: string
+    /**
+     * The sort the platform actually applied. When no `orderBy` was
+     * requested, this is the table's configured default order — use it to
+     * reflect the initial sort in the UI.
+     */
+    defaultSort?: { field: string; dir: 'asc' | 'desc' }
+}
 
-    const params: Record<string, unknown> = {
-        sysparm_display_value: 'all',
-        sysparm_limit: limit,
-        sysparm_offset: offset,
-    }
+/**
+ * Fetch a page of records via the `GlideListLayout_Query.getListLayout`
+ * GraphQL backend (the same one the platform Workspace list uses). Returns
+ * normalized {@link ListRecord} rows plus the column metadata and total count.
+ *
+ * Ordering rides in the `query` arg as a sysparm `ORDERBY` clause (server-side
+ * sort); `count` is the total. Same-origin, `X-UserToken`-authenticated.
+ */
+export async function fetchRecordList(variables: RecordListVariables): Promise<RecordListResult> {
+    const http = await getHttp()
+    const { table, fields, query, fixedQuery, limit = 50, offset = 0, view, queryCategory, orderBy, orderDir } = variables
+
     // Server-side sort: ServiceNow encodes ordering in the query as
     // `ORDERBY{field}` / `ORDERBYDESC{field}`. Append it so it composes with
     // any ordering the caller already put in `query`.
     const orderClause = orderBy ? `ORDERBY${orderDir === 'desc' ? 'DESC' : ''}${orderBy}` : ''
     const fullQuery = [query, orderClause].filter(Boolean).join('^')
-    if (fullQuery) params.sysparm_query = fullQuery
-    if (view) params.sysparm_view = view
-    if (fields && fields.length) {
-        // Always include sys_id so each row has a stable key. Dedupe with
-        // concat + filter rather than `Array.from(new Set(...))`: ServiceNow
-        // classic UI pages load Prototype.js, whose non-spec `Array.from`
-        // returns [] for a Set — which would blank out sysparm_fields.
-        const wanted = ['sys_id']
-            .concat(fields)
-            .filter((field, i, arr) => arr.indexOf(field) === i)
-        params.sysparm_fields = wanted.join(',')
-    }
 
-    const response = await http.request(
-        `/api/now/table/${encodeURIComponent(table)}`,
-        'GET',
-        { params }
-    )
-    const body: TableApiResponse = response?.data ?? response
+    const response = await http.request('/api/now/graphql', 'POST', {
+        data: {
+            operationName: SN_RECORD_LIST_OPERATION_NAME,
+            query: SN_RECORD_LIST_QUERY,
+            variables: {
+                table,
+                columns: fields && fields.length ? fields.join(',') : null,
+                query: fullQuery,
+                fixedQuery: fixedQuery ?? '',
+                limit,
+                offset,
+                view: view ?? null,
+                queryCategory: queryCategory ?? 'list',
+            },
+        },
+    })
 
-    if (body?.error) {
+    const body: GraphQLRecordListResponse = response?.data ?? response
+
+    if (body.errors?.length) {
         throw new Error(
-            `[now-schema-ui] Table API error: ${body.error.message ?? body.error.detail ?? 'unknown'}`
+            `[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join('; ')}`
         )
     }
 
+    const layout = body.data?.GlideListLayout_Query?.getListLayout
+    if (!layout) {
+        throw new Error('[now-schema-ui] GraphQL response missing getListLayout')
+    }
+
+    const rows = layout.layoutQuery?.queryRows ?? []
+    const count = layout.layoutQuery?.count
+    const orderByColumn = layout.layoutQuery?.orderByColumn
+
     return {
-        records: (body.result ?? []).map(normalizeRow),
-        total: readTotalCount(response),
+        // Filter out grouped/aggregate rows (no sys_id) — we only render leaf records.
+        records: rows.filter((row) => row.uniqueId).map(rowToListRecord),
+        total: typeof count === 'number' && count >= 0 ? count : undefined,
+        columns: (layout.allColumns ?? []).map(toListColumn),
+        tableLabel: layout.tableLabel,
+        defaultSort: orderByColumn
+            ? { field: orderByColumn, dir: layout.layoutQuery?.orderByIsDescending ? 'desc' : 'asc' }
+            : undefined,
     }
 }
 
-/** Normalize one raw Table API row into a {@link ListRecord}. */
-function normalizeRow(raw: TableApiRecord): ListRecord {
+/** Normalize one GraphQL query row into a {@link ListRecord}. */
+function rowToListRecord(row: RecordListQueryRow): ListRecord {
     const fields: Record<string, ListFieldValue> = {}
-    let sysId = ''
-    for (const [name, cell] of Object.entries(raw)) {
-        const fv = toFieldValue(cell)
-        fields[name] = fv
-        if (name === 'sys_id') sysId = fv.value
+    for (const cell of row.rowData ?? []) {
+        const cd = cell.columnData
+        // A reference cell points at a record of a different class than the row
+        // (e.g. `created_by` on incident → sys_user). Mark it so the list styles it.
+        const isReference = !!cd.recordClassName && cd.recordClassName !== row.className
+        fields[cell.columnName] = {
+            value: cd.value ?? '',
+            displayValue: cd.displayValue ?? cd.value ?? '',
+            ...(isReference && cd.value ? { link: cd.value } : {}),
+        }
     }
-    return { sysId, fields }
+    return { sysId: row.uniqueId ?? '', fields, className: row.className, displayValue: row.displayValue }
 }
 
-/** Coerce a raw cell (object with display_value=all, or a bare string) to {@link ListFieldValue}. */
-function toFieldValue(cell: TableApiCell): ListFieldValue {
-    if (cell && typeof cell === 'object') {
-        const value = cell.value ?? ''
-        const displayValue = cell.display_value ?? value
-        return { value: String(value), displayValue: String(displayValue), link: cell.link }
+/** Normalize one `allColumns` entry into {@link ListColumn}. */
+function toListColumn(def: RecordListColumnDef): ListColumn {
+    const data = def.columnData
+    const internalType = data?.internalType ?? def.internalType
+    return {
+        name: def.columnName,
+        label: data?.fullLabel || data?.label || def.columnName,
+        internalType,
+        // For a reference column `tableName` is the *target* table; for others
+        // it's the column's defining table, so only surface it for references.
+        referenceTable: internalType === 'reference' ? data?.tableName : undefined,
+        sortable: data?.isSortable ?? true,
     }
-    const s = cell == null ? '' : String(cell)
-    return { value: s, displayValue: s }
-}
-
-/** Best-effort read of the `X-Total-Count` response header (case-insensitive). */
-function readTotalCount(response: unknown): number | undefined {
-    const headers = (response as { headers?: Record<string, unknown> } | null)?.headers
-    if (!headers) return undefined
-    const raw = headers['x-total-count'] ?? headers['X-Total-Count']
-    const n = raw != null ? Number(raw) : NaN
-    return Number.isFinite(n) ? n : undefined
 }
 
 /**

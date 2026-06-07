@@ -33,7 +33,7 @@ export const referenceTester: Tester = (schema) =>
 export const referenceWidget: ReactWidget = (ctx) => <ReferenceField ctx={ctx} />
 
 function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
-    const { table, sysId } = useFormContext()
+    const { table, sysId, data } = useFormContext()
     const initial = getReferenceSelection(ctx.value, ctx.displayValue)
 
     // The chosen record's value + display label, tracked locally so picking a
@@ -63,6 +63,10 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
         field: ctx.name,
         sysId,
         schema: ctx.schema,
+        // Live form values so the server evaluates this field's reference
+        // qualifier against unsaved edits (e.g. a just-picked company filtering
+        // the department list), not only the saved record.
+        formData: data,
     })
 
     // No Glide backing (schema mode) or read-only: static, non-interactive display.

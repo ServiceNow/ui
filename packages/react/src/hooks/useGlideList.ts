@@ -22,11 +22,19 @@
  */
 
 import { useEffect, useState } from 'react'
-import { loadGlideList, type ListRecord, type LoadGlideListOptions } from '@servicenow/now-schema-ui-core'
+import { loadGlideList, type ListColumn, type ListRecord, type LoadGlideListOptions } from '@servicenow/now-schema-ui-core'
+
+export type ListSort = { field: string; dir: 'asc' | 'desc' }
 
 export type UseGlideListState = {
     records: ListRecord[] | null
     total: number | undefined
+    /** Column metadata from the resolved list layout. */
+    columns: ListColumn[]
+    /** The table's label (e.g. "Incident"). */
+    tableLabel: string
+    /** The sort the platform applied (its default when none was requested). */
+    defaultSort: ListSort | undefined
     loading: boolean
     error: string | null
 }
@@ -34,6 +42,9 @@ export type UseGlideListState = {
 export function useGlideList(table: string, options: LoadGlideListOptions = {}): UseGlideListState {
     const [records, setRecords] = useState<ListRecord[] | null>(null)
     const [total, setTotal] = useState<number | undefined>(undefined)
+    const [columns, setColumns] = useState<ListColumn[]>([])
+    const [tableLabel, setTableLabel] = useState('')
+    const [defaultSort, setDefaultSort] = useState<ListSort | undefined>(undefined)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
 
@@ -51,6 +62,9 @@ export function useGlideList(table: string, options: LoadGlideListOptions = {}):
                 if (cancelled) return
                 setRecords(result.records)
                 setTotal(result.total)
+                setColumns(result.columns)
+                setTableLabel(result.tableLabel)
+                setDefaultSort(result.defaultSort)
                 setLoading(false)
             })
             .catch((e: unknown) => {
@@ -63,5 +77,5 @@ export function useGlideList(table: string, options: LoadGlideListOptions = {}):
         }
     }, [table, optionsKey])
 
-    return { records, total, loading, error }
+    return { records, total, columns, tableLabel, defaultSort, loading, error }
 }

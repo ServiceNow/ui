@@ -1,32 +1,29 @@
 /**
  * High-level loader for a Glide record list.
  *
- *     const { records, total } = await loadGlideList('incident', {
+ *     const { records, total, columns } = await loadGlideList('incident', {
  *         fields: ['number', 'short_description', 'priority', 'state'],
- *         query: 'active=true^ORDERBYnumber',
+ *         query: 'active=true',
+ *         orderBy: 'number',
  *         limit: 50,
  *     })
  *     // records[0].sysId            — stable row key
  *     // records[0].fields.number    — { value, displayValue }
+ *     // columns[0]                  — { name, label, internalType, … }
  *
- * Thin wrapper over {@link fetchTableRecords} (REST Table API). Drop down
- * to that directly if you need to tweak the request further.
+ * Thin wrapper over {@link fetchRecordList} (the `GlideListLayout` GraphQL
+ * backend). Drop down to that directly if you need to tweak the request.
  */
 
-import { fetchTableRecords, type TableQueryVariables } from './api'
-import type { ListRecord } from './types'
+import { fetchRecordList, type RecordListVariables, type RecordListResult } from './api'
 
-export type LoadGlideListOptions = Omit<TableQueryVariables, 'table'>
+export type LoadGlideListOptions = Omit<RecordListVariables, 'table'>
 
-export type LoadGlideListResult = {
-    records: ListRecord[]
-    /** Total matching rows, when the gateway returns `X-Total-Count`. */
-    total?: number
-}
+export type LoadGlideListResult = RecordListResult
 
 export async function loadGlideList(
     table: string,
     options: LoadGlideListOptions = {}
 ): Promise<LoadGlideListResult> {
-    return fetchTableRecords({ table, ...options })
+    return fetchRecordList({ table, ...options })
 }

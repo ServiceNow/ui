@@ -17,6 +17,7 @@ import type { JSONSchema7 } from 'json-schema'
 import {
     getReferenceQueryParams,
     lookupReferences,
+    serializeReferenceChanges,
     type ReferenceOption,
 } from '@servicenow/now-schema-ui-core'
 
@@ -29,6 +30,13 @@ export type UseReferenceLookupOptions = {
     sysId?: string
     /** Field JSON Schema — source of target table + query params. */
     schema: JSONSchema7
+    /**
+     * The form's live field values. Sent to the server as `serializedChanges`
+     * so the field's reference qualifier is evaluated against unsaved edits —
+     * e.g. a department lookup reflects a company picked moments ago, without
+     * saving the record first.
+     */
+    formData?: Record<string, unknown>
     /** Debounce window in ms. Defaults to 250. */
     debounceMs?: number
     /** Max rows to fetch. Defaults to 25. */
@@ -48,6 +56,7 @@ export function useReferenceLookup({
     field,
     sysId,
     schema,
+    formData,
     debounceMs = 250,
     limit,
 }: UseReferenceLookupOptions): UseReferenceLookupResult {
@@ -57,6 +66,9 @@ export function useReferenceLookup({
     const [error, setError] = useState<string | null>(null)
 
     const params = useMemo(() => getReferenceQueryParams(schema), [schema])
+    // Serialize the live form values once per change; a stable string also lets
+    // it drive the effect's deps so editing a dependency refetches matches.
+    const serializedChanges = useMemo(() => serializeReferenceChanges(formData), [formData])
     // Bumped on every request so a slow earlier response can't overwrite a
     // newer one (last-write-wins by request id).
     const reqId = useRef(0)
@@ -73,7 +85,7 @@ export function useReferenceLookup({
         const id = ++reqId.current
         setLoading(true)
         const timer = setTimeout(() => {
-            lookupReferences({ table, field, sysId, chars, limit, params })
+            lookupReferences({ table, field, sysId, chars, limit, params, serializedChanges })
                 .then((opts) => {
                     if (id !== reqId.current) return
                     setOptions(opts)
@@ -90,7 +102,7 @@ export function useReferenceLookup({
         }, debounceMs)
 
         return () => clearTimeout(timer)
-    }, [search, table, field, sysId, limit, params, debounceMs])
+    }, [search, table, field, sysId, limit, params, serializedChanges, debounceMs])
 
     return { search, setSearch, options, loading, error }
 }

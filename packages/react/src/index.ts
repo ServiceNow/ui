@@ -98,6 +98,7 @@ export type { Option, FieldSpec, UISchema } from '@servicenow/now-schema-ui-core
 export type {
     ListRecord,
     ListFieldValue,
+    ListColumn,
     LoadGlideListResult,
     LoadGlideListOptions,
 } from '@servicenow/now-schema-ui-core'

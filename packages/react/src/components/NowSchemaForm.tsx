@@ -41,6 +41,7 @@ import { walkSchema, type FieldSpec, type UISchema } from '@servicenow/now-schem
 import { Button } from './Button'
 import { FormContext } from './FormContext'
 import { NowSchemaField, type NowSchemaFieldProps } from './NowSchemaField'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs'
 import { dispatchWidget } from '../registry'
 import { useGlideForm } from '../hooks/useGlideForm'
 import { useGlideSubmit } from '../hooks/useGlideSubmit'
@@ -232,6 +233,20 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
     //   - ui.layout.sections is populated (Glide loader does this; BYO can too)
     const sections = !selective && ui.layout?.sections?.length ? ui.layout.sections : null
 
+    // ServiceNow form sections split two ways: the primary section has an
+    // empty internal `caption` and renders inline at the top; sections with
+    // a caption render below it. A single captioned section renders as a
+    // named fieldset; two or more become a tab group (matching the platform
+    // form layout).
+    const primarySections = useMemo(
+        () => (sections ? sections.filter((s) => !s.caption?.trim()) : []),
+        [sections]
+    )
+    const tabSections = useMemo(
+        () => (sections ? sections.filter((s) => s.caption?.trim()) : []),
+        [sections]
+    )
+
     const renderField = (name: string) => {
         const props = (schema.properties ?? {}) as Record<string, JSONSchema7>
         const prop = props[name]
@@ -255,6 +270,28 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         )
     }
 
+    const renderSectionRows = (section: (typeof primarySections)[number]) => (
+        <div className="now-schema-form__section-rows">
+            {section.rows.map((row, rIdx) => (
+                <div
+                    key={rIdx}
+                    className="now-schema-form__row"
+                    style={{ gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))` }}
+                >
+                    {row.map((cell, cIdx) => (
+                        <div key={cIdx} className="now-schema-form__cell">
+                            {cell.fields.map(renderField)}
+                        </div>
+                    ))}
+                </div>
+            ))}
+        </div>
+    )
+
+    // Stable Radix tab value per section (sysId, falling back to caption).
+    const tabValue = (section: (typeof tabSections)[number], idx: number) =>
+        section.sysId || section.caption || String(idx)
+
     return (
         <FormContext.Provider value={ctxValue}>
             <form
@@ -262,43 +299,62 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
                 onSubmit={handleSubmit}
                 noValidate
             >
-                {sections
-                    ? sections.map((section, sIdx) => (
-                          <fieldset key={section.sysId || sIdx} className="now-schema-form__section">
-                              {section.captionDisplay && (
-                                  <legend className="now-schema-form__section-caption">
-                                      {section.captionDisplay}
-                                  </legend>
-                              )}
-                              <div className="now-schema-form__section-rows">
-                                  {section.rows.map((row, rIdx) => (
-                                      <div
-                                          key={rIdx}
-                                          className="now-schema-form__row"
-                                          style={{
-                                              gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`,
-                                          }}
-                                      >
-                                          {row.map((cell, cIdx) => (
-                                              <div key={cIdx} className="now-schema-form__cell">
-                                                  {cell.fields.map(renderField)}
-                                              </div>
-                                          ))}
-                                      </div>
-                                  ))}
-                              </div>
-                          </fieldset>
-                      ))
-                    : fields.map((field) => (
-                          <FieldRenderer
-                              key={field.name}
-                              field={field}
-                              override={overrides.byName[field.name]}
-                              value={currentData[field.name]}
-                              displayValue={displayValues[field.name]}
-                              setValue={setValue}
-                          />
-                      ))}
+                {sections ? (
+                    <>
+                        {primarySections.map((section, sIdx) => (
+                            <fieldset
+                                key={section.sysId || sIdx}
+                                className="now-schema-form__section"
+                            >
+                                {renderSectionRows(section)}
+                            </fieldset>
+                        ))}
+                        {tabSections.length === 1 && (
+                            <fieldset
+                                key={tabSections[0].sysId || 'section-1'}
+                                className="now-schema-form__section"
+                            >
+                                <legend className="now-schema-form__section-caption">
+                                    {tabSections[0].captionDisplay}
+                                </legend>
+                                {renderSectionRows(tabSections[0])}
+                            </fieldset>
+                        )}
+                        {tabSections.length > 1 && (
+                            <Tabs defaultValue={tabValue(tabSections[0], 0)}>
+                                <TabsList>
+                                    {tabSections.map((section, tIdx) => (
+                                        <TabsTrigger
+                                            key={section.sysId || tIdx}
+                                            value={tabValue(section, tIdx)}
+                                        >
+                                            {section.captionDisplay}
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                                {tabSections.map((section, tIdx) => (
+                                    <TabsContent
+                                        key={section.sysId || tIdx}
+                                        value={tabValue(section, tIdx)}
+                                    >
+                                        {renderSectionRows(section)}
+                                    </TabsContent>
+                                ))}
+                            </Tabs>
+                        )}
+                    </>
+                ) : (
+                    fields.map((field) => (
+                        <FieldRenderer
+                            key={field.name}
+                            field={field}
+                            override={overrides.byName[field.name]}
+                            value={currentData[field.name]}
+                            displayValue={displayValues[field.name]}
+                            setValue={setValue}
+                        />
+                    ))
+                )}
                 {onSubmit && (
                     <div className="now-schema-form__submit-row">
                         <Button type="submit" disabled={submitting}>

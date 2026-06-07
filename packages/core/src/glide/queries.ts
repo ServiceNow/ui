@@ -248,3 +248,83 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
         }
     }
 `
+
+/* ─── record list (GlideListLayout) ─── */
+
+export const SN_RECORD_LIST_OPERATION_NAME = 'nowSchemaUiRecordList'
+
+/**
+ * `getListLayout` — the GraphQL list backend the platform's Workspace list
+ * uses (operation `nowRecordListConnected`), trimmed to what we render: the
+ * column metadata (`allColumns`) and the rows (`layoutQuery.queryRows`).
+ *
+ * Dropped from the platform query: globals/user/modals/notifications,
+ * declarative actions, highlighted values, live lists, tags, grouped rows, and
+ * the DB-view plumbing — none of which the list component needs.
+ *
+ * Ordering + filtering ride in the `query` arg as a sysparm-encoded string
+ * (e.g. `active=true^ORDERBYDESCsys_updated_on`), same as the REST Table API;
+ * `count` is the total match count, `uniqueId` is each row's sys_id.
+ */
+export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
+    query nowSchemaUiRecordList(
+        $table: String!
+        $columns: String
+        $query: String
+        $fixedQuery: String
+        $limit: Int
+        $offset: Int
+        $view: String
+        $queryCategory: String
+    ) {
+        GlideListLayout_Query {
+            getListLayout(
+                table: $table
+                columns: $columns
+                query: $query
+                fixedQuery: $fixedQuery
+                limit: $limit
+                offset: $offset
+                view: $view
+                queryCategory: $queryCategory
+                runHighlightedValuesQuery: false
+            ) {
+                tableLabel
+                allColumns {
+                    columnName
+                    internalType
+                    columnData {
+                        label
+                        fullLabel
+                        internalType
+                        isSortable
+                        referenceDisplayName
+                        tableName
+                    }
+                }
+                layoutQuery {
+                    table
+                    count
+                    orderByColumn
+                    orderByIsDescending
+                    queryRows {
+                        ... on GlideListLayout_QueryRowType {
+                            className
+                            uniqueId
+                            displayValue
+                            rowData {
+                                columnName
+                                columnData {
+                                    displayValue
+                                    value
+                                    recordClassName
+                                    referenceKeySysId
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+`
