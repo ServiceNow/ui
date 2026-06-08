@@ -44,12 +44,10 @@ const IMPACT_TONES: Record<string, BadgeTone> = {
 const badgeColumn = (
     field: string,
     label: string,
-    tones: Record<string, BadgeTone>,
-    width: number
+    tones: Record<string, BadgeTone>
 ): NowListColumn => ({
     field,
     label,
-    width,
     render: (record: ListRecord) => {
         const display = record.fields[field]?.displayValue ?? ''
         return display ? <Badge tone={tones[display] ?? 'neutral'}>{display}</Badge> : null
@@ -58,11 +56,11 @@ const badgeColumn = (
 
 /** Columns matching the original IncidentList (display values, in order). */
 const COLUMNS: NowListColumn[] = [
-    { field: 'number', label: 'Number', width: 130 },
+    { field: 'number', label: 'Number' },
     { field: 'short_description', label: 'Description' },
-    badgeColumn('state', 'State', STATE_TONES, 120),
-    badgeColumn('impact', 'Impact', IMPACT_TONES, 120),
-    { field: 'opened_at', label: 'Opened', width: 130 },
+    badgeColumn('state', 'State', STATE_TONES),
+    badgeColumn('impact', 'Impact', IMPACT_TONES),
+    { field: 'opened_at', label: 'Opened' },
 ]
 
 /** Modal target: create a new record, or edit an existing one by sys_id. */
@@ -87,7 +85,6 @@ export default function App() {
         {
             field: 'actions',
             label: 'Actions',
-            width: 150,
             sortable: false,
             render: (record: ListRecord) => (
                 <div className="im__actions" onClick={(e) => e.stopPropagation()}>
