@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>now-schema-ui — Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME — SCHEMA BLUEPRINT
+   Dark IDE/blueprint system. Change these vars
+   to retheme the entire deck.
+   =========================================== */
+:root{
+  --bg:#0E1116;
+  --bg-2:#0a0d12;
+  --panel:#151A21;
+  --panel-2:#11161d;
+  --line:#1e2731;
+  --line-soft:#19212a;
+  --text:#E6EDF3;
+  --text-2:#aeb8c4;
+  --muted:#7d8896;
+
+  /* Tier accent colors — used for chips, dots, borders */
+  --teal:#5EEAD4;     /* MVP */
+  --amber:#FBBF24;    /* Maybe MVP */
+  --violet:#A78BFA;   /* Post-MVP */
+  --rose:#FB7185;     /* Probably never */
+
+  --font-display:'Sora',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   (full contents of viewport-base.css)
+   =========================================== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg,#05070a);}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg,#05070a);}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--slide-bg,var(--bg));}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:var(--slide-bg,var(--bg));}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1;}
+img,video,canvas,svg{max-width:100%;max-height:100%;}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000;}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff;}
+  .deck-viewport{position:static;overflow:visible;background:#fff;}
+  .deck-stage{position:static;width:auto;height:auto;transform:none !important;background:none;}
+  .slide{position:relative;display:block !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important;width:1920px;height:1080px;break-after:page;page-break-after:always;}
+  .slide:last-child{break-after:auto;page-break-after:auto;}
+  .deck-controls{display:none !important;}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.2s !important;}
+}
+
+/* ===========================================
+   SHARED SLIDE CANVAS
+   Every slide is the dark blueprint surface:
+   layered radial glows + a faint dot grid.
+   =========================================== */
+.slide{
+  background:
+    radial-gradient(1000px 680px at 82% -12%, rgba(94,234,212,.10), transparent 60%),
+    radial-gradient(900px 700px at -5% 112%, rgba(167,139,250,.10), transparent 55%),
+    var(--bg);
+  font-family:var(--font-display);
+  color:var(--text);
+}
+.slide::before{ /* blueprint dot grid */
+  content:"";position:absolute;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.085) 1.4px,transparent 1.4px);
+  background-size:46px 46px;opacity:.6;pointer-events:none;
+}
+.mono{font-family:var(--font-mono);}
+
+/* ===========================================
+   CONTENT-SLIDE SCAFFOLD
+   topbar (breadcrumb + page) / title row / board
+   =========================================== */
+.pad{position:absolute;inset:0;padding:72px 96px 64px;display:grid;grid-template-rows:auto auto 1fr;z-index:2;}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;}
+.crumb{font-family:var(--font-mono);font-size:18px;color:var(--text-2);display:flex;align-items:center;gap:14px;}
+.crumb .dotpair{display:flex;gap:6px;}
+.crumb .dotpair i{width:11px;height:11px;border-radius:3px;display:block;}
+.crumb .dotpair i:nth-child(1){background:var(--teal);}
+.crumb .dotpair i:nth-child(2){background:var(--violet);}
+.crumb b{color:var(--text);font-weight:600;}
+.crumb span{color:var(--muted);}
+.topbar .sno{font-family:var(--font-mono);font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);}
+
+.title-row{margin-top:30px;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;}
+.title-row .kick{font-family:var(--font-mono);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);margin-bottom:14px;}
+.title-row h2{font-weight:800;font-size:78px;line-height:.95;letter-spacing:-.035em;}
+.title-row .sub{font-size:21px;color:var(--text-2);max-width:560px;text-align:right;line-height:1.5;font-weight:400;}
+
+.board{margin-top:38px;display:grid;gap:26px;min-height:0;}
+
+/* ===========================================
+   TIER COLUMNS + FEATURE CARDS
+   --tier drives the accent color per column.
+   =========================================== */
+.tier{--tier:var(--teal);background:rgba(255,255,255,.012);border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px 26px;display:flex;flex-direction:column;min-height:0;}
+.tier-mvp{--tier:var(--teal);}
+.tier-maybe{--tier:var(--amber);}
+.tier-post{--tier:var(--violet);}
+.tier-never{--tier:var(--rose);}
+
+.tier-head{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
+.chip{font-family:var(--font-mono);font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:6px 13px;border-radius:999px;color:var(--tier);background:color-mix(in srgb,var(--tier) 14%,transparent);border:1px solid color-mix(in srgb,var(--tier) 42%,transparent);}
+.tier-head .count{font-family:var(--font-mono);font-size:14px;color:var(--muted);}
+.tier-head .lbl{font-size:15px;color:var(--text-2);margin-left:auto;font-family:var(--font-mono);letter-spacing:.04em;}
+
+.feats{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:11px;align-content:start;}
+.feat{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--tier);border-radius:11px;padding:0 18px;height:54px;font-size:20px;color:var(--text);font-weight:500;line-height:1.15;}
+.feat .ix{font-family:var(--font-mono);font-size:13px;color:var(--muted);min-width:24px;}
+.feat .nm{display:flex;flex-direction:column;gap:2px;overflow:hidden;}
+.feat .nm .note{font-family:var(--font-mono);font-size:12px;color:var(--muted);font-weight:400;letter-spacing:.02em;}
+.feat.tall{height:auto;padding:11px 18px;}
+
+/* ===========================================
+   SLIDE 1 — TITLE
+   =========================================== */
+.title-slide .pad{grid-template-rows:auto 1fr auto;}
+.hero{align-self:center;display:grid;grid-template-columns:1.2fr .8fr;gap:64px;align-items:center;}
+.hero .lead .kick{font-family:var(--font-mono);font-size:16px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);margin-bottom:28px;}
+.hero h1{font-weight:800;font-size:118px;line-height:.92;letter-spacing:-.035em;}
+.hero h1 .g{background:linear-gradient(90deg,var(--teal),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.hero .lede{font-size:24px;line-height:1.55;color:var(--text-2);margin-top:32px;max-width:740px;font-weight:400;}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 30px;box-shadow:0 30px 70px rgba(0,0,0,.45);}
+.card .cardhead{font-family:var(--font-mono);font-size:14px;color:var(--muted);letter-spacing:.05em;display:flex;justify-content:space-between;margin-bottom:18px;}
+.crow{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--line);font-family:var(--font-mono);font-size:17px;}
+.crow:first-of-type{border-top:none;}
+.crow .name{color:#c9d3df;}
+.crow .chip{font-size:11px;padding:4px 10px;}
+
+.legend{display:flex;gap:28px;font-family:var(--font-mono);font-size:15px;color:var(--muted);align-items:center;}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:9px;vertical-align:middle;}
+.title-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:22px;}
+
+/* ===========================================
+   SLIDE 5 — PLATFORM (grouped cards)
+   =========================================== */
+.cols-3{display:grid;grid-template-columns:1.15fr .92fr .92fr;gap:26px;}
+.gcard{background:rgba(255,255,255,.012);border:1px solid var(--line-soft);border-radius:18px;padding:24px 26px;display:flex;flex-direction:column;}
+.gcard .gh{display:flex;align-items:center;gap:13px;margin-bottom:18px;}
+.gcard .gh h3{font-size:23px;font-weight:700;letter-spacing:-.01em;}
+.glist{display:flex;flex-direction:column;gap:10px;}
+.gitem{display:flex;gap:13px;align-items:flex-start;font-size:18.5px;line-height:1.32;color:var(--text);font-weight:500;}
+.gitem .b{width:8px;height:8px;border-radius:2px;background:var(--tier);margin-top:8px;flex:none;}
+.gitem .note{display:block;font-family:var(--font-mono);font-size:12.5px;color:var(--muted);font-weight:400;margin-top:3px;}
+.fw-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.fw{font-family:var(--font-mono);font-size:15px;color:var(--violet);border:1px solid color-mix(in srgb,var(--violet) 38%,transparent);background:color-mix(in srgb,var(--violet) 12%,transparent);border-radius:9px;padding:8px 14px;}
+
+/* ===========================================
+   SLIDE 6 — CLOSING
+   =========================================== */
+.close-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:54px;align-items:center;height:100%;}
+.close-lead .kick{font-family:var(--font-mono);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--teal);margin-bottom:22px;}
+.close-lead h2{font-size:88px;font-weight:800;line-height:.96;letter-spacing:-.035em;}
+.close-lead h2 .g{background:linear-gradient(90deg,var(--teal),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;}
+.close-lead p{font-size:22px;color:var(--text-2);line-height:1.55;margin-top:28px;max-width:640px;}
+.recap{display:flex;flex-direction:column;gap:14px;margin-top:36px;}
+.recap .r{display:flex;align-items:center;gap:16px;font-family:var(--font-mono);font-size:16px;color:var(--text-2);}
+.recap .r b{color:var(--text);font-weight:600;font-size:17px;}
+.recap .r .n{color:var(--teal);}
+
+.comp-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 32px;box-shadow:0 30px 70px rgba(0,0,0,.45);}
+.comp-card .ch{font-family:var(--font-mono);font-size:14px;color:var(--muted);letter-spacing:.05em;display:flex;justify-content:space-between;margin-bottom:20px;}
+.comp-card h3{font-size:26px;font-weight:700;margin-bottom:18px;letter-spacing:-.01em;}
+.comp-list{display:flex;flex-direction:column;gap:11px;margin-bottom:6px;}
+.comp-list .c{display:flex;align-items:center;gap:13px;background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:13px 17px;font-size:18.5px;font-weight:500;}
+.comp-list .c .t{font-family:var(--font-mono);font-size:13px;color:var(--teal);}
+.comp-tbd{display:flex;align-items:center;gap:13px;border:1px dashed var(--line);border-radius:11px;padding:13px 17px;font-family:var(--font-mono);font-size:16px;color:var(--muted);}
+
+/* ===========================================
+   ENTRANCE ANIMATIONS (trigger on .visible)
+   =========================================== */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease);}
+.slide.visible .reveal{opacity:1;transform:none;}
+.slide.visible .d1{transition-delay:.05s}
+.slide.visible .d2{transition-delay:.14s}
+.slide.visible .d3{transition-delay:.23s}
+.slide.visible .d4{transition-delay:.32s}
+.slide.visible .d5{transition-delay:.41s}
+.slide.visible .d6{transition-delay:.5s}
+.slide.visible .d7{transition-delay:.59s}
+
+/* ===========================================
+   DECK CHROME — progress + counter (outside stage)
+   =========================================== */
+.deck-controls{display:flex;align-items:center;gap:18px;font-family:var(--font-mono);font-size:13px;color:var(--muted);background:rgba(12,16,21,.7);border:1px solid var(--line);border-radius:999px;padding:8px 16px;backdrop-filter:blur(8px);}
+.deck-controls button{background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:6px;}
+.deck-controls button:hover{color:var(--teal);}
+.deck-controls .counter b{color:var(--text);}
+.progress{position:fixed;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--violet));z-index:1000;transition:width .4s var(--ease);}
+
+/* Inline editing affordance */
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer;}
+.edit-toggle{position:fixed;top:18px;left:18px;width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(12,16,21,.85);color:var(--text);font-size:18px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:10001;}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto;}
+.edit-toggle.active{border-color:var(--teal);color:var(--teal);}
+body.editing [contenteditable]{outline:1px dashed color-mix(in srgb,var(--teal) 60%,transparent);outline-offset:3px;border-radius:3px;}
+body.editing [contenteditable]:focus{outline:2px solid var(--teal);}
+.edit-hint{position:fixed;top:20px;left:74px;font-family:var(--font-mono);font-size:12px;color:var(--muted);background:rgba(12,16,21,.85);border:1px solid var(--line);border-radius:8px;padding:8px 12px;opacity:0;pointer-events:none;transition:opacity .3s;z-index:10001;}
+.edit-hint.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck-viewport">
+  <main class="deck-stage" id="deckStage">
+
+    <!-- ============================================================
+         SLIDE 1 — LIST
+         ============================================================ -->
+    <section class="slide active">
+      <div class="pad">
+        <div class="topbar">
+          <div class="crumb reveal d1"><span class="dotpair"><i></i><i></i></span><b>now-schema-ui</b><span>/ list</span></div>
+          <div class="sno mono reveal d1">01 — 04</div>
+        </div>
+        <div class="title-row">
+          <div class="reveal d1">
+            <div class="kick">// Deliverable 01</div>
+            <h2>List</h2>
+          </div>
+          <p class="sub reveal d2">Data-grid interactions for browsing, shaping, and editing records in place.</p>
+        </div>
+
+        <div class="board" style="grid-template-columns:1fr 1fr;">
+          <section class="tier tier-mvp reveal d3">
+            <div class="tier-head"><span class="chip">MVP</span><span class="count">7</span><span class="lbl">ship first</span></div>
+            <ul class="feats" style="--cols:1">
+              <li class="feat"><span class="ix">01</span><span class="nm">Column filtering &amp; sorting</span></li>
+              <li class="feat"><span class="ix">02</span><span class="nm">Context menu — filter out / show matching</span></li>
+              <li class="feat"><span class="ix">03</span><span class="nm">Group by</span></li>
+              <li class="feat"><span class="ix">04</span><span class="nm">Inline editing</span></li>
+              <li class="feat"><span class="ix">05</span><span class="nm">Column editor — choose visible columns</span></li>
+              <li class="feat"><span class="ix">06</span><span class="nm">Refresh</span></li>
+              <li class="feat"><span class="ix">07</span><span class="nm">List styling &amp; value highlighting</span></li>
+            </ul>
+          </section>
+          <section class="tier tier-post reveal d4">
+            <div class="tier-head"><span class="chip">Post-MVP</span><span class="count">7</span><span class="lbl">backlog</span></div>
+            <ul class="feats" style="--cols:1">
+              <li class="feat"><span class="ix">01</span><span class="nm">Record preview</span></li>
+              <li class="feat"><span class="ix">02</span><span class="nm">Column-level search</span></li>
+              <li class="feat"><span class="ix">03</span><span class="nm">Condition builder</span></li>
+              <li class="feat"><span class="ix">04</span><span class="nm">Export to file</span></li>
+              <li class="feat"><span class="ix">05</span><span class="nm">UI Actions</span></li>
+              <li class="feat"><span class="ix">06</span><span class="nm">Multi-edit</span></li>
+              <li class="feat"><span class="ix">07</span><span class="nm">Changing view (UI treatment)</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 3 — FORMS · FOUNDATION
+         ============================================================ -->
+    <section class="slide">
+      <div class="pad">
+        <div class="topbar">
+          <div class="crumb reveal d1"><span class="dotpair"><i></i><i></i></span><b>now-schema-ui</b><span>/ forms · foundation</span></div>
+          <div class="sno mono reveal d1">02 — 04</div>
+        </div>
+        <div class="title-row">
+          <div class="reveal d1">
+            <div class="kick">// Deliverable 02 · foundation</div>
+            <h2>Forms</h2>
+          </div>
+          <p class="sub reveal d2">Everything needed to render, validate, and submit a real record form.</p>
+        </div>
+
+        <div class="board" style="grid-template-columns:1.62fr 1fr;">
+          <section class="tier tier-mvp reveal d3">
+            <div class="tier-head"><span class="chip">MVP</span><span class="count">13</span><span class="lbl">core form runtime</span></div>
+            <ul class="feats" style="--cols:2">
+              <li class="feat"><span class="ix">01</span><span class="nm">Attachment support</span></li>
+              <li class="feat"><span class="ix">02</span><span class="nm">Form validation</span></li>
+              <li class="feat"><span class="ix">03</span><span class="nm">Required fields</span></li>
+              <li class="feat"><span class="ix">04</span><span class="nm">Read-only fields</span></li>
+              <li class="feat"><span class="ix">05</span><span class="nm">Business rule feedback &amp; alerting</span></li>
+              <li class="feat"><span class="ix">06</span><span class="nm">Data Policies</span></li>
+              <li class="feat"><span class="ix">07</span><span class="nm">Dependent fields &amp; values</span></li>
+              <li class="feat"><span class="ix">08</span><span class="nm">Date component</span></li>
+              <li class="feat"><span class="ix">09</span><span class="nm">Reference field</span></li>
+              <li class="feat"><span class="ix">10</span><span class="nm">List reference field (GlideReference)</span></li>
+              <li class="feat tall"><span class="ix">11</span><span class="nm">Reference → open record<span class="note">preview deferred to post-MVP</span></span></li>
+              <li class="feat tall"><span class="ix">12</span><span class="nm">Default actions — Save / Update / Delete<span class="note">own component, slot-extensible</span></span></li>
+              <li class="feat"><span class="ix">13</span><span class="nm">Section collapsibility — honor UI16</span></li>
+            </ul>
+          </section>
+          <section class="tier tier-maybe reveal d4">
+            <div class="tier-head"><span class="chip">Maybe MVP</span><span class="count">2</span><span class="lbl">scope-dependent</span></div>
+            <ul class="feats" style="--cols:1">
+              <li class="feat tall"><span class="ix">01</span><span class="nm">Rich Text Editor</span></li>
+              <li class="feat tall"><span class="ix">02</span><span class="nm">GlideVars<span class="note">may be needed for MVP</span></span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 4 — FORMS · BEYOND MVP
+         ============================================================ -->
+    <section class="slide">
+      <div class="pad">
+        <div class="topbar">
+          <div class="crumb reveal d1"><span class="dotpair"><i></i><i></i></span><b>now-schema-ui</b><span>/ forms · beyond MVP</span></div>
+          <div class="sno mono reveal d1">03 — 04</div>
+        </div>
+        <div class="title-row">
+          <div class="reveal d1">
+            <div class="kick">// Deliverable 02 · beyond MVP</div>
+            <h2>Forms, continued</h2>
+          </div>
+          <p class="sub reveal d2">Collaboration, policy, and parity features that follow the core runtime.</p>
+        </div>
+
+        <div class="board" style="grid-template-columns:1fr;">
+          <section class="tier tier-post reveal d3">
+            <div class="tier-head"><span class="chip">Post-MVP</span><span class="count">14</span><span class="lbl">platform parity · follows the core runtime</span></div>
+            <ul class="feats" style="--cols:3">
+              <li class="feat"><span class="ix">01</span><span class="nm">AMB updates</span></li>
+              <li class="feat"><span class="ix">02</span><span class="nm">UI Policies</span></li>
+              <li class="feat"><span class="ix">03</span><span class="nm">Activity Stream</span></li>
+              <li class="feat"><span class="ix">04</span><span class="nm">Related Lists</span></li>
+              <li class="feat"><span class="ix">05</span><span class="nm">Work Notes</span></li>
+              <li class="feat"><span class="ix">06</span><span class="nm">Journals</span></li>
+              <li class="feat"><span class="ix">07</span><span class="nm">Label Links</span></li>
+              <li class="feat"><span class="ix">08</span><span class="nm">Reference field previews</span></li>
+              <li class="feat"><span class="ix">09</span><span class="nm">UI Actions</span></li>
+              <li class="feat"><span class="ix">10</span><span class="nm">Changing view (UI treatment)</span></li>
+              <li class="feat"><span class="ix">11</span><span class="nm">Related Links</span></li>
+              <li class="feat"><span class="ix">12</span><span class="nm">Tag support</span></li>
+              <li class="feat"><span class="ix">13</span><span class="nm">Templates</span></li>
+              <li class="feat"><span class="ix">14</span><span class="nm">Date ranges component</span></li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SLIDE 5 — PLATFORM & OPEN SOURCE
+         ============================================================ -->
+    <section class="slide">
+      <div class="pad">
+        <div class="topbar">
+          <div class="crumb reveal d1"><span class="dotpair"><i></i><i></i></span><b>now-schema-ui</b><span>/ platform</span></div>
+          <div class="sno mono reveal d1">04 — 04</div>
+        </div>
+        <div class="title-row">
+          <div class="reveal d1">
+            <div class="kick">// Deliverable 03</div>
+            <h2>Platform &amp; open source</h2>
+          </div>
+          <p class="sub reveal d2">The cross-cutting goals that make the components reusable, replaceable, and shareable.</p>
+        </div>
+
+        <div class="board cols-3">
+          <section class="gcard tier-mvp reveal d3" style="--tier:var(--teal)">
+            <div class="gh"><span class="chip">Foundations</span></div>
+            <div class="glist">
+              <div class="gitem"><span class="b"></span><span>Components reusable outside a connected form / list</span></div>
+              <div class="gitem"><span class="b"></span><span>Atomic component CSS fully replaceable</span></div>
+              <div class="gitem"><span class="b"></span><span>Light &amp; dark themes keep working</span></div>
+              <div class="gitem"><span class="b"></span><span>React-first<span class="note">primary target framework</span></span></div>
+              <div class="gitem"><span class="b"></span><span>Testability built in</span></div>
+            </div>
+          </section>
+          <section class="gcard tier-mvp reveal d4" style="--tier:var(--teal)">
+            <div class="gh"><span class="chip">Docs &amp; OSS</span></div>
+            <div class="glist">
+              <div class="gitem"><span class="b"></span><span>Documentation — Playground + Storybook</span></div>
+              <div class="gitem"><span class="b"></span><span>Open source: start private → flip public</span></div>
+              <div class="gitem"><span class="b"></span><span>Private npm package?<span class="note">distribution TBD</span></span></div>
+              <div class="gitem"><span class="b"></span><span>Defined build process</span></div>
+            </div>
+          </section>
+          <section class="gcard tier-maybe reveal d5" style="--tier:var(--amber)">
+            <div class="gh"><span class="chip">Maybe MVP</span></div>
+            <div class="glist">
+              <div class="gitem"><span class="b"></span><span>Build Agent / now-sdk explain</span></div>
+              <div class="gitem"><span class="b"></span><span>InkJS renderer</span></div>
+              <div class="gitem"><span class="b"></span><span>Audit usage of old <span class="mono" style="font-size:15px">@servicenow/react-components</span> forms &amp; lists</span></div>
+            </div>
+            <div class="gh" style="margin-top:24px"><span class="chip" style="--tier:var(--violet)">Post-MVP frameworks</span></div>
+            <div class="fw-row">
+              <span class="fw">Vue</span><span class="fw">Angular</span><span class="fw">Svelte</span><span class="fw">Lit</span>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Deck chrome (outside the scaled stage) -->
+<div class="deck-controls">
+  <button id="prevBtn" aria-label="Previous slide">‹</button>
+  <span class="counter mono"><b id="curNum">1</b> / <span id="totNum">6</span></span>
+  <button id="nextBtn" aria-label="Next slide">›</button>
+</div>
+
+<!-- Inline editing affordance -->
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏️</button>
+<div class="edit-hint" id="editHint">Edit mode — click text · Ctrl/⌘+S</div>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   - Fixed-stage scaling (1920×1080 → viewport)
+   - Keyboard / wheel / touch navigation
+   - Progress bar + counter chrome
+   =========================================== */
+class SlidePresentation{
+  constructor(){
+    this.slides=[...document.querySelectorAll('.slide')];
+    this.stage=document.getElementById('deckStage');
+    this.cur=0;
+    this.totalEl=document.getElementById('totNum');
+    this.curEl=document.getElementById('curNum');
+    this.progress=document.getElementById('progress');
+    this.totalEl.textContent=this.slides.length;
+    this.scale();this.bind();this.show(0);
+  }
+  scale(){
+    const f=Math.min(innerWidth/1920,innerHeight/1080);
+    const x=(innerWidth-1920*f)/2,y=(innerHeight-1080*f)/2;
+    this.stage.style.transform=`translate(${x}px,${y}px) scale(${f})`;
+  }
+  bind(){
+    addEventListener('resize',()=>this.scale());
+    addEventListener('keydown',e=>{
+      if(e.target.getAttribute&&e.target.getAttribute('contenteditable')==='true')return;
+      if(['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();this.next();}
+      else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.prev();}
+      else if(e.key==='Home'){this.show(0);}
+      else if(e.key==='End'){this.show(this.slides.length-1);}
+    });
+    let wt=0;
+    addEventListener('wheel',e=>{
+      const n=Date.now();if(n-wt<700)return;
+      if(Math.abs(e.deltaY)<24)return;
+      wt=n;e.deltaY>0?this.next():this.prev();
+    },{passive:true});
+    let sx=0,sy=0;
+    addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+    addEventListener('touchend',e=>{
+      const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+      if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>50)dx<0?this.next():this.prev();
+    },{passive:true});
+    document.getElementById('nextBtn').onclick=()=>this.next();
+    document.getElementById('prevBtn').onclick=()=>this.prev();
+  }
+  show(i){
+    this.cur=Math.max(0,Math.min(i,this.slides.length-1));
+    this.slides.forEach((s,k)=>{
+      s.classList.toggle('active',k===this.cur);
+      s.classList.toggle('visible',k===this.cur);
+    });
+    this.curEl.textContent=this.cur+1;
+    this.progress.style.width=((this.cur+1)/this.slides.length*100)+'%';
+  }
+  next(){this.show(this.cur+1);}
+  prev(){this.show(this.cur-1);}
+}
+const deck=new SlidePresentation();
+
+/* ===========================================
+   INLINE EDITING (post-draft affordance)
+   Hover top-left or press E. Saves to localStorage.
+   =========================================== */
+class InlineEditor{
+  constructor(){
+    this.isActive=false;
+    this.key='now-schema-ui-roadmap';
+    this.toggleBtn=document.getElementById('editToggle');
+    this.hint=document.getElementById('editHint');
+    this.restore();
+    this.bind();
+  }
+  editables(){return [...document.querySelectorAll('h1,h2,h3,p,.feat .nm,.gitem,.crow .name,.recap .r b,.c,.comp-tbd,.kick,.sub,.lede,.lbl')];}
+  bind(){
+    const hot=document.querySelector('.edit-hotzone');let t=null;
+    const showBtn=()=>{clearTimeout(t);this.toggleBtn.classList.add('show');};
+    const hideBtn=()=>{t=setTimeout(()=>{if(!this.isActive)this.toggleBtn.classList.remove('show');},400);};
+    hot.addEventListener('mouseenter',showBtn);
+    hot.addEventListener('mouseleave',hideBtn);
+    this.toggleBtn.addEventListener('mouseenter',()=>clearTimeout(t));
+    this.toggleBtn.addEventListener('mouseleave',hideBtn);
+    hot.addEventListener('click',()=>this.toggle());
+    this.toggleBtn.addEventListener('click',()=>this.toggle());
+    addEventListener('keydown',e=>{
+      if((e.key==='e'||e.key==='E')&&e.target.getAttribute('contenteditable')!=='true'){this.toggle();}
+      if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();this.save();}
+    });
+  }
+  toggle(){
+    this.isActive=!this.isActive;
+    document.body.classList.toggle('editing',this.isActive);
+    this.toggleBtn.classList.toggle('active',this.isActive);
+    this.toggleBtn.classList.toggle('show',this.isActive);
+    this.hint.classList.toggle('show',this.isActive);
+    this.editables().forEach(el=>el.setAttribute('contenteditable',this.isActive));
+    if(!this.isActive)this.save();
+  }
+  save(){
+    const data={};
+    this.editables().forEach((el,i)=>data[i]=el.innerHTML);
+    localStorage.setItem(this.key,JSON.stringify(data));
+    this.hint.textContent='Saved ✓';setTimeout(()=>{this.hint.textContent='Edit mode — click text · Ctrl/⌘+S';},1200);
+  }
+  restore(){
+    const raw=localStorage.getItem(this.key);if(!raw)return;
+    try{const d=JSON.parse(raw);this.editables().forEach((el,i)=>{if(d[i]!=null)el.innerHTML=d[i];});}catch(e){}
+  }
+}
+new InlineEditor();
+</script>
+</body>
+</html>
