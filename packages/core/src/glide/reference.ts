@@ -167,8 +167,11 @@ export async function lookupReferences(
  * Serialize a record's live field values into the `serializedChanges` JSON the
  * `referenceDataRetriever` expects: a flat object of field name → string value.
  * Values are coerced to strings (matching how the platform serializes field
- * state); null/undefined/empty entries are dropped. Returns `undefined` when
- * there's nothing to send, so callers can omit it.
+ * state). Only `null`/`undefined` are dropped — an empty string is kept, since
+ * a *cleared* field must be sent as `""` so the server's reference qualifier
+ * sees it as emptied rather than reverting to the saved value. (Fields that
+ * were never set aren't present in `data`, so this doesn't flood the payload.)
+ * Returns `undefined` when there's nothing to send, so callers can omit it.
  */
 export function serializeReferenceChanges(
     data: Record<string, unknown> | undefined
@@ -176,7 +179,7 @@ export function serializeReferenceChanges(
     if (!data) return undefined
     const changes: Record<string, string> = {}
     for (const [key, value] of Object.entries(data)) {
-        if (value == null || value === '') continue
+        if (value == null) continue
         changes[key] = typeof value === 'string' ? value : String(value)
     }
     return Object.keys(changes).length ? JSON.stringify(changes) : undefined

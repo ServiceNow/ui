@@ -14,12 +14,19 @@
  * (no record values).
  */
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { loadGlideForm, type LoadGlideFormResult } from '@servicenow/now-schema-ui-core'
 
 export type UseGlideFormState = {
     form: LoadGlideFormResult | null
     error: string | null
+    /**
+     * Re-fetch the record from the server (e.g. after a save) and replace the
+     * form in place — keeps the current form visible while it refreshes, so
+     * server-recalculated fields (business rules, derived values) show up
+     * without blanking the screen.
+     */
+    reload: () => Promise<void>
 }
 
 export function useGlideForm(table: string, sysId: string | null): UseGlideFormState {
@@ -42,5 +49,15 @@ export function useGlideForm(table: string, sysId: string | null): UseGlideFormS
         }
     }, [table, sysId])
 
-    return { form, error }
+    const reload = useCallback(async () => {
+        try {
+            const f = await loadGlideForm(table, sysId ?? undefined)
+            setForm(f)
+            setError(null)
+        } catch (e: unknown) {
+            setError(e instanceof Error ? e.message : String(e))
+        }
+    }, [table, sysId])
+
+    return { form, error, reload }
 }

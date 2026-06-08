@@ -1,0 +1,31 @@
+{
+    "name": "@servicenow/now-schema-ui-ink",
+    "version": "0.0.2",
+    "description": "Ink (terminal) components for schema-driven ServiceNow table forms.",
+    "license": "UNLICENSED",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "files": ["dist"],
+    "sideEffects": ["./src/index.ts", "./dist/index.js"],
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@servicenow/now-schema-ui-core": "workspace:*",
+        "@types/json-schema": "catalog:",
+        "ink-text-input": "^6.0.0"
+    },
+    "peerDependencies": {
+        "ink": ">=5",
+        "react": ">=18"
+    }
+}

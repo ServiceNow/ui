@@ -1,0 +1,32 @@
+{
+    "name": "user-profile-cli",
+    "version": "0.0.1",
+    "description": "Terminal demo of @servicenow/now-schema-ui-ink for sys_user.",
+    "license": "UNLICENSED",
+    "private": true,
+    "type": "module",
+    "bin": {
+        "instance-cli": "./dist/cli.js"
+    },
+    "engines": {
+        "node": ">=20.18"
+    },
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch",
+        "start": "node dist/cli.js",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@servicenow/now-schema-ui-core": "workspace:*",
+        "@servicenow/now-schema-ui-ink": "workspace:*",
+        "@servicenow/sdk-cli": "4.7.2",
+        "ink": "^7.0.0",
+        "react": "catalog:"
+    },
+    "devDependencies": {
+        "@types/react": "catalog:",
+        "tsup": "^8.0.0",
+        "typescript": "5.5.4"
+    }
+}

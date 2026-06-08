@@ -102,7 +102,7 @@ export function NowSchemaForm(props: NowSchemaFormProps) {
 
 function GlideBackedForm(props: TableModeProps) {
     const { table, sysId, onSubmit, selective, className, submitLabel, children } = props
-    const { form, error } = useGlideForm(table, sysId)
+    const { form, error, reload } = useGlideForm(table, sysId)
     const { submit } = useGlideSubmit(table, sysId)
     const [data, setData] = useState<Record<string, unknown>>({})
 
@@ -110,6 +110,18 @@ function GlideBackedForm(props: TableModeProps) {
     useEffect(() => {
         if (form) setData(form.data)
     }, [form])
+
+    // Save, then re-fetch so the form reflects whatever the server changed
+    // (derived/recalculated fields, normalized values). Reload only on success,
+    // so a failed save keeps the user's edits intact. A consumer-supplied
+    // onSubmit owns its own refresh, so we don't reload after it.
+    const saveAndRefresh = useCallback(
+        async (next: Record<string, unknown>) => {
+            await submit(next)
+            await reload()
+        },
+        [submit, reload]
+    )
 
     if (error) {
         return <p className="now-schema-form__error">Error loading {table}: {error}</p>
@@ -125,7 +137,7 @@ function GlideBackedForm(props: TableModeProps) {
             data={data}
             onChange={(next) => setData(next)}
             displayValues={form.displayValues}
-            onSubmit={onSubmit ?? submit}
+            onSubmit={onSubmit ?? saveAndRefresh}
             selective={selective}
             className={className}
             submitLabel={submitLabel}

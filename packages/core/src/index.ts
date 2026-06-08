@@ -61,6 +61,8 @@ export {
     updateRecord,
     fetchRecordList,
     fetchReferenceData,
+    setHttpClient,
+    type SnHttpClient,
     type FormQueryVariables,
     type RecordListVariables,
     type RecordListResult,

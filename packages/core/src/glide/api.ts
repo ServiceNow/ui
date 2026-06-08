@@ -7,16 +7,22 @@
  *   - `updateRecord`    — PUT /api/now/ui/glideRecord/{table}/{sys_id} for
  *     save (still REST; no GraphQL mutation in use yet).
  *
- * Uses `sn-http-request` instead of `fetch`. The factory auto-injects
- * `X-UserToken` from `window.g_ck` — we don't manage it ourselves.
+ * By default it uses `sn-http-request`, whose factory auto-injects
+ * `X-UserToken` from `window.g_ck` against same-origin relative URLs — the
+ * right thing inside a ServiceNow UI page.
  *
- * Same-origin only. For cross-origin / external use, wrap or replace.
+ * Off-platform (a Node CLI, a Vue/Angular app, tests) there's no `window`
+ * and the instance is cross-origin. Call `setHttpClient` with your own
+ * client to take over transport + auth. Your client receives the same
+ * relative paths (`/api/now/graphql`, …) and is responsible for resolving
+ * them against the instance base URL and attaching credentials. See the
+ * `user-profile-cli` example for a fetch-based client built from now-sdk's
+ * stored credentials.
  */
 
 // `sn-http-request` ships without TypeScript types today; declared as a
 // loose factory contract here. Tighten when upstream ships d.ts.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SnHttpClient = {
+export type SnHttpClient = {
     request: (
         url: string,
         method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
@@ -25,6 +31,7 @@ type SnHttpClient = {
             params?: Record<string, unknown>
             data?: unknown
         }
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
     ) => Promise<any>
 }
 
@@ -34,6 +41,17 @@ type SnHttpFactoryOptions = { xsrfToken?: string; batching?: boolean }
 // (e.g. the playground bundling core into a static page) don't fail at
 // import time when `window.g_ck` isn't defined.
 let _http: SnHttpClient | null = null
+
+/**
+ * Override the HTTP client used for every instance call. Pass a custom
+ * client (e.g. a `fetch` wrapper that targets a remote instance with
+ * explicit auth headers) to run off-platform; pass `null` to fall back to
+ * the default `sn-http-request` transport.
+ */
+export function setHttpClient(client: SnHttpClient | null): void {
+    _http = client
+}
+
 async function getHttp(): Promise<SnHttpClient> {
     if (_http) return _http
     const mod: { snHttpFactory: (opts: SnHttpFactoryOptions) => SnHttpClient } = await import(
