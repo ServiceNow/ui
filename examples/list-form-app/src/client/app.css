@@ -15,6 +15,13 @@ body {
     line-height: var(--ds-line-height-normal);
 }
 
+/* Toolbar above the routed pages — holds the DaisyUI toggle, right-aligned. */
+.lf-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--ds-space-4) var(--ds-space-4) 0;
+}
+
 .lf {
     padding: var(--ds-space-8) var(--ds-space-4) var(--ds-space-12);
     display: flex;
