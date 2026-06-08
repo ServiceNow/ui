@@ -72,7 +72,7 @@ export default function IncidentFormDialog({ sysId, onSaved, onClose }: Incident
                         submitLabel={isEditing ? 'Update' : 'Create'}
                     >
                         <NowSchemaField name="short_description" />
-                        <NowSchemaField name="description" widget="textarea" />
+                        <NowSchemaField name="description" />
                         <NowSchemaField name="state" />
                         <NowSchemaField name="impact" />
                     </NowSchemaForm>

@@ -5,8 +5,15 @@ import { FieldWrapper } from '../components/FieldWrapper'
 import { Textarea } from '../components/Textarea'
 import type { ReactWidget } from '../widget-types'
 
-export const textareaTester: Tester = (schema, ui) =>
-    schema?.type === 'string' && ui?.['ui:widget'] === 'textarea' ? 20 : false
+export const textareaTester: Tester = (schema, ui) => {
+    if (schema?.type !== 'string') return false
+    if (ui?.['ui:widget'] === 'textarea') return 20
+    // Long strings render as a textarea by default, unless another widget was
+    // explicitly requested via ui:widget.
+    if (!ui?.['ui:widget'] && typeof schema.maxLength === 'number' && schema.maxLength > 255)
+        return 20
+    return false
+}
 
 export const textareaWidget: ReactWidget = (ctx) => {
     const s = ctx.schema as JSONSchema7
