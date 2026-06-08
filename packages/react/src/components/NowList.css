@@ -19,8 +19,16 @@
     font-size: var(--ds-font-size-md);
 }
 
+/* Scroll the table horizontally when the columns can't all fit, rather than
+   letting the wrapper's overflow:hidden clip the rightmost ones. */
+.ds-list__scroll {
+    overflow-x: auto;
+}
+
 .ds-list__table {
-    width: 100%;
+    /* Fill the container when there's room, but grow to the columns' natural
+       width (triggering horizontal scroll) when the viewport is too narrow. */
+    min-width: 100%;
     border-collapse: collapse;
     table-layout: auto;
 }

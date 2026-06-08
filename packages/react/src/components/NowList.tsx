@@ -310,6 +310,7 @@ function ListView({
             {records.length === 0 ? (
                 <div className="ds-list__status">{emptyMessage ?? 'No records.'}</div>
             ) : (
+                <div className="ds-list__scroll">
                 <table className="ds-list__table">
                     <thead className="ds-list__head">
                         <tr>
@@ -390,6 +391,7 @@ function ListView({
                         ))}
                     </tbody>
                 </table>
+                </div>
             )}
 
             {pagination ? <Pager {...pagination} /> : null}
