@@ -257,6 +257,7 @@ export const staticCss = `/*
        Tint it from base-200 instead, so it reads as a subtle neutral fill in
        both themes. */
     --ds-bg-active: color-mix(in oklab, var(--color-base-200), #000 7%);
+    border-radius: var(--radius-box);
 }
 
 /* Footer text sits at ~14px across the count, pager and page-size controls. */
@@ -271,7 +272,7 @@ export const staticCss = `/*
 [data-theme] .ds-list__page {
     min-width: 40px;
     height: 40px;
-    border-radius: 8px;
+    border-radius: var(--radius-box);
 }
 
 /*
