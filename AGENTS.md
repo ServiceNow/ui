@@ -37,7 +37,7 @@ Props split into two mutually-exclusive modes:
 |---|---|---|---|
 | `table` | `string` | yes | Glide table name. |
 | `sysId` | `string` | yes | Record sys_id. |
-| `onSubmit` | `(data) => void \| Promise<void>` | no | Overrides the auto-wired Glide save. |
+| `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Runs **before** the default Glide save. Default fires after your handler resolves unless you call `preventDefault()`. See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. Defaults to `"Save"`. |
 | `selective` | `boolean` | no | Render only listed `<NowSchemaField>` children. |
 | `className` | `string` | no | Extra class on the root. |
@@ -52,7 +52,7 @@ Props split into two mutually-exclusive modes:
 | `data` | `Record<string, unknown>` | controlled | Current values. Pair with `onChange`. |
 | `defaultData` | `Record<string, unknown>` | uncontrolled | Initial values; form owns the state. |
 | `onChange` | `(data, { field, value }) => void` | no | Fires on every edit. |
-| `onSubmit` | `(data) => void \| Promise<void>` | no | Wired to the default Save button. |
+| `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Wired to the default Save button. `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. |
 | `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
 | `selective` | `boolean` | no | Render only listed `<NowSchemaField>` children. |
@@ -60,6 +60,60 @@ Props split into two mutually-exclusive modes:
 | `children` | `<NowSchemaField>` × N | no | Overrides or field list. |
 
 Mixing the two (e.g. `table` and `schema` both set) is a TS error.
+
+### Intercepting submit
+
+The form's default save (Glide save + reload in table mode) runs
+**after** your `onSubmit` resolves, **unless** you call `preventDefault()`.
+Async work in your handler is awaited first, so the default never
+races your code.
+
+```tsx
+// 1) Validate, then let the default save run.
+onSubmit={async ({ data }) => {
+    await validate(data)
+    // default save fires after this resolves
+}}
+
+// 2) Stop the save when something's off.
+onSubmit={({ data, preventDefault }) => {
+    if (!data.user_name) {
+        preventDefault()
+        alert('User name is required')
+    }
+}}
+
+// 3) Replace the default entirely.
+onSubmit={({ data, preventDefault }) => {
+    preventDefault()
+    myCustomFlow(data)
+}}
+
+// 4) Notify after the save by waiting for the default — chain via
+//    useGlideSubmit if you need explicit ordering.
+const { submit } = useGlideSubmit('sys_user', sysId)
+onSubmit={async ({ data, preventDefault }) => {
+    preventDefault()
+    await submit(data)
+    await notify(data)
+}}
+```
+
+**Contract recap**
+
+- The handler runs first; the default save runs after, unless prevented.
+- Async handlers are awaited before the default fires.
+- `preventDefault()` is idempotent and safe to call any number of times.
+- If the handler throws, the default does **not** run and `submitError`
+  shows on the form.
+- In schema mode (BYO) there is no default save, so `preventDefault()`
+  is a no-op.
+
+**To transform data before save** (e.g. normalize values, strip empty
+strings, inject audit fields), call `preventDefault()` and invoke
+`useGlideSubmit`'s `submit` with the transformed data — the default
+path doesn't expose a way to mutate `data` in flight on purpose, to
+keep the contract above simple.
 
 ### `<NowSchemaField>`
 

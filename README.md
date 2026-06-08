@@ -49,7 +49,7 @@ Skip table mode and supply schema + data directly. Submit wiring is yours.
     ui={ui}
     data={data}
     onChange={setData}
-    onSubmit={(next) => myApi.save(next)}
+    onSubmit={({ data, preventDefault }) => { preventDefault(); myApi.save(data) }}
 />
 ```
 

@@ -10,12 +10,20 @@
  *     const filtered = useMemo(() => trimFields(form?.schema), [form])
  *     <NowSchemaForm schema={filtered} ... />
  *
+ * Optional `options` mirror the loader's variables — `view`, `query`,
+ * `parentTable`, etc. — so consumers can target a specific form view or
+ * pass a filter without re-implementing the loader.
+ *
  * `form` is `null` while loading. `sysId === null` loads the empty form
  * (no record values).
  */
 
-import { useCallback, useEffect, useState } from 'react'
-import { loadGlideForm, type LoadGlideFormResult } from '@servicenow/now-schema-ui-core'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+    loadGlideForm,
+    type LoadGlideFormOptions,
+    type LoadGlideFormResult,
+} from '@servicenow/now-schema-ui-core'
 
 export type UseGlideFormState = {
     form: LoadGlideFormResult | null
@@ -29,15 +37,33 @@ export type UseGlideFormState = {
     reload: () => Promise<void>
 }
 
-export function useGlideForm(table: string, sysId: string | null): UseGlideFormState {
+export function useGlideForm(
+    table: string,
+    sysId: string | null,
+    options?: LoadGlideFormOptions
+): UseGlideFormState {
     const [form, setForm] = useState<LoadGlideFormResult | null>(null)
     const [error, setError] = useState<string | null>(null)
+
+    // Stabilize options-by-content so a new object literal from the caller
+    // doesn't refire the effect unless the values actually changed.
+    const view = options?.view
+    const query = options?.query
+    const parentTable = options?.parentTable
+    const parentRecordSysId = options?.parentRecordSysId
+    const expandGlideVars = options?.expandGlideVars
+    const skipRelatedListEval = options?.skipRelatedListEval
+
+    const stableOptions = useMemo<LoadGlideFormOptions>(
+        () => ({ view, query, parentTable, parentRecordSysId, expandGlideVars, skipRelatedListEval }),
+        [view, query, parentTable, parentRecordSysId, expandGlideVars, skipRelatedListEval]
+    )
 
     useEffect(() => {
         let cancelled = false
         setForm(null)
         setError(null)
-        loadGlideForm(table, sysId ?? undefined)
+        loadGlideForm(table, sysId ?? undefined, stableOptions)
             .then((f) => {
                 if (!cancelled) setForm(f)
             })
@@ -47,17 +73,17 @@ export function useGlideForm(table: string, sysId: string | null): UseGlideFormS
         return () => {
             cancelled = true
         }
-    }, [table, sysId])
+    }, [table, sysId, stableOptions])
 
     const reload = useCallback(async () => {
         try {
-            const f = await loadGlideForm(table, sysId ?? undefined)
+            const f = await loadGlideForm(table, sysId ?? undefined, stableOptions)
             setForm(f)
             setError(null)
         } catch (e: unknown) {
             setError(e instanceof Error ? e.message : String(e))
         }
-    }, [table, sysId])
+    }, [table, sysId, stableOptions])
 
     return { form, error, reload }
 }

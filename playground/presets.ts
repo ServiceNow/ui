@@ -453,6 +453,50 @@ const uiOverrides: Preset = {
 </NowSchemaForm>`,
 };
 
+const interceptSubmit: Preset = {
+  label: "Intercept submit",
+  mode: "table",
+  schema: sysUserSchema,
+  ui: sysUserUi,
+  data: sysUserData,
+  jsx: `// onSubmit receives { data, preventDefault }.
+//
+//   1. Your handler runs first (awaited if async).
+//   2. The default Glide save runs AFTER — UNLESS you call preventDefault().
+//
+// Three common patterns:
+//   • validate-then-save → read data; return → default runs
+//   • conditional save   → if (!ok) preventDefault()
+//   • replace default    → preventDefault(); doYourOwnSave(data)
+//
+// Throwing from the handler also prevents the default; the error shows
+// inline on the form. In schema mode (BYO) preventDefault is a no-op
+// because there's no default save to stop.
+//
+// Below: validate-then-prevent. Try clearing user_name and saving to
+// see preventDefault block the save. Uncomment the REPLACE PATH line
+// to skip the default save unconditionally.
+
+<NowSchemaForm
+    table="sys_user"
+    sysId="62826bf03710200044e0bfc8bcbe5df1"
+    submitLabel="Save (intercepted)"
+    onSubmit={async ({ data, preventDefault }) => {
+        console.log('[playground] consumer intercepted submit:', data)
+
+        // preventDefault()    // ← REPLACE PATH: skip the default Glide save
+
+        // Validate / log / notify. By default the form proceeds to save
+        // after this handler resolves.
+        if (!data.user_name) {
+            preventDefault()
+            alert('user_name is required — cancelling save.')
+            return
+        }
+    }}
+/>`,
+};
+
 const customRender: Preset = {
   label: "Custom render",
   mode: "table",
@@ -695,6 +739,7 @@ export const PRESET_GROUPS: PresetGroup[] = [
       "schema-filtered": schemaFiltered,
       "ui-overrides": uiOverrides,
       "custom-render": customRender,
+      "intercept-submit": interceptSubmit,
       "byo-schema": byoSchema,
       "kitchen-sink": kitchenSink,
       empty,

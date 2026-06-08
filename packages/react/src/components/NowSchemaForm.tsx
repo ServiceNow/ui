@@ -46,13 +46,53 @@ import { dispatchWidget } from '../registry'
 import { useGlideForm } from '../hooks/useGlideForm'
 import { useGlideSubmit } from '../hooks/useGlideSubmit'
 
-type SubmitHandler = (data: Record<string, unknown>) => void | Promise<void>
+/**
+ * Argument passed to a consumer's `onSubmit`. Behaves like a synthetic
+ * event: the form's default save runs AFTER your handler resolves,
+ * UNLESS you call `preventDefault()`. Async handlers are awaited first,
+ * so the default never races your code.
+ *
+ * ```tsx
+ * // Validate, then let the default save run.
+ * onSubmit={async ({ data }) => { await validate(data) }}
+ *
+ * // Stop the save.
+ * onSubmit={({ preventDefault }) => preventDefault()}
+ *
+ * // Replace the default.
+ * onSubmit={({ data, preventDefault }) => { preventDefault(); myApi.save(data) }}
+ * ```
+ *
+ * - Throwing from the handler counts as preventing the default; the
+ *   thrown error is surfaced as `submitError` on the form.
+ * - `preventDefault()` is idempotent.
+ * - In schema mode (BYO) there's no default save, so calling
+ *   `preventDefault` has no effect.
+ * - To transform `data` before saving, call `preventDefault()` and use
+ *   `useGlideSubmit`'s `submit` with the transformed object.
+ */
+export type SubmitEvent = {
+    /** Current form values at the moment the user clicked Save. */
+    data: Record<string, unknown>
+    /**
+     * Skip the auto-wired default save (Glide save + reload in table
+     * mode). No-op in schema mode (BYO — no default).
+     */
+    preventDefault: () => void
+}
+
+type SubmitHandler = (event: SubmitEvent) => void | Promise<void>
 
 type CommonProps = {
     /** Show only the fields listed in <NowSchemaField> children, in markup order. */
     selective?: boolean
     className?: string
-    /** Override the auto-wired submit handler (Glide save in table mode). */
+    /**
+     * Submit handler. Receives `{ data, preventDefault }`. The auto-wired
+     * default save (Glide, table mode) runs after this resolves UNLESS the
+     * consumer calls `preventDefault()`. Omit this prop to run the default
+     * with no intercept.
+     */
     onSubmit?: SubmitHandler
     /** Label for the default Save button. Defaults to "Save". */
     submitLabel?: string
@@ -64,6 +104,12 @@ type TableModeProps = CommonProps & {
     table: string
     /** Record sys_id to load. */
     sysId: string
+    /**
+     * Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to
+     * the GraphQL `view` variable on `nowSchemaUiForm`. Falls back to the
+     * platform default when omitted.
+     */
+    view?: string
     schema?: never
     ui?: never
     data?: never
@@ -101,8 +147,8 @@ export function NowSchemaForm(props: NowSchemaFormProps) {
 /* ─── table mode wrapper ─── */
 
 function GlideBackedForm(props: TableModeProps) {
-    const { table, sysId, onSubmit, selective, className, submitLabel, children } = props
-    const { form, error, reload } = useGlideForm(table, sysId)
+    const { table, sysId, view, onSubmit, selective, className, submitLabel, children } = props
+    const { form, error, reload } = useGlideForm(table, sysId, view ? { view } : undefined)
     const { submit } = useGlideSubmit(table, sysId)
     const [data, setData] = useState<Record<string, unknown>>({})
 
@@ -137,7 +183,8 @@ function GlideBackedForm(props: TableModeProps) {
             data={data}
             onChange={(next) => setData(next)}
             displayValues={form.displayValues}
-            onSubmit={onSubmit ?? saveAndRefresh}
+            onSubmit={onSubmit}
+            defaultSave={saveAndRefresh}
             selective={selective}
             className={className}
             submitLabel={submitLabel}
@@ -151,10 +198,17 @@ function GlideBackedForm(props: TableModeProps) {
 
 /* ─── schema-mode renderer ─── */
 
-/** Internal props the table-mode wrapper threads through for reference lookups. */
+/**
+ * Internal props the table-mode wrapper threads through:
+ *   - `glideTable` / `glideSysId` — context for reference lookups
+ *   - `defaultSave` — the auto-wired Glide save. Used directly when the
+ *     consumer doesn't provide `onSubmit`; surfaced to a consumer-provided
+ *     `onSubmit` via `helpers.save` for the augment pattern.
+ */
 type SchemaDrivenFormProps = SchemaModeProps & {
     glideTable?: string
     glideSysId?: string
+    defaultSave?: (data: Record<string, unknown>) => Promise<void>
 }
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -171,6 +225,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         submitLabel = 'Save',
         glideTable,
         glideSysId,
+        defaultSave,
         children,
     } = props
 
@@ -220,24 +275,41 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         [schema, ui, currentData, displayValues, setValue, glideTable, glideSysId]
     )
 
-    // Submit flow.
+    // Submit flow — event-style:
+    //   1. await consumer onSubmit (if any) with { data, preventDefault }
+    //   2. if defaultSave exists and preventDefault wasn't called, run it
+    //
+    // Render a Save button whenever either a consumer onSubmit or a
+    // defaultSave is wired.
+    const hasSubmit = !!onSubmit || !!defaultSave
     const [submitting, setSubmitting] = useState(false)
     const [submitError, setSubmitError] = useState<string | null>(null)
     const handleSubmit = useCallback(
         async (e: FormEvent) => {
             e.preventDefault()
-            if (!onSubmit) return
+            if (!hasSubmit) return
             setSubmitting(true)
             setSubmitError(null)
             try {
-                await onSubmit(currentData)
+                let defaultPrevented = false
+                if (onSubmit) {
+                    await onSubmit({
+                        data: currentData,
+                        preventDefault: () => {
+                            defaultPrevented = true
+                        },
+                    })
+                }
+                if (!defaultPrevented && defaultSave) {
+                    await defaultSave(currentData)
+                }
             } catch (err) {
                 setSubmitError(err instanceof Error ? err.message : String(err))
             } finally {
                 setSubmitting(false)
             }
         },
-        [onSubmit, currentData]
+        [hasSubmit, onSubmit, defaultSave, currentData]
     )
 
     // Use section layout when:
@@ -367,7 +439,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
                         />
                     ))
                 )}
-                {onSubmit && (
+                {hasSubmit && (
                     <div className="now-schema-form__submit-row">
                         <Button type="submit" disabled={submitting}>
                             {submitting ? 'Saving…' : submitLabel}

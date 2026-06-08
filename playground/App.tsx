@@ -207,8 +207,10 @@ export default function App() {
                         data={data}
                         onChange={setData}
                         onSubmit={
-                            (onSubmit as ((d: Record<string, unknown>) => void) | undefined) ??
-                            ((d) => console.log('[playground] Save (mocked):', d))
+                            (onSubmit as
+                                | ((e: { data: Record<string, unknown>; preventDefault: () => void }) => void | Promise<void>)
+                                | undefined) ??
+                            (({ data: d }) => console.log('[playground] Save (mocked):', d))
                         }
                         {...(rest as any)}
                     />

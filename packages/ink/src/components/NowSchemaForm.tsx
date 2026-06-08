@@ -49,12 +49,48 @@ import type { InkWidget, InkWidgetContext } from '../widget-types'
 import { useGlideForm } from '../hooks/useGlideForm'
 import { useGlideSubmit } from '../hooks/useGlideSubmit'
 
-type SubmitHandler = (data: Record<string, unknown>) => void | Promise<void>
+/**
+ * Argument passed to a consumer's `onSubmit`. Same contract as the React
+ * adapter: the default save runs AFTER your handler resolves, UNLESS you
+ * call `preventDefault()`. Async work is awaited first.
+ *
+ * ```tsx
+ * onSubmit={async ({ data }) => { await validate(data) }}            // chain
+ * onSubmit={({ preventDefault }) => preventDefault()}                // stop
+ * onSubmit={({ data, preventDefault }) => {
+ *     preventDefault(); myApi.save(data)                              // replace
+ * }}
+ * ```
+ *
+ * - Throwing from the handler prevents the default; the error becomes
+ *   `submitError` on the form.
+ * - `preventDefault()` is idempotent.
+ * - In schema mode (BYO) there's no default save; `preventDefault` is
+ *   a no-op.
+ * - To transform `data` before saving, call `preventDefault()` and use
+ *   `useGlideSubmit`'s `submit` with the transformed object.
+ */
+export type SubmitEvent = {
+    /** Current form values at the moment the user pressed Save / Ctrl+S. */
+    data: Record<string, unknown>
+    /**
+     * Skip the auto-wired default save (Glide save + reload in table
+     * mode). No-op in schema mode (BYO — no default).
+     */
+    preventDefault: () => void
+}
+
+type SubmitHandler = (event: SubmitEvent) => void | Promise<void>
 
 type CommonProps = {
     /** Show only the fields listed in <NowSchemaField> children, in markup order. */
     selective?: boolean
-    /** Override the auto-wired submit handler (Glide save in table mode). */
+    /**
+     * Submit handler. Receives `{ data, preventDefault }`. The auto-wired
+     * default save (Glide, table mode) runs after this resolves UNLESS the
+     * consumer calls `preventDefault()`. Omit this prop to run the default
+     * with no intercept.
+     */
     onSubmit?: SubmitHandler
     /**
      * Called when the user presses Esc while not editing a field — e.g. to
@@ -241,7 +277,8 @@ function GlideBackedForm(props: TableModeProps) {
             data={data}
             onChange={(next) => setData(next)}
             displayValues={form.displayValues}
-            onSubmit={onSubmit ?? saveAndRefresh}
+            onSubmit={onSubmit}
+            defaultSave={saveAndRefresh}
             onExit={onExit}
             selective={selective}
             submitLabel={submitLabel}
@@ -259,6 +296,8 @@ function GlideBackedForm(props: TableModeProps) {
 type SchemaDrivenFormProps = SchemaModeProps & {
     glideTable?: string
     glideSysId?: string
+    /** Auto-wired Glide save threaded from the table-mode wrapper. */
+    defaultSave?: (data: Record<string, unknown>) => Promise<void>
 }
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -276,8 +315,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         viewportRows,
         glideTable,
         glideSysId,
+        defaultSave,
         children,
     } = props
+
+    // True when ANY submit path exists (consumer onSubmit or auto-wired default).
+    const hasSubmit = !!onSubmit || !!defaultSave
 
     const isControlled = data !== undefined
     const [internalData, setInternalData] = useState<Record<string, unknown>>(defaultData ?? {})
@@ -382,12 +425,23 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
     const [submitError, setSubmitError] = useState<string | null>(null)
     const [saved, setSaved] = useState(false)
     const doSubmit = useCallback(async () => {
-        if (!onSubmit || submitting) return
+        if (!hasSubmit || submitting) return
         setSubmitting(true)
         setSubmitError(null)
         setSaved(false)
         try {
-            await onSubmit(currentData)
+            let defaultPrevented = false
+            if (onSubmit) {
+                await onSubmit({
+                    data: currentData,
+                    preventDefault: () => {
+                        defaultPrevented = true
+                    },
+                })
+            }
+            if (!defaultPrevented && defaultSave) {
+                await defaultSave(currentData)
+            }
             setSaved(true)
             setDirty(false)
         } catch (err) {
@@ -395,7 +449,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         } finally {
             setSubmitting(false)
         }
-    }, [onSubmit, submitting, currentData])
+    }, [hasSubmit, onSubmit, defaultSave, submitting, currentData])
 
     const ctxForField = useCallback(
         (field: ResolvedField): InkWidgetContext => ({
@@ -456,9 +510,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         } else {
             for (const n of orderedNames) if (resolved[n]) out.push({ kind: 'fields', key: n, columns: [[n]] })
         }
-        if (onSubmit) out.push({ kind: 'submit', key: SUBMIT })
+        if (hasSubmit) out.push({ kind: 'submit', key: SUBMIT })
         return out
-    }, [sections, primarySections, tabSections, activeTab, orderedNames, resolved, onSubmit])
+    }, [sections, primarySections, tabSections, activeTab, orderedNames, resolved, hasSubmit])
 
     // Focusable field names per column for a fields row (skips read-only / display).
     const focusableCols = useCallback(
@@ -581,7 +635,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
         (input, key) => {
             // Ctrl+S saves from anywhere (navigation or mid-edit), the same path
             // as the Save button. Only when there's a submit handler to run.
-            if (key.ctrl && (input === 's' || input === 'S') && onSubmit) {
+            if (key.ctrl && (input === 's' || input === 'S') && hasSubmit) {
                 void doSubmit()
                 return
             }

@@ -27,6 +27,6 @@ What you write, what the form does with it, what the user sees.
   └─────────────────────┘         └──────────────────────────┘         └──────────────────────┘
             ▲                                                                       │
             │                                                                       │
-            └── onChange(data) / onSubmit(data) ◄──── ctx.setValue / click ─────────┘
+            └── onChange(data) / onSubmit({data, preventDefault}) ◄─ setValue/click ┘
                                             (user edits / submits)
 ```
