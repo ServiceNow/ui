@@ -20,13 +20,13 @@
     "dependencies": {
         "@servicenow/now-schema-ui-core": "workspace:*",
         "@servicenow/now-schema-ui-ink": "workspace:*",
-        "@servicenow/sdk-cli": "4.7.2",
-        "ink": "^7.0.0",
+        "@servicenow/sdk-cli": "catalog:",
+        "ink": "catalog:",
         "react": "catalog:"
     },
     "devDependencies": {
         "@types/react": "catalog:",
-        "tsup": "^8.0.0",
-        "typescript": "5.5.4"
+        "tsup": "catalog:",
+        "typescript": "catalog:"
     }
 }

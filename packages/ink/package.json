@@ -22,7 +22,7 @@
     "dependencies": {
         "@servicenow/now-schema-ui-core": "workspace:*",
         "@types/json-schema": "catalog:",
-        "ink-text-input": "^6.0.0"
+        "ink-text-input": "6.0.0"
     },
     "peerDependencies": {
         "ink": ">=5",

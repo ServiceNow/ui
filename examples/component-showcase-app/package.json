@@ -24,15 +24,13 @@
     "react-dom": "catalog:",
     "@servicenow/now-schema-ui-react": "workspace:*",
     "@servicenow/now-schema-ui-core": "workspace:*",
-    "@radix-ui/react-icons": "^1.3.2"
+    "@radix-ui/react-icons": "catalog:"
   },
   "devDependencies": {
-    "@servicenow/sdk": "latest",
-    "@servicenow/glide": "27.0.5",
-    "@servicenow/isomorphic-rollup": "latest",
+    "@servicenow/sdk": "catalog:",
+    "@servicenow/glide": "catalog:",
+    "@servicenow/isomorphic-rollup": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
-    "typescript": "5.5.4",
-    "undici": "^7.0.0"
+    "@types/react-dom": "catalog:"
   }
 }

@@ -7,10 +7,4 @@ build/
 *.tsbuildinfo
 .vscode/
 .idea/
-
-# playground dev bundle (emitted in-place by `pnpm playground`)
-playground/playground.js
-playground/playground.js.map
-playground/playground.css
-playground/playground.css.map
 target/

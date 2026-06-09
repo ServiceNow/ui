@@ -2,10 +2,7 @@ import { servicenowFrontEndPlugins, rollup, glob, uiPageSourceManifest } from '@
 
 /**
  * Prebuild step: rolls the client HTML/TSX into static-content/ before
- * now-sdk packs the rest of the application. The client's `app.tsx`
- * imports the playground App via a relative path
- * (`../../../../playground/App`), so rollup transpiles the playground's
- * TSX too — no separate build step on the playground side.
+ * now-sdk packs the rest of the application.
  */
 export default async ({ rootDir, config, fs, path, logger, registerExplicitId }) => {
     const clientDir = path.join(rootDir, config.clientDir)

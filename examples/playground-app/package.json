@@ -23,17 +23,15 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "@servicenow/now-schema-ui-react": "workspace:*",
-    "@servicenow/now-schema-ui-core": "workspace:*",
-    "@babel/standalone": "^7.25.0"
+    "@babel/standalone": "catalog:",
+    "@servicenow/now-schema-ui-core": "workspace:*"
   },
   "devDependencies": {
-    "@servicenow/sdk": "latest",
-    "@servicenow/glide": "27.0.5",
-    "@servicenow/isomorphic-rollup": "latest",
-    "@types/babel__standalone": "^7.1.7",
+    "@types/babel__standalone": "catalog:",
+    "@servicenow/sdk": "catalog:",
+    "@servicenow/glide": "catalog:",
+    "@servicenow/isomorphic-rollup": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
-    "typescript": "5.5.4",
-    "undici": "^7.0.0"
+    "@types/react-dom": "catalog:"
   }
 }

@@ -27,12 +27,10 @@
     "@servicenow/now-schema-ui-core": "workspace:*"
   },
   "devDependencies": {
-    "@servicenow/sdk": "latest",
-    "@servicenow/glide": "27.0.5",
-    "@servicenow/isomorphic-rollup": "latest",
+    "@servicenow/sdk": "catalog:",
+    "@servicenow/glide": "catalog:",
+    "@servicenow/isomorphic-rollup": "catalog:",
     "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
-    "typescript": "5.5.4",
-    "undici": "^7.0.0"
+    "@types/react-dom": "catalog:"
   }
 }
