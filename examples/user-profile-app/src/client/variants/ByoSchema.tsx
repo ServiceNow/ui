@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { NowSchemaForm, type UISchema } from '@servicenow/now-schema-ui-react'
+import { useState } from "react";
+import { NowSchemaForm, type UISchema } from "@servicenow/now-schema-ui-react";
 
 /**
  * Variant 4 — bring-your-own schema.
@@ -9,38 +9,45 @@ import { NowSchemaForm, type UISchema } from '@servicenow/now-schema-ui-react'
  * agent would use to compose forms from scratch.
  */
 const schema = {
-    type: 'object',
-    properties: {
-        title: { type: 'string', title: 'Title', maxLength: 80 },
-        body: { type: 'string', title: 'Body' },
-        priority: {
-            type: 'string',
-            title: 'Priority',
-            oneOf: [
-                { const: 'low', title: 'Low' },
-                { const: 'med', title: 'Medium' },
-                { const: 'high', title: 'High' },
-            ],
-        },
-        published: { type: 'boolean', title: 'Published' },
-        due_date: { type: 'string', format: 'date', title: 'Due date' },
-    },
-    required: ['title'],
-} as const
+	type: "object",
+	properties: {
+		title: { type: "string", title: "Title", maxLength: 80 },
+		body: { type: "string", title: "Body" },
+		priority: {
+			type: "string",
+			title: "Priority",
+			oneOf: [
+				{ const: "low", title: "Low" },
+				{ const: "med", title: "Medium" },
+				{ const: "high", title: "High" },
+			],
+		},
+		published: { type: "boolean", title: "Published" },
+		due_date: { type: "string", format: "date", title: "Due date" },
+	},
+	required: ["title"],
+} as const;
 
 const ui: UISchema = {
-    fields: {
-        body: { 'ui:widget': 'textarea', 'ui:options': { rows: 4 } },
-        priority: { 'ui:widget': 'radio' },
-    },
-}
+	fields: {
+		body: { "ui:widget": "textarea", "ui:options": { rows: 4 } },
+		priority: { "ui:widget": "radio" },
+	},
+};
 
 export default function ByoSchema(_props: { sysId: string }) {
-    const [data, setData] = useState<Record<string, unknown>>({
-        title: 'Hello, world',
-        priority: 'med',
-        published: true,
-    })
+	const [data, setData] = useState<Record<string, unknown>>({
+		title: "Hello, world",
+		priority: "med",
+		published: true,
+	});
 
-    return <NowSchemaForm schema={schema as any} ui={ui} data={data} onChange={setData} />
+	return (
+		<NowSchemaForm
+			schema={schema as any}
+			ui={ui}
+			data={data}
+			onChange={setData}
+		/>
+	);
 }

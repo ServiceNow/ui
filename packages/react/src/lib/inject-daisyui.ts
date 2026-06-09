@@ -1,5 +1,5 @@
-import { daisyuiCss } from '../daisyui-css'
-import { karunaThemeCss } from '../karuna-theme-css'
+import { daisyuiCss } from "../daisyui-css";
+import { karunaThemeCss } from "../karuna-theme-css";
 
 /*
  * Injects DaisyUI's stylesheet plus Karuna's theme into <style> tags at runtime.
@@ -24,21 +24,21 @@ import { karunaThemeCss } from '../karuna-theme-css'
  * first.
  */
 
-const LAYER_ORDER = '@layer base, proto, utilities;\n'
+const LAYER_ORDER = "@layer base, proto, utilities;\n";
 
-let injected = false
+let injected = false;
 
 export function ensureDaisyuiStyles(): void {
-    if (injected || typeof document === 'undefined') return
-    injected = true
+	if (injected || typeof document === "undefined") return;
+	injected = true;
 
-    const theme = document.createElement('style')
-    theme.id = 'karuna-theme'
-    theme.textContent = karunaThemeCss
-    document.head.appendChild(theme)
+	const theme = document.createElement("style");
+	theme.id = "karuna-theme";
+	theme.textContent = karunaThemeCss;
+	document.head.appendChild(theme);
 
-    const daisy = document.createElement('style')
-    daisy.id = 'daisyui-css'
-    daisy.textContent = LAYER_ORDER + daisyuiCss
-    document.head.appendChild(daisy)
+	const daisy = document.createElement("style");
+	daisy.id = "daisyui-css";
+	daisy.textContent = LAYER_ORDER + daisyuiCss;
+	document.head.appendChild(daisy);
 }

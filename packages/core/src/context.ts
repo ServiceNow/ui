@@ -7,40 +7,40 @@
  * — this file stays React-free on purpose.
  */
 
-import type { JSONSchema7 } from 'json-schema'
+import type { JSONSchema7 } from "json-schema";
 
 /** Subset of a UI Schema element that applies to a single Control. */
 export type UIOptions = {
-    'ui:widget'?: string
-    'ui:title'?: string
-    'ui:description'?: string
-    'ui:placeholder'?: string
-    'ui:readonly'?: boolean
-    'ui:disabled'?: boolean
-    'ui:help'?: string
-    'ui:options'?: Record<string, unknown>
-    [key: string]: unknown
-}
+	"ui:widget"?: string;
+	"ui:title"?: string;
+	"ui:description"?: string;
+	"ui:placeholder"?: string;
+	"ui:readonly"?: boolean;
+	"ui:disabled"?: boolean;
+	"ui:help"?: string;
+	"ui:options"?: Record<string, unknown>;
+	[key: string]: unknown;
+};
 
 export type WidgetContext = {
-    /** Field name (the JSON Schema property key). */
-    name: string
-    /** The JSON Schema for this single property. */
-    schema: JSONSchema7
-    /** Optional UI Schema entry for this property. */
-    ui?: UIOptions
-    /** Current value of this field (may be undefined). */
-    value: unknown
-    /** Called by the widget when the user changes the value. */
-    setValue: (value: unknown) => void
-    /**
-     * For reference fields and other cases where the server returned a
-     * separate "display" string distinct from the raw value.
-     */
-    displayValue?: string
-    /** True if this field is required at the schema level. */
-    required?: boolean
-}
+	/** Field name (the JSON Schema property key). */
+	name: string;
+	/** The JSON Schema for this single property. */
+	schema: JSONSchema7;
+	/** Optional UI Schema entry for this property. */
+	ui?: UIOptions;
+	/** Current value of this field (may be undefined). */
+	value: unknown;
+	/** Called by the widget when the user changes the value. */
+	setValue: (value: unknown) => void;
+	/**
+	 * For reference fields and other cases where the server returned a
+	 * separate "display" string distinct from the raw value.
+	 */
+	displayValue?: string;
+	/** True if this field is required at the schema level. */
+	required?: boolean;
+};
 
 /**
  * Tester: returns a positive number (the "rank") if this widget can render
@@ -53,4 +53,4 @@ export type WidgetContext = {
  *   - rank 50  — custom-keyword markers (x-snc-reference)
  *   - rank 100 — consumer-registered overrides (escape hatch)
  */
-export type Tester = (schema: JSONSchema7, ui?: UIOptions) => number | false
+export type Tester = (schema: JSONSchema7, ui?: UIOptions) => number | false;

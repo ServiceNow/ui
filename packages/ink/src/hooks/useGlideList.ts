@@ -25,61 +25,71 @@
  * the `user-profile-cli` example's `connect()`).
  */
 
-import { useEffect, useState } from 'react'
-import { loadGlideList, type ListColumn, type ListRecord, type LoadGlideListOptions } from '@servicenow/now-schema-ui-core'
+import { useEffect, useState } from "react";
+import {
+	loadGlideList,
+	type ListColumn,
+	type ListRecord,
+	type LoadGlideListOptions,
+} from "@servicenow/now-schema-ui-core";
 
-export type ListSort = { field: string; dir: 'asc' | 'desc' }
+export type ListSort = { field: string; dir: "asc" | "desc" };
 
 export type UseGlideListState = {
-    records: ListRecord[] | null
-    total: number | undefined
-    /** Column metadata from the resolved list layout. */
-    columns: ListColumn[]
-    /** The table's label (e.g. "Incident"). */
-    tableLabel: string
-    /** The sort the platform applied (its default when none was requested). */
-    defaultSort: ListSort | undefined
-    loading: boolean
-    error: string | null
-}
+	records: ListRecord[] | null;
+	total: number | undefined;
+	/** Column metadata from the resolved list layout. */
+	columns: ListColumn[];
+	/** The table's label (e.g. "Incident"). */
+	tableLabel: string;
+	/** The sort the platform applied (its default when none was requested). */
+	defaultSort: ListSort | undefined;
+	loading: boolean;
+	error: string | null;
+};
 
-export function useGlideList(table: string, options: LoadGlideListOptions = {}): UseGlideListState {
-    const [records, setRecords] = useState<ListRecord[] | null>(null)
-    const [total, setTotal] = useState<number | undefined>(undefined)
-    const [columns, setColumns] = useState<ListColumn[]>([])
-    const [tableLabel, setTableLabel] = useState('')
-    const [defaultSort, setDefaultSort] = useState<ListSort | undefined>(undefined)
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
+export function useGlideList(
+	table: string,
+	options: LoadGlideListOptions = {},
+): UseGlideListState {
+	const [records, setRecords] = useState<ListRecord[] | null>(null);
+	const [total, setTotal] = useState<number | undefined>(undefined);
+	const [columns, setColumns] = useState<ListColumn[]>([]);
+	const [tableLabel, setTableLabel] = useState("");
+	const [defaultSort, setDefaultSort] = useState<ListSort | undefined>(
+		undefined,
+	);
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string | null>(null);
 
-    // Compare options by value so callers can pass an inline object literal
-    // without triggering a fetch on every render.
-    const optionsKey = JSON.stringify(options)
+	// Compare options by value so callers can pass an inline object literal
+	// without triggering a fetch on every render.
+	const optionsKey = JSON.stringify(options);
 
-    useEffect(() => {
-        let cancelled = false
-        // Keep the current rows visible while the next page/sort loads.
-        setLoading(true)
-        setError(null)
-        loadGlideList(table, JSON.parse(optionsKey) as LoadGlideListOptions)
-            .then((result) => {
-                if (cancelled) return
-                setRecords(result.records)
-                setTotal(result.total)
-                setColumns(result.columns)
-                setTableLabel(result.tableLabel)
-                setDefaultSort(result.defaultSort)
-                setLoading(false)
-            })
-            .catch((e: unknown) => {
-                if (cancelled) return
-                setError(e instanceof Error ? e.message : String(e))
-                setLoading(false)
-            })
-        return () => {
-            cancelled = true
-        }
-    }, [table, optionsKey])
+	useEffect(() => {
+		let cancelled = false;
+		// Keep the current rows visible while the next page/sort loads.
+		setLoading(true);
+		setError(null);
+		loadGlideList(table, JSON.parse(optionsKey) as LoadGlideListOptions)
+			.then((result) => {
+				if (cancelled) return;
+				setRecords(result.records);
+				setTotal(result.total);
+				setColumns(result.columns);
+				setTableLabel(result.tableLabel);
+				setDefaultSort(result.defaultSort);
+				setLoading(false);
+			})
+			.catch((e: unknown) => {
+				if (cancelled) return;
+				setError(e instanceof Error ? e.message : String(e));
+				setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [table, optionsKey]);
 
-    return { records, total, columns, tableLabel, defaultSort, loading, error }
+	return { records, total, columns, tableLabel, defaultSort, loading, error };
 }

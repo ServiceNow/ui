@@ -17,33 +17,37 @@
  * directly if you need finer control over the pipeline.
  */
 
-import type { JSONSchema7 } from 'json-schema'
-import { fetchFormLayout, type FormQueryVariables } from './api'
-import { recordValuesToData, recordValuesToDisplayValues } from './coerce'
-import { formLayoutToJsonSchema, formLayoutToUiSchema, type UISchema } from './transform'
-import type { FieldMessage, FormMessage } from './types'
+import type { JSONSchema7 } from "json-schema";
+import { fetchFormLayout, type FormQueryVariables } from "./api";
+import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
+import {
+	formLayoutToJsonSchema,
+	formLayoutToUiSchema,
+	type UISchema,
+} from "./transform";
+import type { FieldMessage, FormMessage } from "./types";
 
 export type LoadGlideFormResult = {
-    schema: JSONSchema7
-    ui: UISchema
-    data: Record<string, unknown>
-    displayValues: Record<string, string>
-    meta: LoadGlideFormMeta
-    formMessages: FormMessage[]
-    fieldMessages: FieldMessage[]
-}
+	schema: JSONSchema7;
+	ui: UISchema;
+	data: Record<string, unknown>;
+	displayValues: Record<string, string>;
+	meta: LoadGlideFormMeta;
+	formMessages: FormMessage[];
+	fieldMessages: FieldMessage[];
+};
 
 export type LoadGlideFormMeta = {
-    sysId: string
-    /** Optimistic-concurrency token. Send back on save to detect write conflicts. */
-    modCount: number
-    baseTable: string
-    canRead: boolean
-    isValid: boolean
-    lastErrorMessage: string
-}
+	sysId: string;
+	/** Optimistic-concurrency token. Send back on save to detect write conflicts. */
+	modCount: number;
+	baseTable: string;
+	canRead: boolean;
+	isValid: boolean;
+	lastErrorMessage: string;
+};
 
-export type LoadGlideFormOptions = Omit<FormQueryVariables, 'table' | 'sysId'>
+export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId">;
 
 /**
  * Fetch the schema + layout + record values for a Glide table (and
@@ -51,26 +55,26 @@ export type LoadGlideFormOptions = Omit<FormQueryVariables, 'table' | 'sysId'>
  * (useful for "show me the shape" previews).
  */
 export async function loadGlideForm(
-    table: string,
-    sysId?: string,
-    options: LoadGlideFormOptions = {}
+	table: string,
+	sysId?: string,
+	options: LoadGlideFormOptions = {},
 ): Promise<LoadGlideFormResult> {
-    const layout = await fetchFormLayout({ table, sysId, ...options })
+	const layout = await fetchFormLayout({ table, sysId, ...options });
 
-    return {
-        schema: formLayoutToJsonSchema(layout),
-        ui: formLayoutToUiSchema(layout),
-        data: recordValuesToData(layout.recordValues, layout.elementsData),
-        displayValues: recordValuesToDisplayValues(layout.recordValues),
-        meta: {
-            sysId: layout.sysId,
-            modCount: layout.recordMetadata?.modCount ?? 0,
-            baseTable: layout.baseTable,
-            canRead: layout.canReadRecord,
-            isValid: layout.isValidRecord,
-            lastErrorMessage: layout.lastErrorMessage,
-        },
-        formMessages: layout.formMessages ?? [],
-        fieldMessages: layout.fieldMessages ?? [],
-    }
+	return {
+		schema: formLayoutToJsonSchema(layout),
+		ui: formLayoutToUiSchema(layout),
+		data: recordValuesToData(layout.recordValues, layout.elementsData),
+		displayValues: recordValuesToDisplayValues(layout.recordValues),
+		meta: {
+			sysId: layout.sysId,
+			modCount: layout.recordMetadata?.modCount ?? 0,
+			baseTable: layout.baseTable,
+			canRead: layout.canReadRecord,
+			isValid: layout.isValidRecord,
+			lastErrorMessage: layout.lastErrorMessage,
+		},
+		formMessages: layout.formMessages ?? [],
+		fieldMessages: layout.fieldMessages ?? [],
+	};
 }

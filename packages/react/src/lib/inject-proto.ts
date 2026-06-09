@@ -1,4 +1,4 @@
-import { protoCss } from '../proto-css'
+import { protoCss } from "../proto-css";
 
 /*
  * Injects the primitive component styles (the `@layer proto` bundle generated
@@ -15,14 +15,14 @@ import { protoCss } from '../proto-css'
  * a no-op when there's no document (SSR / non-browser).
  */
 
-let injected = false
+let injected = false;
 
 export function ensureProtoStyles(): void {
-    if (injected || typeof document === 'undefined') return
-    injected = true
+	if (injected || typeof document === "undefined") return;
+	injected = true;
 
-    const style = document.createElement('style')
-    style.id = 'now-schema-ui-proto'
-    style.textContent = protoCss
-    document.head.appendChild(style)
+	const style = document.createElement("style");
+	style.id = "now-schema-ui-proto";
+	style.textContent = protoCss;
+	document.head.appendChild(style);
 }

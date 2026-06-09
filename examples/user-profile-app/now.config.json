@@ -1,6 +1,6 @@
 {
-  "scope": "x_snc_nsu_examples",
-  "scopeId": "bf00869c1c6647d590241fcb12f2d742",
-  "name": "NowSchemaUiUserProfileExample",
-  "tsconfigPath": "./src/server/tsconfig.json"
+	"scope": "x_snc_nsu_examples",
+	"scopeId": "bf00869c1c6647d590241fcb12f2d742",
+	"name": "NowSchemaUiUserProfileExample",
+	"tsconfigPath": "./src/server/tsconfig.json"
 }

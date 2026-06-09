@@ -1,6 +1,6 @@
 {
-  "scope": "x_snc_nsu_lf",
-  "scopeId": "d3f1a8c25b7e4096a1c8e5f30b9d27a4",
-  "name": "NowSchemaUiListForm",
-  "tsconfigPath": "./src/server/tsconfig.json"
+	"scope": "x_snc_nsu_lf",
+	"scopeId": "d3f1a8c25b7e4096a1c8e5f30b9d27a4",
+	"name": "NowSchemaUiListForm",
+	"tsconfigPath": "./src/server/tsconfig.json"
 }

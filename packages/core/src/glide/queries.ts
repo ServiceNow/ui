@@ -36,7 +36,7 @@
  * (rare), re-extract from the source file linked above.
  */
 
-export const NOW_SCHEMA_UI_FORM_OPERATION_NAME = 'nowSchemaUiForm'
+export const NOW_SCHEMA_UI_FORM_OPERATION_NAME = "nowSchemaUiForm";
 
 /**
  * Dictionary fields newer than the oldest instance schema we support. These
@@ -44,7 +44,7 @@ export const NOW_SCHEMA_UI_FORM_OPERATION_NAME = 'nowSchemaUiForm'
  * an older instance that lacks the field degrades gracefully instead of
  * failing the whole query.
  */
-export const OPTIONAL_DICTIONARY_FIELDS = ['readOnlyOption'] as const
+export const OPTIONAL_DICTIONARY_FIELDS = ["readOnlyOption"] as const;
 
 /**
  * Build the form query. `omitFields` drops the named (optional) dictionary
@@ -52,16 +52,16 @@ export const OPTIONAL_DICTIONARY_FIELDS = ['readOnlyOption'] as const
  * predates them. See {@link OPTIONAL_DICTIONARY_FIELDS}.
  */
 export function buildFormQuery(omitFields: readonly string[] = []): string {
-    const optionalDictionarySelection = OPTIONAL_DICTIONARY_FIELDS.filter(
-        (f) => !omitFields.includes(f)
-    )
-        .map((f) => `                        ${f}`)
-        .join('\n')
+	const optionalDictionarySelection = OPTIONAL_DICTIONARY_FIELDS.filter(
+		(f) => !omitFields.includes(f),
+	)
+		.map((f) => `                        ${f}`)
+		.join("\n");
 
-    return NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE.replace(
-        '__OPTIONAL_DICTIONARY_FIELDS__',
-        optionalDictionarySelection
-    )
+	return NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE.replace(
+		"__OPTIONAL_DICTIONARY_FIELDS__",
+		optionalDictionarySelection,
+	);
 }
 
 const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
@@ -165,17 +165,17 @@ __OPTIONAL_DICTIONARY_FIELDS__
             }
         }
     }
-`
+`;
 
 /**
  * The default query string, with all optional dictionary fields included.
  * Prefer {@link buildFormQuery} when you need to omit fields for a fallback.
  */
-export const NOW_SCHEMA_UI_FORM_QUERY = buildFormQuery()
+export const NOW_SCHEMA_UI_FORM_QUERY = buildFormQuery();
 
 /* ─── reference field typeahead ─── */
 
-export const SN_REFERENCE_DATA_OPERATION_NAME = 'snRecordReferenceConnected'
+export const SN_REFERENCE_DATA_OPERATION_NAME = "snRecordReferenceConnected";
 
 /**
  * `referenceDataRetriever` — server-side reference lookup for a (table,
@@ -247,11 +247,11 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
             }
         }
     }
-`
+`;
 
 /* ─── record list (GlideListLayout) ─── */
 
-export const SN_RECORD_LIST_OPERATION_NAME = 'nowSchemaUiRecordList'
+export const SN_RECORD_LIST_OPERATION_NAME = "nowSchemaUiRecordList";
 
 /**
  * `getListLayout` — the GraphQL list backend the platform's Workspace list
@@ -327,4 +327,4 @@ export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
             }
         }
     }
-`
+`;

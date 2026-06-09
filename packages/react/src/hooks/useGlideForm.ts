@@ -18,72 +18,86 @@
  * (no record values).
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-    loadGlideForm,
-    type LoadGlideFormOptions,
-    type LoadGlideFormResult,
-} from '@servicenow/now-schema-ui-core'
+	loadGlideForm,
+	type LoadGlideFormOptions,
+	type LoadGlideFormResult,
+} from "@servicenow/now-schema-ui-core";
 
 export type UseGlideFormState = {
-    form: LoadGlideFormResult | null
-    error: string | null
-    /**
-     * Re-fetch the record from the server (e.g. after a save) and replace the
-     * form in place — keeps the current form visible while it refreshes, so
-     * server-recalculated fields (business rules, derived values) show up
-     * without blanking the screen.
-     */
-    reload: () => Promise<void>
-}
+	form: LoadGlideFormResult | null;
+	error: string | null;
+	/**
+	 * Re-fetch the record from the server (e.g. after a save) and replace the
+	 * form in place — keeps the current form visible while it refreshes, so
+	 * server-recalculated fields (business rules, derived values) show up
+	 * without blanking the screen.
+	 */
+	reload: () => Promise<void>;
+};
 
 export function useGlideForm(
-    table: string,
-    sysId: string | null,
-    options?: LoadGlideFormOptions
+	table: string,
+	sysId: string | null,
+	options?: LoadGlideFormOptions,
 ): UseGlideFormState {
-    const [form, setForm] = useState<LoadGlideFormResult | null>(null)
-    const [error, setError] = useState<string | null>(null)
+	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
+	const [error, setError] = useState<string | null>(null);
 
-    // Stabilize options-by-content so a new object literal from the caller
-    // doesn't refire the effect unless the values actually changed.
-    const view = options?.view
-    const query = options?.query
-    const parentTable = options?.parentTable
-    const parentRecordSysId = options?.parentRecordSysId
-    const expandGlideVars = options?.expandGlideVars
-    const skipRelatedListEval = options?.skipRelatedListEval
+	// Stabilize options-by-content so a new object literal from the caller
+	// doesn't refire the effect unless the values actually changed.
+	const view = options?.view;
+	const query = options?.query;
+	const parentTable = options?.parentTable;
+	const parentRecordSysId = options?.parentRecordSysId;
+	const expandGlideVars = options?.expandGlideVars;
+	const skipRelatedListEval = options?.skipRelatedListEval;
 
-    const stableOptions = useMemo<LoadGlideFormOptions>(
-        () => ({ view, query, parentTable, parentRecordSysId, expandGlideVars, skipRelatedListEval }),
-        [view, query, parentTable, parentRecordSysId, expandGlideVars, skipRelatedListEval]
-    )
+	const stableOptions = useMemo<LoadGlideFormOptions>(
+		() => ({
+			view,
+			query,
+			parentTable,
+			parentRecordSysId,
+			expandGlideVars,
+			skipRelatedListEval,
+		}),
+		[
+			view,
+			query,
+			parentTable,
+			parentRecordSysId,
+			expandGlideVars,
+			skipRelatedListEval,
+		],
+	);
 
-    useEffect(() => {
-        let cancelled = false
-        setForm(null)
-        setError(null)
-        loadGlideForm(table, sysId ?? undefined, stableOptions)
-            .then((f) => {
-                if (!cancelled) setForm(f)
-            })
-            .catch((e: unknown) => {
-                if (!cancelled) setError(e instanceof Error ? e.message : String(e))
-            })
-        return () => {
-            cancelled = true
-        }
-    }, [table, sysId, stableOptions])
+	useEffect(() => {
+		let cancelled = false;
+		setForm(null);
+		setError(null);
+		loadGlideForm(table, sysId ?? undefined, stableOptions)
+			.then((f) => {
+				if (!cancelled) setForm(f);
+			})
+			.catch((e: unknown) => {
+				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [table, sysId, stableOptions]);
 
-    const reload = useCallback(async () => {
-        try {
-            const f = await loadGlideForm(table, sysId ?? undefined, stableOptions)
-            setForm(f)
-            setError(null)
-        } catch (e: unknown) {
-            setError(e instanceof Error ? e.message : String(e))
-        }
-    }, [table, sysId, stableOptions])
+	const reload = useCallback(async () => {
+		try {
+			const f = await loadGlideForm(table, sysId ?? undefined, stableOptions);
+			setForm(f);
+			setError(null);
+		} catch (e: unknown) {
+			setError(e instanceof Error ? e.message : String(e));
+		}
+	}, [table, sysId, stableOptions]);
 
-    return { form, error, reload }
+	return { form, error, reload };
 }

@@ -1,4 +1,4 @@
-import React from 'react'
+import React from "react";
 
 /**
  * Measure an element's height with a ResizeObserver and publish it to a
@@ -12,21 +12,24 @@ import React from 'react'
  * paint, avoiding a flash of misaligned sticky positioning.
  */
 export function useMeasuredHeightVar(
-    ref: React.RefObject<HTMLElement | null>,
-    cssVar: `--${string}`
+	ref: React.RefObject<HTMLElement | null>,
+	cssVar: `--${string}`,
 ) {
-    React.useLayoutEffect(() => {
-        const el = ref.current
-        if (!el) return
-        const update = () => {
-            document.documentElement.style.setProperty(cssVar, `${el.offsetHeight}px`)
-        }
-        update()
-        const ro = new ResizeObserver(update)
-        ro.observe(el)
-        return () => {
-            ro.disconnect()
-            document.documentElement.style.removeProperty(cssVar)
-        }
-    }, [ref, cssVar])
+	React.useLayoutEffect(() => {
+		const el = ref.current;
+		if (!el) return;
+		const update = () => {
+			document.documentElement.style.setProperty(
+				cssVar,
+				`${el.offsetHeight}px`,
+			);
+		};
+		update();
+		const ro = new ResizeObserver(update);
+		ro.observe(el);
+		return () => {
+			ro.disconnect();
+			document.documentElement.style.removeProperty(cssVar);
+		};
+	}, [ref, cssVar]);
 }

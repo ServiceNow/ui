@@ -1,4 +1,4 @@
-import { staticCss } from '../static-css'
+import { staticCss } from "../static-css";
 
 /*
  * Injects the static "base" styles — design tokens (tokens.css), the unlayered
@@ -17,14 +17,14 @@ import { staticCss } from '../static-css'
  * no-op when there's no document (SSR / non-browser).
  */
 
-let injected = false
+let injected = false;
 
 export function ensureBaseStyles(): void {
-    if (injected || typeof document === 'undefined') return
-    injected = true
+	if (injected || typeof document === "undefined") return;
+	injected = true;
 
-    const style = document.createElement('style')
-    style.id = 'now-schema-ui-base'
-    style.textContent = staticCss
-    document.head.appendChild(style)
+	const style = document.createElement("style");
+	style.id = "now-schema-ui-base";
+	style.textContent = staticCss;
+	document.head.appendChild(style);
 }

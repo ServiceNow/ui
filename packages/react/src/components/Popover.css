@@ -1,18 +1,17 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-.ds-popover-content,
-.ds-hovercard-content {
-    padding: var(--ds-space-3) var(--ds-space-4);
-    max-width: 320px;
-    font-size: var(--ds-font-size-md);
-    color: var(--ds-text-primary);
-    z-index: var(--ds-z-popover);
-}
+	.ds-popover-content,
+	.ds-hovercard-content {
+		padding: var(--ds-space-3) var(--ds-space-4);
+		max-width: 320px;
+		font-size: var(--ds-font-size-md);
+		color: var(--ds-text-primary);
+		z-index: var(--ds-z-popover);
+	}
 
-.ds-popover-content:focus-visible,
-.ds-hovercard-content:focus-visible {
-    outline: none;
-}
-
+	.ds-popover-content:focus-visible,
+	.ds-hovercard-content:focus-visible {
+		outline: none;
+	}
 }

@@ -15,15 +15,19 @@
  * backend). Drop down to that directly if you need to tweak the request.
  */
 
-import { fetchRecordList, type RecordListVariables, type RecordListResult } from './api'
+import {
+	fetchRecordList,
+	type RecordListVariables,
+	type RecordListResult,
+} from "./api";
 
-export type LoadGlideListOptions = Omit<RecordListVariables, 'table'>
+export type LoadGlideListOptions = Omit<RecordListVariables, "table">;
 
-export type LoadGlideListResult = RecordListResult
+export type LoadGlideListResult = RecordListResult;
 
 export async function loadGlideList(
-    table: string,
-    options: LoadGlideListOptions = {}
+	table: string,
+	options: LoadGlideListOptions = {},
 ): Promise<LoadGlideListResult> {
-    return fetchRecordList({ table, ...options })
+	return fetchRecordList({ table, ...options });
 }

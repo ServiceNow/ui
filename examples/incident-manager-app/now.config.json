@@ -1,6 +1,6 @@
 {
-  "scope": "sn_incident_manage",
-  "scopeId": "c714bfa067ac45519b1f8e55a9f461d4",
-  "name": "incident-manager-app",
-  "tsconfigPath": "./src/server/tsconfig.json"
+	"scope": "sn_incident_manage",
+	"scopeId": "c714bfa067ac45519b1f8e55a9f461d4",
+	"name": "incident-manager-app",
+	"tsconfigPath": "./src/server/tsconfig.json"
 }

@@ -1,70 +1,70 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-.ds-toggle {
-    all: unset;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--ds-space-2);
-    height: 32px;
-    padding: 0 var(--ds-space-3);
-    background: transparent;
-    color: var(--ds-text-secondary);
-    border: 1px solid var(--ds-border-default);
-    border-radius: var(--ds-radius-md);
-    font-family: inherit;
-    font-size: var(--ds-font-size-md);
-    font-weight: var(--ds-font-weight-medium);
-    cursor: pointer;
-    transition: background-color var(--ds-duration-fast) var(--ds-easing-standard),
-        color var(--ds-duration-fast) var(--ds-easing-standard),
-        border-color var(--ds-duration-fast) var(--ds-easing-standard);
-}
+	.ds-toggle {
+		all: unset;
+		box-sizing: border-box;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ds-space-2);
+		height: 32px;
+		padding: 0 var(--ds-space-3);
+		background: transparent;
+		color: var(--ds-text-secondary);
+		border: 1px solid var(--ds-border-default);
+		border-radius: var(--ds-radius-md);
+		font-family: inherit;
+		font-size: var(--ds-font-size-md);
+		font-weight: var(--ds-font-weight-medium);
+		cursor: pointer;
+		transition:
+			background-color var(--ds-duration-fast) var(--ds-easing-standard),
+			color var(--ds-duration-fast) var(--ds-easing-standard),
+			border-color var(--ds-duration-fast) var(--ds-easing-standard);
+	}
 
-.ds-toggle:hover:not([data-disabled]) {
-    background: var(--ds-bg-hover);
-    color: var(--ds-text-primary);
-}
+	.ds-toggle:hover:not([data-disabled]) {
+		background: var(--ds-bg-hover);
+		color: var(--ds-text-primary);
+	}
 
-.ds-toggle:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-}
+	.ds-toggle:focus-visible {
+		outline: none;
+		box-shadow: var(--ds-ring-focus);
+	}
 
-.ds-toggle[data-state='on'] {
-    background: var(--ds-bg-selected);
-    color: var(--ds-color-accent-9);
-    border-color: var(--ds-color-accent-7);
-}
+	.ds-toggle[data-state="on"] {
+		background: var(--ds-bg-selected);
+		color: var(--ds-color-accent-9);
+		border-color: var(--ds-color-accent-7);
+	}
 
-.ds-toggle[data-disabled] {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
+	.ds-toggle[data-disabled] {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
 
-/* ----- Toggle group ----- */
-.ds-toggle-group {
-    display: inline-flex;
-    background: var(--ds-bg-surface);
-    border: 1px solid var(--ds-border-default);
-    border-radius: var(--ds-radius-md);
-    padding: 2px;
-    gap: 2px;
-}
+	/* ----- Toggle group ----- */
+	.ds-toggle-group {
+		display: inline-flex;
+		background: var(--ds-bg-surface);
+		border: 1px solid var(--ds-border-default);
+		border-radius: var(--ds-radius-md);
+		padding: 2px;
+		gap: 2px;
+	}
 
-.ds-toggle-group .ds-toggle {
-    border: 0;
-    height: 26px;
-    padding: 0 var(--ds-space-3);
-    border-radius: var(--ds-radius-sm);
-    background: transparent;
-}
+	.ds-toggle-group .ds-toggle {
+		border: 0;
+		height: 26px;
+		padding: 0 var(--ds-space-3);
+		border-radius: var(--ds-radius-sm);
+		background: transparent;
+	}
 
-.ds-toggle-group .ds-toggle[data-state='on'] {
-    background: var(--ds-bg-selected);
-    color: var(--ds-color-accent-9);
-}
-
+	.ds-toggle-group .ds-toggle[data-state="on"] {
+		background: var(--ds-bg-selected);
+		color: var(--ds-color-accent-9);
+	}
 }

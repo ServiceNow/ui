@@ -1,7 +1,7 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-/*
+	/*
  * Shared visuals for floating surfaces:
  *   - the dimmed page overlay behind modal dialogs
  *   - the white panel that hosts popover / menu / hovercard / tooltip / dialog
@@ -11,63 +11,84 @@
  * Each component imports this and adds its own size / inner-layout rules.
  */
 
-@keyframes ds-overlay-fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
+	@keyframes ds-overlay-fade-in {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
 
-@keyframes ds-overlay-fade-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
-}
+	@keyframes ds-overlay-fade-out {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0;
+		}
+	}
 
-@keyframes ds-popper-in {
-    from { opacity: 0; transform: scale(0.97); }
-    to { opacity: 1; transform: scale(1); }
-}
+	@keyframes ds-popper-in {
+		from {
+			opacity: 0;
+			transform: scale(0.97);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
 
-@keyframes ds-popper-out {
-    from { opacity: 1; transform: scale(1); }
-    to { opacity: 0; transform: scale(0.97); }
-}
+	@keyframes ds-popper-out {
+		from {
+			opacity: 1;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(0.97);
+		}
+	}
 
-.ds-overlay {
-    position: fixed;
-    inset: 0;
-    background: var(--ds-bg-overlay);
-    z-index: var(--ds-z-overlay);
-}
+	.ds-overlay {
+		position: fixed;
+		inset: 0;
+		background: var(--ds-bg-overlay);
+		z-index: var(--ds-z-overlay);
+	}
 
-.ds-overlay[data-state='open'] {
-    animation: ds-overlay-fade-in var(--ds-duration-normal) var(--ds-easing-standard);
-}
+	.ds-overlay[data-state="open"] {
+		animation: ds-overlay-fade-in var(--ds-duration-normal)
+			var(--ds-easing-standard);
+	}
 
-.ds-overlay[data-state='closed'] {
-    animation: ds-overlay-fade-out var(--ds-duration-fast) var(--ds-easing-standard);
-}
+	.ds-overlay[data-state="closed"] {
+		animation: ds-overlay-fade-out var(--ds-duration-fast)
+			var(--ds-easing-standard);
+	}
 
-.ds-panel {
-    background: var(--ds-bg-surface);
-    color: var(--ds-text-primary);
-    border: 1px solid var(--ds-border-subtle);
-    border-radius: var(--ds-radius-lg);
-    box-shadow: var(--ds-shadow-overlay);
-    font-family: inherit;
-    transform-origin: var(--radix-popper-transform-origin, center);
-    /* z-index is set per-surface so tooltips > popovers > dialogs > dimmer */
-}
+	.ds-panel {
+		background: var(--ds-bg-surface);
+		color: var(--ds-text-primary);
+		border: 1px solid var(--ds-border-subtle);
+		border-radius: var(--ds-radius-lg);
+		box-shadow: var(--ds-shadow-overlay);
+		font-family: inherit;
+		transform-origin: var(--radix-popper-transform-origin, center);
+		/* z-index is set per-surface so tooltips > popovers > dialogs > dimmer */
+	}
 
-.ds-panel[data-state='open'] {
-    animation: ds-popper-in var(--ds-duration-normal) var(--ds-easing-standard);
-}
+	.ds-panel[data-state="open"] {
+		animation: ds-popper-in var(--ds-duration-normal) var(--ds-easing-standard);
+	}
 
-.ds-panel[data-state='closed'] {
-    animation: ds-popper-out var(--ds-duration-fast) var(--ds-easing-standard);
-}
+	.ds-panel[data-state="closed"] {
+		animation: ds-popper-out var(--ds-duration-fast) var(--ds-easing-standard);
+	}
 
-.ds-popper-arrow {
-    fill: var(--ds-bg-surface);
-    filter: drop-shadow(0 1px 0 var(--ds-border-subtle));
-}
-
+	.ds-popper-arrow {
+		fill: var(--ds-bg-surface);
+		filter: drop-shadow(0 1px 0 var(--ds-border-subtle));
+	}
 }

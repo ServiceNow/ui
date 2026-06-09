@@ -8,98 +8,110 @@
  *     pulling React in
  */
 
-export type { WidgetContext, UIOptions, Tester } from './context'
-export { WidgetRegistry, matchType, matchFormat, matchUiWidget, matchKeyword } from './registry'
-export type { WidgetEntry } from './registry'
+export type { WidgetContext, UIOptions, Tester } from "./context";
 export {
-    labelOf,
-    hintOf,
-    placeholderOf,
-    isReadOnly,
-    isDisabled,
-    optionsOf,
-    hasOptions,
-    type Option,
-} from './schema'
+	WidgetRegistry,
+	matchType,
+	matchFormat,
+	matchUiWidget,
+	matchKeyword,
+} from "./registry";
+export type { WidgetEntry } from "./registry";
 export {
-    walkSchema,
-    type FieldSpec,
-    type UISchema,
-    type UILayout,
-    type UISection,
-    type UISectionRow,
-    type UISectionCell,
-} from './walk'
+	labelOf,
+	hintOf,
+	placeholderOf,
+	isReadOnly,
+	isDisabled,
+	optionsOf,
+	hasOptions,
+	type Option,
+} from "./schema";
+export {
+	walkSchema,
+	type FieldSpec,
+	type UISchema,
+	type UILayout,
+	type UISection,
+	type UISectionRow,
+	type UISectionCell,
+} from "./walk";
 
 /* ─── Glide loader (ServiceNow-specific) ─── */
 export type {
-    FormLayout,
-    SectionLayout,
-    SectionRow,
-    SectionCell,
-    ElementData,
-    ElementDictionary,
-    RecordValue,
-    FormMessage,
-    FieldMessage,
-    GraphQLFormLayoutResponse,
-    GraphQLError,
-    ListFieldValue,
-    ListRecord,
-    ListColumn,
-    GraphQLRecordListResponse,
-    RecordListLayout,
-    RecordListColumnDef,
-    RecordListLayoutQuery,
-    RecordListQueryRow,
-    GraphQLReferenceDataResponse,
-    ReferenceDataRetriever,
-    ReferenceDataRecord,
-} from './glide/types'
+	FormLayout,
+	SectionLayout,
+	SectionRow,
+	SectionCell,
+	ElementData,
+	ElementDictionary,
+	RecordValue,
+	FormMessage,
+	FieldMessage,
+	GraphQLFormLayoutResponse,
+	GraphQLError,
+	ListFieldValue,
+	ListRecord,
+	ListColumn,
+	GraphQLRecordListResponse,
+	RecordListLayout,
+	RecordListColumnDef,
+	RecordListLayoutQuery,
+	RecordListQueryRow,
+	GraphQLReferenceDataResponse,
+	ReferenceDataRetriever,
+	ReferenceDataRecord,
+} from "./glide/types";
 export {
-    fetchFormLayout,
-    updateRecord,
-    fetchRecordList,
-    fetchReferenceData,
-    setHttpClient,
-    type SnHttpClient,
-    type FormQueryVariables,
-    type RecordListVariables,
-    type RecordListResult,
-    type ReferenceDataVariables,
-} from './glide/api'
+	fetchFormLayout,
+	updateRecord,
+	fetchRecordList,
+	fetchReferenceData,
+	setHttpClient,
+	type SnHttpClient,
+	type FormQueryVariables,
+	type RecordListVariables,
+	type RecordListResult,
+	type ReferenceDataVariables,
+} from "./glide/api";
 export {
-    REFERENCE_KEYWORD,
-    getReferenceExtension,
-    getReferenceTarget,
-    getReferenceSelection,
-    getReferenceQueryParams,
-    lookupReferences,
-    serializeReferenceChanges,
-    toReferenceOption,
-    type ReferenceExtension,
-    type ReferenceTarget,
-    type ReferenceSelection,
-    type ReferenceOption,
-    type ReferenceQueryParams,
-    type LookupReferencesOptions,
-} from './glide/reference'
-export { recordValuesToData, recordValuesToDisplayValues } from './glide/coerce'
-export { formLayoutToJsonSchema, formLayoutToUiSchema } from './glide/transform'
+	REFERENCE_KEYWORD,
+	getReferenceExtension,
+	getReferenceTarget,
+	getReferenceSelection,
+	getReferenceQueryParams,
+	lookupReferences,
+	serializeReferenceChanges,
+	toReferenceOption,
+	type ReferenceExtension,
+	type ReferenceTarget,
+	type ReferenceSelection,
+	type ReferenceOption,
+	type ReferenceQueryParams,
+	type LookupReferencesOptions,
+} from "./glide/reference";
 export {
-    loadGlideForm,
-    type LoadGlideFormResult,
-    type LoadGlideFormMeta,
-    type LoadGlideFormOptions,
-} from './glide/load'
+	recordValuesToData,
+	recordValuesToDisplayValues,
+} from "./glide/coerce";
 export {
-    loadGlideList,
-    type LoadGlideListResult,
-    type LoadGlideListOptions,
-} from './glide/list'
+	formLayoutToJsonSchema,
+	formLayoutToUiSchema,
+} from "./glide/transform";
 export {
-    NOW_SCHEMA_UI_FORM_OPERATION_NAME,
-    NOW_SCHEMA_UI_FORM_QUERY,
-    buildFormQuery,
-    OPTIONAL_DICTIONARY_FIELDS,
-} from './glide/queries'
+	loadGlideForm,
+	type LoadGlideFormResult,
+	type LoadGlideFormMeta,
+	type LoadGlideFormOptions,
+} from "./glide/load";
+export {
+	loadGlideList,
+	type LoadGlideListResult,
+	type LoadGlideListOptions,
+} from "./glide/list";
+export {
+	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+	NOW_SCHEMA_UI_FORM_QUERY,
+	buildFormQuery,
+	OPTIONAL_DICTIONARY_FIELDS,
+} from "./glide/queries";

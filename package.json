@@ -1,22 +1,26 @@
 {
-  "name": "@servicenow/now-schema-ui",
-  "version": "0.0.2",
-  "description": "Schema-driven components for ServiceNow UI.",
-  "license": "UNLICENSED",
-  "private": true,
-  "type": "module",
-  "packageManager": "pnpm@9.15.0",
-  "engines": {
-    "node": ">=20.18"
-  },
-  "scripts": {
-    "build": "pnpm -r build",
-    "typecheck":"pnpm -r --filter \"./packages/*\" typecheck",
-    "bump": "node scripts/bump-version.mjs",
-    "publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
-  },
-  "devDependencies": {
-    "tsup": "^8.0.0",
-    "typescript": "5.5.4"
-  }
+	"name": "@servicenow/now-schema-ui",
+	"version": "0.0.2",
+	"description": "Schema-driven components for ServiceNow UI.",
+	"license": "UNLICENSED",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@9.15.0",
+	"engines": {
+		"node": ">=20.18"
+	},
+	"scripts": {
+		"build": "pnpm -r build",
+		"typecheck": "pnpm -r --filter \"./packages/*\" typecheck",
+		"lint": "biome lint .",
+		"format": "biome format --write .",
+		"check": "biome check --write .",
+		"bump": "node scripts/bump-version.mjs",
+		"publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "catalog:",
+		"tsup": "catalog:",
+		"typescript": "catalog:"
+	}
 }

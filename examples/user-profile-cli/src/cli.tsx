@@ -1,6 +1,6 @@
-import { render } from 'ink'
-import App from './app'
-import { connect, type Connection } from './connect'
+import { render } from "ink";
+import App from "./app";
+import { connect, type Connection } from "./connect";
 
 /**
  * Entry point. Connects to the instance via now-sdk's stored credentials,
@@ -13,30 +13,37 @@ import { connect, type Connection } from './connect'
  *     user-profile-cli --offline                # skip the instance entirely
  */
 function flag(argv: string[], name: string): string | undefined {
-    const i = argv.indexOf(`--${name}`)
-    return i >= 0 ? argv[i + 1] : undefined
+	const i = argv.indexOf(`--${name}`);
+	return i >= 0 ? argv[i + 1] : undefined;
 }
 
 async function main() {
-    const argv = process.argv.slice(2)
-    const offline = argv.includes('--offline')
-    const alias = flag(argv, 'alias')
-    const table = flag(argv, 'table') ?? 'sys_user'
-    // No default record: the shell lands on the list. Pass --sys-id to open
-    // straight into a single record instead.
-    const sysId = flag(argv, 'sys-id')
+	const argv = process.argv.slice(2);
+	const offline = argv.includes("--offline");
+	const alias = flag(argv, "alias");
+	const table = flag(argv, "table") ?? "sys_user";
+	// No default record: the shell lands on the list. Pass --sys-id to open
+	// straight into a single record instead.
+	const sysId = flag(argv, "sys-id");
 
-    let connection: Connection | undefined
-    let connectError: string | undefined
-    if (!offline) {
-        try {
-            connection = await connect(alias)
-        } catch (e) {
-            connectError = e instanceof Error ? e.message : String(e)
-        }
-    }
+	let connection: Connection | undefined;
+	let connectError: string | undefined;
+	if (!offline) {
+		try {
+			connection = await connect(alias);
+		} catch (e) {
+			connectError = e instanceof Error ? e.message : String(e);
+		}
+	}
 
-    render(<App connection={connection} connectError={connectError} table={table} sysId={sysId} />)
+	render(
+		<App
+			connection={connection}
+			connectError={connectError}
+			table={table}
+			sysId={sysId}
+		/>,
+	);
 }
 
-void main()
+void main();

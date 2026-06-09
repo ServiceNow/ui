@@ -1,18 +1,18 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-.ds-button {
-    --_bg: var(--ds-color-accent-7);
-    --_bg-hover: var(--ds-color-accent-8);
-    --_bg-active: var(--ds-color-accent-9);
-    --_fg: var(--ds-text-inverse);
-    --_border: var(--ds-color-accent-7);
+	.ds-button {
+		--_bg: var(--ds-color-accent-7);
+		--_bg-hover: var(--ds-color-accent-8);
+		--_bg-active: var(--ds-color-accent-9);
+		--_fg: var(--ds-text-inverse);
+		--_border: var(--ds-color-accent-7);
 
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--ds-space-2);
-    /* Size to content even when the button is a direct flex item of a
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ds-space-2);
+		/* Size to content even when the button is a direct flex item of a
      * container with `align-items: stretch` (the default). Without this,
      * a button inside a `display: flex; flex-direction: column` parent
      * stretches to fill the cross-axis — its visible text stays centered
@@ -20,119 +20,119 @@
      * throws off popper alignment for triggers (Radix aligns the popper
      * to the trigger's real bounds, not its visual content). Setting an
      * explicit cross-axis size suppresses the stretch. */
-    width: max-content;
-    border: 1px solid var(--_border);
-    background: var(--_bg);
-    color: var(--_fg);
-    font-family: inherit;
-    font-weight: var(--ds-font-weight-medium);
-    line-height: 1;
-    border-radius: var(--ds-radius-md);
-    cursor: pointer;
-    transition: background-color var(--ds-duration-fast) var(--ds-easing-standard),
-        border-color var(--ds-duration-fast) var(--ds-easing-standard),
-        color var(--ds-duration-fast) var(--ds-easing-standard),
-        box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
-    white-space: nowrap;
-    user-select: none;
-}
+		width: max-content;
+		border: 1px solid var(--_border);
+		background: var(--_bg);
+		color: var(--_fg);
+		font-family: inherit;
+		font-weight: var(--ds-font-weight-medium);
+		line-height: 1;
+		border-radius: var(--ds-radius-md);
+		cursor: pointer;
+		transition:
+			background-color var(--ds-duration-fast) var(--ds-easing-standard),
+			border-color var(--ds-duration-fast) var(--ds-easing-standard),
+			color var(--ds-duration-fast) var(--ds-easing-standard),
+			box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
+		white-space: nowrap;
+		user-select: none;
+	}
 
-.ds-button:hover:not(:disabled):not([data-disabled]) {
-    background: var(--_bg-hover);
-    border-color: var(--_bg-hover);
-}
+	.ds-button:hover:not(:disabled):not([data-disabled]) {
+		background: var(--_bg-hover);
+		border-color: var(--_bg-hover);
+	}
 
-.ds-button:active:not(:disabled):not([data-disabled]) {
-    background: var(--_bg-active);
-    border-color: var(--_bg-active);
-}
+	.ds-button:active:not(:disabled):not([data-disabled]) {
+		background: var(--_bg-active);
+		border-color: var(--_bg-active);
+	}
 
-.ds-button:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-}
+	.ds-button:focus-visible {
+		outline: none;
+		box-shadow: var(--ds-ring-focus);
+	}
 
-.ds-button:disabled,
-.ds-button[data-disabled] {
-    cursor: not-allowed;
-    opacity: 0.55;
-}
+	.ds-button:disabled,
+	.ds-button[data-disabled] {
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
 
-/* ----- Sizes ----- */
-.ds-button--sm {
-    height: 24px;
-    padding: 0 var(--ds-space-2);
-    font-size: var(--ds-font-size-sm);
-}
+	/* ----- Sizes ----- */
+	.ds-button--sm {
+		height: 24px;
+		padding: 0 var(--ds-space-2);
+		font-size: var(--ds-font-size-sm);
+	}
 
-.ds-button--md {
-    height: 32px;
-    padding: 0 var(--ds-space-3);
-    font-size: var(--ds-font-size-md);
-}
+	.ds-button--md {
+		height: 32px;
+		padding: 0 var(--ds-space-3);
+		font-size: var(--ds-font-size-md);
+	}
 
-.ds-button--lg {
-    height: 40px;
-    padding: 0 var(--ds-space-4);
-    font-size: var(--ds-font-size-lg);
-}
+	.ds-button--lg {
+		height: 40px;
+		padding: 0 var(--ds-space-4);
+		font-size: var(--ds-font-size-lg);
+	}
 
-/* ----- Variants ----- */
-.ds-button--primary {
-    --_bg: var(--ds-color-accent-7);
-    --_bg-hover: var(--ds-color-accent-8);
-    --_bg-active: var(--ds-color-accent-9);
-    --_fg: var(--ds-text-inverse);
-    --_border: var(--ds-color-accent-7);
-}
+	/* ----- Variants ----- */
+	.ds-button--primary {
+		--_bg: var(--ds-color-accent-7);
+		--_bg-hover: var(--ds-color-accent-8);
+		--_bg-active: var(--ds-color-accent-9);
+		--_fg: var(--ds-text-inverse);
+		--_border: var(--ds-color-accent-7);
+	}
 
-.ds-button--secondary {
-    --_bg: var(--ds-bg-surface);
-    --_bg-hover: var(--ds-bg-hover);
-    --_bg-active: var(--ds-bg-active);
-    --_fg: var(--ds-text-primary);
-    --_border: var(--ds-border-strong);
-}
+	.ds-button--secondary {
+		--_bg: var(--ds-bg-surface);
+		--_bg-hover: var(--ds-bg-hover);
+		--_bg-active: var(--ds-bg-active);
+		--_fg: var(--ds-text-primary);
+		--_border: var(--ds-border-strong);
+	}
 
-.ds-button--tertiary {
-    --_bg: transparent;
-    --_bg-hover: var(--ds-bg-hover);
-    --_bg-active: var(--ds-bg-active);
-    --_fg: var(--ds-text-accent);
-    --_border: transparent;
-}
+	.ds-button--tertiary {
+		--_bg: transparent;
+		--_bg-hover: var(--ds-bg-hover);
+		--_bg-active: var(--ds-bg-active);
+		--_fg: var(--ds-text-accent);
+		--_border: transparent;
+	}
 
-.ds-button--danger {
-    --_bg: var(--ds-color-negative-7);
-    --_bg-hover: var(--ds-color-negative-9);
-    --_bg-active: var(--ds-color-negative-9);
-    --_fg: var(--ds-text-inverse);
-    --_border: var(--ds-color-negative-7);
-}
+	.ds-button--danger {
+		--_bg: var(--ds-color-negative-7);
+		--_bg-hover: var(--ds-color-negative-9);
+		--_bg-active: var(--ds-color-negative-9);
+		--_fg: var(--ds-text-inverse);
+		--_border: var(--ds-color-negative-7);
+	}
 
-.ds-button--ghost {
-    --_bg: transparent;
-    --_bg-hover: var(--ds-bg-hover);
-    --_bg-active: var(--ds-bg-active);
-    --_fg: var(--ds-text-primary);
-    --_border: transparent;
-}
+	.ds-button--ghost {
+		--_bg: transparent;
+		--_bg-hover: var(--ds-bg-hover);
+		--_bg-active: var(--ds-bg-active);
+		--_fg: var(--ds-text-primary);
+		--_border: transparent;
+	}
 
-/* ----- Icon-only ----- */
-.ds-button--icon {
-    padding: 0;
-    aspect-ratio: 1;
-    /* Let aspect-ratio compute width from the size variant's height,
+	/* ----- Icon-only ----- */
+	.ds-button--icon {
+		padding: 0;
+		aspect-ratio: 1;
+		/* Let aspect-ratio compute width from the size variant's height,
      * since .ds-button's base width: max-content would otherwise shrink
      * the button to the icon's intrinsic width and break the square. */
-    width: auto;
-}
+		width: auto;
+	}
 
-.ds-button__icon {
-    display: inline-flex;
-    width: 1em;
-    height: 1em;
-    flex: 0 0 auto;
-}
-
+	.ds-button__icon {
+		display: inline-flex;
+		width: 1em;
+		height: 1em;
+		flex: 0 0 auto;
+	}
 }

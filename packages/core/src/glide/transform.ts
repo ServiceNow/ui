@@ -10,100 +10,115 @@
  * gets rendered; anything it withholds (sys_id, sys_created_*, etc.) isn't.
  */
 
-import type { JSONSchema7 } from 'json-schema'
-import type { UIOptions } from '../context'
-import type { UISchema } from '../walk'
-import type { ElementData, ElementDictionary, FormLayout } from './types'
+import type { JSONSchema7 } from "json-schema";
+import type { UIOptions } from "../context";
+import type { UISchema } from "../walk";
+import type { ElementData, FormLayout } from "./types";
 
-export type { UISchema } from '../walk'
+export type { UISchema } from "../walk";
 
 /** Internal types that should render as `<textarea>`. */
 const MULTILINE_TYPES = new Set([
-    'journal',
-    'journal_input',
-    'journal_list',
-    'html',
-    'script',
-    'script_plain',
-    'xml',
-])
+	"journal",
+	"journal_input",
+	"journal_list",
+	"html",
+	"script",
+	"script_plain",
+	"xml",
+]);
 
 function isReferenceElement(el: ElementData): boolean {
-    return typeof el.reference === 'string' && el.reference.length > 0 &&
-        (el.dictionary.internalType === 'reference' || el.dictionary.type === 'reference')
+	return (
+		typeof el.reference === "string" &&
+		el.reference.length > 0 &&
+		(el.dictionary.internalType === "reference" ||
+			el.dictionary.type === "reference")
+	);
 }
 
 function hasChoices(el: ElementData): boolean {
-    return Array.isArray(el.choices) && el.choices.length > 0
+	return Array.isArray(el.choices) && el.choices.length > 0;
 }
 
 function elementToProperty(el: ElementData): JSONSchema7 {
-    const dict = el.dictionary
-    const base: JSONSchema7 = { title: dict.label || dict.name }
-    if (dict.fieldHint) (base as any).description = dict.fieldHint
-    if (dict.sys_readonly) (base as any).readOnly = true
+	const dict = el.dictionary;
+	const base: JSONSchema7 = { title: dict.label || dict.name };
+	if (dict.fieldHint) (base as any).description = dict.fieldHint;
+	if (dict.sys_readonly) (base as any).readOnly = true;
 
-    // Reference fields tagged with our extension keyword so the reference
-    // widget picks them up via tester match.
-    if (isReferenceElement(el)) {
-        return {
-            ...base,
-            type: 'string',
-            ['x-snc-reference' as any]: {
-                table: el.reference,
-                displayField: el.referenceKey ?? 'name',
-            },
-        } as JSONSchema7
-    }
+	// Reference fields tagged with our extension keyword so the reference
+	// widget picks them up via tester match.
+	if (isReferenceElement(el)) {
+		return {
+			...base,
+			type: "string",
+			["x-snc-reference" as any]: {
+				table: el.reference,
+				displayField: el.referenceKey ?? "name",
+			},
+		} as JSONSchema7;
+	}
 
-    // Choice fields get a oneOf — the select / radio widgets read this.
-    if (hasChoices(el)) {
-        return {
-            ...base,
-            type: 'string',
-            oneOf: el.choices!.map((c) => ({ const: c.value, title: c.displayValue })),
-        } as JSONSchema7
-    }
+	// Choice fields get a oneOf — the select / radio widgets read this.
+	if (hasChoices(el)) {
+		return {
+			...base,
+			type: "string",
+			oneOf: el.choices?.map((c) => ({
+				const: c.value,
+				title: c.displayValue,
+			})),
+		} as JSONSchema7;
+	}
 
-    const t = (dict.internalType || dict.type || '').toLowerCase()
-    const maxLength = el.maxLength ?? dict.maxLength
+	const t = (dict.internalType || dict.type || "").toLowerCase();
+	const maxLength = el.maxLength ?? dict.maxLength;
 
-    switch (t) {
-        case 'boolean':
-            return { ...base, type: 'boolean' }
-        case 'integer':
-        case 'longint':
-            return { ...base, type: 'integer' }
-        case 'decimal':
-        case 'float':
-        case 'price':
-        case 'currency':
-            return { ...base, type: 'number' }
-        case 'glide_date':
-            return { ...base, type: 'string', format: 'date' }
-        case 'glide_date_time':
-        case 'datetime':
-        case 'glide_time':
-            return { ...base, type: 'string', format: 'date-time' }
-        case 'url':
-            return { ...base, type: 'string', format: 'uri', ...(maxLength ? { maxLength } : {}) }
-        case 'email':
-            return { ...base, type: 'string', format: 'email', ...(maxLength ? { maxLength } : {}) }
-        case 'journal':
-        case 'journal_input':
-        case 'journal_list':
-        case 'html':
-        case 'script':
-        case 'script_plain':
-        case 'xml':
-        case 'password':
-        case 'password2':
-            return { ...base, type: 'string', ...(maxLength ? { maxLength } : {}) }
-        case 'string':
-        case 'varchar':
-        default:
-            return { ...base, type: 'string', ...(maxLength ? { maxLength } : {}) }
-    }
+	switch (t) {
+		case "boolean":
+			return { ...base, type: "boolean" };
+		case "integer":
+		case "longint":
+			return { ...base, type: "integer" };
+		case "decimal":
+		case "float":
+		case "price":
+		case "currency":
+			return { ...base, type: "number" };
+		case "glide_date":
+			return { ...base, type: "string", format: "date" };
+		case "glide_date_time":
+		case "datetime":
+		case "glide_time":
+			return { ...base, type: "string", format: "date-time" };
+		case "url":
+			return {
+				...base,
+				type: "string",
+				format: "uri",
+				...(maxLength ? { maxLength } : {}),
+			};
+		case "email":
+			return {
+				...base,
+				type: "string",
+				format: "email",
+				...(maxLength ? { maxLength } : {}),
+			};
+		case "journal":
+		case "journal_input":
+		case "journal_list":
+		case "html":
+		case "script":
+		case "script_plain":
+		case "xml":
+		case "password":
+		case "password2":
+			return { ...base, type: "string", ...(maxLength ? { maxLength } : {}) };
+		default:
+			return { ...base, type: "string", ...(maxLength ? { maxLength } : {}) };
+	}
 }
 
 /**
@@ -111,21 +126,21 @@ function elementToProperty(el: ElementData): JSONSchema7 {
  * per element; mandatory writable elements go into `required`.
  */
 export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
-    const properties: Record<string, JSONSchema7> = {}
-    const required: string[] = []
+	const properties: Record<string, JSONSchema7> = {};
+	const required: string[] = [];
 
-    for (const el of layout.elementsData ?? []) {
-        properties[el.name] = elementToProperty(el)
-        if (el.dictionary.isMandatory && !el.dictionary.sys_readonly) {
-            required.push(el.name)
-        }
-    }
+	for (const el of layout.elementsData ?? []) {
+		properties[el.name] = elementToProperty(el);
+		if (el.dictionary.isMandatory && !el.dictionary.sys_readonly) {
+			required.push(el.name);
+		}
+	}
 
-    return {
-        type: 'object',
-        properties,
-        ...(required.length ? { required } : {}),
-    }
+	return {
+		type: "object",
+		properties,
+		...(required.length ? { required } : {}),
+	};
 }
 
 /**
@@ -134,33 +149,37 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
  * from `sectionLayout`.
  */
 export function formLayoutToUiSchema(layout: FormLayout): UISchema {
-    const fields: Record<string, UIOptions> = {}
+	const fields: Record<string, UIOptions> = {};
 
-    for (const el of layout.elementsData ?? []) {
-        const ui: UIOptions = {}
-        const t = (el.dictionary.internalType || el.dictionary.type || '').toLowerCase()
+	for (const el of layout.elementsData ?? []) {
+		const ui: UIOptions = {};
+		const t = (
+			el.dictionary.internalType ||
+			el.dictionary.type ||
+			""
+		).toLowerCase();
 
-        if (MULTILINE_TYPES.has(t)) {
-            ui['ui:widget'] = 'textarea'
-            const rows = el.defaultRows ?? 4
-            ui['ui:options'] = { rows }
-        }
-        if (t === 'password' || t === 'password2') {
-            ui['ui:widget'] = 'password'
-        }
+		if (MULTILINE_TYPES.has(t)) {
+			ui["ui:widget"] = "textarea";
+			const rows = el.defaultRows ?? 4;
+			ui["ui:options"] = { rows };
+		}
+		if (t === "password" || t === "password2") {
+			ui["ui:widget"] = "password";
+		}
 
-        if (Object.keys(ui).length > 0) fields[el.name] = ui
-    }
+		if (Object.keys(ui).length > 0) fields[el.name] = ui;
+	}
 
-    return {
-        fields,
-        layout: {
-            sections: (layout.sectionLayout ?? []).map((s) => ({
-                sysId: s.sysId,
-                caption: s.caption,
-                captionDisplay: s.captionDisplay,
-                rows: s.rows ?? [],
-            })),
-        },
-    }
+	return {
+		fields,
+		layout: {
+			sections: (layout.sectionLayout ?? []).map((s) => ({
+				sysId: s.sysId,
+				caption: s.caption,
+				captionDisplay: s.captionDisplay,
+				rows: s.rows ?? [],
+			})),
+		},
+	};
 }

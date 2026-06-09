@@ -12,48 +12,52 @@
  * entries and sys_ids respectively.
  */
 
-import type { ElementData, ElementDictionary, RecordValue } from './types'
+import type { ElementData, ElementDictionary, RecordValue } from "./types";
 
 function isReferenceField(el: ElementData): boolean {
-    return typeof el.reference === 'string' && el.reference.length > 0 &&
-        (el.dictionary.internalType === 'reference' || el.dictionary.type === 'reference')
+	return (
+		typeof el.reference === "string" &&
+		el.reference.length > 0 &&
+		(el.dictionary.internalType === "reference" ||
+			el.dictionary.type === "reference")
+	);
 }
 
 function hasChoices(el: ElementData): boolean {
-    return Array.isArray(el.choices) && el.choices.length > 0
+	return Array.isArray(el.choices) && el.choices.length > 0;
 }
 
 function coerceValue(rawValue: string, el: ElementData): unknown {
-    if (rawValue === '' || rawValue == null) return undefined
-    if (hasChoices(el) || isReferenceField(el)) return String(rawValue)
+	if (rawValue === "" || rawValue == null) return undefined;
+	if (hasChoices(el) || isReferenceField(el)) return String(rawValue);
 
-    const dict: ElementDictionary = el.dictionary
-    const t = (dict.internalType || dict.type || '').toLowerCase()
+	const dict: ElementDictionary = el.dictionary;
+	const t = (dict.internalType || dict.type || "").toLowerCase();
 
-    switch (t) {
-        case 'boolean': {
-            const s = String(rawValue).toLowerCase()
-            return s === 'true' || s === '1'
-        }
-        case 'integer':
-        case 'longint': {
-            const n = Number.parseInt(String(rawValue), 10)
-            return Number.isFinite(n) ? n : undefined
-        }
-        case 'decimal':
-        case 'float':
-        case 'currency':
-        case 'price': {
-            const n = Number.parseFloat(String(rawValue))
-            return Number.isFinite(n) ? n : undefined
-        }
-        case 'glide_date_time':
-        case 'datetime':
-            // "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
-            return String(rawValue).replace(' ', 'T')
-        default:
-            return String(rawValue)
-    }
+	switch (t) {
+		case "boolean": {
+			const s = String(rawValue).toLowerCase();
+			return s === "true" || s === "1";
+		}
+		case "integer":
+		case "longint": {
+			const n = Number.parseInt(String(rawValue), 10);
+			return Number.isFinite(n) ? n : undefined;
+		}
+		case "decimal":
+		case "float":
+		case "currency":
+		case "price": {
+			const n = Number.parseFloat(String(rawValue));
+			return Number.isFinite(n) ? n : undefined;
+		}
+		case "glide_date_time":
+		case "datetime":
+			// "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
+			return String(rawValue).replace(" ", "T");
+		default:
+			return String(rawValue);
+	}
 }
 
 /**
@@ -61,24 +65,24 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
  * coerced to the right JS type via the matching element's dictionary.
  */
 export function recordValuesToData(
-    recordValues: RecordValue[],
-    elementsData: ElementData[]
+	recordValues: RecordValue[],
+	elementsData: ElementData[],
 ): Record<string, unknown> {
-    const byName = new Map(elementsData.map((e) => [e.name, e]))
-    const out: Record<string, unknown> = {}
+	const byName = new Map(elementsData.map((e) => [e.name, e]));
+	const out: Record<string, unknown> = {};
 
-    for (const rv of recordValues ?? []) {
-        const el = byName.get(rv.name)
-        if (!el) {
-            // Unknown element — surface the raw value so it isn't lost.
-            if (rv.value !== '' && rv.value != null) out[rv.name] = rv.value
-            continue
-        }
-        const coerced = coerceValue(rv.value, el)
-        if (coerced !== undefined) out[rv.name] = coerced
-    }
+	for (const rv of recordValues ?? []) {
+		const el = byName.get(rv.name);
+		if (!el) {
+			// Unknown element — surface the raw value so it isn't lost.
+			if (rv.value !== "" && rv.value != null) out[rv.name] = rv.value;
+			continue;
+		}
+		const coerced = coerceValue(rv.value, el);
+		if (coerced !== undefined) out[rv.name] = coerced;
+	}
 
-    return out
+	return out;
 }
 
 /**
@@ -86,12 +90,14 @@ export function recordValuesToData(
  * widget (and others) to show the resolved label instead of the raw
  * sys_id / coded value.
  */
-export function recordValuesToDisplayValues(recordValues: RecordValue[]): Record<string, string> {
-    const out: Record<string, string> = {}
-    for (const rv of recordValues ?? []) {
-        if (rv.displayValue != null && rv.displayValue !== '') {
-            out[rv.name] = rv.displayValue
-        }
-    }
-    return out
+export function recordValuesToDisplayValues(
+	recordValues: RecordValue[],
+): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const rv of recordValues ?? []) {
+		if (rv.displayValue != null && rv.displayValue !== "") {
+			out[rv.name] = rv.displayValue;
+		}
+	}
+	return out;
 }

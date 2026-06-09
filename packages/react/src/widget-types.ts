@@ -6,7 +6,7 @@
  * is enough, which lets adapters inline tiny widgets without ceremony.
  */
 
-import type { ReactNode } from 'react'
-import type { WidgetContext } from '@servicenow/now-schema-ui-core'
+import type { ReactNode } from "react";
+import type { WidgetContext } from "@servicenow/now-schema-ui-core";
 
-export type ReactWidget = (ctx: WidgetContext) => ReactNode
+export type ReactWidget = (ctx: WidgetContext) => ReactNode;
