@@ -1,4 +1,4 @@
-import type { ListRecord } from "@servicenow/core-components";
+import type { ListGroup, ListRecord } from "@servicenow/core-components";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -706,6 +706,347 @@ describe("NowList — Pager", () => {
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"t",
 			expect.objectContaining({ limit: 20, offset: 0 }),
+		);
+	});
+});
+
+/* ─── data mode grouping (client-side) ─── */
+
+describe("NowList — data mode grouping", () => {
+	const records: ListRecord[] = [
+		makeRecord("1", {
+			number: { value: "INC001", displayValue: "INC001" },
+			state: { value: "1", displayValue: "New" },
+		}),
+		makeRecord("2", {
+			number: { value: "INC002", displayValue: "INC002" },
+			state: { value: "2", displayValue: "In Progress" },
+		}),
+		makeRecord("3", {
+			number: { value: "INC003", displayValue: "INC003" },
+			state: { value: "1", displayValue: "New" },
+		}),
+	];
+
+	it("renders one collapsible header per distinct group value", () => {
+		render(<NowList records={records} defaultGroupBy="state" />);
+		expect(screen.getByRole("button", { name: /New/ })).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /In Progress/ }),
+		).toBeInTheDocument();
+	});
+
+	it("shows each group's record count", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "number" }]}
+				defaultGroupBy="state"
+			/>,
+		);
+		// "New" has 2 records, "In Progress" has 1.
+		const newGroup = screen.getByRole("button", { name: /New/ });
+		expect(newGroup).toHaveTextContent("2");
+		const inProgress = screen.getByRole("button", { name: /In Progress/ });
+		expect(inProgress).toHaveTextContent("1");
+	});
+
+	it("keeps group rows collapsed by default (cells hidden)", () => {
+		render(<NowList records={records} defaultGroupBy="state" />);
+		expect(screen.queryByText("INC001")).toBeNull();
+		expect(screen.queryByText("INC002")).toBeNull();
+	});
+
+	it("expands a group's rows when its header is clicked", () => {
+		render(<NowList records={records} defaultGroupBy="state" />);
+		fireEvent.click(screen.getByRole("button", { name: /New/ }));
+		// Both "New" records become visible; the "In Progress" row stays hidden.
+		expect(screen.getByText("INC001")).toBeInTheDocument();
+		expect(screen.getByText("INC003")).toBeInTheDocument();
+		expect(screen.queryByText("INC002")).toBeNull();
+	});
+
+	it("collapses an expanded group when its header is clicked again", () => {
+		render(<NowList records={records} defaultGroupBy="state" />);
+		const newGroup = screen.getByRole("button", { name: /New/ });
+		fireEvent.click(newGroup);
+		expect(screen.getByText("INC001")).toBeInTheDocument();
+		fireEvent.click(newGroup);
+		expect(screen.queryByText("INC001")).toBeNull();
+	});
+
+	it("falls back to the raw value for a group label when no display value exists", () => {
+		const noDisplay: ListRecord[] = [
+			makeRecord("1", {
+				number: { value: "INC001", displayValue: "INC001" },
+				state: { value: "open", displayValue: "" },
+			}),
+		];
+		render(<NowList records={noDisplay} defaultGroupBy="state" />);
+		expect(screen.getByRole("button", { name: /open/ })).toBeInTheDocument();
+	});
+
+	it("labels a blank group value as (empty)", () => {
+		const withBlank: ListRecord[] = [
+			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
+		];
+		render(<NowList records={withBlank} defaultGroupBy="state" />);
+		expect(
+			screen.getByRole("button", { name: /\(empty\)/ }),
+		).toBeInTheDocument();
+	});
+
+	it("expands every group via the expand-all control, then collapses them", () => {
+		render(<NowList records={records} defaultGroupBy="state" />);
+		const expandAll = screen.getByRole("button", {
+			name: /expand all groups/i,
+		});
+		fireEvent.click(expandAll);
+		expect(screen.getByText("INC001")).toBeInTheDocument();
+		expect(screen.getByText("INC002")).toBeInTheDocument();
+		// The control now collapses all.
+		fireEvent.click(
+			screen.getByRole("button", { name: /collapse all groups/i }),
+		);
+		expect(screen.queryByText("INC001")).toBeNull();
+	});
+
+	it("resets expanded groups to collapsed when the grouped field changes", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "state" }, { field: "number" }]}
+				defaultGroupBy="state"
+			/>,
+		);
+		// Expand the "New" group — its data rows render.
+		fireEvent.click(screen.getByRole("button", { name: /New/ }));
+		expect(container.querySelectorAll(".ds-list__row").length).toBeGreaterThan(
+			0,
+		);
+		// Re-group by another field via its header menu. The expanded set resets,
+		// so the new grouping starts fully collapsed (no data rows rendered).
+		await userEvent.click(
+			screen.getAllByRole("button", { name: /column options/i })[1],
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /group by/i }));
+		expect(container.querySelectorAll(".ds-list__row")).toHaveLength(0);
+	});
+
+	it("groups by a column from its header menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(<NowList records={records} columns={[{ field: "state" }]} />);
+		// Ungrouped to start: header menu offers "Group by".
+		await userEvent.click(
+			screen.getByRole("button", { name: /column options/i }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /group by/i }));
+		// Now grouped: the "New" group header appears.
+		expect(screen.getByRole("button", { name: /New/ })).toBeInTheDocument();
+	});
+
+	it("removes grouping from the active column's header menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "state" }]}
+				defaultGroupBy="state"
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /column options/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /ungroup by/i }),
+		);
+		// Grouping cleared: the group header is gone, plain rows return (both
+		// records whose state is "New" render as cells).
+		expect(screen.queryByRole("button", { name: /New/ })).toBeNull();
+		expect(screen.getAllByText("New")).toHaveLength(2);
+	});
+
+	it("omits the group-by menu for a column marked groupable: false", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "state", groupable: false }]}
+			/>,
+		);
+		expect(
+			screen.queryByRole("button", { name: /column options/i }),
+		).toBeNull();
+	});
+});
+
+/* ─── table mode grouping (server-side) ─── */
+
+describe("NowList — table mode grouping", () => {
+	const makeGroup = (
+		value: string,
+		label: string,
+		count: number,
+	): ListGroup => ({
+		value,
+		label,
+		field: "priority",
+		count,
+		records: [
+			makeRecord(`${value}-1`, {
+				number: { value: `INC-${value}`, displayValue: `INC-${value}` },
+				priority: { value, displayValue: label },
+			}),
+		],
+	});
+
+	it("renders server group buckets with their true totals", () => {
+		const groups = [makeGroup("1", "Critical", 42), makeGroup("2", "High", 17)];
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: groups.flatMap((g) => g.records),
+				groups,
+				groupCount: 2,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				defaultGroupBy="priority"
+			/>,
+		);
+		const critical = screen.getByRole("button", { name: /Critical/ });
+		expect(critical).toHaveTextContent("42");
+		expect(screen.getByRole("button", { name: /High/ })).toHaveTextContent(
+			"17",
+		);
+	});
+
+	it("labels a blank server group value as (empty)", () => {
+		const blank: ListGroup = {
+			value: "",
+			label: "",
+			field: "priority",
+			count: 3,
+			records: [
+				makeRecord("x", {
+					number: { value: "INC-X", displayValue: "INC-X" },
+				}),
+			],
+		};
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: blank.records,
+				groups: [blank],
+				groupCount: 1,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				defaultGroupBy="priority"
+			/>,
+		);
+		expect(
+			screen.getByRole("button", { name: /\(empty\)/ }),
+		).toBeInTheDocument();
+	});
+
+	it("counts groups (not records) in the pager footer", () => {
+		const groups = [makeGroup("1", "Critical", 42), makeGroup("2", "High", 17)];
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: groups.flatMap((g) => g.records),
+				groups,
+				groupCount: 5,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				defaultGroupBy="priority"
+			/>,
+		);
+		expect(screen.getByText(/of 5 groups/)).toBeInTheDocument();
+	});
+
+	it("labels the page-size selector as rows-per-group while grouped", () => {
+		const groups = [makeGroup("1", "Critical", 42)];
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: groups.flatMap((g) => g.records),
+				groups,
+				groupCount: 1,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				defaultGroupBy="priority"
+			/>,
+		);
+		expect(
+			screen.getByRole("combobox", { name: /rows per group/i }),
+		).toBeInTheDocument();
+	});
+
+	it("paginates by the learned group window when more groups exist than fit a page", () => {
+		const groups = [makeGroup("1", "Critical", 42), makeGroup("2", "High", 17)];
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: groups.flatMap((g) => g.records),
+				groups,
+				// groupCount (5) > groups.length (2) → window of 2 is learned,
+				// so the pager steps by 2 groups per page.
+				groupCount: 5,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				defaultGroupBy="priority"
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ offset: 2 }),
+		);
+	});
+
+	it("re-fetches grouped and resets to the first page when grouping from a header menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: [
+					makeRecord("1", {
+						priority: { value: "1", displayValue: "Critical" },
+					}),
+				],
+				columns: [
+					{
+						name: "priority",
+						label: "Priority",
+						internalType: "string",
+						sortable: true,
+						groupable: true,
+					},
+				],
+			}),
+		);
+		render(<NowList table="incident" columns={[{ field: "priority" }]} />);
+		await userEvent.click(
+			screen.getByRole("button", { name: /column options/i }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /group by/i }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "priority", offset: 0 }),
 		);
 	});
 });

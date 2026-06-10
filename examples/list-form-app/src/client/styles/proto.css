@@ -2,98 +2,36 @@
 /* Bundled proto structural CSS from @servicenow/react-components. */
 
 /* --- Button.css --- */
-/*
- * Design-system token bridge.
- *
- * Reads from ServiceNow's Now Design System CSS custom properties
- * (--now-*) which are delivered at runtime via <sdk:now-ux-globals>.
- *
- * CRITICAL: Now Design System stores color tokens as bare RGB triplets
- * (e.g. `255,255,255`), NOT as full CSS color values. We must always
- * wrap them with rgb() or rgba() at the consumption point:
- *
- *     color: rgb(var(--now-color_text--primary));        ✓
- *     background: var(--now-color_background--primary);  ✗ resolves to "255,255,255"
- *                                                         which is not a valid color
- *
- * Every --ds-* color token defined below is pre-wrapped — components
- * just reference --ds-* directly and get a real color back.
- *
- * Fallbacks inside var() are RGB triplets matching the format, so the
- * rgb() wrapper still produces a valid color if the host variable is
- * missing.
- */
-
 :root {
-	/* ===== Brand / accent (interactive blue scale) ===== */
 	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
 	--ds-color-accent-8: rgb(var(--now-color--primary-2, 0, 86, 110));
 	--ds-color-accent-9: rgb(var(--now-color--primary-3, 0, 45, 57));
-
-	/* ===== Neutrals ===== */
-
-	/* ===== Status colors (from --now-color--alert-*) ===== */
 	--ds-color-negative-7: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
 	--ds-color-negative-9: rgb(var(--now-color--alert-critical-5, 91, 14, 22));
-
-	/* ===== Semantic surfaces =====
-     * IMPORTANT: --now-color_background--primary is the white surface
-     * for cards/dialogs/popovers. --secondary (243,248,249) is the
-     * lighter blue-gray PAGE canvas — they're not "primary surface" /
-     * "secondary surface" as their names imply.
-     */
 	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
 	--ds-bg-hover: rgb(var(--now-color--interactive-0, 189, 222, 231));
 	--ds-bg-active: rgb(var(--now-color_background--tertiary, 229, 237, 240));
-
-	/* Modal/dialog dimmer composed from color + alpha tokens */
-
-	/* ===== Semantic text ===== */
 	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
 	--ds-text-inverse: rgb(
 		var(--now-color_text--primary-actionable, 255, 255, 255)
 	);
 	--ds-text-accent: rgb(var(--now-text-link--primary--color, 0, 104, 132));
-
-	/* ===== Semantic borders ===== */
 	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
-	/* Theme uses a GREEN focus accent (36,138,19), not blue. The ring is
-     * a soft halo rather than a hard band — a solid 2px green stripe
-     * looks aggressive next to the green focus border, especially as an
-     * inset ring on the accordion. Alpha 0.5 gives a glow that reads as
-     * "focused" without competing with the underlying surface color. */
 	--ds-ring-focus: 0 0 0 3px
 		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
-
-	/* ===== Typography ===== */ /* 10px */
-	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem); /* 12px */
-	--ds-font-size-md: var(--now-font-size--md, 0.875rem); /* 14px */
-	--ds-font-size-lg: var(--now-font-size--md1, 1rem); /* 16px */ /* 18px */ /* 20px */ /* 24px */
+	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-font-size-lg: var(--now-font-size--md1, 1rem);
 	--ds-font-weight-medium: 500;
-
-	/* ===== Spacing ===== */ /* 4px */
-	--ds-space-2: var(--now-space--sm, 0.5rem); /* 8px */
-	--ds-space-3: var(--now-space--sm2, 0.75rem); /* 12px */
-	--ds-space-4: var(--now-space--md1, 1rem); /* 16px */ /* 20px */ /* 24px */ /* 32px */ /* 40px */ /* 48px */
-
-	/* ===== Radius ===== */ /* 2px */
-	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem); /* 4px */ /* 8px */ /* 8px (no xl token) */
-
-	/* ===== Shadow ===== */
-
-	/* ===== Motion ===== */
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-space-4: var(--now-space--md1, 1rem);
+	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem);
 	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
 	--ds-easing-standard: var(
 		--now-motion--ease--focus-standard,
 		cubic-bezier(0.4, 0, 0.5, 1)
 	);
-
-	/* ===== Z-index scale =====
-     * Stay above ServiceNow chrome (modal layer is 4000) but layered
-     * among ourselves so tooltips beat popovers beat dialogs beat the
-     * dimmer. We deliberately exceed --now-static-layer--modal so our
-     * dialogs sit above any platform notifications/toasts.
-     */
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -113,14 +51,6 @@
 	align-items: center;
 	justify-content: center;
 	gap: var(--ds-space-2);
-	/* Size to content even when the button is a direct flex item of a
-     * container with `align-items: stretch` (the default). Without this,
-     * a button inside a `display: flex; flex-direction: column` parent
-     * stretches to fill the cross-axis — its visible text stays centered
-     * but the button's actual bounding box runs edge-to-edge, which
-     * throws off popper alignment for triggers (Radix aligns the popper
-     * to the trigger's real bounds, not its visual content). Setting an
-     * explicit cross-axis size suppresses the stretch. */
 	width: max-content;
 	border: 1px solid var(--_border);
 	background: var(--_bg);
@@ -160,8 +90,6 @@
 	opacity: 0.55;
 }
 
-/* ----- Sizes ----- */
-
 .ds-button--sm {
 	height: 24px;
 	padding: 0 var(--ds-space-2);
@@ -179,8 +107,6 @@
 	padding: 0 var(--ds-space-4);
 	font-size: var(--ds-font-size-lg);
 }
-
-/* ----- Variants ----- */
 
 .ds-button--primary {
 	--_bg: var(--ds-color-accent-7);
@@ -222,14 +148,9 @@
 	--_border: transparent;
 }
 
-/* ----- Icon-only ----- */
-
 .ds-button--icon {
 	padding: 0;
 	aspect-ratio: 1;
-	/* Let aspect-ratio compute width from the size variant's height,
-     * since .ds-button's base width: max-content would otherwise shrink
-     * the button to the icon's intrinsic width and break the square. */
 	width: auto;
 }
 
@@ -241,6 +162,38 @@
 }
 
 /* --- Input.css --- */
+:root {
+	--ds-color-negative-7: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-subtle: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
+	--ds-border-focus: rgb(var(--now-color--focus-ring, 36, 138, 19));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+
+	--ds-font-size-xs: var(--now-font-size--xs, 0.625rem);
+	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-font-weight-medium: 500;
+	--ds-line-height-normal: var(--now-static-line-height, 1.45);
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem);
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
@@ -317,10 +270,6 @@
 	cursor: not-allowed;
 }
 
-/* Read-only (not disabled): the value stays legible and selectable/copyable,
-   but the field reads as non-editable. Distinct from :disabled, which dims
-   the text and signals the field is inert. */
-
 .ds-input:read-only:not(:disabled),
 .ds-textarea:read-only:not(:disabled) {
 	background: var(--ds-bg-subtle);
@@ -343,8 +292,6 @@
 .ds-textarea[aria-invalid="true"]:focus {
 	box-shadow: 0 0 0 3px rgba(181, 49, 33, 0.18);
 }
-
-/* ----- Input with affixes ----- */
 
 .ds-input-wrap {
 	position: relative;
@@ -375,6 +322,29 @@
 }
 
 /* --- Checkbox.css --- */
+:root {
+	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-inverse: rgb(
+		var(--now-color_text--primary-actionable, 255, 255, 255)
+	);
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
@@ -394,9 +364,6 @@
 	cursor: not-allowed;
 	color: var(--ds-text-disabled);
 }
-
-/* Read-only: the checkbox keeps its checked appearance (not dimmed like
-   disabled) but can't be toggled. */
 
 .ds-checkbox-row[data-readonly] {
 	cursor: default;
@@ -450,6 +417,26 @@
 }
 
 /* --- RadioGroup.css --- */
+:root {
+	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-4: var(--now-space--md1, 1rem);
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
@@ -531,6 +518,43 @@
 }
 
 /* --- Select.css --- */
+:root {
+	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+	--ds-color-accent-9: rgb(var(--now-color--primary-3, 0, 45, 57));
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-selected: rgb(var(--now-color--interactive-0, 189, 222, 231));
+	--ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
+	--ds-border-focus: rgb(var(--now-color--focus-ring, 36, 138, 19));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+
+	--ds-font-size-xs: var(--now-font-size--xs, 0.625rem);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-font-weight-semibold: 600;
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-space-6: var(--now-space--lg2, 1.5rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem);
+	--ds-shadow-lg: var(
+		--now-static-drop-shadow--lg,
+		0 0.5rem 0.75rem 0 rgba(56, 56, 56, 0.25)
+	);
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+	--ds-z-popover: 9100;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
@@ -589,8 +613,6 @@
 	border-radius: var(--ds-radius-md);
 	box-shadow: var(--ds-shadow-lg);
 	z-index: var(--ds-z-popover);
-	/* Match the trigger's width (Radix popper exposes this), and tie the row
-       height to a variable so the 5-row cap below stays in sync. */
 	--ds-select-item-height: 28px;
 	width: var(--radix-select-trigger-width);
 	box-sizing: border-box;
@@ -598,8 +620,6 @@
 
 .ds-select-viewport {
 	padding: var(--ds-space-1);
-	/* Show at most 10 option rows, then a simple scrollbar (matching the
-       reference field's typeahead). The scrollbar is forced visible below. */
 	max-height: calc(var(--ds-select-item-height) * 10);
 	overflow-y: auto;
 }
@@ -653,13 +673,6 @@
 	margin: var(--ds-space-1) 0;
 }
 
-/* ── Scrollbar override ──
-   Radix injects a rule hiding the viewport scrollbar
-   (`[data-radix-select-viewport]{scrollbar-width:none}` +
-   `::-webkit-scrollbar{display:none}`) because it expects scroll buttons. We
-   dropped the buttons for a plain scrollbar, so we must override that.
-   Higher specificity (class + attribute) wins over Radix's selector. */
-
 .ds-select-viewport[data-radix-select-viewport] {
 	scrollbar-width: thin;
 	scrollbar-color: var(--ds-border-strong) transparent;
@@ -681,6 +694,25 @@
 }
 
 /* --- Switch.css --- */
+:root {
+	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+	--ds-color-neutral-5: rgb(var(--now-color--neutral-4, 177, 195, 201));
+	--ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-radius-full: 999px;
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-duration-normal: var(--now-motion--duration--normal, 200ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
@@ -744,6 +776,29 @@
 }
 
 /* --- Tabs.css --- */
+:root {
+	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-secondary: rgb(var(--now-color_text--secondary, 41, 65, 73));
+	--ds-text-accent: rgb(var(--now-text-link--primary--color, 0, 104, 132));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-font-weight-medium: 500;
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-space-4: var(--now-space--md1, 1rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
@@ -826,6 +881,22 @@
 }
 
 /* --- Typeahead.css --- */
+:root {
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-selected: rgb(var(--now-color--interactive-0, 189, 222, 231));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem);
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-8: var(--now-space--lg6, 2rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+}
+
 @media (prefers-reduced-motion: reduce) {
 }
 
@@ -838,9 +909,6 @@
 	display: flex;
 	align-items: center;
 }
-
-/* Reuses .ds-input; just makes room for the leading search icon and the
-   trailing clear button. */
 
 .ds-input.ds-typeahead__input {
 	padding-left: var(--ds-space-8);
@@ -882,24 +950,9 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* The popover reuses .ds-select-content (surface + DaisyUI `menu` mapping) and
-   .ds-select-viewport / .ds-select-item for the list and rows, so the reference
-   and select popovers are identical in both modes. These `ds-typeahead__*`
-   rules only add what the portaled, self-positioned panel needs on top.
-
-   Portaled to <body> and positioned (fixed top/bottom/left/width) inline
-   against the control — collision-aware — so it escapes container clipping and
-   never spills outside the viewport. */
-
 .ds-typeahead__panel {
-	/* border-box so the inline `width` (the control's width) is the panel's
-       full box — otherwise the border overhangs the input on the right. */
 	box-sizing: border-box;
 }
-
-/* .ds-select-viewport supplies padding + max-height + scroll; this only forces
-   a persistent, themed scrollbar (macOS/Chrome overlay scrollbars are invisible
-   at rest, and the select viewport hides its own native one). */
 
 .ds-typeahead__list {
 	scrollbar-width: thin;
@@ -931,6 +984,24 @@
 }
 
 /* --- Tooltip.css --- */
+:root {
+	--ds-color-neutral-10: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-inverse: rgb(
+		var(--now-color_text--primary-actionable, 255, 255, 255)
+	);
+	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem);
+
+	--ds-line-height-tight: var(--now-static-line-height--sm, 1.33);
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-shadow-md: var(
+		--now-static-drop-shadow--md,
+		0 0.25rem 0.5rem 0 rgba(56, 56, 56, 0.25)
+	);
+	--ds-z-tooltip: 9200;
+}
+
 @media (prefers-reduced-motion: reduce) {
 }
 
@@ -952,6 +1023,11 @@
 }
 
 /* --- Separator.css --- */
+:root {
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+}
+
 @media (prefers-reduced-motion: reduce) {
 }
 
@@ -975,35 +1051,33 @@
 }
 
 /* --- Form.css --- */
-@media (prefers-reduced-motion: reduce) {
+:root {
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-subtle: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-secondary: rgb(var(--now-color_text--secondary, 41, 65, 73));
+	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+	--ds-font-family-body: var(--now-font-family, Lato, Arial, sans-serif);
+	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+
+	--ds-font-weight-regular: 400;
+	--ds-font-weight-medium: 500;
+	--ds-font-weight-semibold: 600;
+	--ds-line-height-normal: var(--now-static-line-height, 1.45);
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-space-4: var(--now-space--md1, 1rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem);
 }
 
-/**
- * Default styles for the React `<NowSchemaForm>` component.
- *
- * Themed off the `--ds-*` design tokens (see tokens.css) so the form chrome
- * re-themes with the primitives — labels, borders, the submit button, and
- * status text all follow the host palette (and adapt to dark themes) rather
- * than hardcoded colors. Consumer CSS still cascades in freely; the class
- * taxonomy is BEM-shaped and stable:
- *
- *   .ui-form               root container
- *   .ui-form__group        section (fieldset)
- *   .ui-form__group-title  section legend
- *   .ui-form__field        wrapper around one field
- *   .ui-form__field--boolean / --radio / --reference / --fallback
- *   .ui-form__label / --inline / --required
- *   .ui-form__required-marker
- *   .ui-form__input / __select / __textarea / __checkbox / __radio
- *   .ui-form__radio-group / __radio-option
- *   .ui-form__hint         description / help text
- *   .ui-form__fallback     read-only display for unknown types
- *
- * Reference fields use the shared <Typeahead> primitive (ds-typeahead, see
- * components/Typeahead.css), not classes in this file.
- *
- * Per-field targeting: every field wrapper carries `data-field="<name>"`.
- */
+@media (prefers-reduced-motion: reduce) {
+}
 
 .ui-form {
 	display: flex;
@@ -1028,8 +1102,6 @@
 	padding: 0 var(--ds-space-1);
 }
 
-/* Section layout (rendered when ui.layout.sections is present). */
-
 .ui-form__section {
 	border: 1px solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-md);
@@ -1050,15 +1122,10 @@
 	gap: var(--ds-space-3);
 }
 
-/* `grid-template-columns` is set inline based on cell count per row. */
-
 .ui-form__row {
 	display: grid;
 	gap: var(--ds-space-4);
 }
-
-/* Cell: vertical stack of fields. `min-width: 0` prevents long inputs
- * from forcing the grid track wider. */
 
 .ui-form__cell {
 	display: flex;
@@ -1135,10 +1202,6 @@
 	font-size: var(--ds-font-size-sm);
 }
 
-/* Reference fields render the shared <Typeahead> primitive (see
-   components/Typeahead.css); read-only / schema-mode references render a
-   disabled <Input>. No reference-specific chrome lives here. */
-
 .ui-form__fallback {
 	padding: var(--ds-space-2);
 	background: var(--ds-bg-subtle);
@@ -1154,9 +1217,6 @@
 	border-color: var(--ds-text-negative);
 }
 
-/* Submit row (rendered when onSubmit is provided). The button itself is the
-   <Button> primitive (ds-button--primary), so it carries its own styling. */
-
 .ui-form__submit-row {
 	display: flex;
 	align-items: center;
@@ -1170,8 +1230,6 @@
 	color: var(--ds-text-negative);
 	font-size: var(--ds-font-size-sm);
 }
-
-/* Glide-mode loading / error states. */
 
 .ui-form__loading,
 .ui-form__error {
@@ -1198,40 +1256,73 @@
 }
 
 /* --- NowList.css --- */
+:root {
+	--ds-bg-page: rgb(var(--now-color_background--secondary, 243, 248, 249));
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-hover: rgb(var(--now-color--interactive-0, 189, 222, 231));
+	--ds-bg-active: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-secondary: rgb(var(--now-color_text--secondary, 41, 65, 73));
+	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-text-accent: rgb(var(--now-text-link--primary--color, 0, 104, 132));
+	--ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+	--ds-ring-focus: 0 0 0 3px
+		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+	--ds-font-family-body: var(--now-font-family, Lato, Arial, sans-serif);
+	--ds-font-family-heading: var(
+		--now-heading--header-primary--font-family,
+		Cabin,
+		Arial,
+		sans-serif
+	);
+
+	--ds-font-size-xs: var(--now-font-size--xs, 0.625rem);
+	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-font-size-xl: var(--now-font-size--md2, 1.125rem);
+	--ds-font-weight-medium: 500;
+	--ds-font-weight-semibold: 600;
+	--ds-line-height-normal: var(--now-static-line-height, 1.45);
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-space-4: var(--now-space--md1, 1rem);
+	--ds-space-5: var(--now-space--lg, 1.25rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem);
+	--ds-radius-lg: var(--now-static-border-radius--lg, 0.5rem);
+	--ds-radius-full: 999px;
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
 	}
 }
 
-/*
- * Record list — modelled on the ServiceNow Workspace list: bold dark column
- * headers over a quiet surface, zebra-striped rows that wrap their content
- * (rather than truncate), a hover highlight, and link-coloured identifier /
- * reference columns. All colours / spacing / type read from the `--ds-*`
- * tokens.
- */
-
 .ds-list {
 	background: var(--ds-bg-surface);
 	border: 1px solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
-	overflow: hidden; /* clip the table's square corners to the rounded surface */
+	overflow: hidden;
 	color: var(--ds-text-primary);
 	font-family: var(--ds-font-family-body);
 	font-size: var(--ds-font-size-md);
 }
-
-/* Scroll the table horizontally when the columns can't all fit, rather than
-   letting the wrapper's overflow:hidden clip the rightmost ones. */
 
 .ds-list__scroll {
 	overflow-x: auto;
 }
 
 .ds-list__table {
-	/* Fill the container when there's room, but grow to the columns' natural
-       width (triggering horizontal scroll) when the viewport is too narrow. */
 	min-width: 100%;
 	border-collapse: collapse;
 	table-layout: auto;
@@ -1246,8 +1337,6 @@
 	font-weight: var(--ds-font-weight-semibold);
 	color: var(--ds-text-primary);
 }
-
-/* Header: bold, dark labels on the surface (no shaded band), like Workspace. */
 
 .ds-list__head .ds-list__th {
 	position: sticky;
@@ -1264,7 +1353,98 @@
 	border-bottom: 1px solid var(--ds-border-default);
 }
 
-/* Sortable header: the label is a button that toggles the server-side sort. */
+.ds-list__gutter-th {
+	width: 1%;
+	padding-left: var(--ds-space-2);
+	padding-right: var(--ds-space-2);
+	vertical-align: middle;
+	text-align: center;
+}
+
+.ds-list__gutter-cell {
+	width: 1%;
+	padding: 0;
+}
+
+.ds-list__expand-all {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 2px;
+	color: var(--ds-text-tertiary);
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+}
+
+.ds-list__expand-all:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-primary);
+}
+
+.ds-list__expand-all:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+.ds-list__th-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--ds-space-2);
+}
+
+.ds-list__th-main {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ds-space-1);
+	min-width: 0;
+}
+
+.ds-list__th-label {
+	display: inline-block;
+}
+
+.ds-list__th-group-icon {
+	flex: none;
+	color: var(--ds-text-accent);
+}
+
+.ds-list__th-menu {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 2px;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+	color: var(--ds-text-tertiary);
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+.ds-list__th:hover .ds-list__th-menu,
+.ds-list__th-menu:focus-visible,
+.ds-list__th-menu[data-state="open"] {
+	opacity: 1;
+}
+
+.ds-list__th-menu:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-primary);
+}
+
+.ds-list__th-menu:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
 
 .ds-list__sort {
 	appearance: none;
@@ -1295,14 +1475,10 @@
 	color: var(--ds-text-tertiary);
 }
 
-/* Dim the table while the next page / sort is loading (rows stay in place). */
-
 .ds-list[data-loading] .ds-list__table {
 	opacity: 0.55;
 	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
 }
-
-/* Zebra striping: faint page-tinted odd rows, plain even rows. */
 
 .ds-list__row:nth-child(odd) {
 	background: var(--ds-bg-page);
@@ -1312,8 +1488,6 @@
 	background: var(--ds-bg-hover);
 }
 
-/* Interactive rows (onRowClick) get a pointer + keyboard focus ring. */
-
 .ds-list__row[data-clickable] {
 	cursor: pointer;
 }
@@ -1321,14 +1495,8 @@
 .ds-list__row[data-clickable]:focus-visible {
 	outline: none;
 	box-shadow: var(--ds-ring-focus);
-	/* Pull the ring inside so it isn't clipped by the surface's overflow. */
 	outline-offset: -2px;
 }
-
-/* Cells: wrap their content and top-align, the way Workspace rows do. The
-   max-width caps a single long field (e.g. a description) so it wraps onto
-   several lines instead of stretching the table; pass `width` on a column to
-   override per-column. */
 
 .ds-list__cell {
 	padding: var(--ds-space-3) var(--ds-space-4);
@@ -1339,8 +1507,6 @@
 	overflow-wrap: break-word;
 }
 
-/* The first column and reference cells read as links (clickable identifiers). */
-
 .ds-list__cell:first-child,
 .ds-list__cell[data-reference] {
 	color: var(--ds-text-accent);
@@ -1349,8 +1515,6 @@
 .ds-list__cell-text {
 	display: block;
 }
-
-/* Alignment variants (header + cell). */
 
 .ds-list__th[data-align="center"],
 .ds-list__cell[data-align="center"] {
@@ -1362,7 +1526,58 @@
 	text-align: end;
 }
 
-/* Loading / error / empty states. */
+.ds-list__group-cell {
+	padding: 0;
+	background: var(--ds-bg-active);
+	border-bottom: 1px solid var(--ds-border-default);
+}
+
+.ds-list__group + .ds-list__group .ds-list__group-cell {
+	border-top: 1px solid var(--ds-border-subtle);
+}
+
+.ds-list__group-toggle {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	width: 100%;
+	padding: var(--ds-space-2) var(--ds-space-4);
+	font: inherit;
+	font-weight: var(--ds-font-weight-semibold);
+	color: var(--ds-text-primary);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	text-align: start;
+}
+
+.ds-list__group-toggle:hover {
+	background: var(--ds-bg-hover);
+}
+
+.ds-list__group-toggle:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+	outline-offset: -2px;
+}
+
+.ds-list__group-chevron {
+	display: inline-flex;
+	color: var(--ds-text-tertiary);
+}
+
+.ds-list__group-count {
+	min-width: 1.25rem;
+	padding: 0 var(--ds-space-2);
+	border-radius: var(--ds-radius-full, 999px);
+	background: var(--ds-bg-surface);
+	color: var(--ds-text-secondary);
+	font-size: var(--ds-font-size-xs);
+	font-weight: var(--ds-font-weight-medium);
+	text-align: center;
+}
 
 .ds-list__status {
 	padding: var(--ds-space-5) var(--ds-space-4);
@@ -1374,8 +1589,6 @@
 .ds-list__status--error {
 	color: var(--ds-text-negative);
 }
-
-/* Pager footer: "Showing X–Y of N" · page controls · records-per-page. */
 
 .ds-list__footer {
 	display: flex;
@@ -1392,8 +1605,6 @@
 	color: var(--ds-text-secondary);
 	font-size: var(--ds-font-size-sm);
 }
-
-/* Page controls: first / prev / numbered pages / next / last. */
 
 .ds-list__pages {
 	display: flex;
@@ -1426,12 +1637,8 @@
 .ds-list__page:disabled {
 	color: var(--ds-text-disabled);
 	cursor: not-allowed;
-	/* `--ds-text-disabled` is nearly identical to the enabled colour, so dim
-       the whole button (icons included) for an unmistakable disabled state. */
 	opacity: 0.4;
 }
-
-/* Current page: filled neutral chip. */
 
 .ds-list__page[aria-current="page"] {
 	background: var(--ds-bg-active);
@@ -1449,8 +1656,6 @@
 	color: var(--ds-text-tertiary);
 }
 
-/* Records-per-page selector. */
-
 .ds-list__pagesize {
 	display: inline-flex;
 	align-items: center;
@@ -1458,10 +1663,6 @@
 	color: var(--ds-text-secondary);
 	font-size: var(--ds-font-size-sm);
 }
-
-/* Compact the shared Select trigger for the pager (override its 160px min-width
-   + 32px height). Both classes → wins over `.ds-select-trigger` regardless of
-   stylesheet concatenation order. */
 
 .ds-select-trigger.ds-list__pagesize-trigger {
 	min-width: 0;
@@ -1471,22 +1672,34 @@
 }
 
 /* --- Overlay.css --- */
+:root {
+	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+	--ds-bg-overlay: rgba(
+		var(--now-modal_overlay--background-color, 0, 0, 0),
+		var(--now-modal_overlay--background-color-alpha, 0.5)
+	);
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+	--ds-radius-lg: var(--now-static-border-radius--lg, 0.5rem);
+	--ds-shadow-overlay: var(
+		--now-static-drop-shadow--xl,
+		0 0.75rem 1rem 0 rgba(56, 56, 56, 0.25)
+	);
+	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+	--ds-duration-normal: var(--now-motion--duration--normal, 200ms);
+	--ds-easing-standard: var(
+		--now-motion--ease--focus-standard,
+		cubic-bezier(0.4, 0, 0.5, 1)
+	);
+	--ds-z-overlay: 9000;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ds-duration-fast: 1ms;
 		--ds-duration-normal: 1ms;
 	}
 }
-
-/*
- * Shared visuals for floating surfaces:
- *   - the dimmed page overlay behind modal dialogs
- *   - the white panel that hosts popover / menu / hovercard / tooltip / dialog
- *   - the small arrow tail on popper-positioned content
- *   - the open/close fade-scale animation
- *
- * Each component imports this and adds its own size / inner-layout rules.
- */
 
 @keyframes ds-overlay-fade-in {
 	from {
@@ -1553,7 +1766,6 @@
 	box-shadow: var(--ds-shadow-overlay);
 	font-family: inherit;
 	transform-origin: var(--radix-popper-transform-origin, center);
-	/* z-index is set per-surface so tooltips > popovers > dialogs > dimmer */
 }
 
 .ds-panel[data-state="open"] {
@@ -1570,13 +1782,32 @@
 }
 
 /* --- Menu.css --- */
-@media (prefers-reduced-motion: reduce) {
+:root {
+	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+	--ds-color-accent-9: rgb(var(--now-color--primary-3, 0, 45, 57));
+
+	--ds-color-negative-1: rgb(var(--now-color--alert-critical-0, 248, 200, 205));
+	--ds-color-negative-9: rgb(var(--now-color--alert-critical-5, 91, 14, 22));
+	--ds-bg-selected: rgb(var(--now-color--interactive-0, 189, 222, 231));
+	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+
+	--ds-font-size-xs: var(--now-font-size--xs, 0.625rem);
+	--ds-font-size-md: var(--now-font-size--md, 0.875rem);
+	--ds-font-weight-semibold: 600;
+	--ds-space-1: var(--now-space--xs, 0.25rem);
+	--ds-space-2: var(--now-space--sm, 0.5rem);
+	--ds-space-3: var(--now-space--sm2, 0.75rem);
+	--ds-space-6: var(--now-space--lg2, 1.5rem);
+	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem);
+	--ds-z-popover: 9100;
 }
 
-/*
- * Shared menu surface used by DropdownMenu and ContextMenu.
- * Selector lists both components so a single rule covers both.
- */
+@media (prefers-reduced-motion: reduce) {
+}
 
 .ds-menu-content {
 	min-width: 200px;

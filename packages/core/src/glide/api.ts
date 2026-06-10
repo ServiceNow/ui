@@ -70,6 +70,7 @@ import {
 	OPTIONAL_DICTIONARY_FIELDS,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_CHOICE_DATA_QUERY,
+	SN_RECORD_LIST_GROUPED_QUERY,
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_RECORD_LIST_QUERY,
 	SN_REFERENCE_DATA_OPERATION_NAME,
@@ -86,8 +87,10 @@ import type {
 	GraphQLReferenceDataResponse,
 	ListColumn,
 	ListFieldValue,
+	ListGroup,
 	ListRecord,
 	RecordListColumnDef,
+	RecordListGroupRow,
 	RecordListQueryRow,
 	ReferenceDataRetriever,
 } from "./types";
@@ -295,6 +298,13 @@ export type RecordListVariables = {
 	orderBy?: string;
 	/** Sort direction for `orderBy`. Defaults to `asc`. */
 	orderDir?: "asc" | "desc";
+	/**
+	 * Group field. Appended to the query as a `GROUPBY{field}` clause. The
+	 * server buckets every matching row by this field and returns one group per
+	 * distinct value with its true total count (across all pages) plus a page of
+	 * the group's records. Surfaced as {@link RecordListResult.groups}.
+	 */
+	groupBy?: string;
 };
 
 export type RecordListResult = {
@@ -311,6 +321,19 @@ export type RecordListResult = {
 	 * reflect the initial sort in the UI.
 	 */
 	defaultSort?: { field: string; dir: "asc" | "desc" };
+	/**
+	 * Present only when `groupBy` was requested: one bucket per distinct value,
+	 * each with its server-side total count. `records` is the same rows flattened
+	 * in group order, so non-grouping consumers keep working unchanged.
+	 */
+	groups?: ListGroup[];
+	/**
+	 * Total number of groups across all pages (when grouped). The platform pages
+	 * the groups by a fixed server-side window stepped via `offset` (the request
+	 * `limit` caps rows *within* each group, not the group count), so this is the
+	 * pager's total — `groups.length` is only the current page.
+	 */
+	groupCount?: number;
 };
 
 /**
@@ -336,20 +359,24 @@ export async function fetchRecordList(
 		queryCategory,
 		orderBy,
 		orderDir,
+		groupBy,
 	} = variables;
 
-	// Server-side sort: ServiceNow encodes ordering in the query as
-	// `ORDERBY{field}` / `ORDERBYDESC{field}`. Append it so it composes with
-	// any ordering the caller already put in `query`.
+	// Server-side sort + grouping: ServiceNow encodes both in the query string,
+	// `ORDERBY{field}` / `ORDERBYDESC{field}` and `GROUPBY{field}`. Append them
+	// so they compose with anything the caller already put in `query`.
 	const orderClause = orderBy
 		? `ORDERBY${orderDir === "desc" ? "DESC" : ""}${orderBy}`
 		: "";
-	const fullQuery = [query, orderClause].filter(Boolean).join("^");
+	const groupClause = groupBy ? `GROUPBY${groupBy}` : "";
+	const fullQuery = [query, groupClause, orderClause].filter(Boolean).join("^");
 
 	const response = await http.request("/api/now/graphql", "POST", {
 		data: {
+			// The grouped query adds the aggregate-row fragment; it's sent only
+			// when grouping so a wrong group typename can't affect plain lists.
 			operationName: SN_RECORD_LIST_OPERATION_NAME,
-			query: SN_RECORD_LIST_QUERY,
+			query: groupBy ? SN_RECORD_LIST_GROUPED_QUERY : SN_RECORD_LIST_QUERY,
 			variables: {
 				table,
 				columns: fields?.length ? fields.join(",") : null,
@@ -378,20 +405,64 @@ export async function fetchRecordList(
 
 	const rows = layout.layoutQuery?.queryRows ?? [];
 	const count = layout.layoutQuery?.count;
+	const groupCount = layout.layoutQuery?.groupCount;
 	const orderByColumn = layout.layoutQuery?.orderByColumn;
+	const total = typeof count === "number" && count >= 0 ? count : undefined;
+	const columns = (layout.allColumns ?? []).map(toListColumn);
+	const defaultSort = orderByColumn
+		? {
+				field: orderByColumn,
+				dir: (layout.layoutQuery?.orderByIsDescending ? "desc" : "asc") as
+					| "asc"
+					| "desc",
+			}
+		: undefined;
+
+	if (groupBy) {
+		// Grouped rows carry their leaf records under `query`; a leaf row carries
+		// `uniqueId`. Keep only the group rows and normalize each bucket.
+		const groupField = layout.metadata?.groupedColumn || groupBy;
+		const groups: ListGroup[] = rows
+			.filter(
+				(row): row is RecordListGroupRow =>
+					"query" in row && Array.isArray(row.query),
+			)
+			.map((group) => ({
+				value: group.value ?? "",
+				label: (group.displayValue || group.value) ?? "",
+				field: group.field || groupField,
+				count: typeof group.count === "number" ? group.count : undefined,
+				query: group.aggregateQuery,
+				records: (group.query ?? [])
+					.filter((row) => row.uniqueId)
+					.map(rowToListRecord),
+			}));
+		return {
+			// Flatten in group order so non-grouping consumers see plain rows.
+			records: groups.flatMap((g) => g.records),
+			total,
+			columns,
+			tableLabel: layout.tableLabel,
+			defaultSort,
+			groups,
+			groupCount:
+				typeof groupCount === "number" && groupCount >= 0
+					? groupCount
+					: undefined,
+		};
+	}
 
 	return {
 		// Filter out grouped/aggregate rows (no sys_id) — we only render leaf records.
-		records: rows.filter((row) => row.uniqueId).map(rowToListRecord),
-		total: typeof count === "number" && count >= 0 ? count : undefined,
-		columns: (layout.allColumns ?? []).map(toListColumn),
+		records: rows
+			.filter(
+				(row): row is RecordListQueryRow => "uniqueId" in row && !!row.uniqueId,
+			)
+			.map(rowToListRecord),
+		total,
+		columns,
 		tableLabel: layout.tableLabel,
-		defaultSort: orderByColumn
-			? {
-					field: orderByColumn,
-					dir: layout.layoutQuery?.orderByIsDescending ? "desc" : "asc",
-				}
-			: undefined,
+		defaultSort,
 	};
 }
 
@@ -430,6 +501,7 @@ function toListColumn(def: RecordListColumnDef): ListColumn {
 		// it's the column's defining table, so only surface it for references.
 		referenceTable: internalType === "reference" ? data?.tableName : undefined,
 		sortable: data?.isSortable ?? true,
+		groupable: data?.isGroupable ?? true,
 	};
 }
 

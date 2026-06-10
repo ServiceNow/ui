@@ -57,6 +57,109 @@
 	border-bottom: 1px solid var(--ds-border-default);
 }
 
+/* Leading gutter column, present only while grouped: carries the
+   expand/collapse-all control in the header, and the per-group toggles line
+   up beneath it. Kept as narrow as its content. */
+.ds-list__gutter-th {
+	width: 1%;
+	padding-left: var(--ds-space-2);
+	padding-right: var(--ds-space-2);
+	vertical-align: middle;
+	text-align: center;
+}
+
+.ds-list__gutter-cell {
+	width: 1%;
+	padding: 0;
+}
+
+/* Expand/collapse-all toggle (icon-only) in the gutter header. */
+.ds-list__expand-all {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 2px;
+	color: var(--ds-text-tertiary);
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+}
+
+.ds-list__expand-all:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-primary);
+}
+
+.ds-list__expand-all:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+/* Header content row: label/sort button on the left, options menu on the
+   right. The menu reveals on header hover or focus to stay quiet otherwise. */
+.ds-list__th-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--ds-space-2);
+}
+
+/* Left side of the header: optional group folder + the label/sort button. */
+.ds-list__th-main {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ds-space-1);
+	min-width: 0;
+}
+
+.ds-list__th-label {
+	display: inline-block;
+}
+
+/* Folder marking the grouped column — tinted to stand out from the label. */
+.ds-list__th-group-icon {
+	flex: none;
+	color: var(--ds-text-accent);
+}
+
+/* Column options trigger (group by / ungroup). */
+.ds-list__th-menu {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 2px;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+	color: var(--ds-text-tertiary);
+	cursor: pointer;
+	/* Hidden until the header is hovered/focused, or the menu is open. */
+	opacity: 0;
+	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+.ds-list__th:hover .ds-list__th-menu,
+.ds-list__th-menu:focus-visible,
+.ds-list__th-menu[data-state="open"] {
+	opacity: 1;
+}
+
+.ds-list__th-menu:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-primary);
+}
+
+.ds-list__th-menu:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
 /* Sortable header: the label is a button that toggles the server-side sort. */
 .ds-list__sort {
 	appearance: none;
@@ -146,6 +249,65 @@
 .ds-list__th[data-align="end"],
 .ds-list__cell[data-align="end"] {
 	text-align: end;
+}
+
+/* Group header row (groupBy): a full-width banded row whose label toggles
+   the group open/closed. Sits below the sticky column header. */
+.ds-list__group-cell {
+	padding: 0;
+	background: var(--ds-bg-active);
+	border-bottom: 1px solid var(--ds-border-default);
+}
+
+/* A trailing group abuts the surface's rounded bottom; keep groups visually
+   separated when several stack. */
+.ds-list__group + .ds-list__group .ds-list__group-cell {
+	border-top: 1px solid var(--ds-border-subtle);
+}
+
+.ds-list__group-toggle {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	width: 100%;
+	padding: var(--ds-space-2) var(--ds-space-4);
+	font: inherit;
+	font-weight: var(--ds-font-weight-semibold);
+	color: var(--ds-text-primary);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	text-align: start;
+}
+
+.ds-list__group-toggle:hover {
+	background: var(--ds-bg-hover);
+}
+
+.ds-list__group-toggle:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+	/* Pull the ring inside so it isn't clipped by the surface's overflow. */
+	outline-offset: -2px;
+}
+
+.ds-list__group-chevron {
+	display: inline-flex;
+	color: var(--ds-text-tertiary);
+}
+
+/* Count chip after the label. */
+.ds-list__group-count {
+	min-width: 1.25rem;
+	padding: 0 var(--ds-space-2);
+	border-radius: var(--ds-radius-full, 999px);
+	background: var(--ds-bg-surface);
+	color: var(--ds-text-secondary);
+	font-size: var(--ds-font-size-xs);
+	font-weight: var(--ds-font-weight-medium);
+	text-align: center;
 }
 
 /* Loading / error / empty states. */
