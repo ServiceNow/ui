@@ -254,13 +254,46 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
 export const SN_RECORD_LIST_OPERATION_NAME = "nowSchemaUiRecordList";
 
 /**
+ * GraphQL type name of the *grouped* row in the `queryRows` union. When the
+ * query carries a `GROUPBY{field}` clause, `queryRows` returns rows of this
+ * type instead of the per-record leaf `GlideListLayout_QueryRowType` — each one
+ * an aggregate bucket (`value`/`displayValue`/`count`) whose nested `query`
+ * holds the group's leaf rows.
+ *
+ * NOTE(verify): confirmed against a sample *response* but not against the
+ * schema's type name. Because the grouped fragment lives only in
+ * {@link SN_RECORD_LIST_GROUPED_QUERY} (sent only when a caller asks to group),
+ * an incorrect name here can only fail grouped requests — the ungrouped list
+ * query is untouched. If grouping errors with a GraphQL "unknown type"
+ * message, correct this constant.
+ */
+export const GROUP_ROW_TYPENAME = "GlideListLayout_GroupedQueryRowType";
+
+/** Shared selection for a single leaf record row (used grouped + ungrouped). */
+const LEAF_ROW_SELECTION = /* GraphQL */ `
+        className
+        uniqueId
+        displayValue
+        rowData {
+            columnName
+            columnData {
+                displayValue
+                value
+                recordClassName
+                referenceKeySysId
+            }
+        }
+`;
+
+/**
  * `getListLayout` — the GraphQL list backend the platform's Workspace list
  * uses (operation `nowRecordListConnected`), trimmed to what we render: the
  * column metadata (`allColumns`) and the rows (`layoutQuery.queryRows`).
  *
  * Dropped from the platform query: globals/user/modals/notifications,
- * declarative actions, highlighted values, live lists, tags, grouped rows, and
- * the DB-view plumbing — none of which the list component needs.
+ * declarative actions, highlighted values, live lists, tags, and the DB-view
+ * plumbing — none of which the list component needs. Grouping is handled by a
+ * separate query ({@link SN_RECORD_LIST_GROUPED_QUERY}).
  *
  * Ordering + filtering ride in the `query` arg as a sysparm-encoded string
  * (e.g. `active=true^ORDERBYDESCsys_updated_on`), same as the REST Table API;
@@ -298,6 +331,7 @@ export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
                         fullLabel
                         internalType
                         isSortable
+                        isGroupable
                         referenceDisplayName
                         tableName
                     }
@@ -308,19 +342,81 @@ export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
                     orderByColumn
                     orderByIsDescending
                     queryRows {
-                        ... on GlideListLayout_QueryRowType {
-                            className
-                            uniqueId
+                        ... on GlideListLayout_QueryRowType {${LEAF_ROW_SELECTION}}
+                    }
+                }
+            }
+        }
+    }
+`;
+
+/**
+ * Grouped variant of {@link SN_RECORD_LIST_QUERY}. Identical request args —
+ * grouping is driven by a `GROUPBY{field}` clause folded into the `query`
+ * string — but the row selection adds the {@link GROUP_ROW_TYPENAME} fragment:
+ * each grouped row carries the bucket's `value`/`displayValue`, its true
+ * server-side `count` (across every matching row, not just the page), and the
+ * group's leaf records under `query`. The leaf fragment is kept too, so a
+ * mixed/ungrouped response still parses.
+ */
+export const SN_RECORD_LIST_GROUPED_QUERY = /* GraphQL */ `
+    query nowSchemaUiRecordListGrouped(
+        $table: String!
+        $columns: String
+        $query: String
+        $fixedQuery: String
+        $limit: Int
+        $offset: Int
+        $view: String
+        $queryCategory: String
+    ) {
+        GlideListLayout_Query {
+            getListLayout(
+                table: $table
+                columns: $columns
+                query: $query
+                fixedQuery: $fixedQuery
+                limit: $limit
+                offset: $offset
+                view: $view
+                queryCategory: $queryCategory
+                runHighlightedValuesQuery: false
+            ) {
+                tableLabel
+                metadata {
+                    isGrouped
+                    groupedColumn
+                    groupByDisplayValue
+                }
+                allColumns {
+                    columnName
+                    internalType
+                    columnData {
+                        label
+                        fullLabel
+                        internalType
+                        isSortable
+                        isGroupable
+                        referenceDisplayName
+                        tableName
+                    }
+                }
+                layoutQuery {
+                    table
+                    count
+                    groupCount
+                    orderByColumn
+                    orderByIsDescending
+                    queryRows {
+                        ... on GlideListLayout_QueryRowType {${LEAF_ROW_SELECTION}}
+                        ... on ${GROUP_ROW_TYPENAME} {
                             displayValue
-                            rowData {
-                                columnName
-                                columnData {
-                                    displayValue
-                                    value
-                                    recordClassName
-                                    referenceKeySysId
-                                }
-                            }
+                            value
+                            field
+                            aggregateQuery
+                            groupChoiceTable
+                            count
+                            query {${LEAF_ROW_SELECTION}}
                         }
                     }
                 }

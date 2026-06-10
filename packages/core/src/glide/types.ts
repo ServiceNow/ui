@@ -153,6 +153,8 @@ export type ListColumn = {
 	referenceTable?: string;
 	/** Whether the platform allows sorting on this column. */
 	sortable: boolean;
+	/** Whether the platform allows grouping by this column. */
+	groupable: boolean;
 };
 
 /* ─── GlideListLayout GraphQL response shapes ─── */
@@ -170,6 +172,17 @@ export type RecordListLayout = {
 	tableLabel: string;
 	allColumns: RecordListColumnDef[];
 	layoutQuery: RecordListLayoutQuery | null;
+	/** Present (and populated) only on the grouped query. */
+	metadata?: RecordListMetadata | null;
+};
+
+/** List-level metadata. Grouping fields are set when a `GROUPBY` was applied. */
+export type RecordListMetadata = {
+	isGrouped?: boolean;
+	/** The field the platform grouped by (e.g. `type`). */
+	groupedColumn?: string;
+	/** That field's label (e.g. `Type`). */
+	groupByDisplayValue?: string;
 };
 
 export type RecordListColumnDef = {
@@ -180,6 +193,7 @@ export type RecordListColumnDef = {
 		fullLabel: string;
 		internalType: string;
 		isSortable: boolean;
+		isGroupable: boolean;
 		referenceDisplayName: string;
 		tableName: string;
 	} | null;
@@ -189,9 +203,15 @@ export type RecordListLayoutQuery = {
 	table: string;
 	/** Total matching rows (`-1` when the count was omitted). */
 	count: number;
+	/** Number of groups, when the query was grouped. */
+	groupCount?: number;
 	orderByColumn: string;
 	orderByIsDescending: boolean;
-	queryRows: RecordListQueryRow[];
+	/**
+	 * Ungrouped: per-record leaf rows. Grouped (a `GROUPBY` clause was applied):
+	 * one {@link RecordListGroupRow} per bucket, each nesting its leaf rows.
+	 */
+	queryRows: (RecordListQueryRow | RecordListGroupRow)[];
 };
 
 export type RecordListQueryRow = {
@@ -207,6 +227,46 @@ export type RecordListQueryRow = {
 			referenceKeySysId: string | null;
 		};
 	}[];
+};
+
+/**
+ * A grouped row (the `GROUP_ROW_TYPENAME` union member). Carries the bucket's
+ * value/label and its server-side total `count`, with the group's leaf records
+ * under `query`. Distinguished from a leaf row by the presence of `query`.
+ */
+export type RecordListGroupRow = {
+	/** Group label — the grouped field's display value (e.g. `Defect`). */
+	displayValue?: string;
+	/** Group raw value (e.g. `defect`). */
+	value?: string;
+	/** Grouped field name (e.g. `type`). */
+	field?: string;
+	/** Encoded query that filters to this group (e.g. `type=defect`). */
+	aggregateQuery?: string;
+	groupChoiceTable?: string;
+	/** Total matching rows in this group, across all pages (not just loaded). */
+	count?: number;
+	/** The group's leaf records (a server page of the bucket). */
+	query?: RecordListQueryRow[];
+};
+
+/**
+ * A normalized group bucket. Produced by {@link import('./api').fetchRecordList}
+ * when a `groupBy` is requested.
+ */
+export type ListGroup = {
+	/** Raw value of the grouped field (stable key). */
+	value: string;
+	/** Display label for the group (the field's display value). */
+	label: string;
+	/** The grouped field name. */
+	field: string;
+	/** Server-side total for this group, across all matching rows. */
+	count?: number;
+	/** Encoded query that filters to this group. */
+	query?: string;
+	/** The records returned for this group (a server page of the bucket). */
+	records: ListRecord[];
 };
 
 /* ─── reference field typeahead (snRecordReferenceConnected) ─── */

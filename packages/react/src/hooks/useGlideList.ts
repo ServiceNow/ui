@@ -25,6 +25,7 @@ import { useEffect, useState } from "react";
 import {
 	loadGlideList,
 	type ListColumn,
+	type ListGroup,
 	type ListRecord,
 	type LoadGlideListOptions,
 } from "@servicenow/now-schema-ui-core";
@@ -40,6 +41,10 @@ export type UseGlideListState = {
 	tableLabel: string;
 	/** The sort the platform applied (its default when none was requested). */
 	defaultSort: ListSort | undefined;
+	/** Server-computed group buckets, when the `groupBy` option was set. */
+	groups: ListGroup[] | undefined;
+	/** Total number of groups across all pages (when grouped). */
+	groupCount: number | undefined;
 	loading: boolean;
 	error: string | null;
 };
@@ -55,6 +60,8 @@ export function useGlideList(
 	const [defaultSort, setDefaultSort] = useState<ListSort | undefined>(
 		undefined,
 	);
+	const [groups, setGroups] = useState<ListGroup[] | undefined>(undefined);
+	const [groupCount, setGroupCount] = useState<number | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -75,6 +82,8 @@ export function useGlideList(
 				setColumns(result.columns);
 				setTableLabel(result.tableLabel);
 				setDefaultSort(result.defaultSort);
+				setGroups(result.groups);
+				setGroupCount(result.groupCount);
 				setLoading(false);
 			})
 			.catch((e: unknown) => {
@@ -87,5 +96,15 @@ export function useGlideList(
 		};
 	}, [table, optionsKey]);
 
-	return { records, total, columns, tableLabel, defaultSort, loading, error };
+	return {
+		records,
+		total,
+		columns,
+		tableLabel,
+		defaultSort,
+		groups,
+		groupCount,
+		loading,
+		error,
+	};
 }

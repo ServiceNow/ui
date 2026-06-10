@@ -32,18 +32,32 @@
  * `columns` is optional in either mode: when omitted, the columns are
  * inferred from the fields present on the first row (label = field name,
  * `sys_id` excluded).
+ *
+ * Either mode accepts `groupBy` to bucket rows under collapsible headers —
+ * server-side in table mode (real per-group totals), client-side in data mode:
+ *
+ *        <NowList table="incident" groupBy="priority" columns={columns} />
  */
 
 import React from "react";
 import {
+	ChevronDownIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
+	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
+	StackIcon,
 } from "@radix-ui/react-icons";
-import type { ListRecord } from "@servicenow/now-schema-ui-core";
+import type { ListGroup, ListRecord } from "@servicenow/now-schema-ui-core";
 import { cx } from "../lib/cx";
 import { useGlideList } from "../hooks/useGlideList";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "./DropdownMenu";
 import {
 	Select,
 	SelectContent,
@@ -67,6 +81,12 @@ export type NowListColumn = {
 	align?: "start" | "center" | "end";
 	/** Opt a column out of server-side sorting (table mode). Default sortable. */
 	sortable?: boolean;
+	/**
+	 * Opt a column out of the group-by header menu. In table mode this is
+	 * inherited from the layout's `isGroupable` unless set explicitly; in data
+	 * mode columns are groupable by default. Default groupable.
+	 */
+	groupable?: boolean;
 };
 
 /** Sort state: a field and direction. */
@@ -83,6 +103,17 @@ type CommonProps = {
 	getRowKey?: (record: ListRecord, index: number) => string;
 	/** Shown when there are zero rows. Defaults to "No records." */
 	emptyMessage?: React.ReactNode;
+	/**
+	 * Group rows by a field, rendering each distinct value as a collapsible
+	 * section with a header and row count.
+	 *
+	 * Table mode: grouping is server-side (a `GROUPBY` clause), so each group's
+	 * count is the true total across all matching rows, and the footer pages
+	 * through the groups ("Groups per page", total from the layout's
+	 * `groupCount`). Data mode: grouping is client-side over the supplied rows.
+	 * Either way the label is the field's display value.
+	 */
+	defaultGroupBy?: string;
 };
 
 type TableModeProps = CommonProps & {
@@ -141,8 +172,14 @@ type PaginationState = {
 	pageSizeOptions: number[];
 	/** Jump to a 0-based page index. */
 	goToPage: (pageIndex: number) => void;
-	/** Change rows-per-page (resets to the first page). */
+	/** Change page size (resets to the first page). */
 	onPageSize: (size: number) => void;
+	/**
+	 * Grouped mode: `count`/`total` count groups (not records) and `pageSize` is
+	 * groups-per-page, so the footer pages through groups and labels the size
+	 * selector "Groups per page".
+	 */
+	grouped?: boolean;
 };
 
 function GlideBackedList(props: TableModeProps) {
@@ -156,6 +193,10 @@ function GlideBackedList(props: TableModeProps) {
 		paginated = true,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
+		// `groupBy` prop seeds the initial grouping; the column-header menu drives
+		// it thereafter. In table mode grouping is server-side (passed to the
+		// loader below), so the raw prop must not also reach ListView as `groupBy`.
+		defaultGroupBy: initialGroupBy,
 		...rest
 	} = props;
 
@@ -164,8 +205,17 @@ function GlideBackedList(props: TableModeProps) {
 	const [sort, setSort] = React.useState<NowListSort | null>(
 		defaultSort ?? null,
 	);
+	const [groupBy, setGroupBy] = React.useState<string | undefined>(
+		initialGroupBy,
+	);
 	const [pageSize, setPageSize] = React.useState(defaultLimit);
 	const [offset, setOffset] = React.useState(0);
+
+	// Changing the grouping re-buckets server-side, so reset to the first page.
+	function handleGroupBy(field: string | undefined) {
+		setOffset(0);
+		setGroupBy(field);
+	}
 
 	// Default the fetched field set to the declared columns so the request
 	// is no wider than what's rendered.
@@ -176,6 +226,8 @@ function GlideBackedList(props: TableModeProps) {
 		total,
 		columns: layoutColumns,
 		defaultSort: serverDefaultSort,
+		groups,
+		groupCount,
 		loading,
 		error,
 	} = useGlideList(table, {
@@ -186,6 +238,7 @@ function GlideBackedList(props: TableModeProps) {
 		view,
 		orderBy: sort?.field,
 		orderDir: sort?.dir,
+		groupBy,
 	});
 
 	// When the consumer hasn't sorted explicitly, follow (and display) the
@@ -209,6 +262,7 @@ function GlideBackedList(props: TableModeProps) {
 					...col,
 					label: col.label ?? layout.label,
 					sortable: col.sortable ?? layout.sortable,
+					groupable: col.groupable ?? layout.groupable,
 				};
 			})
 		: layoutColumns.length
@@ -217,6 +271,7 @@ function GlideBackedList(props: TableModeProps) {
 						field: c.name,
 						label: c.label,
 						sortable: c.sortable,
+						groupable: c.groupable,
 					}),
 				)
 			: undefined;
@@ -252,13 +307,18 @@ function GlideBackedList(props: TableModeProps) {
 		);
 	}
 
+	// While grouped, `limit`/`offset` page the groups (not records), so the
+	// footer counts groups: total is `groupCount` and the size selector sets
+	// "Groups per page". Ungrouped, it pages records as usual.
+	const grouped = !!groupBy;
 	const pagination: PaginationState | undefined = paginated
 		? {
 				offset,
 				pageSize,
-				count: records.length,
-				total,
+				count: grouped ? (groups?.length ?? 0) : records.length,
+				total: grouped ? groupCount : total,
 				pageSizeOptions,
+				grouped,
 				goToPage: (pageIndex) => setOffset(Math.max(0, pageIndex) * pageSize),
 				onPageSize: (size) => {
 					setPageSize(size);
@@ -275,6 +335,9 @@ function GlideBackedList(props: TableModeProps) {
 			onSort={handleSort}
 			pagination={pagination}
 			loading={loading}
+			groups={groups}
+			defaultGroupBy={groupBy}
+			onGroupByChange={handleGroupBy}
 			{...rest}
 		/>
 	);
@@ -283,8 +346,19 @@ function GlideBackedList(props: TableModeProps) {
 /* ─── data mode ─── */
 
 function DataList(props: DataModeProps) {
-	const { records, ...rest } = props;
-	return <ListView records={records} {...rest} />;
+	const { records, defaultGroupBy: initialGroupBy, ...rest } = props;
+	// Grouping is client-side here; the header menu drives it from the prop seed.
+	const [groupBy, setGroupBy] = React.useState<string | undefined>(
+		initialGroupBy,
+	);
+	return (
+		<ListView
+			records={records}
+			defaultGroupBy={groupBy}
+			onGroupByChange={setGroupBy}
+			{...rest}
+		/>
+	);
 }
 
 /* ─── presentation ─── */
@@ -295,7 +369,97 @@ type ListViewProps = CommonProps & {
 	onSort?: (field: string) => void;
 	pagination?: PaginationState;
 	loading?: boolean;
+	/**
+	 * Server-computed group buckets (table mode). When present they're rendered
+	 * directly — their `count` is the true total across all matching rows. Takes
+	 * precedence over client-side grouping by `groupBy`.
+	 */
+	groups?: ListGroup[];
+	/**
+	 * Change the grouped field (or clear it with `undefined`). When provided,
+	 * each column header gets a menu to group by / ungroup that column.
+	 */
+	onGroupByChange?: (field: string | undefined) => void;
 };
+
+/** A run of records sharing the same `groupBy` value. */
+type RecordGroup = {
+	/** The raw field value — stable React key, even when the label is empty. */
+	key: string;
+	/** Header label: the field's display value (or "(empty)" when blank). */
+	label: React.ReactNode;
+	/** Total in the group. Server-side total when grouped server-side; else the
+	 *  count of loaded rows. */
+	count?: number;
+	records: ListRecord[];
+};
+
+const EMPTY_GROUP_LABEL = "(empty)";
+
+/**
+ * Bucket records by a field's value, preserving first-seen order so groups
+ * follow the active sort. Rows sharing a value are collected into one group
+ * even when they aren't adjacent. The label is the field's display value.
+ */
+function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
+	const groups: RecordGroup[] = [];
+	const byKey = new Map<string, RecordGroup>();
+	for (const record of records) {
+		const fv = record.fields[field];
+		const key = fv?.value ?? "";
+		let group = byKey.get(key);
+		if (!group) {
+			group = {
+				key,
+				label: (fv && (fv.displayValue || fv.value)) || EMPTY_GROUP_LABEL,
+				records: [],
+			};
+			byKey.set(key, group);
+			groups.push(group);
+		}
+		group.records.push(record);
+	}
+	return groups;
+}
+
+/**
+ * Per-column header dropdown. Offers "Group by {label}" — or "Remove grouping"
+ * when this column is the active group. Rendered only when grouping is wired up
+ * (an `onGroupByChange` handler is available).
+ */
+function ColumnHeaderMenu({
+	label,
+	grouped,
+	onGroup,
+	onUngroup,
+}: {
+	label: React.ReactNode;
+	grouped: boolean;
+	onGroup: () => void;
+	onUngroup: () => void;
+}) {
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				className="ds-list__th-menu"
+				aria-label="Column options"
+			>
+				<DotsVerticalIcon />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start">
+				{grouped ? (
+					<DropdownMenuItem onSelect={onUngroup}>
+						Ungroup by {label}
+					</DropdownMenuItem>
+				) : (
+					<DropdownMenuItem onSelect={onGroup}>
+						Group by {label}
+					</DropdownMenuItem>
+				)}
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
 
 function ListView({
 	records,
@@ -309,11 +473,97 @@ function ListView({
 	onSort,
 	pagination,
 	loading,
+	defaultGroupBy: groupBy,
+	groups: serverGroups,
+	onGroupByChange,
 }: ListViewProps) {
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
 	const canSort = (col: NowListColumn) =>
 		!!onSort && col.sortable !== false && !!col.field;
+	const canGroup = (col: NowListColumn) =>
+		!!onGroupByChange && !!col.field && col.groupable !== false;
+
+	// Tracks which groups are *expanded* — groups default to collapsed, so a
+	// freshly applied grouping starts fully collapsed.
+	const [expandedGroups, setExpandedGroups] = React.useState<
+		ReadonlySet<string>
+	>(() => new Set());
+	// Reset the expanded set whenever the grouped field changes, so re-grouping
+	// (even by a field whose values collide with the previous one's) starts
+	// collapsed. Adjusting state during render avoids an expanded-first flash.
+	const [groupedField, setGroupedField] = React.useState(groupBy);
+	if (groupBy !== groupedField) {
+		setGroupedField(groupBy);
+		setExpandedGroups(new Set());
+	}
+	const toggleGroup = (key: string) =>
+		setExpandedGroups((prev) => {
+			const next = new Set(prev);
+			if (next.has(key)) next.delete(key);
+			else next.add(key);
+			return next;
+		});
+
+	// Server groups (table mode) win — their counts are true totals. Otherwise
+	// group client-side over the loaded rows when a `groupBy` was given.
+	const groups: RecordGroup[] | null = serverGroups
+		? serverGroups.map((g) => ({
+				key: g.value,
+				label: g.label || EMPTY_GROUP_LABEL,
+				count: g.count,
+				records: g.records,
+			}))
+		: groupBy
+			? groupRecords(records, groupBy)
+			: null;
+
+	// Grouped layout adds a leading gutter column (the group toggles + the
+	// expand/collapse-all header control live there), so rows gain a leading cell.
+	const grouped = groups != null;
+
+	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
+	const groupKeys = groups ? groups.map((g) => g.key) : [];
+	const allCollapsed =
+		groupKeys.length > 0 && groupKeys.every((k) => !expandedGroups.has(k));
+	const toggleAllGroups = () =>
+		setExpandedGroups(allCollapsed ? new Set(groupKeys) : new Set());
+
+	const renderRow = (record: ListRecord, rowIndex: number) => (
+		<tr
+			key={getRowKey?.(record, rowIndex) ?? record.sysId ?? rowIndex}
+			className="ds-list__row"
+			data-clickable={clickable || undefined}
+			tabIndex={clickable ? 0 : undefined}
+			onClick={clickable ? () => onRowClick?.(record) : undefined}
+			onKeyDown={
+				clickable
+					? (e) => {
+							if (e.key === "Enter" || e.key === " ") {
+								e.preventDefault();
+								onRowClick?.(record);
+							}
+						}
+					: undefined
+			}
+		>
+			{grouped ? <td className="ds-list__gutter-cell" /> : null}
+			{cols.map((col, i) => (
+				<td
+					key={col.field || i}
+					className="ds-list__cell"
+					data-align={col.align}
+					// Reference fields carry a link; render them link-coloured.
+					data-reference={
+						!col.render && record.fields[col.field]?.link ? true : undefined
+					}
+					style={col.width != null ? { width: col.width } : undefined}
+				>
+					<span className="ds-list__cell-text">{cellContent(record, col)}</span>
+				</td>
+			))}
+		</tr>
+	);
 
 	return (
 		<div
@@ -330,6 +580,27 @@ function ListView({
 					<table className="ds-list__table">
 						<thead className="ds-list__head">
 							<tr>
+								{grouped ? (
+									<th scope="col" className="ds-list__th ds-list__gutter-th">
+										<button
+											type="button"
+											className="ds-list__expand-all"
+											onClick={toggleAllGroups}
+											aria-expanded={!allCollapsed}
+											aria-label={
+												allCollapsed
+													? "Expand all groups"
+													: "Collapse all groups"
+											}
+										>
+											{allCollapsed ? (
+												<ChevronRightIcon />
+											) : (
+												<ChevronDownIcon />
+											)}
+										</button>
+									</th>
+								) : null}
 								{cols.map((col, i) => {
 									const active = sort?.field === col.field ? sort : null;
 									return (
@@ -351,72 +622,103 @@ function ListView({
 												col.width != null ? { width: col.width } : undefined
 											}
 										>
-											{canSort(col) ? (
-												<button
-													type="button"
-													className="ds-list__sort"
-													onClick={() => onSort?.(col.field)}
-												>
-													{col.label ?? col.field}
-													<span
-														className="ds-list__sort-arrow"
-														aria-hidden="true"
-													>
-														{active ? (active.dir === "asc" ? "↑" : "↓") : ""}
-													</span>
-												</button>
-											) : (
-												(col.label ?? col.field)
-											)}
+											<div className="ds-list__th-inner">
+												<span className="ds-list__th-main">
+													{canSort(col) ? (
+														<button
+															type="button"
+															className="ds-list__sort"
+															onClick={() => onSort?.(col.field)}
+														>
+															{col.label ?? col.field}
+															<span
+																className="ds-list__sort-arrow"
+																aria-hidden="true"
+															>
+																{active
+																	? active.dir === "asc"
+																		? "↑"
+																		: "↓"
+																	: ""}
+															</span>
+														</button>
+													) : (
+														<span className="ds-list__th-label">
+															{col.label ?? col.field}
+														</span>
+													)}
+													{groupBy === col.field ? (
+														<StackIcon className="ds-list__th-group-icon" />
+													) : null}
+												</span>
+												{canGroup(col) ? (
+													<ColumnHeaderMenu
+														label={col.label ?? col.field}
+														grouped={groupBy === col.field}
+														onGroup={() => onGroupByChange?.(col.field)}
+														onUngroup={() => onGroupByChange?.(undefined)}
+													/>
+												) : null}
+											</div>
 										</th>
 									);
 								})}
 							</tr>
 						</thead>
-						<tbody>
-							{records.map((record, rowIndex) => (
-								<tr
-									key={
-										getRowKey?.(record, rowIndex) ?? record.sysId ?? rowIndex
-									}
-									className="ds-list__row"
-									data-clickable={clickable || undefined}
-									tabIndex={clickable ? 0 : undefined}
-									onClick={clickable ? () => onRowClick?.(record) : undefined}
-									onKeyDown={
-										clickable
-											? (e) => {
-													if (e.key === "Enter" || e.key === " ") {
-														e.preventDefault();
-														onRowClick?.(record);
-													}
-												}
-											: undefined
-									}
-								>
-									{cols.map((col, i) => (
-										<td
-											key={col.field || i}
-											className="ds-list__cell"
-											data-align={col.align}
-											// Reference fields carry a link; render them link-coloured.
-											data-reference={
-												!col.render && record.fields[col.field]?.link
-													? true
-													: undefined
-											}
-											style={
-												col.width != null ? { width: col.width } : undefined
-											}
-										>
-											<span className="ds-list__cell-text">
-												{cellContent(record, col)}
-											</span>
-										</td>
-									))}
-								</tr>
-							))}
-						</tbody>
+						{groups ? (
+							// Grouped: one <tbody> per group, with a collapsible header
+							// row spanning every column. `rowIndex` runs across all
+							// groups so row keys and getRowKey indices stay unique.
+							(() => {
+								let rowIndex = 0;
+								return groups.map((group) => {
+									const isCollapsed = !expandedGroups.has(group.key);
+									return (
+										<tbody key={group.key} className="ds-list__group">
+											<tr className="ds-list__group-row">
+												<td
+													className="ds-list__group-cell"
+													colSpan={cols.length + 1}
+												>
+													<button
+														type="button"
+														className="ds-list__group-toggle"
+														aria-expanded={!isCollapsed}
+														onClick={() => toggleGroup(group.key)}
+													>
+														<span
+															className="ds-list__group-chevron"
+															aria-hidden="true"
+														>
+															{isCollapsed ? (
+																<ChevronRightIcon />
+															) : (
+																<ChevronDownIcon />
+															)}
+														</span>
+														<span className="ds-list__group-label">
+															{group.label}
+														</span>
+														<span className="ds-list__group-count">
+															{group.count ?? group.records.length}
+														</span>
+													</button>
+												</td>
+											</tr>
+											{isCollapsed
+												? null
+												: group.records.map((record) =>
+														renderRow(record, rowIndex++),
+													)}
+										</tbody>
+									);
+								});
+							})()
+						) : (
+							<tbody>
+								{records.map((record, rowIndex) => renderRow(record, rowIndex))}
+							</tbody>
+						)}
 					</table>
 				</div>
 			)}
@@ -436,6 +738,7 @@ function Pager({
 	pageSizeOptions,
 	goToPage,
 	onPageSize,
+	grouped,
 }: PaginationState) {
 	const current = Math.floor(offset / pageSize); // 0-based
 	const totalPages =
@@ -458,7 +761,7 @@ function Pager({
 		<div className="ds-list__footer">
 			<span className="ds-list__count">
 				Showing {from}-{to}
-				{total != null ? ` of ${total}` : ""}
+				{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}
 			</span>
 
 			<nav className="ds-list__pages" aria-label="Pagination">
@@ -528,14 +831,13 @@ function Pager({
 			</nav>
 
 			<div className="ds-list__pagesize">
-				<span>Records per page</span>
 				<Select
 					value={String(pageSize)}
 					onValueChange={(value) => onPageSize(Number(value))}
 				>
 					<SelectTrigger
 						className="ds-list__pagesize-trigger"
-						aria-label="Records per page"
+						aria-label={grouped ? "Groups per page" : "Records per page"}
 					>
 						<SelectValue />
 					</SelectTrigger>
@@ -547,6 +849,7 @@ function Pager({
 						))}
 					</SelectContent>
 				</Select>
+				<span>{grouped ? "rows per group" : "rows per page"}</span>
 			</div>
 		</div>
 	);
