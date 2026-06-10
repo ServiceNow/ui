@@ -1,10 +1,10 @@
-import { defineConfig } from 'tsup'
+import { defineConfig } from "tsup";
 
 export default defineConfig({
-    entry: { index: 'src/index.ts' },
-    format: ['esm'],
-    dts: true,
-    sourcemap: true,
-    clean: true,
-    external: ['sn-http-request'],
-})
+	entry: { index: "src/index.ts" },
+	format: ["esm"],
+	dts: true,
+	sourcemap: true,
+	clean: true,
+	external: ["sn-http-request"],
+});

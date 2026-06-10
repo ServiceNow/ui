@@ -1,3 +1,3 @@
 // Side-effect CSS imports.
-declare module '*.css'
-declare module '*.scss'
+declare module "*.css";
+declare module "*.scss";

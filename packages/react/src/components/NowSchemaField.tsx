@@ -13,42 +13,42 @@
  *   4. JSON Schema defaults
  */
 
-import type { ReactNode } from 'react'
-import type { UIOptions, WidgetContext } from '@servicenow/now-schema-ui-core'
+import type { ReactNode } from "react";
+import type { UIOptions, WidgetContext } from "@servicenow/now-schema-ui-core";
 
-export type NowSchemaFieldRenderContext = WidgetContext
+export type NowSchemaFieldRenderContext = WidgetContext;
 
 export type NowSchemaFieldProps = {
-    /** JSON Schema property name. */
-    name: string
-    /** Force a specific widget (`'textarea'`, `'radio'`, `'password'`, custom names). */
-    widget?: string
-    /** Override the field label. */
-    label?: string
-    /** Help text shown below the field. */
-    description?: string
-    /** Placeholder text for the input. */
-    placeholder?: string
-    /** Mark this field as read-only. */
-    readOnly?: boolean
-    /** Disable the field. */
-    disabled?: boolean
-    /** Hint for textarea row count. */
-    rows?: number
-    /**
-     * Escape hatch for less-common UI Schema keys (`'ui:options'` etc.).
-     * Merged into the resolved UI options ABOVE the schema-derived defaults
-     * but BELOW the typed props above.
-     */
-    uiOptions?: UIOptions
-    /**
-     * Custom render. When provided, everything except `name` is ignored and
-     * the function fully owns the field's UI.
-     */
-    render?: (ctx: NowSchemaFieldRenderContext) => ReactNode
-}
+	/** JSON Schema property name. */
+	name: string;
+	/** Force a specific widget (`'textarea'`, `'radio'`, `'password'`, custom names). */
+	widget?: string;
+	/** Override the field label. */
+	label?: string;
+	/** Help text shown below the field. */
+	description?: string;
+	/** Placeholder text for the input. */
+	placeholder?: string;
+	/** Mark this field as read-only. */
+	readOnly?: boolean;
+	/** Disable the field. */
+	disabled?: boolean;
+	/** Hint for textarea row count. */
+	rows?: number;
+	/**
+	 * Escape hatch for less-common UI Schema keys (`'ui:options'` etc.).
+	 * Merged into the resolved UI options ABOVE the schema-derived defaults
+	 * but BELOW the typed props above.
+	 */
+	uiOptions?: UIOptions;
+	/**
+	 * Custom render. When provided, everything except `name` is ignored and
+	 * the function fully owns the field's UI.
+	 */
+	render?: (ctx: NowSchemaFieldRenderContext) => ReactNode;
+};
 
 /** This component never renders directly — its props are read by NowSchemaForm. */
 export function NowSchemaField(_props: NowSchemaFieldProps): ReactNode {
-    return null
+	return null;
 }

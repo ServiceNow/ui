@@ -1,7 +1,7 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-/*
+	/*
  * Record list — modelled on the ServiceNow Workspace list: bold dark column
  * headers over a quiet surface, zebra-striped rows that wrap their content
  * (rather than truncate), a hover highlight, and link-coloured identifier /
@@ -9,247 +9,246 @@
  * tokens.
  */
 
-.ds-list {
-    background: var(--ds-bg-surface);
-    border: 1px solid var(--ds-border-subtle);
-    border-radius: var(--ds-radius-lg);
-    overflow: hidden; /* clip the table's square corners to the rounded surface */
-    color: var(--ds-text-primary);
-    font-family: var(--ds-font-family-body);
-    font-size: var(--ds-font-size-md);
-}
+	.ds-list {
+		background: var(--ds-bg-surface);
+		border: 1px solid var(--ds-border-subtle);
+		border-radius: var(--ds-radius-lg);
+		overflow: hidden; /* clip the table's square corners to the rounded surface */
+		color: var(--ds-text-primary);
+		font-family: var(--ds-font-family-body);
+		font-size: var(--ds-font-size-md);
+	}
 
-/* Scroll the table horizontally when the columns can't all fit, rather than
+	/* Scroll the table horizontally when the columns can't all fit, rather than
    letting the wrapper's overflow:hidden clip the rightmost ones. */
-.ds-list__scroll {
-    overflow-x: auto;
-}
+	.ds-list__scroll {
+		overflow-x: auto;
+	}
 
-.ds-list__table {
-    /* Fill the container when there's room, but grow to the columns' natural
+	.ds-list__table {
+		/* Fill the container when there's room, but grow to the columns' natural
        width (triggering horizontal scroll) when the viewport is too narrow. */
-    min-width: 100%;
-    border-collapse: collapse;
-    table-layout: auto;
-}
+		min-width: 100%;
+		border-collapse: collapse;
+		table-layout: auto;
+	}
 
-.ds-list__caption {
-    caption-side: top;
-    text-align: start;
-    padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-3);
-    font-family: var(--ds-font-family-heading);
-    font-size: var(--ds-font-size-xl);
-    font-weight: var(--ds-font-weight-semibold);
-    color: var(--ds-text-primary);
-}
+	.ds-list__caption {
+		caption-side: top;
+		text-align: start;
+		padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-3);
+		font-family: var(--ds-font-family-heading);
+		font-size: var(--ds-font-size-xl);
+		font-weight: var(--ds-font-weight-semibold);
+		color: var(--ds-text-primary);
+	}
 
-/* Header: bold, dark labels on the surface (no shaded band), like Workspace. */
-.ds-list__head .ds-list__th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    background: var(--ds-bg-surface);
-    text-align: start;
-    vertical-align: bottom;
-    padding: var(--ds-space-3) var(--ds-space-4);
-    font-size: var(--ds-font-size-md);
-    font-weight: var(--ds-font-weight-semibold);
-    color: var(--ds-text-primary);
-    white-space: nowrap;
-    border-bottom: 1px solid var(--ds-border-default);
-}
+	/* Header: bold, dark labels on the surface (no shaded band), like Workspace. */
+	.ds-list__head .ds-list__th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: var(--ds-bg-surface);
+		text-align: start;
+		vertical-align: bottom;
+		padding: var(--ds-space-3) var(--ds-space-4);
+		font-size: var(--ds-font-size-md);
+		font-weight: var(--ds-font-weight-semibold);
+		color: var(--ds-text-primary);
+		white-space: nowrap;
+		border-bottom: 1px solid var(--ds-border-default);
+	}
 
-/* Sortable header: the label is a button that toggles the server-side sort. */
-.ds-list__sort {
-    appearance: none;
-    background: none;
-    border: 0;
-    margin: 0;
-    padding: 0;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-1);
-}
+	/* Sortable header: the label is a button that toggles the server-side sort. */
+	.ds-list__sort {
+		appearance: none;
+		background: none;
+		border: 0;
+		margin: 0;
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ds-space-1);
+	}
 
-.ds-list__sort:hover {
-    color: var(--ds-text-accent);
-}
+	.ds-list__sort:hover {
+		color: var(--ds-text-accent);
+	}
 
-.ds-list__sort:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-    border-radius: var(--ds-radius-sm);
-}
+	.ds-list__sort:focus-visible {
+		outline: none;
+		box-shadow: var(--ds-ring-focus);
+		border-radius: var(--ds-radius-sm);
+	}
 
-.ds-list__sort-arrow {
-    font-size: var(--ds-font-size-xs);
-    color: var(--ds-text-tertiary);
-}
+	.ds-list__sort-arrow {
+		font-size: var(--ds-font-size-xs);
+		color: var(--ds-text-tertiary);
+	}
 
-/* Dim the table while the next page / sort is loading (rows stay in place). */
-.ds-list[data-loading] .ds-list__table {
-    opacity: 0.55;
-    transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
-}
+	/* Dim the table while the next page / sort is loading (rows stay in place). */
+	.ds-list[data-loading] .ds-list__table {
+		opacity: 0.55;
+		transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
+	}
 
-/* Zebra striping: faint page-tinted odd rows, plain even rows. */
-.ds-list__row:nth-child(odd) {
-    background: var(--ds-bg-page);
-}
+	/* Zebra striping: faint page-tinted odd rows, plain even rows. */
+	.ds-list__row:nth-child(odd) {
+		background: var(--ds-bg-page);
+	}
 
-.ds-list__row:hover {
-    background: var(--ds-bg-hover);
-}
+	.ds-list__row:hover {
+		background: var(--ds-bg-hover);
+	}
 
-/* Interactive rows (onRowClick) get a pointer + keyboard focus ring. */
-.ds-list__row[data-clickable] {
-    cursor: pointer;
-}
+	/* Interactive rows (onRowClick) get a pointer + keyboard focus ring. */
+	.ds-list__row[data-clickable] {
+		cursor: pointer;
+	}
 
-.ds-list__row[data-clickable]:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-    /* Pull the ring inside so it isn't clipped by the surface's overflow. */
-    outline-offset: -2px;
-}
+	.ds-list__row[data-clickable]:focus-visible {
+		outline: none;
+		box-shadow: var(--ds-ring-focus);
+		/* Pull the ring inside so it isn't clipped by the surface's overflow. */
+		outline-offset: -2px;
+	}
 
-/* Cells: wrap their content and top-align, the way Workspace rows do. The
+	/* Cells: wrap their content and top-align, the way Workspace rows do. The
    max-width caps a single long field (e.g. a description) so it wraps onto
    several lines instead of stretching the table; pass `width` on a column to
    override per-column. */
-.ds-list__cell {
-    padding: var(--ds-space-3) var(--ds-space-4);
-    color: var(--ds-text-secondary);
-    vertical-align: top;
-    line-height: var(--ds-line-height-normal);
-    max-width: 22rem;
-    overflow-wrap: break-word;
-}
+	.ds-list__cell {
+		padding: var(--ds-space-3) var(--ds-space-4);
+		color: var(--ds-text-secondary);
+		vertical-align: top;
+		line-height: var(--ds-line-height-normal);
+		max-width: 22rem;
+		overflow-wrap: break-word;
+	}
 
-/* The first column and reference cells read as links (clickable identifiers). */
-.ds-list__cell:first-child,
-.ds-list__cell[data-reference] {
-    color: var(--ds-text-accent);
-}
+	/* The first column and reference cells read as links (clickable identifiers). */
+	.ds-list__cell:first-child,
+	.ds-list__cell[data-reference] {
+		color: var(--ds-text-accent);
+	}
 
-.ds-list__cell-text {
-    display: block;
-}
+	.ds-list__cell-text {
+		display: block;
+	}
 
-/* Alignment variants (header + cell). */
-.ds-list__th[data-align='center'],
-.ds-list__cell[data-align='center'] {
-    text-align: center;
-}
+	/* Alignment variants (header + cell). */
+	.ds-list__th[data-align="center"],
+	.ds-list__cell[data-align="center"] {
+		text-align: center;
+	}
 
-.ds-list__th[data-align='end'],
-.ds-list__cell[data-align='end'] {
-    text-align: end;
-}
+	.ds-list__th[data-align="end"],
+	.ds-list__cell[data-align="end"] {
+		text-align: end;
+	}
 
-/* Loading / error / empty states. */
-.ds-list__status {
-    padding: var(--ds-space-5) var(--ds-space-4);
-    text-align: center;
-    color: var(--ds-text-tertiary);
-    font-size: var(--ds-font-size-sm);
-}
+	/* Loading / error / empty states. */
+	.ds-list__status {
+		padding: var(--ds-space-5) var(--ds-space-4);
+		text-align: center;
+		color: var(--ds-text-tertiary);
+		font-size: var(--ds-font-size-sm);
+	}
 
-.ds-list__status--error {
-    color: var(--ds-text-negative);
-}
+	.ds-list__status--error {
+		color: var(--ds-text-negative);
+	}
 
-/* Pager footer: "Showing X–Y of N" · page controls · records-per-page. */
-.ds-list__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--ds-space-3) var(--ds-space-5);
-    padding: var(--ds-space-2) var(--ds-space-4);
-    border-top: 1px solid var(--ds-border-subtle);
-    background: var(--ds-bg-surface);
-}
+	/* Pager footer: "Showing X–Y of N" · page controls · records-per-page. */
+	.ds-list__footer {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--ds-space-3) var(--ds-space-5);
+		padding: var(--ds-space-2) var(--ds-space-4);
+		border-top: 1px solid var(--ds-border-subtle);
+		background: var(--ds-bg-surface);
+	}
 
-.ds-list__count {
-    color: var(--ds-text-secondary);
-    font-size: var(--ds-font-size-sm);
-}
+	.ds-list__count {
+		color: var(--ds-text-secondary);
+		font-size: var(--ds-font-size-sm);
+	}
 
-/* Page controls: first / prev / numbered pages / next / last. */
-.ds-list__pages {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-1);
-}
+	/* Page controls: first / prev / numbered pages / next / last. */
+	.ds-list__pages {
+		display: flex;
+		align-items: center;
+		gap: var(--ds-space-1);
+	}
 
-.ds-list__page {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    min-width: 1.75rem;
-    height: 1.75rem;
-    padding: 0 var(--ds-space-2);
-    border-radius: var(--ds-radius-md);
-    color: var(--ds-text-secondary);
-    font: inherit;
-    font-size: var(--ds-font-size-sm);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
+	.ds-list__page {
+		appearance: none;
+		background: none;
+		border: 0;
+		cursor: pointer;
+		min-width: 1.75rem;
+		height: 1.75rem;
+		padding: 0 var(--ds-space-2);
+		border-radius: var(--ds-radius-md);
+		color: var(--ds-text-secondary);
+		font: inherit;
+		font-size: var(--ds-font-size-sm);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
 
-.ds-list__page:hover:not(:disabled) {
-    background: var(--ds-bg-hover);
-    color: var(--ds-text-primary);
-}
+	.ds-list__page:hover:not(:disabled) {
+		background: var(--ds-bg-hover);
+		color: var(--ds-text-primary);
+	}
 
-.ds-list__page:disabled {
-    color: var(--ds-text-disabled);
-    cursor: not-allowed;
-    /* `--ds-text-disabled` is nearly identical to the enabled colour, so dim
+	.ds-list__page:disabled {
+		color: var(--ds-text-disabled);
+		cursor: not-allowed;
+		/* `--ds-text-disabled` is nearly identical to the enabled colour, so dim
        the whole button (icons included) for an unmistakable disabled state. */
-    opacity: 0.4;
-}
+		opacity: 0.4;
+	}
 
-/* Current page: filled neutral chip. */
-.ds-list__page[aria-current='page'] {
-    background: var(--ds-bg-active);
-    color: var(--ds-text-primary);
-    font-weight: var(--ds-font-weight-semibold);
-}
+	/* Current page: filled neutral chip. */
+	.ds-list__page[aria-current="page"] {
+		background: var(--ds-bg-active);
+		color: var(--ds-text-primary);
+		font-weight: var(--ds-font-weight-semibold);
+	}
 
-.ds-list__page:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-}
+	.ds-list__page:focus-visible {
+		outline: none;
+		box-shadow: var(--ds-ring-focus);
+	}
 
-.ds-list__gap {
-    padding: 0 var(--ds-space-1);
-    color: var(--ds-text-tertiary);
-}
+	.ds-list__gap {
+		padding: 0 var(--ds-space-1);
+		color: var(--ds-text-tertiary);
+	}
 
-/* Records-per-page selector. */
-.ds-list__pagesize {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    color: var(--ds-text-secondary);
-    font-size: var(--ds-font-size-sm);
-}
+	/* Records-per-page selector. */
+	.ds-list__pagesize {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ds-space-2);
+		color: var(--ds-text-secondary);
+		font-size: var(--ds-font-size-sm);
+	}
 
-/* Compact the shared Select trigger for the pager (override its 160px min-width
+	/* Compact the shared Select trigger for the pager (override its 160px min-width
    + 32px height). Both classes → wins over `.ds-select-trigger` regardless of
    stylesheet concatenation order. */
-.ds-select-trigger.ds-list__pagesize-trigger {
-    min-width: 0;
-    height: 1.75rem;
-    padding: 0 var(--ds-space-2);
-    font-weight: var(--ds-font-weight-semibold);
-}
-
+	.ds-select-trigger.ds-list__pagesize-trigger {
+		min-width: 0;
+		height: 1.75rem;
+		padding: 0 var(--ds-space-2);
+		font-weight: var(--ds-font-weight-semibold);
+	}
 }

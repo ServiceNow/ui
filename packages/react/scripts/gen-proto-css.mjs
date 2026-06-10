@@ -16,41 +16,43 @@
  * or by hand: `node scripts/gen-proto-css.mjs`.
  */
 
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url))
-const srcDir = join(here, '..', 'src')
-const componentsDir = join(srcDir, 'components')
+const here = dirname(fileURLToPath(import.meta.url));
+const srcDir = join(here, "..", "src");
+const componentsDir = join(srcDir, "components");
 
 /** Concatenate a list of CSS files into one trimmed string. */
 function bundle(files) {
-    return files
-        .map((file) => readFileSync(file, 'utf8').trim())
-        .join('\n\n')
-        .trim()
+	return files
+		.map((file) => readFileSync(file, "utf8").trim())
+		.join("\n\n")
+		.trim();
 }
 
 /** Escape for a JS template literal: backslashes, backticks, and ${ sequences. */
 function escapeForTemplate(css) {
-    return css
-        .replace(/\\/g, '\\\\')
-        .replace(/`/g, '\\`')
-        .replace(/\$\{/g, '\\${')
+	return css
+		.replace(/\\/g, "\\\\")
+		.replace(/`/g, "\\`")
+		.replace(/\$\{/g, "\\${");
 }
 
 /** Write `src/<name>.ts` exporting `<exportName>` as a CSS string literal. */
 function writeCssModule(name, exportName, sourceNote, css) {
-    const out = `// AUTO-GENERATED — do not edit by hand.
+	const out = `// AUTO-GENERATED — do not edit by hand.
 // Source: ${sourceNote}.
 // Regenerate with: node scripts/gen-proto-css.mjs
 // Injected at runtime via lib/inject-*.ts to bypass the SDK's CSS pipeline.
 
 export const ${exportName} = \`${escapeForTemplate(css)}\`
-`
-    writeFileSync(join(srcDir, `${name}.ts`), out)
-    console.log(`[gen-proto-css] wrote src/${name}.ts (${css.length} bytes of CSS)`)
+`;
+	writeFileSync(join(srcDir, `${name}.ts`), out);
+	console.log(
+		`[gen-proto-css] wrote src/${name}.ts (${css.length} bytes of CSS)`,
+	);
 }
 
 // proto layer — daisy-layers.css declares `@layer base, proto, utilities;` and
@@ -58,18 +60,18 @@ export const ${exportName} = \`${escapeForTemplate(css)}\`
 // `@layer proto {…}` block appears. Component stylesheets follow, in stable
 // alphabetical order.
 const protoFiles = [
-    join(srcDir, 'daisy-layers.css'),
-    ...readdirSync(componentsDir)
-        .filter((f) => f.endsWith('.css'))
-        .sort()
-        .map((f) => join(componentsDir, f)),
-]
+	join(srcDir, "daisy-layers.css"),
+	...readdirSync(componentsDir)
+		.filter((f) => f.endsWith(".css"))
+		.sort()
+		.map((f) => join(componentsDir, f)),
+];
 writeCssModule(
-    'proto-css',
-    'protoCss',
-    'src/daisy-layers.css + src/components/*.css',
-    bundle(protoFiles)
-)
+	"proto-css",
+	"protoCss",
+	"src/daisy-layers.css + src/components/*.css",
+	bundle(protoFiles),
+);
 
 // Static (base) layer — the sass-safe, unlayered CSS that used to ship via
 // dist/index.css (the `style.css` export). Importing it from a published
@@ -78,13 +80,13 @@ writeCssModule(
 // (lib/inject-static.ts). tokens.css must come first (defines the `--ds-*`
 // custom properties the others consume).
 const staticFiles = [
-    join(srcDir, 'tokens.css'),
-    join(srcDir, 'daisy-fixes.css'),
-    join(srcDir, 'Form.css'),
-]
+	join(srcDir, "tokens.css"),
+	join(srcDir, "daisy-fixes.css"),
+	join(srcDir, "Form.css"),
+];
 writeCssModule(
-    'static-css',
-    'staticCss',
-    'src/tokens.css + src/daisy-fixes.css + src/Form.css',
-    bundle(staticFiles)
-)
+	"static-css",
+	"staticCss",
+	"src/tokens.css + src/daisy-fixes.css + src/Form.css",
+	bundle(staticFiles),
+);

@@ -112,7 +112,7 @@
 		Arial,
 		sans-serif
 	);
-	--ds-font-family-mono: 'SF Mono', Monaco, Menlo, Consolas, monospace;
+	--ds-font-family-mono: "SF Mono", Monaco, Menlo, Consolas, monospace;
 
 	--ds-font-size-xs: var(--now-font-size--xs, 0.625rem); /* 10px */
 	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem); /* 12px */

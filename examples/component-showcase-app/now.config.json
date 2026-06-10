@@ -1,6 +1,6 @@
 {
-  "scope": "x_snc_nsu_show",
-  "scopeId": "c7d9e1f3a5b7491d83f0a2c4e6d8b0a1",
-  "name": "NowSchemaUiComponentShowcase",
-  "tsconfigPath": "./src/server/tsconfig.json"
+	"scope": "x_snc_nsu_show",
+	"scopeId": "c7d9e1f3a5b7491d83f0a2c4e6d8b0a1",
+	"name": "NowSchemaUiComponentShowcase",
+	"tsconfigPath": "./src/server/tsconfig.json"
 }

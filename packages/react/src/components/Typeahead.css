@@ -1,60 +1,59 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
+	.ds-typeahead {
+		position: relative;
+	}
 
-.ds-typeahead {
-    position: relative;
-}
+	.ds-typeahead__control {
+		position: relative;
+		display: flex;
+		align-items: center;
+	}
 
-.ds-typeahead__control {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-/* Reuses .ds-input; just makes room for the leading search icon and the
+	/* Reuses .ds-input; just makes room for the leading search icon and the
    trailing clear button. */
-.ds-typeahead__input {
-    padding-left: var(--ds-space-8);
-}
+	.ds-typeahead__input {
+		padding-left: var(--ds-space-8);
+	}
 
-.ds-typeahead__input--clearable {
-    padding-right: var(--ds-space-8);
-}
+	.ds-typeahead__input--clearable {
+		padding-right: var(--ds-space-8);
+	}
 
-.ds-typeahead__search-icon {
-    position: absolute;
-    left: var(--ds-space-2);
-    display: inline-flex;
-    color: var(--ds-text-tertiary);
-    pointer-events: none;
-}
+	.ds-typeahead__search-icon {
+		position: absolute;
+		left: var(--ds-space-2);
+		display: inline-flex;
+		color: var(--ds-text-tertiary);
+		pointer-events: none;
+	}
 
-.ds-typeahead__clear {
-    all: unset;
-    position: absolute;
-    right: var(--ds-space-1);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--ds-radius-sm);
-    color: var(--ds-text-tertiary);
-    cursor: pointer;
-}
+	.ds-typeahead__clear {
+		all: unset;
+		position: absolute;
+		right: var(--ds-space-1);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 24px;
+		height: 24px;
+		border-radius: var(--ds-radius-sm);
+		color: var(--ds-text-tertiary);
+		cursor: pointer;
+	}
 
-.ds-typeahead__clear:hover {
-    background: var(--ds-bg-selected);
-    color: var(--ds-text-primary);
-}
+	.ds-typeahead__clear:hover {
+		background: var(--ds-bg-selected);
+		color: var(--ds-text-primary);
+	}
 
-.ds-typeahead__clear:focus-visible {
-    outline: none;
-    box-shadow: var(--ds-ring-focus);
-}
+	.ds-typeahead__clear:focus-visible {
+		outline: none;
+		box-shadow: var(--ds-ring-focus);
+	}
 
-/* The popover reuses .ds-select-content (surface + DaisyUI `menu` mapping) and
+	/* The popover reuses .ds-select-content (surface + DaisyUI `menu` mapping) and
    .ds-select-viewport / .ds-select-item for the list and rows, so the reference
    and select popovers are identical in both modes. These `ds-typeahead__*`
    rules only add what the portaled, self-positioned panel needs on top.
@@ -62,42 +61,41 @@
    Portaled to <body> and positioned (fixed top/bottom/left/width) inline
    against the control — collision-aware — so it escapes container clipping and
    never spills outside the viewport. */
-.ds-typeahead__panel {
-    /* border-box so the inline `width` (the control's width) is the panel's
+	.ds-typeahead__panel {
+		/* border-box so the inline `width` (the control's width) is the panel's
        full box — otherwise the border overhangs the input on the right. */
-    box-sizing: border-box;
-}
+		box-sizing: border-box;
+	}
 
-/* .ds-select-viewport supplies padding + max-height + scroll; this only forces
+	/* .ds-select-viewport supplies padding + max-height + scroll; this only forces
    a persistent, themed scrollbar (macOS/Chrome overlay scrollbars are invisible
    at rest, and the select viewport hides its own native one). */
-.ds-typeahead__list {
-    scrollbar-width: thin;
-    scrollbar-color: var(--ds-border-strong) transparent;
-}
+	.ds-typeahead__list {
+		scrollbar-width: thin;
+		scrollbar-color: var(--ds-border-strong) transparent;
+	}
 
-.ds-typeahead__list::-webkit-scrollbar {
-    width: 12px;
-}
+	.ds-typeahead__list::-webkit-scrollbar {
+		width: 12px;
+	}
 
-.ds-typeahead__list::-webkit-scrollbar-thumb {
-    background: var(--ds-border-strong);
-    border-radius: 6px;
-    border: 3px solid var(--ds-bg-surface);
-}
+	.ds-typeahead__list::-webkit-scrollbar-thumb {
+		background: var(--ds-border-strong);
+		border-radius: 6px;
+		border: 3px solid var(--ds-bg-surface);
+	}
 
-.ds-typeahead__list::-webkit-scrollbar-track {
-    background: transparent;
-}
+	.ds-typeahead__list::-webkit-scrollbar-track {
+		background: transparent;
+	}
 
-.ds-typeahead__status {
-    padding: var(--ds-space-2);
-    font-size: var(--ds-font-size-sm);
-    color: var(--ds-text-tertiary);
-}
+	.ds-typeahead__status {
+		padding: var(--ds-space-2);
+		font-size: var(--ds-font-size-sm);
+		color: var(--ds-text-tertiary);
+	}
 
-.ds-typeahead__status--error {
-    color: var(--ds-text-negative);
-}
-
+	.ds-typeahead__status--error {
+		color: var(--ds-text-negative);
+	}
 }

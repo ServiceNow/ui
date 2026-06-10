@@ -7,75 +7,75 @@
  */
 html,
 body {
-    margin: 0;
-    padding: 0;
-    background: var(--ds-bg-page);
-    font-family: var(--ds-font-family-body);
-    line-height: var(--ds-line-height-normal);
-    color: var(--ds-text-primary);
+	margin: 0;
+	padding: 0;
+	background: var(--ds-bg-page);
+	font-family: var(--ds-font-family-body);
+	line-height: var(--ds-line-height-normal);
+	color: var(--ds-text-primary);
 }
 
 .example {
-    max-width: 720px;
-    margin: var(--ds-space-8) auto;
-    padding: 0 var(--ds-space-4);
+	max-width: 720px;
+	margin: var(--ds-space-8) auto;
+	padding: 0 var(--ds-space-4);
 }
 
 .example__blurb {
-    margin: var(--ds-space-1) 0 0;
-    color: var(--ds-text-secondary);
-    font-size: var(--ds-font-size-sm);
+	margin: var(--ds-space-1) 0 0;
+	color: var(--ds-text-secondary);
+	font-size: var(--ds-font-size-sm);
 }
 
 .example__blurb code {
-    background: var(--ds-bg-subtle);
-    padding: 1px var(--ds-space-1);
-    border-radius: var(--ds-radius-sm);
-    font-family: var(--ds-font-family-mono);
-    font-size: var(--ds-font-size-xs);
+	background: var(--ds-bg-subtle);
+	padding: 1px var(--ds-space-1);
+	border-radius: var(--ds-radius-sm);
+	font-family: var(--ds-font-family-mono);
+	font-size: var(--ds-font-size-xs);
 }
 
 .example__section {
-    margin-bottom: var(--ds-space-5);
+	margin-bottom: var(--ds-space-5);
 }
 
 .example__section-label {
-    display: block;
-    margin-bottom: var(--ds-space-2);
-    font-size: var(--ds-font-size-sm);
-    font-weight: var(--ds-font-weight-medium);
-    color: var(--ds-text-secondary);
+	display: block;
+	margin-bottom: var(--ds-space-2);
+	font-size: var(--ds-font-size-sm);
+	font-weight: var(--ds-font-weight-medium);
+	color: var(--ds-text-secondary);
 }
 
 /* The variant picker passes a two-line node as each RadioItem's label. */
 .example__variant-label {
-    display: flex;
-    flex-direction: column;
-    line-height: var(--ds-line-height-tight);
+	display: flex;
+	flex-direction: column;
+	line-height: var(--ds-line-height-tight);
 }
 
 .example__variant-label strong {
-    font-size: var(--ds-font-size-md);
-    font-weight: var(--ds-font-weight-medium);
-    color: var(--ds-text-primary);
+	font-size: var(--ds-font-size-md);
+	font-weight: var(--ds-font-weight-medium);
+	color: var(--ds-text-primary);
 }
 
 .example__variant-label small {
-    font-size: var(--ds-font-size-sm);
-    color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-tertiary);
 }
 
 .example__mono {
-    font-family: var(--ds-font-family-mono);
+	font-family: var(--ds-font-family-mono);
 }
 
 .example__form-host {
-    border-top: 1px solid var(--ds-border-subtle);
-    padding-top: var(--ds-space-5);
+	border-top: 1px solid var(--ds-border-subtle);
+	padding-top: var(--ds-space-5);
 }
 
 .example__hint {
-    margin: 0;
-    color: var(--ds-text-tertiary);
-    font-style: italic;
+	margin: 0;
+	color: var(--ds-text-tertiary);
+	font-style: italic;
 }

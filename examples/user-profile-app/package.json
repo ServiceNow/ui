@@ -1,35 +1,35 @@
 {
-  "name": "user-profile-app",
-  "version": "0.0.1",
-  "description": "Minimal now-sdk app demonstrating @servicenow/now-schema-ui-react for sys_user.",
-  "license": "UNLICENSED",
-  "private": true,
-  "type": "module",
-  "packageManager": "pnpm@9.0.0",
-  "engines": {
-    "node": ">=20.18"
-  },
-  "imports": {
-    "#now:*": "./@types/servicenow/fluent/*/index.js"
-  },
-  "scripts": {
-    "build": "now-sdk build",
-    "deploy": "now-sdk install",
-    "transform": "now-sdk transform",
-    "types": "now-sdk dependencies",
-    "dev": "now-sdk run dev"
-  },
-  "dependencies": {
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "@servicenow/now-schema-ui-react": "workspace:*",
-    "@servicenow/now-schema-ui-core": "workspace:*"
-  },
-  "devDependencies": {
-    "@servicenow/sdk": "catalog:",
-    "@servicenow/glide": "catalog:",
-    "@servicenow/isomorphic-rollup": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:"
-  }
+	"name": "user-profile-app",
+	"version": "0.0.1",
+	"description": "Minimal now-sdk app demonstrating @servicenow/now-schema-ui-react for sys_user.",
+	"license": "UNLICENSED",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@9.0.0",
+	"engines": {
+		"node": ">=20.18"
+	},
+	"imports": {
+		"#now:*": "./@types/servicenow/fluent/*/index.js"
+	},
+	"scripts": {
+		"build": "now-sdk build",
+		"deploy": "now-sdk install",
+		"transform": "now-sdk transform",
+		"types": "now-sdk dependencies",
+		"dev": "now-sdk run dev"
+	},
+	"dependencies": {
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"@servicenow/now-schema-ui-react": "workspace:*",
+		"@servicenow/now-schema-ui-core": "workspace:*"
+	},
+	"devDependencies": {
+		"@servicenow/sdk": "catalog:",
+		"@servicenow/glide": "catalog:",
+		"@servicenow/isomorphic-rollup": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:"
+	}
 }

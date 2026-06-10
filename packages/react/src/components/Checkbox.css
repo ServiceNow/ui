@@ -1,60 +1,60 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-.ds-checkbox-row {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    color: var(--ds-text-primary);
-    font-size: var(--ds-font-size-md);
-    cursor: pointer;
-}
+	.ds-checkbox-row {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ds-space-2);
+		color: var(--ds-text-primary);
+		font-size: var(--ds-font-size-md);
+		cursor: pointer;
+	}
 
-.ds-checkbox-row[data-disabled] {
-    cursor: not-allowed;
-    color: var(--ds-text-disabled);
-}
+	.ds-checkbox-row[data-disabled] {
+		cursor: not-allowed;
+		color: var(--ds-text-disabled);
+	}
 
-.ds-checkbox {
-    all: unset;
-    width: 16px;
-    height: 16px;
-    border: 1px solid var(--ds-border-strong);
-    border-radius: var(--ds-radius-sm);
-    background: var(--ds-bg-surface);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    transition: background-color var(--ds-duration-fast) var(--ds-easing-standard),
-        border-color var(--ds-duration-fast) var(--ds-easing-standard);
-}
+	.ds-checkbox {
+		all: unset;
+		width: 16px;
+		height: 16px;
+		border: 1px solid var(--ds-border-strong);
+		border-radius: var(--ds-radius-sm);
+		background: var(--ds-bg-surface);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex: 0 0 auto;
+		transition:
+			background-color var(--ds-duration-fast) var(--ds-easing-standard),
+			border-color var(--ds-duration-fast) var(--ds-easing-standard);
+	}
 
-.ds-checkbox:hover:not([data-disabled]) {
-    border-color: var(--ds-color-accent-7);
-}
+	.ds-checkbox:hover:not([data-disabled]) {
+		border-color: var(--ds-color-accent-7);
+	}
 
-.ds-checkbox:focus-visible {
-    box-shadow: var(--ds-ring-focus);
-}
+	.ds-checkbox:focus-visible {
+		box-shadow: var(--ds-ring-focus);
+	}
 
-.ds-checkbox[data-state='checked'],
-.ds-checkbox[data-state='indeterminate'] {
-    background: var(--ds-color-accent-7);
-    border-color: var(--ds-color-accent-7);
-    color: var(--ds-text-inverse);
-}
+	.ds-checkbox[data-state="checked"],
+	.ds-checkbox[data-state="indeterminate"] {
+		background: var(--ds-color-accent-7);
+		border-color: var(--ds-color-accent-7);
+		color: var(--ds-text-inverse);
+	}
 
-.ds-checkbox[data-disabled] {
-    background: var(--ds-bg-disabled);
-    border-color: var(--ds-border-default);
-    color: var(--ds-text-disabled);
-    cursor: not-allowed;
-}
+	.ds-checkbox[data-disabled] {
+		background: var(--ds-bg-disabled);
+		border-color: var(--ds-border-default);
+		color: var(--ds-text-disabled);
+		cursor: not-allowed;
+	}
 
-.ds-checkbox__indicator {
-    display: inline-flex;
-    color: currentColor;
-}
-
+	.ds-checkbox__indicator {
+		display: inline-flex;
+		color: currentColor;
+	}
 }

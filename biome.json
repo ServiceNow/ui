@@ -1,0 +1,36 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+	"files": {
+		"includes": [
+			"**",
+			"!**/node_modules",
+			"!**/dist",
+			"!docs",
+			"!examples/**/src/fluent/generated",
+			"!examples/**/@types",
+			"!examples/**/static-content"
+		]
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"recommended": true,
+			"suspicious": {
+				"noExplicitAny": "off",
+				"noArrayIndexKey": "off"
+			},
+			"style": {
+				"noDescendingSpecificity": "off"
+			},
+			"a11y": {
+				"noStaticElementInteractions": "off",
+				"useFocusableInteractive": "off",
+				"useKeyWithClickEvents": "off",
+				"useValidAnchor": "off"
+			}
+		}
+	},
+	"assist": {
+		"enabled": false
+	}
+}

@@ -8,15 +8,15 @@
  * `handleInput` instead.
  */
 
-import type { WidgetContext } from '@servicenow/now-schema-ui-core'
-import { isDisabled, isReadOnly } from '@servicenow/now-schema-ui-core'
+import type { WidgetContext } from "@servicenow/now-schema-ui-core";
+import { isDisabled, isReadOnly } from "@servicenow/now-schema-ui-core";
 
 /** Current value as a display string (never null/undefined). */
 export function valueString(ctx: WidgetContext): string {
-    return ctx.value == null ? '' : String(ctx.value)
+	return ctx.value == null ? "" : String(ctx.value);
 }
 
 /** A field is editable (and thus focusable) unless marked read-only/disabled. */
 export function editable(ctx: WidgetContext): boolean {
-    return !isReadOnly(ctx) && !isDisabled(ctx)
+	return !isReadOnly(ctx) && !isDisabled(ctx);
 }

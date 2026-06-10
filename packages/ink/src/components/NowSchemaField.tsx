@@ -11,38 +11,38 @@
  *   4. JSON Schema defaults
  */
 
-import type { ReactNode } from 'react'
-import type { UIOptions, WidgetContext } from '@servicenow/now-schema-ui-core'
+import type { ReactNode } from "react";
+import type { UIOptions, WidgetContext } from "@servicenow/now-schema-ui-core";
 
 export type NowSchemaFieldRenderContext = WidgetContext & {
-    /** True while this field holds keyboard focus. */
-    focused: boolean
-}
+	/** True while this field holds keyboard focus. */
+	focused: boolean;
+};
 
 export type NowSchemaFieldProps = {
-    /** JSON Schema property name. */
-    name: string
-    /** Force a specific widget (`'textarea'`, `'radio'`, `'password'`, custom names). */
-    widget?: string
-    /** Override the field label. */
-    label?: string
-    /** Help text shown below the field. */
-    description?: string
-    /** Placeholder text for the input. */
-    placeholder?: string
-    /** Mark this field as read-only. */
-    readOnly?: boolean
-    /** Disable the field. */
-    disabled?: boolean
-    /** Hint for textarea row count (carried through `ui:options`). */
-    rows?: number
-    /** Escape hatch for less-common UI Schema keys. */
-    uiOptions?: UIOptions
-    /** Custom render. When set, everything except `name` is ignored. */
-    render?: (ctx: NowSchemaFieldRenderContext) => ReactNode
-}
+	/** JSON Schema property name. */
+	name: string;
+	/** Force a specific widget (`'textarea'`, `'radio'`, `'password'`, custom names). */
+	widget?: string;
+	/** Override the field label. */
+	label?: string;
+	/** Help text shown below the field. */
+	description?: string;
+	/** Placeholder text for the input. */
+	placeholder?: string;
+	/** Mark this field as read-only. */
+	readOnly?: boolean;
+	/** Disable the field. */
+	disabled?: boolean;
+	/** Hint for textarea row count (carried through `ui:options`). */
+	rows?: number;
+	/** Escape hatch for less-common UI Schema keys. */
+	uiOptions?: UIOptions;
+	/** Custom render. When set, everything except `name` is ignored. */
+	render?: (ctx: NowSchemaFieldRenderContext) => ReactNode;
+};
 
 /** Never renders directly — its props are read by NowSchemaForm. */
 export function NowSchemaField(_props: NowSchemaFieldProps): ReactNode {
-    return null
+	return null;
 }

@@ -26,182 +26,159 @@ export const staticCss = `/*
  */
 
 :root {
-	/* ===== Brand / accent (interactive blue scale) ===== */
-	--ds-color-accent-1: rgb(var(--now-color--interactive-0, 189, 222, 231));
-	--ds-color-accent-3: rgb(var(--now-color--primary-brand-2, 184, 219, 229));
-	--ds-color-accent-5: rgb(var(--now-color--primary-brand-6, 92, 174, 196));
-	--ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
-	--ds-color-accent-8: rgb(var(--now-color--primary-2, 0, 86, 110));
-	--ds-color-accent-9: rgb(var(--now-color--primary-3, 0, 45, 57));
+    /* ===== Brand / accent (interactive blue scale) ===== */
+    --ds-color-accent-1: rgb(var(--now-color--interactive-0, 189, 222, 231));
+    --ds-color-accent-3: rgb(var(--now-color--primary-brand-2, 184, 219, 229));
+    --ds-color-accent-5: rgb(var(--now-color--primary-brand-6, 92, 174, 196));
+    --ds-color-accent-7: rgb(var(--now-color--interactive-2, 0, 128, 163));
+    --ds-color-accent-8: rgb(var(--now-color--primary-2, 0, 86, 110));
+    --ds-color-accent-9: rgb(var(--now-color--primary-3, 0, 45, 57));
 
-	/* ===== Neutrals ===== */
-	--ds-color-neutral-1: rgb(var(--now-color--neutral-0, 255, 255, 255));
-	--ds-color-neutral-2: rgb(var(--now-color--neutral-1, 235, 243, 246));
-	--ds-color-neutral-3: rgb(var(--now-color--neutral-2, 216, 227, 231));
-	--ds-color-neutral-4: rgb(var(--now-color--neutral-3, 198, 212, 217));
-	--ds-color-neutral-5: rgb(var(--now-color--neutral-4, 177, 195, 201));
-	--ds-color-neutral-6: rgb(var(--now-color--neutral-6, 140, 164, 172));
-	--ds-color-neutral-7: rgb(var(--now-color--neutral-8, 105, 131, 140));
-	--ds-color-neutral-8: rgb(var(--now-color_text--tertiary, 74, 94, 101));
-	--ds-color-neutral-9: rgb(var(--now-color_text--secondary, 41, 65, 73));
-	--ds-color-neutral-10: rgb(var(--now-color_text--primary, 23, 43, 49));
+    /* ===== Neutrals ===== */
+    --ds-color-neutral-1: rgb(var(--now-color--neutral-0, 255, 255, 255));
+    --ds-color-neutral-2: rgb(var(--now-color--neutral-1, 235, 243, 246));
+    --ds-color-neutral-3: rgb(var(--now-color--neutral-2, 216, 227, 231));
+    --ds-color-neutral-4: rgb(var(--now-color--neutral-3, 198, 212, 217));
+    --ds-color-neutral-5: rgb(var(--now-color--neutral-4, 177, 195, 201));
+    --ds-color-neutral-6: rgb(var(--now-color--neutral-6, 140, 164, 172));
+    --ds-color-neutral-7: rgb(var(--now-color--neutral-8, 105, 131, 140));
+    --ds-color-neutral-8: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+    --ds-color-neutral-9: rgb(var(--now-color_text--secondary, 41, 65, 73));
+    --ds-color-neutral-10: rgb(var(--now-color_text--primary, 23, 43, 49));
 
-	/* ===== Status colors (from --now-color--alert-*) ===== */
-	--ds-color-positive-1: rgb(var(--now-color--alert-positive-0, 202, 223, 192));
-	--ds-color-positive-7: rgb(var(--now-color--alert-positive-3, 38, 97, 8));
-	--ds-color-positive-9: rgb(var(--now-color--alert-positive-5, 11, 28, 2));
+    /* ===== Status colors (from --now-color--alert-*) ===== */
+    --ds-color-positive-1: rgb(var(--now-color--alert-positive-0, 202, 223, 192));
+    --ds-color-positive-7: rgb(var(--now-color--alert-positive-3, 38, 97, 8));
+    --ds-color-positive-9: rgb(var(--now-color--alert-positive-5, 11, 28, 2));
 
-	--ds-color-negative-1: rgb(var(--now-color--alert-critical-0, 248, 200, 205));
-	--ds-color-negative-7: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
-	--ds-color-negative-9: rgb(var(--now-color--alert-critical-5, 91, 14, 22));
+    --ds-color-negative-1: rgb(var(--now-color--alert-critical-0, 248, 200, 205));
+    --ds-color-negative-7: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+    --ds-color-negative-9: rgb(var(--now-color--alert-critical-5, 91, 14, 22));
 
-	--ds-color-caution-1: rgb(var(--now-color--alert-high-0, 255, 229, 191));
-	--ds-color-caution-7: rgb(var(--now-color--alert-high-3, 192, 115, 0));
-	--ds-color-caution-9: rgb(var(--now-color--alert-high-5, 71, 42, 0));
+    --ds-color-caution-1: rgb(var(--now-color--alert-high-0, 255, 229, 191));
+    --ds-color-caution-7: rgb(var(--now-color--alert-high-3, 192, 115, 0));
+    --ds-color-caution-9: rgb(var(--now-color--alert-high-5, 71, 42, 0));
 
-	/* ===== Semantic surfaces =====
+    /* ===== Semantic surfaces =====
      * IMPORTANT: --now-color_background--primary is the white surface
      * for cards/dialogs/popovers. --secondary (243,248,249) is the
      * lighter blue-gray PAGE canvas — they're not "primary surface" /
      * "secondary surface" as their names imply.
      */
-	--ds-bg-page: rgb(var(--now-color_background--secondary, 243, 248, 249));
-	--ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
-	--ds-bg-surface-raised: rgb(
-		var(--now-color_background--primary, 255, 255, 255)
-	);
-	--ds-bg-subtle: rgb(var(--now-color_background--tertiary, 229, 237, 240));
-	--ds-bg-hover: rgb(var(--now-color--interactive-0, 189, 222, 231));
-	--ds-bg-active: rgb(var(--now-color_background--tertiary, 229, 237, 240));
-	--ds-bg-selected: rgb(var(--now-color--interactive-0, 189, 222, 231));
-	--ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+    --ds-bg-page: rgb(var(--now-color_background--secondary, 243, 248, 249));
+    --ds-bg-surface: rgb(var(--now-color_background--primary, 255, 255, 255));
+    --ds-bg-surface-raised: rgb(var(--now-color_background--primary, 255, 255, 255));
+    --ds-bg-subtle: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+    --ds-bg-hover: rgb(var(--now-color--interactive-0, 189, 222, 231));
+    --ds-bg-active: rgb(var(--now-color_background--tertiary, 229, 237, 240));
+    --ds-bg-selected: rgb(var(--now-color--interactive-0, 189, 222, 231));
+    --ds-bg-disabled: rgb(var(--now-color_background--tertiary, 229, 237, 240));
 
-	/* Modal/dialog dimmer composed from color + alpha tokens */
-	--ds-bg-overlay: rgba(
-		var(--now-modal_overlay--background-color, 0, 0, 0),
-		var(--now-modal_overlay--background-color-alpha, 0.5)
-	);
+    /* Modal/dialog dimmer composed from color + alpha tokens */
+    --ds-bg-overlay: rgba(
+        var(--now-modal_overlay--background-color, 0, 0, 0),
+        var(--now-modal_overlay--background-color-alpha, 0.5)
+    );
 
-	/* ===== Semantic text ===== */
-	--ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
-	--ds-text-secondary: rgb(var(--now-color_text--secondary, 41, 65, 73));
-	--ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
-	--ds-text-inverse: rgb(
-		var(--now-color_text--primary-actionable, 255, 255, 255)
-	);
-	--ds-text-accent: rgb(var(--now-text-link--primary--color, 0, 104, 132));
-	--ds-text-positive: rgb(var(--now-color--alert-positive-3, 38, 97, 8));
-	--ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
-	--ds-text-caution: rgb(var(--now-color--alert-high-3, 192, 115, 0));
-	--ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+    /* ===== Semantic text ===== */
+    --ds-text-primary: rgb(var(--now-color_text--primary, 23, 43, 49));
+    --ds-text-secondary: rgb(var(--now-color_text--secondary, 41, 65, 73));
+    --ds-text-tertiary: rgb(var(--now-color_text--tertiary, 74, 94, 101));
+    --ds-text-inverse: rgb(var(--now-color_text--primary-actionable, 255, 255, 255));
+    --ds-text-accent: rgb(var(--now-text-link--primary--color, 0, 104, 132));
+    --ds-text-positive: rgb(var(--now-color--alert-positive-3, 38, 97, 8));
+    --ds-text-negative: rgb(var(--now-color--alert-critical-3, 182, 28, 45));
+    --ds-text-caution: rgb(var(--now-color--alert-high-3, 192, 115, 0));
+    --ds-text-disabled: rgb(var(--now-color_text--tertiary, 74, 94, 101));
 
-	/* ===== Semantic borders ===== */
-	--ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
-	--ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
-	--ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
-	--ds-border-accent: rgb(var(--now-color--interactive-2, 0, 128, 163));
-	--ds-border-focus: rgb(var(--now-color--focus-ring, 36, 138, 19));
-	/* Theme uses a GREEN focus accent (36,138,19), not blue. The ring is
+    /* ===== Semantic borders ===== */
+    --ds-border-subtle: rgb(var(--now-color_border--tertiary, 215, 225, 229));
+    --ds-border-default: rgb(var(--now-color_border--secondary, 202, 215, 219));
+    --ds-border-strong: rgb(var(--now-color_border--primary, 189, 203, 208));
+    --ds-border-accent: rgb(var(--now-color--interactive-2, 0, 128, 163));
+    --ds-border-focus: rgb(var(--now-color--focus-ring, 36, 138, 19));
+    /* Theme uses a GREEN focus accent (36,138,19), not blue. The ring is
      * a soft halo rather than a hard band — a solid 2px green stripe
      * looks aggressive next to the green focus border, especially as an
      * inset ring on the accordion. Alpha 0.5 gives a glow that reads as
      * "focused" without competing with the underlying surface color. */
-	--ds-ring-focus: 0 0 0 3px
-		rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
+    --ds-ring-focus: 0 0 0 3px rgba(var(--now-color--focus-ring, 36, 138, 19), 0.5);
 
-	/* ===== Typography ===== */
-	--ds-font-family-body: var(--now-font-family, Lato, Arial, sans-serif);
-	--ds-font-family-heading: var(
-		--now-heading--header-primary--font-family,
-		Cabin,
-		Arial,
-		sans-serif
-	);
-	--ds-font-family-mono: 'SF Mono', Monaco, Menlo, Consolas, monospace;
+    /* ===== Typography ===== */
+    --ds-font-family-body: var(--now-font-family, Lato, Arial, sans-serif);
+    --ds-font-family-heading: var(
+        --now-heading--header-primary--font-family,
+        Cabin,
+        Arial,
+        sans-serif
+    );
+    --ds-font-family-mono: "SF Mono", Monaco, Menlo, Consolas, monospace;
 
-	--ds-font-size-xs: var(--now-font-size--xs, 0.625rem); /* 10px */
-	--ds-font-size-sm: var(--now-font-size--sm, 0.75rem); /* 12px */
-	--ds-font-size-md: var(--now-font-size--md, 0.875rem); /* 14px */
-	--ds-font-size-lg: var(--now-font-size--md1, 1rem); /* 16px */
-	--ds-font-size-xl: var(--now-font-size--md2, 1.125rem); /* 18px */
-	--ds-font-size-2xl: var(--now-font-size--lg, 1.25rem); /* 20px */
-	--ds-font-size-3xl: var(--now-font-size--lg1, 1.5rem); /* 24px */
+    --ds-font-size-xs: var(--now-font-size--xs, 0.625rem); /* 10px */
+    --ds-font-size-sm: var(--now-font-size--sm, 0.75rem); /* 12px */
+    --ds-font-size-md: var(--now-font-size--md, 0.875rem); /* 14px */
+    --ds-font-size-lg: var(--now-font-size--md1, 1rem); /* 16px */
+    --ds-font-size-xl: var(--now-font-size--md2, 1.125rem); /* 18px */
+    --ds-font-size-2xl: var(--now-font-size--lg, 1.25rem); /* 20px */
+    --ds-font-size-3xl: var(--now-font-size--lg1, 1.5rem); /* 24px */
 
-	--ds-font-weight-regular: 400;
-	--ds-font-weight-medium: 500;
-	--ds-font-weight-semibold: 600;
-	--ds-font-weight-bold: 700;
+    --ds-font-weight-regular: 400;
+    --ds-font-weight-medium: 500;
+    --ds-font-weight-semibold: 600;
+    --ds-font-weight-bold: 700;
 
-	--ds-line-height-tight: var(--now-static-line-height--sm, 1.33);
-	--ds-line-height-normal: var(--now-static-line-height, 1.45);
-	--ds-line-height-loose: 1.6;
+    --ds-line-height-tight: var(--now-static-line-height--sm, 1.33);
+    --ds-line-height-normal: var(--now-static-line-height, 1.45);
+    --ds-line-height-loose: 1.6;
 
-	/* ===== Spacing ===== */
-	--ds-space-0: 0;
-	--ds-space-1: var(--now-space--xs, 0.25rem); /* 4px */
-	--ds-space-2: var(--now-space--sm, 0.5rem); /* 8px */
-	--ds-space-3: var(--now-space--sm2, 0.75rem); /* 12px */
-	--ds-space-4: var(--now-space--md1, 1rem); /* 16px */
-	--ds-space-5: var(--now-space--lg, 1.25rem); /* 20px */
-	--ds-space-6: var(--now-space--lg2, 1.5rem); /* 24px */
-	--ds-space-8: var(--now-space--lg6, 2rem); /* 32px */
-	--ds-space-10: var(--now-space--xl, 2.5rem); /* 40px */
-	--ds-space-12: var(--now-space--xl4, 3rem); /* 48px */
+    /* ===== Spacing ===== */
+    --ds-space-0: 0;
+    --ds-space-1: var(--now-space--xs, 0.25rem); /* 4px */
+    --ds-space-2: var(--now-space--sm, 0.5rem); /* 8px */
+    --ds-space-3: var(--now-space--sm2, 0.75rem); /* 12px */
+    --ds-space-4: var(--now-space--md1, 1rem); /* 16px */
+    --ds-space-5: var(--now-space--lg, 1.25rem); /* 20px */
+    --ds-space-6: var(--now-space--lg2, 1.5rem); /* 24px */
+    --ds-space-8: var(--now-space--lg6, 2rem); /* 32px */
+    --ds-space-10: var(--now-space--xl, 2.5rem); /* 40px */
+    --ds-space-12: var(--now-space--xl4, 3rem); /* 48px */
 
-	/* ===== Radius ===== */
-	--ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem); /* 2px */
-	--ds-radius-md: var(--now-static-border-radius--md, 0.25rem); /* 4px */
-	--ds-radius-lg: var(--now-static-border-radius--lg, 0.5rem); /* 8px */
-	--ds-radius-xl: var(
-		--now-static-border-radius--lg,
-		0.5rem
-	); /* 8px (no xl token) */
-	--ds-radius-full: 999px;
+    /* ===== Radius ===== */
+    --ds-radius-sm: var(--now-static-border-radius--sm, 0.125rem); /* 2px */
+    --ds-radius-md: var(--now-static-border-radius--md, 0.25rem); /* 4px */
+    --ds-radius-lg: var(--now-static-border-radius--lg, 0.5rem); /* 8px */
+    --ds-radius-xl: var(--now-static-border-radius--lg, 0.5rem); /* 8px (no xl token) */
+    --ds-radius-full: 999px;
 
-	/* ===== Shadow ===== */
-	--ds-shadow-sm: var(
-		--now-static-drop-shadow--sm,
-		0 0.125rem 0.25rem 0 rgba(56, 56, 56, 0.25)
-	);
-	--ds-shadow-md: var(
-		--now-static-drop-shadow--md,
-		0 0.25rem 0.5rem 0 rgba(56, 56, 56, 0.25)
-	);
-	--ds-shadow-lg: var(
-		--now-static-drop-shadow--lg,
-		0 0.5rem 0.75rem 0 rgba(56, 56, 56, 0.25)
-	);
-	--ds-shadow-overlay: var(
-		--now-static-drop-shadow--xl,
-		0 0.75rem 1rem 0 rgba(56, 56, 56, 0.25)
-	);
+    /* ===== Shadow ===== */
+    --ds-shadow-sm: var(--now-static-drop-shadow--sm, 0 0.125rem 0.25rem 0 rgba(56, 56, 56, 0.25));
+    --ds-shadow-md: var(--now-static-drop-shadow--md, 0 0.25rem 0.5rem 0 rgba(56, 56, 56, 0.25));
+    --ds-shadow-lg: var(--now-static-drop-shadow--lg, 0 0.5rem 0.75rem 0 rgba(56, 56, 56, 0.25));
+    --ds-shadow-overlay: var(--now-static-drop-shadow--xl, 0 0.75rem 1rem 0 rgba(56, 56, 56, 0.25));
 
-	/* ===== Motion ===== */
-	--ds-duration-fast: var(--now-motion--duration--faster, 100ms);
-	--ds-duration-normal: var(--now-motion--duration--normal, 200ms);
-	--ds-easing-standard: var(
-		--now-motion--ease--focus-standard,
-		cubic-bezier(0.4, 0, 0.5, 1)
-	);
+    /* ===== Motion ===== */
+    --ds-duration-fast: var(--now-motion--duration--faster, 100ms);
+    --ds-duration-normal: var(--now-motion--duration--normal, 200ms);
+    --ds-easing-standard: var(--now-motion--ease--focus-standard, cubic-bezier(0.4, 0, 0.5, 1));
 
-	/* ===== Z-index scale =====
+    /* ===== Z-index scale =====
      * Stay above ServiceNow chrome (modal layer is 4000) but layered
      * among ourselves so tooltips beat popovers beat dialogs beat the
      * dimmer. We deliberately exceed --now-static-layer--modal so our
      * dialogs sit above any platform notifications/toasts.
      */
-	--ds-z-sticky: 10;
-	--ds-z-overlay: 9000;
-	--ds-z-dialog: 9001;
-	--ds-z-popover: 9100;
-	--ds-z-tooltip: 9200;
+    --ds-z-sticky: 10;
+    --ds-z-overlay: 9000;
+    --ds-z-dialog: 9001;
+    --ds-z-popover: 9100;
+    --ds-z-tooltip: 9200;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	:root {
-		--ds-duration-fast: 1ms;
-		--ds-duration-normal: 1ms;
-	}
+    :root {
+        --ds-duration-fast: 1ms;
+        --ds-duration-normal: 1ms;
+    }
 }
 
 /*
@@ -287,7 +264,7 @@ export const staticCss = `/*
  * reveal the active panel. Scoping to data-state="active" leaves Radix's hidden
  * inactive panels alone.
  */
-.ds-tabs-content.tab-content[data-state='active'] {
+.ds-tabs-content.tab-content[data-state="active"] {
     display: block;
 }
 
@@ -316,17 +293,17 @@ export const staticCss = `/*
     padding-block: 0;
 }
 
-.ds-tabs-trigger.tab[aria-selected='true'] {
+.ds-tabs-trigger.tab[aria-selected="true"] {
     background-color: var(--neutral-700);
     color: var(--color-neutral-content);
 }
 
 /* Inactive label: DaisyUI tints it 50% black; nudge ~10% darker for legibility. */
-.ds-tabs-trigger.tab:not([aria-selected='true']) {
+.ds-tabs-trigger.tab:not([aria-selected="true"]) {
     color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
 }
 
-.ds-tabs-trigger.tab:hover:not([aria-selected='true'], [data-disabled]) {
+.ds-tabs-trigger.tab:hover:not([aria-selected="true"], [data-disabled]) {
     background-color: var(--color-base-200);
 }
 
@@ -345,7 +322,7 @@ export const staticCss = `/*
  * and Toggle group), so a pressed toggle looks identical to an unpressed one.
  * Give the pressed state the Now "selected" treatment so it reads as active.
  */
-.ds-toggle.btn[data-state='on'] {
+.ds-toggle.btn[data-state="on"] {
     background-color: var(--color-primary);
     border-color: var(--color-primary);
     color: var(--color-primary-content);
@@ -449,7 +426,7 @@ export const staticCss = `/*
 [data-theme] .ds-menu-checkbox-item[data-highlighted],
 [data-theme] .ds-menu-radio-item[data-highlighted],
 [data-theme] .ds-menu-subtrigger[data-highlighted],
-[data-theme] .ds-menu-subtrigger[data-state='open'],
+[data-theme] .ds-menu-subtrigger[data-state="open"],
 [data-theme] .ds-select-item[data-highlighted] {
     background: var(--color-base-300);
     color: var(--color-base-content);
@@ -486,10 +463,10 @@ export const staticCss = `/*
 }
 
 /* Destructive item keeps the error colour; highlight stays neutral. */
-[data-theme] .ds-menu-item[data-variant='danger'] {
+[data-theme] .ds-menu-item[data-variant="danger"] {
     color: var(--color-error);
 }
-[data-theme] .ds-menu-item[data-variant='danger'][data-highlighted] {
+[data-theme] .ds-menu-item[data-variant="danger"][data-highlighted] {
     background: var(--color-base-300);
     color: var(--color-error);
 }
@@ -694,4 +671,4 @@ export const staticCss = `/*
 
 .now-schema-form__error {
     color: var(--ds-text-negative);
-}`
+}`;

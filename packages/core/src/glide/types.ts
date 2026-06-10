@@ -5,44 +5,44 @@
  */
 
 export type GraphQLFormLayoutResponse = {
-    data?: {
-        GlideLayout_Query?: {
-            formLayout?: FormLayout | null
-        }
-    }
-    errors?: GraphQLError[]
-}
+	data?: {
+		GlideLayout_Query?: {
+			formLayout?: FormLayout | null;
+		};
+	};
+	errors?: GraphQLError[];
+};
 
 export type GraphQLError = {
-    message: string
-    path?: (string | number)[]
-    extensions?: Record<string, unknown>
-}
+	message: string;
+	path?: (string | number)[];
+	extensions?: Record<string, unknown>;
+};
 
 export type FormLayout = {
-    baseTable: string
-    table: string
-    sysId: string
-    isValidRecord: boolean
-    canReadRecord: boolean
-    lastErrorMessage: string
-    recordMetadata: { modCount: number }
-    formMessages: FormMessage[]
-    fieldMessages: FieldMessage[]
-    sectionLayout: SectionLayout[]
-    recordValues: RecordValue[]
-    elementsData: ElementData[]
-}
+	baseTable: string;
+	table: string;
+	sysId: string;
+	isValidRecord: boolean;
+	canReadRecord: boolean;
+	lastErrorMessage: string;
+	recordMetadata: { modCount: number };
+	formMessages: FormMessage[];
+	fieldMessages: FieldMessage[];
+	sectionLayout: SectionLayout[];
+	recordValues: RecordValue[];
+	elementsData: ElementData[];
+};
 
 export type FormMessage = {
-    message: string
-    level: string
-}
+	message: string;
+	level: string;
+};
 
 export type FieldMessage = {
-    elementId: string
-    fieldMessages: { type: string; message: string }[]
-}
+	elementId: string;
+	fieldMessages: { type: string; message: string }[];
+};
 
 /**
  * A section is a list of rows. Each row is a list of "cells", and each
@@ -50,25 +50,25 @@ export type FieldMessage = {
  * The default ServiceNow form layout is usually two-column.
  */
 export type SectionLayout = {
-    sysId: string
-    caption: string
-    captionDisplay: string
-    rows: SectionRow[]
-}
+	sysId: string;
+	caption: string;
+	captionDisplay: string;
+	rows: SectionRow[];
+};
 
-export type SectionRow = SectionCell[]
+export type SectionRow = SectionCell[];
 
 export type SectionCell = {
-    fields: string[]
-}
+	fields: string[];
+};
 
 export type RecordValue = {
-    name: string
-    value: string
-    displayValue: string
-    /** Populated for multi-valued fields (rare in the form context). */
-    valuesList: { value: string; displayValue: string }[]
-}
+	name: string;
+	value: string;
+	displayValue: string;
+	/** Populated for multi-valued fields (rare in the form context). */
+	valuesList: { value: string; displayValue: string }[];
+};
 
 /**
  * Per-field metadata. The `dictionary` block is always present; the
@@ -77,42 +77,42 @@ export type RecordValue = {
  * in the SDL).
  */
 export type ElementData = {
-    name: string
-    dictionary: ElementDictionary
-    /** Choice fields (and sometimes reference fields). */
-    choices?: { value: string; displayValue: string }[]
-    /** Reference target table — populated for ChoiceElementType + ReferenceElementType. */
-    reference?: string
-    /** Reference display field key. */
-    referenceKey?: string
-    /** Multi-line / value fields. */
-    maxLength?: number
-    defaultRows?: number
-}
+	name: string;
+	dictionary: ElementDictionary;
+	/** Choice fields (and sometimes reference fields). */
+	choices?: { value: string; displayValue: string }[];
+	/** Reference target table — populated for ChoiceElementType + ReferenceElementType. */
+	reference?: string;
+	/** Reference display field key. */
+	referenceKey?: string;
+	/** Multi-line / value fields. */
+	maxLength?: number;
+	defaultRows?: number;
+};
 
 export type ElementDictionary = {
-    /** Dictionary's `type` field — often matches `internalType` but can differ for compound types. */
-    type: string
-    name: string
-    label: string
-    fieldHint: string
-    canWrite: boolean
-    canRead: boolean
-    canCreate: boolean
-    /** Authoritative type for widget dispatch (`string`, `boolean`, `integer`, `glide_date_time`, etc.). */
-    internalType: string
-    isMandatory: boolean
-    sys_readonly: boolean
-    attributes: { name: string; value: string }[]
-    scope: string
-    schemaTableName: string
-    maxLength: number
-    /**
-     * Optional — only present on instances whose schema defines it. Omitted
-     * when querying an older instance that doesn't support the field.
-     */
-    readOnlyOption?: string
-}
+	/** Dictionary's `type` field — often matches `internalType` but can differ for compound types. */
+	type: string;
+	name: string;
+	label: string;
+	fieldHint: string;
+	canWrite: boolean;
+	canRead: boolean;
+	canCreate: boolean;
+	/** Authoritative type for widget dispatch (`string`, `boolean`, `integer`, `glide_date_time`, etc.). */
+	internalType: string;
+	isMandatory: boolean;
+	sys_readonly: boolean;
+	attributes: { name: string; value: string }[];
+	scope: string;
+	schemaTableName: string;
+	maxLength: number;
+	/**
+	 * Optional — only present on instances whose schema defines it. Omitted
+	 * when querying an older instance that doesn't support the field.
+	 */
+	readOnlyOption?: string;
+};
 
 /* ─── record list (GlideListLayout) ─── */
 
@@ -122,118 +122,118 @@ export type ElementDictionary = {
  * style them.
  */
 export type ListFieldValue = {
-    value: string
-    displayValue: string
-    /** Set for reference cells (the referenced record's sys_id). */
-    link?: string
-}
+	value: string;
+	displayValue: string;
+	/** Set for reference cells (the referenced record's sys_id). */
+	link?: string;
+};
 
 /**
  * A normalized list row: the record's `sysId` plus a map of field name →
  * {@link ListFieldValue}. Produced by {@link import('./api').fetchRecordList}.
  */
 export type ListRecord = {
-    sysId: string
-    fields: Record<string, ListFieldValue>
-    /** Record's table (GraphQL `className`). */
-    className?: string
-    /** Record's display value (its display field). */
-    displayValue?: string
-}
+	sysId: string;
+	fields: Record<string, ListFieldValue>;
+	/** Record's table (GraphQL `className`). */
+	className?: string;
+	/** Record's display value (its display field). */
+	displayValue?: string;
+};
 
 /** Normalized column metadata from the list layout (`allColumns`). */
 export type ListColumn = {
-    /** Field name (key into {@link ListRecord.fields}). */
-    name: string
-    /** Human label. */
-    label: string
-    /** Glide internal type (`string`, `integer`, `reference`, `glide_date_time`, …). */
-    internalType: string
-    /** Target table when this column is a reference, else undefined. */
-    referenceTable?: string
-    /** Whether the platform allows sorting on this column. */
-    sortable: boolean
-}
+	/** Field name (key into {@link ListRecord.fields}). */
+	name: string;
+	/** Human label. */
+	label: string;
+	/** Glide internal type (`string`, `integer`, `reference`, `glide_date_time`, …). */
+	internalType: string;
+	/** Target table when this column is a reference, else undefined. */
+	referenceTable?: string;
+	/** Whether the platform allows sorting on this column. */
+	sortable: boolean;
+};
 
 /* ─── GlideListLayout GraphQL response shapes ─── */
 
 export type GraphQLRecordListResponse = {
-    data?: {
-        GlideListLayout_Query?: {
-            getListLayout?: RecordListLayout | null
-        }
-    }
-    errors?: GraphQLError[]
-}
+	data?: {
+		GlideListLayout_Query?: {
+			getListLayout?: RecordListLayout | null;
+		};
+	};
+	errors?: GraphQLError[];
+};
 
 export type RecordListLayout = {
-    tableLabel: string
-    allColumns: RecordListColumnDef[]
-    layoutQuery: RecordListLayoutQuery | null
-}
+	tableLabel: string;
+	allColumns: RecordListColumnDef[];
+	layoutQuery: RecordListLayoutQuery | null;
+};
 
 export type RecordListColumnDef = {
-    columnName: string
-    internalType: string
-    columnData: {
-        label: string
-        fullLabel: string
-        internalType: string
-        isSortable: boolean
-        referenceDisplayName: string
-        tableName: string
-    } | null
-}
+	columnName: string;
+	internalType: string;
+	columnData: {
+		label: string;
+		fullLabel: string;
+		internalType: string;
+		isSortable: boolean;
+		referenceDisplayName: string;
+		tableName: string;
+	} | null;
+};
 
 export type RecordListLayoutQuery = {
-    table: string
-    /** Total matching rows (`-1` when the count was omitted). */
-    count: number
-    orderByColumn: string
-    orderByIsDescending: boolean
-    queryRows: RecordListQueryRow[]
-}
+	table: string;
+	/** Total matching rows (`-1` when the count was omitted). */
+	count: number;
+	orderByColumn: string;
+	orderByIsDescending: boolean;
+	queryRows: RecordListQueryRow[];
+};
 
 export type RecordListQueryRow = {
-    className?: string
-    uniqueId?: string
-    displayValue?: string
-    rowData?: {
-        columnName: string
-        columnData: {
-            displayValue: string
-            value: string
-            recordClassName: string
-            referenceKeySysId: string | null
-        }
-    }[]
-}
+	className?: string;
+	uniqueId?: string;
+	displayValue?: string;
+	rowData?: {
+		columnName: string;
+		columnData: {
+			displayValue: string;
+			value: string;
+			recordClassName: string;
+			referenceKeySysId: string | null;
+		};
+	}[];
+};
 
 /* ─── reference field typeahead (snRecordReferenceConnected) ─── */
 
 export type GraphQLReferenceDataResponse = {
-    data?: {
-        GlideLayout_Query?: {
-            referenceDataRetriever?: ReferenceDataRetriever | null
-        }
-    }
-    errors?: GraphQLError[]
-}
+	data?: {
+		GlideLayout_Query?: {
+			referenceDataRetriever?: ReferenceDataRetriever | null;
+		};
+	};
+	errors?: GraphQLError[];
+};
 
 export type ReferenceDataRetriever = {
-    totalCount: number
-    recentCount: number
-    matchesCount: number
-    /** Recently selected records for this field. */
-    referenceRecentDataList: ReferenceDataRecord[]
-    /** Records matching the typed `chars`. */
-    referenceDataList: ReferenceDataRecord[]
-}
+	totalCount: number;
+	recentCount: number;
+	matchesCount: number;
+	/** Recently selected records for this field. */
+	referenceRecentDataList: ReferenceDataRecord[];
+	/** Records matching the typed `chars`. */
+	referenceDataList: ReferenceDataRecord[];
+};
 
 export type ReferenceDataRecord = {
-    sysId: string
-    /** Display value — the referenceKey field's value (e.g. user's name). */
-    referenceKeyValue: string
-    /** Extra columns the platform surfaces for this reference (key/value). */
-    referenceData: { key: string; value: string }[]
-}
+	sysId: string;
+	/** Display value — the referenceKey field's value (e.g. user's name). */
+	referenceKeyValue: string;
+	/** Extra columns the platform surfaces for this reference (key/value). */
+	referenceData: { key: string; value: string }[];
+};

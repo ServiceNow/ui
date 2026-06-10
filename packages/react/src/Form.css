@@ -26,130 +26,130 @@
  */
 
 .now-schema-form {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-3);
-    font-family: var(--ds-font-family-body);
-    color: var(--ds-text-primary);
-    box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-3);
+	font-family: var(--ds-font-family-body);
+	color: var(--ds-text-primary);
+	box-sizing: border-box;
 }
 
 .now-schema-form__group {
-    border: 1px solid var(--ds-border-subtle);
-    border-radius: var(--ds-radius-md);
-    padding: var(--ds-space-3) var(--ds-space-4);
-    margin: var(--ds-space-1) 0;
+	border: 1px solid var(--ds-border-subtle);
+	border-radius: var(--ds-radius-md);
+	padding: var(--ds-space-3) var(--ds-space-4);
+	margin: var(--ds-space-1) 0;
 }
 
 .now-schema-form__group-title {
-    font-weight: var(--ds-font-weight-semibold);
-    font-size: var(--ds-font-size-sm);
-    color: var(--ds-text-secondary);
-    padding: 0 var(--ds-space-1);
+	font-weight: var(--ds-font-weight-semibold);
+	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-secondary);
+	padding: 0 var(--ds-space-1);
 }
 
 /* Section layout (rendered when ui.layout.sections is present). */
 .now-schema-form__section {
-    border: 1px solid var(--ds-border-subtle);
-    border-radius: var(--ds-radius-md);
-    padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
-    margin: 0;
+	border: 1px solid var(--ds-border-subtle);
+	border-radius: var(--ds-radius-md);
+	padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
+	margin: 0;
 }
 
 .now-schema-form__section-caption {
-    font-weight: var(--ds-font-weight-semibold);
-    font-size: var(--ds-font-size-sm);
-    color: var(--ds-text-secondary);
-    padding: 0 var(--ds-space-1);
+	font-weight: var(--ds-font-weight-semibold);
+	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-secondary);
+	padding: 0 var(--ds-space-1);
 }
 
 .now-schema-form__section-rows {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-3);
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-3);
 }
 
 /* `grid-template-columns` is set inline based on cell count per row. */
 .now-schema-form__row {
-    display: grid;
-    gap: var(--ds-space-4);
+	display: grid;
+	gap: var(--ds-space-4);
 }
 
 /* Cell: vertical stack of fields. `min-width: 0` prevents long inputs
  * from forcing the grid track wider. */
 .now-schema-form__cell {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-2);
+	min-width: 0;
 }
 
 .now-schema-form__field {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-1);
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-1);
 }
 
 .now-schema-form__field--boolean {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--ds-space-2);
+	flex-direction: row;
+	align-items: center;
+	gap: var(--ds-space-2);
 }
 
 .now-schema-form__field--radio {
-    border: none;
-    padding: 0;
-    margin: 0;
+	border: none;
+	padding: 0;
+	margin: 0;
 }
 
 .now-schema-form__label {
-    font-size: var(--ds-font-size-sm);
-    font-weight: var(--ds-font-weight-medium);
-    color: var(--ds-text-primary);
+	font-size: var(--ds-font-size-sm);
+	font-weight: var(--ds-font-weight-medium);
+	color: var(--ds-text-primary);
 }
 
 .now-schema-form__label--inline {
-    font-weight: var(--ds-font-weight-regular);
+	font-weight: var(--ds-font-weight-regular);
 }
 
 .now-schema-form__required-marker {
-    color: var(--ds-text-negative);
+	color: var(--ds-text-negative);
 }
 
 .now-schema-form__input,
 .now-schema-form__select,
 .now-schema-form__textarea {
-    padding: var(--ds-space-2);
-    background: var(--ds-bg-surface);
-    color: var(--ds-text-primary);
-    border: 1px solid var(--ds-border-default);
-    border-radius: var(--ds-radius-sm);
-    font: inherit;
-    box-sizing: border-box;
-    width: 100%;
+	padding: var(--ds-space-2);
+	background: var(--ds-bg-surface);
+	color: var(--ds-text-primary);
+	border: 1px solid var(--ds-border-default);
+	border-radius: var(--ds-radius-sm);
+	font: inherit;
+	box-sizing: border-box;
+	width: 100%;
 }
 
 .now-schema-form__textarea {
-    resize: vertical;
-    min-height: 80px;
+	resize: vertical;
+	min-height: 80px;
 }
 
 .now-schema-form__radio-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-1);
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-1);
 }
 
 .now-schema-form__radio-option {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    font-size: var(--ds-font-size-sm);
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	font-size: var(--ds-font-size-sm);
 }
 
 .now-schema-form__hint {
-    color: var(--ds-text-tertiary);
-    font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-sm);
 }
 
 /* Reference fields render the shared <Typeahead> primitive (see
@@ -157,45 +157,45 @@
    disabled <Input>. No reference-specific chrome lives here. */
 
 .now-schema-form__fallback {
-    padding: var(--ds-space-2);
-    background: var(--ds-bg-subtle);
-    border: 1px dashed var(--ds-border-default);
-    border-radius: var(--ds-radius-sm);
-    color: var(--ds-text-secondary);
-    font-size: var(--ds-font-size-sm);
+	padding: var(--ds-space-2);
+	background: var(--ds-bg-subtle);
+	border: 1px dashed var(--ds-border-default);
+	border-radius: var(--ds-radius-sm);
+	color: var(--ds-text-secondary);
+	font-size: var(--ds-font-size-sm);
 }
 
 .now-schema-form__input:invalid,
 .now-schema-form__select:invalid,
 .now-schema-form__textarea:invalid {
-    border-color: var(--ds-text-negative);
+	border-color: var(--ds-text-negative);
 }
 
 /* Submit row (rendered when onSubmit is provided). The button itself is the
    <Button> primitive (ds-button--primary), so it carries its own styling. */
 .now-schema-form__submit-row {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-3);
-    padding-top: var(--ds-space-3);
-    margin-top: var(--ds-space-2);
-    border-top: 1px solid var(--ds-border-subtle);
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-3);
+	padding-top: var(--ds-space-3);
+	margin-top: var(--ds-space-2);
+	border-top: 1px solid var(--ds-border-subtle);
 }
 
 .now-schema-form__submit-error {
-    color: var(--ds-text-negative);
-    font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-negative);
+	font-size: var(--ds-font-size-sm);
 }
 
 /* Glide-mode loading / error states. */
 .now-schema-form__loading,
 .now-schema-form__error {
-    padding: var(--ds-space-3);
-    font-size: var(--ds-font-size-sm);
-    color: var(--ds-text-tertiary);
-    font-family: var(--ds-font-family-body);
+	padding: var(--ds-space-3);
+	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-tertiary);
+	font-family: var(--ds-font-family-body);
 }
 
 .now-schema-form__error {
-    color: var(--ds-text-negative);
+	color: var(--ds-text-negative);
 }

@@ -1,56 +1,55 @@
 /* Wrapped in @layer proto so DaisyUI component classes can override these
    styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
 @layer proto {
-.ds-card {
-    background: var(--ds-bg-surface);
-    border: 1px solid var(--ds-border-subtle);
-    border-radius: var(--ds-radius-lg);
-    box-shadow: var(--ds-shadow-sm);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
+	.ds-card {
+		background: var(--ds-bg-surface);
+		border: 1px solid var(--ds-border-subtle);
+		border-radius: var(--ds-radius-lg);
+		box-shadow: var(--ds-shadow-sm);
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+	}
 
-.ds-card--raised {
-    box-shadow: var(--ds-shadow-md);
-}
+	.ds-card--raised {
+		box-shadow: var(--ds-shadow-md);
+	}
 
-.ds-card__header {
-    padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-2);
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--ds-space-3);
-}
+	.ds-card__header {
+		padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-2);
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--ds-space-3);
+	}
 
-.ds-card__title {
-    margin: 0;
-    font-family: var(--ds-font-family-heading);
-    font-size: var(--ds-font-size-lg);
-    font-weight: var(--ds-font-weight-semibold);
-    color: var(--ds-text-primary);
-    letter-spacing: -0.01em;
-}
+	.ds-card__title {
+		margin: 0;
+		font-family: var(--ds-font-family-heading);
+		font-size: var(--ds-font-size-lg);
+		font-weight: var(--ds-font-weight-semibold);
+		color: var(--ds-text-primary);
+		letter-spacing: -0.01em;
+	}
 
-.ds-card__subtitle {
-    margin: var(--ds-space-1) 0 0;
-    color: var(--ds-text-secondary);
-    font-size: var(--ds-font-size-sm);
-}
+	.ds-card__subtitle {
+		margin: var(--ds-space-1) 0 0;
+		color: var(--ds-text-secondary);
+		font-size: var(--ds-font-size-sm);
+	}
 
-.ds-card__body {
-    padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
-    color: var(--ds-text-primary);
-}
+	.ds-card__body {
+		padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-4);
+		color: var(--ds-text-primary);
+	}
 
-.ds-card__footer {
-    padding: var(--ds-space-3) var(--ds-space-4);
-    border-top: 1px solid var(--ds-border-subtle);
-    background: var(--ds-bg-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--ds-space-2);
-}
-
+	.ds-card__footer {
+		padding: var(--ds-space-3) var(--ds-space-4);
+		border-top: 1px solid var(--ds-border-subtle);
+		background: var(--ds-bg-subtle);
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--ds-space-2);
+	}
 }
