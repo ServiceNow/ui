@@ -8,7 +8,7 @@ import {
 /**
  * Prebuild step: rolls the client HTML/TSX into static-content/ before
  * now-sdk packs the rest of the application. The client's entry point
- * imports the showcase from `@servicenow/now-schema-ui-react`, so rollup
+ * imports the showcase from `@servicenow/react-components`, so rollup
  * bundles the published package's primitives into this UI page.
  */
 export default async ({

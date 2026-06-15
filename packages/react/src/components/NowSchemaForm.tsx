@@ -24,12 +24,12 @@
  *     exists. Customize the button text via `submitLabel`.
  */
 
-import type { UIOptions } from "@servicenow/now-schema-ui-core";
+import type { UIOptions } from "@servicenow/core-components";
 import {
 	type FieldSpec,
 	type UISchema,
 	walkSchema,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import {
 	Children,

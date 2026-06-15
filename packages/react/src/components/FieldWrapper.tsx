@@ -11,8 +11,8 @@
  * control) rather than inline subtext, matching the platform form.
  */
 
-import type { UIOptions, WidgetContext } from "@servicenow/now-schema-ui-core";
-import { hintOf, labelOf } from "@servicenow/now-schema-ui-core";
+import type { UIOptions, WidgetContext } from "@servicenow/core-components";
+import { hintOf, labelOf } from "@servicenow/core-components";
 import type { ReactElement, ReactNode } from "react";
 import {
 	Tooltip,

@@ -28,12 +28,12 @@
  * navigation. Other keys are left alone for a host app to use.
  */
 
-import type { UIOptions } from "@servicenow/now-schema-ui-core";
+import type { UIOptions } from "@servicenow/core-components";
 import {
 	optionsOf,
 	type UISchema,
 	walkSchema,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import {

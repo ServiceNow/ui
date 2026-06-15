@@ -25,7 +25,7 @@
  */
 
 import * as Babel from "@babel/standalone";
-import { NowSchemaField, NowSchemaForm } from "@servicenow/now-schema-ui-react";
+import { NowSchemaField, NowSchemaForm } from "@servicenow/react-components";
 import React, {
 	type ReactNode,
 	useCallback,
@@ -34,7 +34,7 @@ import React, {
 	useRef,
 	useState,
 } from "react";
-import "@servicenow/now-schema-ui-react/style.css";
+import "@servicenow/react-components/style.css";
 import "./chrome.css";
 import pkg from "../../package.json";
 import { PRESET_GROUPS, PRESETS, type Preset } from "./presets";

@@ -1,7 +1,7 @@
 {
 	"name": "component-showcase-app",
 	"version": "0.0.1",
-	"description": "now-sdk app that showcases every @servicenow/now-schema-ui-react primitive on a single UI page.",
+	"description": "now-sdk app that showcases every @servicenow/react-components primitive on a single UI page.",
 	"license": "UNLICENSED",
 	"private": true,
 	"type": "module",
@@ -22,8 +22,7 @@
 	"dependencies": {
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"@servicenow/now-schema-ui-react": "workspace:*",
-		"@servicenow/now-schema-ui-core": "workspace:*",
+		"@servicenow/react-components": "workspace:*",
 		"@radix-ui/react-icons": "catalog:"
 	},
 	"devDependencies": {

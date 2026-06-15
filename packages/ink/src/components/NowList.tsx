@@ -24,7 +24,7 @@
  * and a "+N more" marker is shown in the header.
  */
 
-import type { ListRecord } from "@servicenow/now-schema-ui-core";
+import type { ListRecord } from "@servicenow/core-components";
 import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type ListSort, useGlideList } from "../hooks/useGlideList";

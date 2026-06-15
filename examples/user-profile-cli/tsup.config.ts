@@ -13,8 +13,8 @@ export default defineConfig({
 		"react/jsx-runtime",
 		"ink",
 		"ink-text-input",
-		"@servicenow/now-schema-ui-ink",
-		"@servicenow/now-schema-ui-core",
+		"@servicenow/ink-components",
+		"@servicenow/core-components",
 		// now-sdk auth + its transitive deps resolve from node_modules at runtime.
 		"@servicenow/sdk-cli",
 		"@servicenow/sdk-cli/*",

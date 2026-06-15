@@ -2,7 +2,7 @@
  * Default widget catalog for the React adapter.
  *
  * Call `registerDefaultWidgets()` once on app start (or import
- * `@servicenow/now-schema-ui-react` which calls it for you). Calling it
+ * `@servicenow/react-components` which calls it for you). Calling it
  * twice does no harm, but each call appends — clear before re-registering
  * if you want a pristine catalog.
  */

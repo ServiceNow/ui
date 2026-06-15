@@ -30,7 +30,7 @@ import {
 	type ListRecord,
 	type LoadGlideListOptions,
 	loadGlideList,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { useEffect, useState } from "react";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };

@@ -8,7 +8,7 @@ import {
 /**
  * Prebuild step: rolls the client HTML/TSX into static-content/ before
  * now-sdk packs the rest of the application. The client imports NowList +
- * NowSchemaForm from `@servicenow/now-schema-ui-react`, so rollup bundles
+ * NowSchemaForm from `@servicenow/react-components`, so rollup bundles
  * the published package's components into this UI page.
  */
 export default async ({

@@ -1,5 +1,5 @@
 {
-	"name": "@servicenow/now-schema-ui",
+	"name": "ui-components",
 	"version": "0.0.2",
 	"description": "Schema-driven components for ServiceNow UI.",
 	"license": "UNLICENSED",
@@ -16,12 +16,9 @@
 		"format": "biome format --write .",
 		"check": "biome check --write .",
 		"prepare": "git config core.hooksPath .githooks",
-		"bump": "node scripts/bump-version.mjs",
 		"publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "catalog:",
-		"tsup": "catalog:",
-		"typescript": "catalog:"
+		"@biomejs/biome": "catalog:"
 	}
 }

@@ -1,5 +1,5 @@
 {
-	"name": "@servicenow/now-schema-ui-core",
+	"name": "@servicenow/core-components",
 	"version": "0.0.2",
 	"description": "Adapter-neutral primitives for @servicenow/now-schema-ui — JSON Schema widget registry, helpers, and walker.",
 	"license": "UNLICENSED",
@@ -23,5 +23,9 @@
 	"dependencies": {
 		"@types/json-schema": "catalog:",
 		"sn-http-request": "catalog:"
+	},
+	"devDependencies": {
+		"tsup": "catalog:",
+		"typescript": "catalog:"
 	}
 }

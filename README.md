@@ -7,8 +7,8 @@ Schema-driven components for ServiceNow UI.
 ## Use
 
 ```ts
-import { NowSchemaForm, NowSchemaField } from '@servicenow/now-schema-ui-react'
-import '@servicenow/now-schema-ui-react/style.css'
+import { NowSchemaForm, NowSchemaField } from '@servicenow/react-components'
+import '@servicenow/react-components/style.css'
 ```
 
 ### Glide-backed (table mode)
@@ -57,7 +57,7 @@ For manual Glide wiring (e.g. transforming the schema before render), use
 the hooks:
 
 ```tsx
-import { useGlideForm, useGlideSubmit } from '@servicenow/now-schema-ui-react'
+import { useGlideForm, useGlideSubmit } from '@servicenow/react-components'
 
 const { schema } = useGlideForm('sys_user', sysId)
 const { submit } = useGlideSubmit('sys_user', sysId)

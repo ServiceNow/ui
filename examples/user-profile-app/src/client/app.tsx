@@ -10,7 +10,7 @@ import {
 	RadioItem,
 	Switch,
 	setDaisyEnabled,
-} from "@servicenow/now-schema-ui-react";
+} from "@servicenow/react-components";
 import { useEffect, useState } from "react";
 import ByoSchema from "./variants/ByoSchema";
 import CustomRender from "./variants/CustomRender";
@@ -167,8 +167,8 @@ export default function App() {
 						<CardTitle>User profile</CardTitle>
 						<p className="example__blurb">
 							Powered by <code>&lt;NowSchemaForm&gt;</code> from{" "}
-							<code>@servicenow/now-schema-ui-react</code>. Enter a user sys_id
-							and pick a variant.
+							<code>@servicenow/react-components</code>. Enter a user sys_id and
+							pick a variant.
 						</p>
 					</div>
 					<Switch

@@ -8,7 +8,7 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 	Button,
-} from "@servicenow/now-schema-ui-react";
+} from "@servicenow/react-components";
 import { useState } from "react";
 import { deleteIncident } from "../services/incidentApi";
 

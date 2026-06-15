@@ -1,9 +1,9 @@
 /**
- * Public API of `@servicenow/now-schema-ui-react`.
+ * Public API of `@servicenow/react-components`.
  *
  * Side-effect on import: injects the primitive styles, registers the default
  * widget catalog, and bundles the static stylesheet (emitted as
- * `dist/index.css`, available at the `@servicenow/now-schema-ui-react/style.css`
+ * `dist/index.css`, available at the `@servicenow/react-components/style.css`
  * subpath export).
  *
  * Styles are injected as <style> strings on import (ensureBaseStyles +
@@ -47,7 +47,7 @@ export type {
 	UISchema,
 	WidgetContext,
 	WidgetEntry,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 export {
 	hasOptions,
 	hintOf,
@@ -60,7 +60,7 @@ export {
 	matchUiWidget,
 	optionsOf,
 	placeholderOf,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 /* ─── UI primitives (Button, Input, Select, Dialog, …) ─── */
 export * from "./components";
 export {

@@ -1,9 +1,9 @@
-import type { Tester } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
 	isReadOnly,
 	placeholderOf,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/FieldWrapper";
 import { Input } from "../components/Input";

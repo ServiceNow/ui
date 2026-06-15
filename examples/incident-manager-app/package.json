@@ -3,6 +3,7 @@
 	"version": "0.0.1",
 	"description": "",
 	"license": "UNLICENSED",
+	"private": true,
 	"imports": {
 		"#now:*": "./@types/servicenow/fluent/*/index.js"
 	},
@@ -23,7 +24,7 @@
 	"dependencies": {
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"@servicenow/now-schema-ui-react": "workspace:*",
-		"@servicenow/now-schema-ui-core": "workspace:*"
+		"@servicenow/react-components": "workspace:*",
+		"@servicenow/core-components": "workspace:*"
 	}
 }

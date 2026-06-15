@@ -1,7 +1,7 @@
 /**
  * Entry component for the showcase UI page. The Showcase itself lives in
  * ./Showcase.tsx and renders every primitive exported by
- * `@servicenow/now-schema-ui-react`. This shell adds the DaisyUI toggle:
+ * `@servicenow/react-components`. This shell adds the DaisyUI toggle:
  * the library ships its primitives styled with `ds-*` classes, and the
  * optional DaisyUI bridge restyles them to `.btn`/`.input`/… at runtime.
  */
@@ -10,7 +10,7 @@ import {
 	ensureDaisyuiStyles,
 	Switch,
 	setDaisyEnabled,
-} from "@servicenow/now-schema-ui-react";
+} from "@servicenow/react-components";
 import React from "react";
 import { Showcase } from "./Showcase";
 import { useMeasuredHeightVar } from "./use-measured-height-var";

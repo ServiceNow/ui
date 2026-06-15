@@ -22,9 +22,8 @@
 	"dependencies": {
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"@servicenow/now-schema-ui-react": "workspace:*",
-		"@babel/standalone": "catalog:",
-		"@servicenow/now-schema-ui-core": "workspace:*"
+		"@servicenow/react-components": "workspace:*",
+		"@babel/standalone": "catalog:"
 	},
 	"devDependencies": {
 		"@types/babel__standalone": "catalog:",

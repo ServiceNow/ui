@@ -8,8 +8,8 @@
  * `handleInput` instead.
  */
 
-import type { WidgetContext } from "@servicenow/now-schema-ui-core";
-import { isDisabled, isReadOnly } from "@servicenow/now-schema-ui-core";
+import type { WidgetContext } from "@servicenow/core-components";
+import { isDisabled, isReadOnly } from "@servicenow/core-components";
 
 /** Current value as a display string (never null/undefined). */
 export function valueString(ctx: WidgetContext): string {

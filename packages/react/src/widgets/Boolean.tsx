@@ -1,10 +1,10 @@
-import type { Tester } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
 import {
 	hintOf,
 	isDisabled,
 	isReadOnly,
 	labelOf,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { Checkbox } from "../components/Checkbox";
 import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import type { ReactWidget } from "../widget-types";

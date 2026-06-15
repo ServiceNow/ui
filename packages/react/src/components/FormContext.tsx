@@ -4,7 +4,7 @@
  * it exists to keep the internal wiring tidy.
  */
 
-import type { UISchema } from "@servicenow/now-schema-ui-core";
+import type { UISchema } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import { createContext, useContext } from "react";
 

@@ -58,7 +58,7 @@ export default function App({
 			<Text bold>User profile — now-schema-ui (Ink)</Text>
 			<Text dimColor>
 				Powered by &lt;NowList&gt; + &lt;NowSchemaForm&gt; from
-				@servicenow/now-schema-ui-ink
+				@servicenow/ink-components
 			</Text>
 			{connection ? (
 				<Text color="green">

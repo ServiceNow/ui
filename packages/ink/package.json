@@ -1,5 +1,5 @@
 {
-	"name": "@servicenow/now-schema-ui-ink",
+	"name": "@servicenow/ink-components",
 	"version": "0.0.2",
 	"description": "Ink (terminal) components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
@@ -25,9 +25,13 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@servicenow/now-schema-ui-core": "workspace:*",
+		"@servicenow/core-components": "workspace:*",
 		"@types/json-schema": "catalog:",
 		"ink-text-input": "6.0.0"
+	},
+	"devDependencies": {
+		"tsup": "catalog:",
+		"typescript": "catalog:"
 	},
 	"peerDependencies": {
 		"ink": ">=5",

@@ -17,7 +17,7 @@ import {
 	lookupReferences,
 	type ReferenceOption,
 	serializeReferenceChanges,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useMemo, useRef, useState } from "react";
 
