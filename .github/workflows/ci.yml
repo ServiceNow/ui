@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    outputs:
+      nvmrc: ${{ steps.nvmrc.outputs.version }}
+      node-latest-even: ${{ steps.node-even.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read .nvmrc
+        id: nvmrc
+        run: echo "version=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve latest even-numbered Node release
+        id: node-even
+        run: |
+          version=$(curl -fsSL https://nodejs.org/dist/index.json \
+            | jq -r 'first(.[] | .version | select((ltrimstr("v") | split(".")[0] | tonumber) % 2 == 0)) | ltrimstr("v")')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: versions
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - ${{ needs.versions.outputs.nvmrc }}
+          - ${{ needs.versions.outputs.node-latest-even }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: CI (build, typecheck, lint)
+        run: pnpm run ci
