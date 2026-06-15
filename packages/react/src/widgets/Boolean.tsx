@@ -5,8 +5,8 @@ import {
 	isReadOnly,
 	labelOf,
 } from "@servicenow/now-schema-ui-core";
-import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import { Checkbox } from "../components/Checkbox";
+import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import type { ReactWidget } from "../widget-types";
 
 export const booleanTester: Tester = (schema) =>

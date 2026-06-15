@@ -1,6 +1,6 @@
-import React from "react";
 import * as RadixToggle from "@radix-ui/react-toggle";
 import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export interface ToggleProps

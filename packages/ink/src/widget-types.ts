@@ -16,9 +16,9 @@
  * otherwise.
  */
 
-import type { ReactNode } from "react";
-import type { Key } from "ink";
 import type { WidgetContext } from "@servicenow/now-schema-ui-core";
+import type { Key } from "ink";
+import type { ReactNode } from "react";
 
 /**
  * Widget context for the Ink adapter — the core `WidgetContext` plus the

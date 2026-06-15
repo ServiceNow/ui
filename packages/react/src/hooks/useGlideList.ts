@@ -21,13 +21,13 @@
  * are compared by value, so an inline object won't re-fetch every render.
  */
 
-import { useEffect, useState } from "react";
 import {
-	loadGlideList,
 	type ListColumn,
 	type ListRecord,
 	type LoadGlideListOptions,
+	loadGlideList,
 } from "@servicenow/now-schema-ui-core";
+import { useEffect, useState } from "react";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
 

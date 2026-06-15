@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixPopover from "@radix-ui/react-popover";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const Popover = RadixPopover.Root;

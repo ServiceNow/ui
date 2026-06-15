@@ -1,21 +1,21 @@
+import {
+	Button,
+	ensureDaisyuiStyles,
+	type ListRecord,
+	NowList,
+	NowSchemaForm,
+	Switch,
+	setDaisyEnabled,
+} from "@servicenow/now-schema-ui-react";
 import { useEffect, useState } from "react";
 import {
 	HashRouter,
-	Routes,
-	Route,
 	Navigate,
+	Route,
+	Routes,
 	useNavigate,
 	useParams,
 } from "react-router-dom";
-import {
-	NowList,
-	NowSchemaForm,
-	Button,
-	Switch,
-	ensureDaisyuiStyles,
-	setDaisyEnabled,
-	type ListRecord,
-} from "@servicenow/now-schema-ui-react";
 
 /**
  * List → form drill-down, with hash routing.

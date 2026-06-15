@@ -1,6 +1,6 @@
-import React from "react";
 import * as RadixCheckbox from "@radix-ui/react-checkbox";
 import { CheckIcon, DividerHorizontalIcon } from "@radix-ui/react-icons";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export interface CheckboxProps

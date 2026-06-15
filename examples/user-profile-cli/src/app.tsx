@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { Box, Text, useApp, useInput, useStdin } from "ink";
+import { useState } from "react";
+import type { Connection } from "./connect";
 import LiveList from "./variants/LiveList";
 import LiveTable from "./variants/LiveTable";
-import type { Connection } from "./connect";
 
 /**
  * Shell for the terminal demo: browse a table's records with <NowList>, then

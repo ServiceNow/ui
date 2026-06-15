@@ -34,7 +34,6 @@
  * `sys_id` excluded).
  */
 
-import React from "react";
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -42,8 +41,9 @@ import {
 	DoubleArrowRightIcon,
 } from "@radix-ui/react-icons";
 import type { ListRecord } from "@servicenow/now-schema-ui-core";
-import { cx } from "../lib/cx";
+import React from "react";
 import { useGlideList } from "../hooks/useGlideList";
+import { cx } from "../lib/cx";
 import {
 	Select,
 	SelectContent,

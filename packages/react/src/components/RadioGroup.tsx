@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixRadio from "@radix-ui/react-radio-group";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export interface RadioGroupProps

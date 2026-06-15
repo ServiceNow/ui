@@ -24,20 +24,20 @@
  * mounts this component inside ServiceNow).
  */
 
+import * as Babel from "@babel/standalone";
+import { NowSchemaField, NowSchemaForm } from "@servicenow/now-schema-ui-react";
 import React, {
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
-	type ReactNode,
 } from "react";
-import * as Babel from "@babel/standalone";
-import { NowSchemaForm, NowSchemaField } from "@servicenow/now-schema-ui-react";
 import "@servicenow/now-schema-ui-react/style.css";
 import "./chrome.css";
 import pkg from "../../package.json";
-import { PRESETS, PRESET_GROUPS, type Preset } from "./presets";
+import { PRESET_GROUPS, PRESETS, type Preset } from "./presets";
 
 const VERSION = pkg.version;
 

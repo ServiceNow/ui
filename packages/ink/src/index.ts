@@ -10,87 +10,80 @@ import { registerDefaultWidgets } from "./widgets/index";
 
 registerDefaultWidgets();
 
+export type {
+	FieldSpec,
+	Option,
+	Tester,
+	UIOptions,
+	UISchema,
+	WidgetContext,
+	WidgetEntry,
+} from "@servicenow/now-schema-ui-core";
+/* ─── shared core re-exports for convenience ─── */
 export {
-	NowSchemaForm,
-	type NowSchemaFormProps,
-} from "./components/NowSchemaForm";
+	hasOptions,
+	hintOf,
+	isDisabled,
+	isReadOnly,
+	labelOf,
+	matchFormat,
+	matchKeyword,
+	matchType,
+	matchUiWidget,
+	optionsOf,
+	placeholderOf,
+	type SnHttpClient,
+	setHttpClient,
+} from "@servicenow/now-schema-ui-core";
+export {
+	FieldWrapper,
+	type FieldWrapperProps,
+} from "./components/FieldWrapper";
+export {
+	type FormContextValue,
+	useFormContext,
+} from "./components/FormContext";
+export {
+	NowList,
+	type NowListColumn,
+	type NowListProps,
+} from "./components/NowList";
 export {
 	NowSchemaField,
 	type NowSchemaFieldProps,
 	type NowSchemaFieldRenderContext,
 } from "./components/NowSchemaField";
 export {
-	FieldWrapper,
-	type FieldWrapperProps,
-} from "./components/FieldWrapper";
-export {
-	NowList,
-	type NowListProps,
-	type NowListColumn,
-} from "./components/NowList";
-export {
-	useFormContext,
-	type FormContextValue,
-} from "./components/FormContext";
-
+	NowSchemaForm,
+	type NowSchemaFormProps,
+} from "./components/NowSchemaForm";
 /* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
-export { useGlideForm, type UseGlideFormState } from "./hooks/useGlideForm";
+export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
 export {
-	useGlideList,
-	type UseGlideListState,
 	type ListSort,
+	type UseGlideListState,
+	useGlideList,
 } from "./hooks/useGlideList";
 export {
-	useGlideSubmit,
-	type UseGlideSubmitResult,
 	type SubmitStatus,
+	type UseGlideSubmitResult,
+	useGlideSubmit,
 } from "./hooks/useGlideSubmit";
 export {
-	useReferenceLookup,
 	type UseReferenceLookupOptions,
 	type UseReferenceLookupResult,
+	useReferenceLookup,
 } from "./hooks/useReferenceLookup";
-
 /* ─── widget registry (escape hatch for custom widgets) ─── */
 export {
+	clearWidgets,
+	dispatchWidget,
 	registerWidget,
 	setFallbackWidget,
-	dispatchWidget,
-	clearWidgets,
 } from "./registry";
-export { registerDefaultWidgets } from "./widgets/index";
 export type {
-	InkWidget,
 	InkFieldState,
+	InkWidget,
 	InkWidgetContext,
 } from "./widget-types";
-
-/* ─── shared core re-exports for convenience ─── */
-export {
-	setHttpClient,
-	type SnHttpClient,
-} from "@servicenow/now-schema-ui-core";
-export type {
-	WidgetContext,
-	UIOptions,
-	Tester,
-	WidgetEntry,
-} from "@servicenow/now-schema-ui-core";
-export {
-	matchType,
-	matchFormat,
-	matchUiWidget,
-	matchKeyword,
-	labelOf,
-	hintOf,
-	placeholderOf,
-	isReadOnly,
-	isDisabled,
-	optionsOf,
-	hasOptions,
-} from "@servicenow/now-schema-ui-core";
-export type {
-	Option,
-	FieldSpec,
-	UISchema,
-} from "@servicenow/now-schema-ui-core";
+export { registerDefaultWidgets } from "./widgets/index";

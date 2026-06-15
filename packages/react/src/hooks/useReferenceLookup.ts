@@ -12,14 +12,14 @@
  * stays idle and returns no options.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { JSONSchema7 } from "json-schema";
 import {
 	getReferenceQueryParams,
 	lookupReferences,
-	serializeReferenceChanges,
 	type ReferenceOption,
+	serializeReferenceChanges,
 } from "@servicenow/now-schema-ui-core";
+import type { JSONSchema7 } from "json-schema";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export type UseReferenceLookupOptions = {
 	/** Parent record table. When absent, the hook is inert. */

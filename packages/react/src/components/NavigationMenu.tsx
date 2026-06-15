@@ -1,6 +1,6 @@
-import React from "react";
-import * as RadixNav from "@radix-ui/react-navigation-menu";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
+import * as RadixNav from "@radix-ui/react-navigation-menu";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const NavigationMenu = React.forwardRef<

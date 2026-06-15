@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixAlertDialog from "@radix-ui/react-alert-dialog";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const AlertDialog = RadixAlertDialog.Root;

@@ -18,7 +18,7 @@
  */
 
 import type { JSONSchema7 } from "json-schema";
-import { fetchFormLayout, type FormQueryVariables } from "./api";
+import { type FormQueryVariables, fetchFormLayout } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
 import {
 	formLayoutToJsonSchema,

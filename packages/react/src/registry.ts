@@ -4,12 +4,12 @@
  * stays `registerWidget({tester, widget})` rather than method calls.
  */
 
-import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "@servicenow/now-schema-ui-core";
 import {
-	WidgetRegistry,
 	type WidgetEntry,
+	WidgetRegistry,
 } from "@servicenow/now-schema-ui-core";
+import type { JSONSchema7 } from "json-schema";
 import type { ReactWidget } from "./widget-types";
 
 const registry = new WidgetRegistry<ReactWidget>();

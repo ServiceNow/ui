@@ -1,6 +1,6 @@
 import { render } from "ink";
 import App from "./app";
-import { connect, type Connection } from "./connect";
+import { type Connection, connect } from "./connect";
 
 /**
  * Entry point. Connects to the instance via now-sdk's stored credentials,

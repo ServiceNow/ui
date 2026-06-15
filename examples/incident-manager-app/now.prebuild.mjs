@@ -1,7 +1,7 @@
 import {
-	servicenowFrontEndPlugins,
-	rollup,
 	glob,
+	rollup,
+	servicenowFrontEndPlugins,
 	uiPageSourceManifest,
 } from "@servicenow/isomorphic-rollup";
 

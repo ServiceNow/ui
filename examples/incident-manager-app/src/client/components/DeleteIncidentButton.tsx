@@ -1,15 +1,15 @@
-import { useState } from "react";
 import {
 	AlertDialog,
-	AlertDialogTrigger,
+	AlertDialogAction,
+	AlertDialogCancel,
 	AlertDialogContent,
-	AlertDialogTitle,
 	AlertDialogDescription,
 	AlertDialogFooter,
-	AlertDialogCancel,
-	AlertDialogAction,
+	AlertDialogTitle,
+	AlertDialogTrigger,
 	Button,
 } from "@servicenow/now-schema-ui-react";
+import { useState } from "react";
 import { deleteIncident } from "../services/incidentApi";
 
 /**

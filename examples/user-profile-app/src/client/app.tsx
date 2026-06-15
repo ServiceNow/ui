@@ -1,22 +1,22 @@
-import { useEffect, useState } from "react";
 import {
 	Card,
+	CardBody,
 	CardHeader,
 	CardTitle,
-	CardBody,
+	ensureDaisyuiStyles,
 	Field,
 	Input,
 	RadioGroup,
 	RadioItem,
 	Switch,
-	ensureDaisyuiStyles,
 	setDaisyEnabled,
 } from "@servicenow/now-schema-ui-react";
+import { useEffect, useState } from "react";
+import ByoSchema from "./variants/ByoSchema";
+import CustomRender from "./variants/CustomRender";
 import Default from "./variants/Default";
 import SchemaFiltered from "./variants/SchemaFiltered";
 import UiOverrides from "./variants/UiOverrides";
-import CustomRender from "./variants/CustomRender";
-import ByoSchema from "./variants/ByoSchema";
 
 /**
  * Shell for the demo: one sys_id input, a radio picker for the variant, and

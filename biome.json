@@ -1,15 +1,12 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
 	"files": {
-		"includes": [
-			"**",
-			"!**/node_modules",
-			"!**/dist",
-			"!docs",
-			"!examples/**/src/fluent/generated",
-			"!examples/**/@types",
-			"!examples/**/static-content"
-		]
+		"includes": ["**", "!docs", "!**/src/fluent/generated"]
 	},
 	"linter": {
 		"enabled": true,
@@ -30,7 +27,9 @@
 			}
 		}
 	},
-	"assist": {
-		"enabled": false
+	"html": {
+		"formatter": {
+			"enabled": true
+		}
 	}
 }

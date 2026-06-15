@@ -1,6 +1,6 @@
-import React from "react";
 import * as RadixAccordion from "@radix-ui/react-accordion";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const Accordion = React.forwardRef<

@@ -10,10 +10,10 @@
  * `showLabel={false}`.
  */
 
-import type { ReactNode } from "react";
-import { Box, Text } from "ink";
 import type { WidgetContext } from "@servicenow/now-schema-ui-core";
 import { hintOf, labelOf } from "@servicenow/now-schema-ui-core";
+import { Box, Text } from "ink";
+import type { ReactNode } from "react";
 
 export type FieldWrapperProps = {
 	ctx: WidgetContext;
