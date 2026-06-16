@@ -1,5 +1,5 @@
-import type { ListRecord } from "@servicenow/now-schema-ui-core";
-import { NowList } from "@servicenow/now-schema-ui-ink";
+import type { ListRecord } from "@servicenow/core-components";
+import { NowList } from "@servicenow/ink-components";
 import { Box, Text } from "ink";
 import type { Connection } from "../connect";
 

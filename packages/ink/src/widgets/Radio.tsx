@@ -1,11 +1,11 @@
-import type { Tester } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	hintOf,
 	labelOf,
 	type Option,
 	optionsOf,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { Box, Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { fieldMarker } from "../components/FieldWrapper";

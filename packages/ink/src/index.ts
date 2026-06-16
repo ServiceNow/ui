@@ -1,5 +1,5 @@
 /**
- * Public API of `@servicenow/now-schema-ui-ink`.
+ * Public API of `@servicenow/ink-components`.
  *
  * Side-effect on import: registers the default widget catalog (the Ink
  * equivalent of the React adapter's catalog). Import this package once
@@ -18,7 +18,7 @@ export type {
 	UISchema,
 	WidgetContext,
 	WidgetEntry,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 /* ─── shared core re-exports for convenience ─── */
 export {
 	hasOptions,
@@ -34,7 +34,7 @@ export {
 	placeholderOf,
 	type SnHttpClient,
 	setHttpClient,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 export {
 	FieldWrapper,
 	type FieldWrapperProps,

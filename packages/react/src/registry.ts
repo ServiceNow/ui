@@ -4,11 +4,8 @@
  * stays `registerWidget({tester, widget})` rather than method calls.
  */
 
-import type { UIOptions } from "@servicenow/now-schema-ui-core";
-import {
-	type WidgetEntry,
-	WidgetRegistry,
-} from "@servicenow/now-schema-ui-core";
+import type { UIOptions } from "@servicenow/core-components";
+import { type WidgetEntry, WidgetRegistry } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import type { ReactWidget } from "./widget-types";
 

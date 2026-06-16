@@ -6,7 +6,7 @@ import {
 	NowSchemaForm,
 	Switch,
 	setDaisyEnabled,
-} from "@servicenow/now-schema-ui-react";
+} from "@servicenow/react-components";
 import { useEffect, useState } from "react";
 import {
 	HashRouter,

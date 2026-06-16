@@ -1,4 +1,4 @@
-import { NowSchemaField, NowSchemaForm } from "@servicenow/now-schema-ui-react";
+import { NowSchemaField, NowSchemaForm } from "@servicenow/react-components";
 
 /**
  * Variant 3 — table mode with per-field overrides.

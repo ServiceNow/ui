@@ -1,5 +1,5 @@
 {
-	"name": "@servicenow/now-schema-ui-react",
+	"name": "@servicenow/react-components",
 	"version": "0.0.2",
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
@@ -30,7 +30,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@servicenow/now-schema-ui-core": "workspace:*",
+		"@servicenow/core-components": "workspace:*",
 		"@types/json-schema": "catalog:",
 		"@radix-ui/react-accordion": "1.2.13",
 		"@radix-ui/react-alert-dialog": "1.1.16",
@@ -54,6 +54,10 @@
 		"@radix-ui/react-toggle": "1.1.11",
 		"@radix-ui/react-toggle-group": "1.1.12",
 		"@radix-ui/react-tooltip": "1.2.9"
+	},
+	"devDependencies": {
+		"tsup": "catalog:",
+		"typescript": "catalog:"
 	},
 	"peerDependencies": {
 		"react": ">=18",

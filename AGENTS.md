@@ -246,7 +246,7 @@ In **table mode** the form does all of this for you. For more control, the
 two hooks are exported from the React package:
 
 ```tsx
-import { useGlideForm, useGlideSubmit } from '@servicenow/now-schema-ui-react'
+import { useGlideForm, useGlideSubmit } from '@servicenow/react-components'
 
 const { schema, record, error } = useGlideForm('incident', sysId)
 const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
@@ -299,7 +299,7 @@ Default widgets:
 ### Register a custom widget
 
 ```tsx
-import { registerWidget, matchUiWidget, FieldWrapper } from '@servicenow/now-schema-ui-react'
+import { registerWidget, matchUiWidget, FieldWrapper } from '@servicenow/react-components'
 
 registerWidget({
     tester: matchUiWidget('rating'),
@@ -320,7 +320,7 @@ registerWidget({
 ### Replace the default catalog
 
 ```tsx
-import { clearWidgets, registerDefaultWidgets, registerWidget, matchType } from '@servicenow/now-schema-ui-react'
+import { clearWidgets, registerDefaultWidgets, registerWidget, matchType } from '@servicenow/react-components'
 
 clearWidgets()
 registerDefaultWidgets()   // re-add the bundled defaults
@@ -339,10 +339,10 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 
 | Package | What it is | When to depend on it |
 |---|---|---|
-| `@servicenow/now-schema-ui-react` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, widget registry | All React consumers |
-| `@servicenow/now-schema-ui-core` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
+| `@servicenow/react-components` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, widget registry | All React consumers |
+| `@servicenow/core-components` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
 | `@servicenow/now-schema-ui-glide` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
-| `@servicenow/now-schema-ui-react/style.css` | Default stylesheet | Import alongside the React adapter |
+| `@servicenow/react-components/style.css` | Default stylesheet | Import alongside the React adapter |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't
 depend on it directly unless you're writing a new adapter.
@@ -392,7 +392,7 @@ stylesheet for multi-column layouts.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Form renders unstyled | Stylesheet not imported. | `import '@servicenow/now-schema-ui-react/style.css'`. |
+| Form renders unstyled | Stylesheet not imported. | `import '@servicenow/react-components/style.css'`. |
 | `<NowSchemaField>` ignored | Not a direct child of `<NowSchemaForm>`. | Move it up — only top-level children are scanned. |
 | Edits don't show up | Controlled but no `onChange`. | Either add `onChange`, or switch to `defaultData`. |
 | Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideRecord`. |

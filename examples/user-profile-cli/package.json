@@ -1,7 +1,7 @@
 {
 	"name": "user-profile-cli",
 	"version": "0.0.1",
-	"description": "Terminal demo of @servicenow/now-schema-ui-ink for sys_user.",
+	"description": "Terminal demo of @servicenow/ink-components for sys_user.",
 	"license": "UNLICENSED",
 	"private": true,
 	"type": "module",
@@ -18,8 +18,8 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@servicenow/now-schema-ui-core": "workspace:*",
-		"@servicenow/now-schema-ui-ink": "workspace:*",
+		"@servicenow/core-components": "workspace:*",
+		"@servicenow/ink-components": "workspace:*",
 		"@servicenow/sdk-cli": "catalog:",
 		"ink": "catalog:",
 		"react": "catalog:"

@@ -11,14 +11,14 @@
  * wires it to the reference lookup and the field's value.
  */
 
-import type { Tester } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
 import {
 	getReferenceSelection,
 	isDisabled,
 	isReadOnly,
 	placeholderOf,
 	type ReferenceOption,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { useEffect, useState } from "react";
 import { FieldWrapper } from "../components/FieldWrapper";
 import { useFormContext } from "../components/FormContext";

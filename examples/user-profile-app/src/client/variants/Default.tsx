@@ -1,4 +1,4 @@
-import { NowSchemaForm } from "@servicenow/now-schema-ui-react";
+import { NowSchemaForm } from "@servicenow/react-components";
 
 /**
  * Variant 1 — table mode.

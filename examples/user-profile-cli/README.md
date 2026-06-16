@@ -1,6 +1,6 @@
 # instance-cli
 
-Terminal demo of [`@servicenow/now-schema-ui-ink`](../../packages/ink) — the
+Terminal demo of [`@servicenow/ink-components`](../../packages/ink) — the
 Ink front end for schema-driven ServiceNow forms. Browse a table with
 `<NowList>`, open a row, and edit it in `<NowSchemaForm>`.
 

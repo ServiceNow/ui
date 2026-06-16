@@ -5,7 +5,7 @@ file under [`src/client/variants/`](./src/client/variants) is a self-contained
 pattern you can read and copy. `app.tsx` is just a sys_id input + a radio
 picker to switch between variants; everything else is now-sdk scaffolding.
 
-Consumes `@servicenow/now-schema-ui-react` and `@servicenow/now-schema-ui-glide`
+Consumes `@servicenow/react-components` and `@servicenow/now-schema-ui-glide`
 via `workspace:*` — library rebuilds reflect without a re-install.
 
 ## Run

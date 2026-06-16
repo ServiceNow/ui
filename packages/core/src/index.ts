@@ -1,7 +1,7 @@
 /**
- * `@servicenow/now-schema-ui-core` — adapter-neutral primitives.
+ * `@servicenow/core-components` — adapter-neutral primitives.
  *
- * Most consumers want `@servicenow/now-schema-ui-react` (the React adapter).
+ * Most consumers want `@servicenow/react-components` (the React adapter).
  * This package exists for:
  *   - authors of new adapters (Vue / Angular / Solid / vanilla)
  *   - integrations that need the schema walkers or tester helpers without

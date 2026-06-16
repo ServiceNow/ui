@@ -1,4 +1,4 @@
-import type { Tester } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	hintOf,
@@ -6,7 +6,7 @@ import {
 	isReadOnly,
 	labelOf,
 	optionsOf,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import { RadioGroup, RadioItem } from "../components/RadioGroup";
 import type { ReactWidget } from "../widget-types";

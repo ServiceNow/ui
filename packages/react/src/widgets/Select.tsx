@@ -1,11 +1,11 @@
-import type { Tester } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	isDisabled,
 	isReadOnly,
 	optionsOf,
 	placeholderOf,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { FieldWrapper } from "../components/FieldWrapper";
 import {
 	Select,

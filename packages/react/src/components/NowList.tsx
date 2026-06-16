@@ -40,7 +40,7 @@ import {
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
 } from "@radix-ui/react-icons";
-import type { ListRecord } from "@servicenow/now-schema-ui-core";
+import type { ListRecord } from "@servicenow/core-components";
 import React from "react";
 import { useGlideList } from "../hooks/useGlideList";
 import { cx } from "../lib/cx";

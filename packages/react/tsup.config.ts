@@ -10,7 +10,7 @@ export default defineConfig({
 		"react",
 		"react-dom",
 		"react/jsx-runtime",
-		"@servicenow/now-schema-ui-core",
+		"@servicenow/core-components",
 
 		// All Radix primitive packages stay external so consumers resolve a
 		// single copy from their own node_modules (avoids duplicate React

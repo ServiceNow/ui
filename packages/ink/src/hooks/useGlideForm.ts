@@ -11,7 +11,7 @@
 import {
 	type LoadGlideFormResult,
 	loadGlideForm,
-} from "@servicenow/now-schema-ui-core";
+} from "@servicenow/core-components";
 import { useCallback, useEffect, useState } from "react";
 
 export type UseGlideFormState = {

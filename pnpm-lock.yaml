@@ -68,22 +68,13 @@ importers:
       '@biomejs/biome':
         specifier: 'catalog:'
         version: 2.4.16
-      tsup:
-        specifier: 'catalog:'
-        version: 8.5.1(@swc/core@1.15.11)(typescript@6.0.3)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
 
   examples/component-showcase-app:
     dependencies:
       '@radix-ui/react-icons':
         specifier: 'catalog:'
         version: 1.3.2(react@19.2.7)
-      '@servicenow/now-schema-ui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/now-schema-ui-react':
+      '@servicenow/react-components':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -111,10 +102,10 @@ importers:
 
   examples/incident-manager-app:
     dependencies:
-      '@servicenow/now-schema-ui-core':
+      '@servicenow/core-components':
         specifier: workspace:*
         version: link:../../packages/core
-      '@servicenow/now-schema-ui-react':
+      '@servicenow/react-components':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -142,10 +133,7 @@ importers:
 
   examples/list-form-app:
     dependencies:
-      '@servicenow/now-schema-ui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/now-schema-ui-react':
+      '@servicenow/react-components':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -179,10 +167,7 @@ importers:
       '@babel/standalone':
         specifier: 'catalog:'
         version: 7.29.7
-      '@servicenow/now-schema-ui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/now-schema-ui-react':
+      '@servicenow/react-components':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -213,10 +198,7 @@ importers:
 
   examples/user-profile-app:
     dependencies:
-      '@servicenow/now-schema-ui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/now-schema-ui-react':
+      '@servicenow/react-components':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -244,10 +226,10 @@ importers:
 
   examples/user-profile-cli:
     dependencies:
-      '@servicenow/now-schema-ui-core':
+      '@servicenow/core-components':
         specifier: workspace:*
         version: link:../../packages/core
-      '@servicenow/now-schema-ui-ink':
+      '@servicenow/ink-components':
         specifier: workspace:*
         version: link:../../packages/ink
       '@servicenow/sdk-cli':
@@ -278,10 +260,17 @@ importers:
       sn-http-request:
         specifier: 'catalog:'
         version: 24.0.3
+    devDependencies:
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.1(@swc/core@1.15.11)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   packages/ink:
     dependencies:
-      '@servicenow/now-schema-ui-core':
+      '@servicenow/core-components':
         specifier: workspace:*
         version: link:../core
       '@types/json-schema':
@@ -296,6 +285,13 @@ importers:
       react:
         specifier: '>=18'
         version: 19.2.7
+    devDependencies:
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.1(@swc/core@1.15.11)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   packages/react:
     dependencies:
@@ -365,7 +361,7 @@ importers:
       '@radix-ui/react-tooltip':
         specifier: 1.2.9
         version: 1.2.9(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@servicenow/now-schema-ui-core':
+      '@servicenow/core-components':
         specifier: workspace:*
         version: link:../core
       '@types/json-schema':
@@ -377,6 +373,13 @@ importers:
       react-dom:
         specifier: '>=18'
         version: 19.2.7(react@19.2.7)
+    devDependencies:
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.1(@swc/core@1.15.11)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
 packages:
 

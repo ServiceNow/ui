@@ -6,7 +6,7 @@ import "./app.css";
 // Required — the components reference these tokens, and they ship only via
 // this subpath export (the @layer component CSS is injected at runtime on
 // package import). now-sdk bundles it into the page's JS at build time.
-import "@servicenow/now-schema-ui-react/style.css";
+import "@servicenow/react-components/style.css";
 
 const rootElement = document.getElementById("root");
 if (rootElement) {

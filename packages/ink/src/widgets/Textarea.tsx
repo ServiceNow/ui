@@ -1,5 +1,5 @@
-import type { Tester } from "@servicenow/now-schema-ui-core";
-import { placeholderOf } from "@servicenow/now-schema-ui-core";
+import type { Tester } from "@servicenow/core-components";
+import { placeholderOf } from "@servicenow/core-components";
 import { Box } from "ink";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
