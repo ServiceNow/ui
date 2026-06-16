@@ -17,8 +17,8 @@
 
 import {
 	fetchRecordList,
-	type RecordListVariables,
 	type RecordListResult,
+	type RecordListVariables,
 } from "./api";
 
 export type LoadGlideListOptions = Omit<RecordListVariables, "table">;

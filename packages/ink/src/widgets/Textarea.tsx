@@ -1,7 +1,7 @@
-import { Box } from "ink";
-import TextInput from "ink-text-input";
 import type { Tester } from "@servicenow/now-schema-ui-core";
 import { placeholderOf } from "@servicenow/now-schema-ui-core";
+import { Box } from "ink";
+import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";

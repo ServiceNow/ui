@@ -1,5 +1,5 @@
-import { Box, Text } from "ink";
 import { NowSchemaForm } from "@servicenow/now-schema-ui-ink";
+import { Box, Text } from "ink";
 import type { Connection } from "../connect";
 
 /**

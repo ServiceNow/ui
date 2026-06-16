@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixProgress from "@radix-ui/react-progress";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export type ProgressTone = "accent" | "positive" | "caution" | "negative";

@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixHoverCard from "@radix-ui/react-hover-card";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const HoverCard = RadixHoverCard.Root;

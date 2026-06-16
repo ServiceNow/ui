@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixSeparator from "@radix-ui/react-separator";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export interface SeparatorProps

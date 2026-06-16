@@ -11,7 +11,6 @@
  * wires it to the reference lookup and the field's value.
  */
 
-import { useEffect, useState } from "react";
 import type { Tester } from "@servicenow/now-schema-ui-core";
 import {
 	getReferenceSelection,
@@ -20,10 +19,11 @@ import {
 	placeholderOf,
 	type ReferenceOption,
 } from "@servicenow/now-schema-ui-core";
+import { useEffect, useState } from "react";
 import { FieldWrapper } from "../components/FieldWrapper";
+import { useFormContext } from "../components/FormContext";
 import { Input } from "../components/Input";
 import { Typeahead } from "../components/Typeahead";
-import { useFormContext } from "../components/FormContext";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";
 import type { ReactWidget } from "../widget-types";
 

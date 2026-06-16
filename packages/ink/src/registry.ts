@@ -5,12 +5,12 @@
  * `registerWidget({ tester, widget })`.
  */
 
-import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "@servicenow/now-schema-ui-core";
 import {
-	WidgetRegistry,
 	type WidgetEntry,
+	WidgetRegistry,
 } from "@servicenow/now-schema-ui-core";
+import type { JSONSchema7 } from "json-schema";
 import type { InkWidget } from "./widget-types";
 
 const registry = new WidgetRegistry<InkWidget>();

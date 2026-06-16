@@ -1,0 +1,12 @@
+#!/bin/sh
+# Auto-format and lint staged files with Biome before committing.
+# Installed via the "prepare" script in package.json (sets core.hooksPath).
+# Bypass with `git commit --no-verify` when needed.
+
+# Format + apply safe fixes to staged files only.
+pnpm exec biome check --write --staged --no-errors-on-unmatched || exit 1
+
+# Re-stage anything Biome rewrote so the fixes land in this commit.
+git update-index --again
+
+exit 0

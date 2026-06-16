@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { NowSchemaForm, type UISchema } from "@servicenow/now-schema-ui-react";
+import { useState } from "react";
 
 /**
  * Variant 4 — bring-your-own schema.

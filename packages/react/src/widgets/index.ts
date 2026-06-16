@@ -8,19 +8,19 @@
  */
 
 import { registerWidget, setFallbackWidget } from "../registry";
-import { stringTester, stringWidget } from "./String";
 import { booleanTester, booleanWidget } from "./Boolean";
-import { numberTester, numberWidget } from "./Number";
-import { selectTester, selectWidget } from "./Select";
 import { dateTester, dateWidget } from "./Date";
 import { datetimeTester, datetimeWidget } from "./DateTime";
 import { emailTester, emailWidget } from "./Email";
-import { urlTester, urlWidget } from "./Url";
+import { fallbackWidget } from "./Fallback";
+import { numberTester, numberWidget } from "./Number";
 import { passwordTester, passwordWidget } from "./Password";
-import { textareaTester, textareaWidget } from "./Textarea";
 import { radioTester, radioWidget } from "./Radio";
 import { referenceTester, referenceWidget } from "./Reference";
-import { fallbackWidget } from "./Fallback";
+import { selectTester, selectWidget } from "./Select";
+import { stringTester, stringWidget } from "./String";
+import { textareaTester, textareaWidget } from "./Textarea";
+import { urlTester, urlWidget } from "./Url";
 
 export function registerDefaultWidgets(): void {
 	registerWidget({ tester: stringTester, widget: stringWidget });

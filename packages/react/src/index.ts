@@ -25,99 +25,89 @@
 import "./tokens.css";
 import "./daisy-fixes.css";
 import "./Form.css";
-import { ensureBaseStyles } from "./lib/inject-static";
 import { ensureProtoStyles } from "./lib/inject-proto";
+import { ensureBaseStyles } from "./lib/inject-static";
 import { registerDefaultWidgets } from "./widgets/index";
 
 ensureBaseStyles();
 ensureProtoStyles();
 registerDefaultWidgets();
 
+/* ─── shared core re-exports for convenience ─── */
+export type {
+	FieldSpec,
+	ListColumn,
+	ListFieldValue,
+	ListRecord,
+	LoadGlideListOptions,
+	LoadGlideListResult,
+	Option,
+	Tester,
+	UIOptions,
+	UISchema,
+	WidgetContext,
+	WidgetEntry,
+} from "@servicenow/now-schema-ui-core";
+export {
+	hasOptions,
+	hintOf,
+	isDisabled,
+	isReadOnly,
+	labelOf,
+	matchFormat,
+	matchKeyword,
+	matchType,
+	matchUiWidget,
+	optionsOf,
+	placeholderOf,
+} from "@servicenow/now-schema-ui-core";
 /* ─── UI primitives (Button, Input, Select, Dialog, …) ─── */
 export * from "./components";
-
-/* ─── DaisyUI bridge (opt-in; off by default) ─── */
-export { cx, type ClassValue } from "./lib/cx";
-export { isDaisyEnabled, setDaisyEnabled, DAISY_MAP } from "./lib/daisy";
-export { ensureDaisyuiStyles } from "./lib/inject-daisyui";
-export { ensureProtoStyles } from "./lib/inject-proto";
-export { ensureBaseStyles } from "./lib/inject-static";
-
 export {
-	NowSchemaForm,
-	type NowSchemaFormProps,
-} from "./components/NowSchemaForm";
+	FieldWrapper,
+	type FieldWrapperProps,
+} from "./components/FieldWrapper";
+/* ─── record list (Workspace-style; table mode fetches via core) ─── */
+export {
+	NowList,
+	type NowListColumn,
+	type NowListProps,
+	type NowListSort,
+} from "./components/NowList";
 export {
 	NowSchemaField,
 	type NowSchemaFieldProps,
 	type NowSchemaFieldRenderContext,
 } from "./components/NowSchemaField";
 export {
-	FieldWrapper,
-	type FieldWrapperProps,
-} from "./components/FieldWrapper";
-
-/* ─── record list (Workspace-style; table mode fetches via core) ─── */
-export {
-	NowList,
-	type NowListProps,
-	type NowListColumn,
-	type NowListSort,
-} from "./components/NowList";
-
+	NowSchemaForm,
+	type NowSchemaFormProps,
+} from "./components/NowSchemaForm";
 /* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
-export { useGlideForm, type UseGlideFormState } from "./hooks/useGlideForm";
-export { useGlideList, type UseGlideListState } from "./hooks/useGlideList";
+export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
+export { type UseGlideListState, useGlideList } from "./hooks/useGlideList";
 export {
-	useGlideSubmit,
-	type UseGlideSubmitResult,
 	type SubmitStatus,
+	type UseGlideSubmitResult,
+	useGlideSubmit,
 } from "./hooks/useGlideSubmit";
 export {
-	useReferenceLookup,
 	type UseReferenceLookupOptions,
 	type UseReferenceLookupResult,
+	useReferenceLookup,
 } from "./hooks/useReferenceLookup";
-
+/* ─── DaisyUI bridge (opt-in; off by default) ─── */
+export { type ClassValue, cx } from "./lib/cx";
+export { DAISY_MAP, isDaisyEnabled, setDaisyEnabled } from "./lib/daisy";
+export { ensureDaisyuiStyles } from "./lib/inject-daisyui";
+export { ensureProtoStyles } from "./lib/inject-proto";
+export { ensureBaseStyles } from "./lib/inject-static";
 /* ─── widget registry (escape hatch for custom widgets) ─── */
 export {
+	clearWidgets,
+	dispatchWidget,
 	registerWidget,
 	setFallbackWidget,
-	dispatchWidget,
-	clearWidgets,
 } from "./registry";
-export { registerDefaultWidgets } from "./widgets/index";
 export type { ReactWidget } from "./widget-types";
-
-/* ─── shared core re-exports for convenience ─── */
-export type {
-	WidgetContext,
-	UIOptions,
-	Tester,
-	WidgetEntry,
-} from "@servicenow/now-schema-ui-core";
-export {
-	matchType,
-	matchFormat,
-	matchUiWidget,
-	matchKeyword,
-	labelOf,
-	hintOf,
-	placeholderOf,
-	isReadOnly,
-	isDisabled,
-	optionsOf,
-	hasOptions,
-} from "@servicenow/now-schema-ui-core";
-export type {
-	Option,
-	FieldSpec,
-	UISchema,
-} from "@servicenow/now-schema-ui-core";
-export type {
-	ListRecord,
-	ListFieldValue,
-	ListColumn,
-	LoadGlideListResult,
-	LoadGlideListOptions,
-} from "@servicenow/now-schema-ui-core";
+export { registerDefaultWidgets } from "./widgets/index";

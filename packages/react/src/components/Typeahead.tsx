@@ -1,10 +1,10 @@
-import React from "react";
-import { createPortal } from "react-dom";
 import {
 	CheckIcon,
-	MagnifyingGlassIcon,
 	Cross2Icon,
+	MagnifyingGlassIcon,
 } from "@radix-ui/react-icons";
+import React from "react";
+import { createPortal } from "react-dom";
 import { cx } from "../lib/cx";
 
 /**

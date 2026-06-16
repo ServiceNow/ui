@@ -8,110 +8,109 @@
  *     pulling React in
  */
 
-export type { WidgetContext, UIOptions, Tester } from "./context";
+export type { Tester, UIOptions, WidgetContext } from "./context";
 export {
-	WidgetRegistry,
-	matchType,
-	matchFormat,
-	matchUiWidget,
-	matchKeyword,
-} from "./registry";
-export type { WidgetEntry } from "./registry";
-export {
-	labelOf,
-	hintOf,
-	placeholderOf,
-	isReadOnly,
-	isDisabled,
-	optionsOf,
-	hasOptions,
-	type Option,
-} from "./schema";
-export {
-	walkSchema,
-	type FieldSpec,
-	type UISchema,
-	type UILayout,
-	type UISection,
-	type UISectionRow,
-	type UISectionCell,
-} from "./walk";
-
-/* ─── Glide loader (ServiceNow-specific) ─── */
-export type {
-	FormLayout,
-	SectionLayout,
-	SectionRow,
-	SectionCell,
-	ElementData,
-	ElementDictionary,
-	RecordValue,
-	FormMessage,
-	FieldMessage,
-	GraphQLFormLayoutResponse,
-	GraphQLError,
-	ListFieldValue,
-	ListRecord,
-	ListColumn,
-	GraphQLRecordListResponse,
-	RecordListLayout,
-	RecordListColumnDef,
-	RecordListLayoutQuery,
-	RecordListQueryRow,
-	GraphQLReferenceDataResponse,
-	ReferenceDataRetriever,
-	ReferenceDataRecord,
-} from "./glide/types";
-export {
+	type FormQueryVariables,
 	fetchFormLayout,
-	updateRecord,
 	fetchRecordList,
 	fetchReferenceData,
-	setHttpClient,
-	type SnHttpClient,
-	type FormQueryVariables,
-	type RecordListVariables,
 	type RecordListResult,
+	type RecordListVariables,
 	type ReferenceDataVariables,
+	type SnHttpClient,
+	setHttpClient,
+	updateRecord,
 } from "./glide/api";
-export {
-	REFERENCE_KEYWORD,
-	getReferenceExtension,
-	getReferenceTarget,
-	getReferenceSelection,
-	getReferenceQueryParams,
-	lookupReferences,
-	serializeReferenceChanges,
-	toReferenceOption,
-	type ReferenceExtension,
-	type ReferenceTarget,
-	type ReferenceSelection,
-	type ReferenceOption,
-	type ReferenceQueryParams,
-	type LookupReferencesOptions,
-} from "./glide/reference";
 export {
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
 export {
+	type LoadGlideListOptions,
+	type LoadGlideListResult,
+	loadGlideList,
+} from "./glide/list";
+export {
+	type LoadGlideFormMeta,
+	type LoadGlideFormOptions,
+	type LoadGlideFormResult,
+	loadGlideForm,
+} from "./glide/load";
+export {
+	buildFormQuery,
+	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+	NOW_SCHEMA_UI_FORM_QUERY,
+	OPTIONAL_DICTIONARY_FIELDS,
+} from "./glide/queries";
+export {
+	getReferenceExtension,
+	getReferenceQueryParams,
+	getReferenceSelection,
+	getReferenceTarget,
+	type LookupReferencesOptions,
+	lookupReferences,
+	REFERENCE_KEYWORD,
+	type ReferenceExtension,
+	type ReferenceOption,
+	type ReferenceQueryParams,
+	type ReferenceSelection,
+	type ReferenceTarget,
+	serializeReferenceChanges,
+	toReferenceOption,
+} from "./glide/reference";
+export {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
 } from "./glide/transform";
+/* ─── Glide loader (ServiceNow-specific) ─── */
+export type {
+	ElementData,
+	ElementDictionary,
+	FieldMessage,
+	FormLayout,
+	FormMessage,
+	GraphQLError,
+	GraphQLFormLayoutResponse,
+	GraphQLRecordListResponse,
+	GraphQLReferenceDataResponse,
+	ListColumn,
+	ListFieldValue,
+	ListRecord,
+	RecordListColumnDef,
+	RecordListLayout,
+	RecordListLayoutQuery,
+	RecordListQueryRow,
+	RecordValue,
+	ReferenceDataRecord,
+	ReferenceDataRetriever,
+	SectionCell,
+	SectionLayout,
+	SectionRow,
+} from "./glide/types";
+export type { WidgetEntry } from "./registry";
 export {
-	loadGlideForm,
-	type LoadGlideFormResult,
-	type LoadGlideFormMeta,
-	type LoadGlideFormOptions,
-} from "./glide/load";
+	matchFormat,
+	matchKeyword,
+	matchType,
+	matchUiWidget,
+	WidgetRegistry,
+} from "./registry";
 export {
-	loadGlideList,
-	type LoadGlideListResult,
-	type LoadGlideListOptions,
-} from "./glide/list";
+	hasOptions,
+	hintOf,
+	isDisabled,
+	isReadOnly,
+	labelOf,
+	type Option,
+	optionsOf,
+	placeholderOf,
+} from "./schema";
 export {
-	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
-	NOW_SCHEMA_UI_FORM_QUERY,
-	buildFormQuery,
-	OPTIONAL_DICTIONARY_FIELDS,
-} from "./glide/queries";
+	type FieldSpec,
+	type UILayout,
+	type UISchema,
+	type UISection,
+	type UISectionCell,
+	type UISectionRow,
+	walkSchema,
+} from "./walk";

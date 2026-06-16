@@ -1,10 +1,10 @@
-import React from "react";
 import * as RadixDropdown from "@radix-ui/react-dropdown-menu";
 import {
 	CheckIcon,
 	ChevronRightIcon,
 	DotFilledIcon,
 } from "@radix-ui/react-icons";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const DropdownMenu = RadixDropdown.Root;

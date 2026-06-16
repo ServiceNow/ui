@@ -1,6 +1,6 @@
-import React from "react";
-import * as RadixSelect from "@radix-ui/react-select";
 import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons";
+import * as RadixSelect from "@radix-ui/react-select";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const Select = RadixSelect.Root;

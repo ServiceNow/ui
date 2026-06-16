@@ -64,27 +64,27 @@ async function getHttp(): Promise<SnHttpClient> {
 	return _http;
 }
 
-import type {
-	FormLayout,
-	GraphQLFormLayoutResponse,
-	ListFieldValue,
-	ListRecord,
-	ListColumn,
-	GraphQLRecordListResponse,
-	RecordListColumnDef,
-	RecordListQueryRow,
-	GraphQLReferenceDataResponse,
-	ReferenceDataRetriever,
-} from "./types";
 import {
+	buildFormQuery,
 	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
 	OPTIONAL_DICTIONARY_FIELDS,
-	buildFormQuery,
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_RECORD_LIST_QUERY,
 	SN_REFERENCE_DATA_OPERATION_NAME,
 	SN_REFERENCE_DATA_QUERY,
 } from "./queries";
+import type {
+	FormLayout,
+	GraphQLFormLayoutResponse,
+	GraphQLRecordListResponse,
+	GraphQLReferenceDataResponse,
+	ListColumn,
+	ListFieldValue,
+	ListRecord,
+	RecordListColumnDef,
+	RecordListQueryRow,
+	ReferenceDataRetriever,
+} from "./types";
 
 export type FormQueryVariables = {
 	table: string;

@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixScrollArea from "@radix-ui/react-scroll-area";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export interface ScrollAreaProps

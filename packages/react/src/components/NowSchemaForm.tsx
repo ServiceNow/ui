@@ -24,31 +24,31 @@
  *     exists. Customize the button text via `submitLabel`.
  */
 
+import type { UIOptions } from "@servicenow/now-schema-ui-core";
+import {
+	type FieldSpec,
+	type UISchema,
+	walkSchema,
+} from "@servicenow/now-schema-ui-core";
+import type { JSONSchema7 } from "json-schema";
 import {
 	Children,
+	type FormEvent,
 	isValidElement,
+	type ReactElement,
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useMemo,
 	useState,
-	type FormEvent,
-	type ReactElement,
-	type ReactNode,
 } from "react";
-import type { JSONSchema7 } from "json-schema";
-import type { UIOptions } from "@servicenow/now-schema-ui-core";
-import {
-	walkSchema,
-	type FieldSpec,
-	type UISchema,
-} from "@servicenow/now-schema-ui-core";
+import { useGlideForm } from "../hooks/useGlideForm";
+import { useGlideSubmit } from "../hooks/useGlideSubmit";
+import { dispatchWidget } from "../registry";
 import { Button } from "./Button";
 import { FormContext } from "./FormContext";
 import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
-import { dispatchWidget } from "../registry";
-import { useGlideForm } from "../hooks/useGlideForm";
-import { useGlideSubmit } from "../hooks/useGlideSubmit";
 
 /**
  * Argument passed to a consumer's `onSubmit`. Behaves like a synthetic

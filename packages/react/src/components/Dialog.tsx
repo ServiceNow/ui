@@ -1,6 +1,6 @@
-import React from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { Cross2Icon } from "@radix-ui/react-icons";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const Dialog = RadixDialog.Root;

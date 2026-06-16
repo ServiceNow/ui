@@ -1,10 +1,10 @@
-import type { JSONSchema7 } from "json-schema";
 import type { Tester } from "@servicenow/now-schema-ui-core";
 import {
 	isDisabled,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/now-schema-ui-core";
+import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/FieldWrapper";
 import { Input } from "../components/Input";
 import type { ReactWidget } from "../widget-types";

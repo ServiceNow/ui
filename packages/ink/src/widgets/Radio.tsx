@@ -1,13 +1,13 @@
-import { Box, Text } from "ink";
-import type { JSONSchema7 } from "json-schema";
 import type { Tester } from "@servicenow/now-schema-ui-core";
 import {
 	hasOptions,
 	hintOf,
 	labelOf,
-	optionsOf,
 	type Option,
+	optionsOf,
 } from "@servicenow/now-schema-ui-core";
+import { Box, Text } from "ink";
+import type { JSONSchema7 } from "json-schema";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";

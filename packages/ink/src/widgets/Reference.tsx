@@ -12,16 +12,16 @@
  * current value + target table, and isn't focusable.
  */
 
-import { useEffect, useState } from "react";
-import { Box, Text, useInput, useStdin } from "ink";
-import TextInput from "ink-text-input";
-import type { JSONSchema7 } from "json-schema";
 import type { Tester } from "@servicenow/now-schema-ui-core";
 import {
 	getReferenceSelection,
 	getReferenceTarget,
 	type ReferenceOption,
 } from "@servicenow/now-schema-ui-core";
+import { Box, Text, useInput, useStdin } from "ink";
+import TextInput from "ink-text-input";
+import type { JSONSchema7 } from "json-schema";
+import { useEffect, useState } from "react";
 import { FieldWrapper } from "../components/FieldWrapper";
 import { useFormContext } from "../components/FormContext";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";

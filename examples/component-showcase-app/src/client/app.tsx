@@ -5,12 +5,13 @@
  * the library ships its primitives styled with `ds-*` classes, and the
  * optional DaisyUI bridge restyles them to `.btn`/`.input`/… at runtime.
  */
-import React from "react";
+
 import {
+	ensureDaisyuiStyles,
 	Switch,
 	setDaisyEnabled,
-	ensureDaisyuiStyles,
 } from "@servicenow/now-schema-ui-react";
+import React from "react";
 import { Showcase } from "./Showcase";
 import { useMeasuredHeightVar } from "./use-measured-height-var";
 

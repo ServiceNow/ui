@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const TooltipProvider = RadixTooltip.Provider;

@@ -1,4 +1,3 @@
-import React from "react";
 import {
 	BellIcon,
 	BookmarkIcon,
@@ -103,6 +102,7 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "@servicenow/now-schema-ui-react";
+import React from "react";
 import { useMeasuredHeightVar } from "./use-measured-height-var";
 
 interface SectionProps {

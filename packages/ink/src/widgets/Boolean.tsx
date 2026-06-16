@@ -1,6 +1,6 @@
-import { Box, Text } from "ink";
 import type { Tester } from "@servicenow/now-schema-ui-core";
 import { hintOf, labelOf } from "@servicenow/now-schema-ui-core";
+import { Box, Text } from "ink";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";

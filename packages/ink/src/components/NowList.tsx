@@ -24,10 +24,10 @@
  * and a "+N more" marker is shown in the header.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import type { ListRecord } from "@servicenow/now-schema-ui-core";
-import { useGlideList, type ListSort } from "../hooks/useGlideList";
+import { Box, Text, useInput, useStdin, useStdout } from "ink";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ListSort, useGlideList } from "../hooks/useGlideList";
 
 export type NowListColumn = {
 	/** Field name on the record (key into `record.fields`). */

@@ -28,30 +28,30 @@
  * navigation. Other keys are left alone for a host app to use.
  */
 
+import type { UIOptions } from "@servicenow/now-schema-ui-core";
+import {
+	optionsOf,
+	type UISchema,
+	walkSchema,
+} from "@servicenow/now-schema-ui-core";
+import { Box, Text, useInput, useStdin, useStdout } from "ink";
+import type { JSONSchema7 } from "json-schema";
 import {
 	Children,
 	isValidElement,
+	type ReactElement,
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useMemo,
 	useState,
-	type ReactElement,
-	type ReactNode,
 } from "react";
-import { Box, Text, useInput, useStdin, useStdout } from "ink";
-import type { JSONSchema7 } from "json-schema";
-import type { UIOptions } from "@servicenow/now-schema-ui-core";
-import {
-	optionsOf,
-	walkSchema,
-	type UISchema,
-} from "@servicenow/now-schema-ui-core";
-import { FormContext } from "./FormContext";
-import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
-import { dispatchWidget } from "../registry";
-import type { InkWidget, InkWidgetContext } from "../widget-types";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
+import { dispatchWidget } from "../registry";
+import type { InkWidget, InkWidgetContext } from "../widget-types";
+import { FormContext } from "./FormContext";
+import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
 
 /**
  * Argument passed to a consumer's `onSubmit`. Same contract as the React

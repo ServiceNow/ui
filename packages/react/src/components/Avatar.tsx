@@ -1,5 +1,5 @@
-import React from "react";
 import * as RadixAvatar from "@radix-ui/react-avatar";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export type AvatarSize = "sm" | "md" | "lg";

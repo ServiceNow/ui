@@ -1,4 +1,4 @@
-import { NowSchemaForm, NowSchemaField } from "@servicenow/now-schema-ui-react";
+import { NowSchemaField, NowSchemaForm } from "@servicenow/now-schema-ui-react";
 
 /**
  * Variant 2 — selective markup.

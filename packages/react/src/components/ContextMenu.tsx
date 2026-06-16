@@ -1,10 +1,10 @@
-import React from "react";
 import * as RadixContext from "@radix-ui/react-context-menu";
 import {
 	CheckIcon,
 	ChevronRightIcon,
 	DotFilledIcon,
 } from "@radix-ui/react-icons";
+import React from "react";
 import { cx } from "../lib/cx";
 
 export const ContextMenu = RadixContext.Root;

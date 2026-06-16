@@ -21,11 +21,11 @@
  * for it yet — so the import is intentionally quarantined to this file.
  */
 
-import * as sdkCliAuth from "@servicenow/sdk-cli/dist/auth/index.js";
 import {
-	setHttpClient,
 	type SnHttpClient,
+	setHttpClient,
 } from "@servicenow/now-schema-ui-core";
+import * as sdkCliAuth from "@servicenow/sdk-cli/dist/auth/index.js";
 
 export type Connection = {
 	instanceUrl: string;

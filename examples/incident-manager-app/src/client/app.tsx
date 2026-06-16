@@ -1,14 +1,14 @@
-import { useState } from "react";
 import {
-	NowList,
-	Button,
 	Badge,
 	type BadgeTone,
+	Button,
 	type ListRecord,
+	NowList,
 	type NowListColumn,
 } from "@servicenow/now-schema-ui-react";
-import IncidentFormDialog from "./components/IncidentFormDialog";
+import { useState } from "react";
 import DeleteIncidentButton from "./components/DeleteIncidentButton";
+import IncidentFormDialog from "./components/IncidentFormDialog";
 import "./app.css";
 
 /**

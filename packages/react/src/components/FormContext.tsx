@@ -4,9 +4,9 @@
  * it exists to keep the internal wiring tidy.
  */
 
-import { createContext, useContext } from "react";
-import type { JSONSchema7 } from "json-schema";
 import type { UISchema } from "@servicenow/now-schema-ui-core";
+import type { JSONSchema7 } from "json-schema";
+import { createContext, useContext } from "react";
 
 export type FormContextValue = {
 	schema: JSONSchema7;

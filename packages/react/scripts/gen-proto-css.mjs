@@ -16,7 +16,7 @@
  * or by hand: `node scripts/gen-proto-css.mjs`.
  */
 
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,7 +47,7 @@ function writeCssModule(name, exportName, sourceNote, css) {
 // Regenerate with: node scripts/gen-proto-css.mjs
 // Injected at runtime via lib/inject-*.ts to bypass the SDK's CSS pipeline.
 
-export const ${exportName} = \`${escapeForTemplate(css)}\`
+export const ${exportName} = \`${escapeForTemplate(css)}\`;
 `;
 	writeFileSync(join(srcDir, `${name}.ts`), out);
 	console.log(

@@ -1,12 +1,12 @@
+import { updateRecord } from "@servicenow/now-schema-ui-core";
 import {
 	Dialog,
 	DialogContent,
 	DialogTitle,
-	NowSchemaForm,
 	NowSchemaField,
+	NowSchemaForm,
 	useGlideForm,
 } from "@servicenow/now-schema-ui-react";
-import { updateRecord } from "@servicenow/now-schema-ui-core";
 import { createIncident } from "../services/incidentApi";
 
 /**

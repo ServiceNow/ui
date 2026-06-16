@@ -9,8 +9,8 @@
  * `status` is a small state machine: 'idle' → 'saving' → 'idle' (or 'error').
  */
 
-import { useCallback, useState } from "react";
 import { updateRecord } from "@servicenow/now-schema-ui-core";
+import { useCallback, useState } from "react";
 
 export type SubmitStatus = "idle" | "saving" | "error";
 
