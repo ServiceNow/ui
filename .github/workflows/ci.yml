@@ -33,7 +33,7 @@ jobs:
             | jq -r 'first(.[] | .version | select((ltrimstr("v") | split(".")[0] | tonumber) % 2 == 0)) | ltrimstr("v")')
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  ci:
+  build:
     needs: versions
     runs-on: ubuntu-latest
 
