@@ -11,11 +11,12 @@
 	},
 	"scripts": {
 		"build": "pnpm -r build",
-		"ci": "pnpm build && pnpm typecheck && pnpm lint",
+		"ci": "pnpm build && pnpm typecheck && pnpm lint && pnpm test",
 		"typecheck": "pnpm -r --filter \"./packages/*\" typecheck",
 		"lint": "biome lint .",
 		"format": "biome format --write .",
 		"check": "biome check --write .",
+		"test": "pnpm -r test:coverage",
 		"prepare": "git config core.hooksPath .githooks",
 		"publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
 	},

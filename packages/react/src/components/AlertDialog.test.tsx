@@ -1,0 +1,167 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import React from "react";
+import { describe, expect, it } from "vitest";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "./AlertDialog";
+
+function OpenAlertDialog({ children }: { children?: React.ReactNode } = {}) {
+	return (
+		<AlertDialog open>
+			<AlertDialogContent>
+				<AlertDialogTitle>Are you sure?</AlertDialogTitle>
+				{children}
+			</AlertDialogContent>
+		</AlertDialog>
+	);
+}
+
+describe("AlertDialogContent", () => {
+	describe("classes", () => {
+		it("applies ds-panel and ds-dialog-content", () => {
+			render(<OpenAlertDialog />);
+			expect(screen.getByRole("alertdialog")).toHaveClass(
+				"ds-panel",
+				"ds-dialog-content",
+			);
+		});
+
+		it("merges custom className", () => {
+			render(
+				<AlertDialog open>
+					<AlertDialogContent className="extra">
+						<AlertDialogTitle>Title</AlertDialogTitle>
+					</AlertDialogContent>
+				</AlertDialog>,
+			);
+			expect(screen.getByRole("alertdialog")).toHaveClass(
+				"ds-dialog-content",
+				"extra",
+			);
+		});
+	});
+
+	describe("interaction", () => {
+		it("opens when trigger is clicked", async () => {
+			render(
+				<AlertDialog>
+					<AlertDialogTrigger>Delete</AlertDialogTrigger>
+					<AlertDialogContent>
+						<AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+					</AlertDialogContent>
+				</AlertDialog>,
+			);
+			expect(screen.queryByRole("alertdialog")).toBeNull();
+			await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+			expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+		});
+
+		it("closes when Cancel is clicked", async () => {
+			render(
+				<AlertDialog>
+					<AlertDialogTrigger>Open</AlertDialogTrigger>
+					<AlertDialogContent>
+						<AlertDialogTitle>Title</AlertDialogTitle>
+						<AlertDialogFooter>
+							<AlertDialogCancel>Cancel</AlertDialogCancel>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>,
+			);
+			await userEvent.click(screen.getByRole("button", { name: "Open" }));
+			expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+			await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+			expect(screen.queryByRole("alertdialog")).toBeNull();
+		});
+	});
+
+	describe("ref", () => {
+		it("forwards ref to the alertdialog content element", () => {
+			const ref = React.createRef<HTMLDivElement>();
+			render(
+				<AlertDialog open>
+					<AlertDialogContent ref={ref}>
+						<AlertDialogTitle>Title</AlertDialogTitle>
+					</AlertDialogContent>
+				</AlertDialog>,
+			);
+			expect(ref.current).toBeInstanceOf(HTMLDivElement);
+			expect(ref.current).toBe(screen.getByRole("alertdialog"));
+		});
+	});
+});
+
+describe("AlertDialogTitle", () => {
+	it("applies ds-dialog-title", () => {
+		render(<OpenAlertDialog />);
+		expect(screen.getByText("Are you sure?")).toHaveClass("ds-dialog-title");
+	});
+
+	it("merges className", () => {
+		render(
+			<AlertDialog open>
+				<AlertDialogContent>
+					<AlertDialogTitle className="extra">Title</AlertDialogTitle>
+				</AlertDialogContent>
+			</AlertDialog>,
+		);
+		expect(screen.getByText("Title")).toHaveClass("ds-dialog-title", "extra");
+	});
+});
+
+describe("AlertDialogDescription", () => {
+	it("applies ds-dialog-description", () => {
+		render(
+			<OpenAlertDialog>
+				<AlertDialogDescription data-testid="desc">
+					This cannot be undone.
+				</AlertDialogDescription>
+			</OpenAlertDialog>,
+		);
+		expect(screen.getByTestId("desc")).toHaveClass("ds-dialog-description");
+	});
+});
+
+describe("AlertDialogFooter", () => {
+	it("applies ds-dialog-footer", () => {
+		render(
+			<OpenAlertDialog>
+				<AlertDialogFooter data-testid="footer">Actions</AlertDialogFooter>
+			</OpenAlertDialog>,
+		);
+		expect(screen.getByTestId("footer")).toHaveClass("ds-dialog-footer");
+	});
+
+	it("merges className", () => {
+		render(
+			<OpenAlertDialog>
+				<AlertDialogFooter data-testid="footer" className="extra">
+					Actions
+				</AlertDialogFooter>
+			</OpenAlertDialog>,
+		);
+		expect(screen.getByTestId("footer")).toHaveClass(
+			"ds-dialog-footer",
+			"extra",
+		);
+	});
+});
+
+describe("AlertDialogAction", () => {
+	it("renders as a button", () => {
+		render(
+			<OpenAlertDialog>
+				<AlertDialogAction>Confirm</AlertDialogAction>
+			</OpenAlertDialog>,
+		);
+		expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+	});
+});

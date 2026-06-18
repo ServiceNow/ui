@@ -1,0 +1,188 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import React from "react";
+import { describe, expect, it } from "vitest";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogTitle,
+	DialogTrigger,
+} from "./Dialog";
+
+function OpenDialog({
+	showCloseButton,
+	children,
+}: {
+	showCloseButton?: boolean;
+	children?: React.ReactNode;
+} = {}) {
+	return (
+		<Dialog open>
+			<DialogContent showCloseButton={showCloseButton}>
+				{children}
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+describe("DialogContent", () => {
+	describe("classes", () => {
+		it("applies ds-panel and ds-dialog-content", () => {
+			render(<OpenDialog />);
+			expect(screen.getByRole("dialog")).toHaveClass(
+				"ds-panel",
+				"ds-dialog-content",
+			);
+		});
+
+		it("merges custom className", () => {
+			render(
+				<Dialog open>
+					<DialogContent className="extra" />
+				</Dialog>,
+			);
+			expect(screen.getByRole("dialog")).toHaveClass(
+				"ds-dialog-content",
+				"extra",
+			);
+		});
+	});
+
+	describe("showCloseButton", () => {
+		it("renders a close button by default", () => {
+			render(<OpenDialog />);
+			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+		});
+
+		it("renders close button when showCloseButton is true", () => {
+			render(<OpenDialog showCloseButton />);
+			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+		});
+
+		it("hides close button when showCloseButton is false", () => {
+			render(<OpenDialog showCloseButton={false} />);
+			expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+		});
+	});
+
+	describe("interaction", () => {
+		it("opens dialog when trigger is clicked", async () => {
+			render(
+				<Dialog>
+					<DialogTrigger>Open</DialogTrigger>
+					<DialogContent>
+						<DialogTitle>My Dialog</DialogTitle>
+					</DialogContent>
+				</Dialog>,
+			);
+			expect(screen.queryByRole("dialog")).toBeNull();
+			await userEvent.click(screen.getByRole("button", { name: "Open" }));
+			expect(screen.getByRole("dialog")).toBeInTheDocument();
+		});
+	});
+
+	describe("ref", () => {
+		it("forwards ref to the dialog content element", () => {
+			const ref = React.createRef<HTMLDivElement>();
+			render(
+				<Dialog open>
+					<DialogContent ref={ref} />
+				</Dialog>,
+			);
+			expect(ref.current).toBeInstanceOf(HTMLDivElement);
+			expect(ref.current).toBe(screen.getByRole("dialog"));
+		});
+	});
+});
+
+describe("DialogTitle", () => {
+	it("applies ds-dialog-title", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle data-testid="title">My Title</DialogTitle>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByTestId("title")).toHaveClass("ds-dialog-title");
+	});
+
+	it("merges className", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle data-testid="title" className="extra">
+						Title
+					</DialogTitle>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByTestId("title")).toHaveClass("ds-dialog-title", "extra");
+	});
+});
+
+describe("DialogDescription", () => {
+	it("applies ds-dialog-description", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Title</DialogTitle>
+					<DialogDescription data-testid="desc">Description</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByTestId("desc")).toHaveClass("ds-dialog-description");
+	});
+});
+
+describe("DialogFooter", () => {
+	it("applies ds-dialog-footer", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Title</DialogTitle>
+					<DialogFooter data-testid="footer">Actions</DialogFooter>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByTestId("footer")).toHaveClass("ds-dialog-footer");
+	});
+
+	it("merges className", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Title</DialogTitle>
+					<DialogFooter data-testid="footer" className="extra">
+						Actions
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByTestId("footer")).toHaveClass(
+			"ds-dialog-footer",
+			"extra",
+		);
+	});
+});
+
+describe("DialogClose", () => {
+	it("closes the dialog when clicked", async () => {
+		render(
+			<Dialog>
+				<DialogTrigger>Open</DialogTrigger>
+				<DialogContent showCloseButton={false}>
+					<DialogTitle>Title</DialogTitle>
+					<DialogClose>Close me</DialogClose>
+				</DialogContent>
+			</Dialog>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Open" }));
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Close me" }));
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+});

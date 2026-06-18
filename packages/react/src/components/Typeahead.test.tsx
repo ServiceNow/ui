@@ -1,0 +1,305 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type React from "react";
+import { describe, expect, it, vi } from "vitest";
+import { Typeahead } from "./Typeahead";
+
+const OPTIONS = [
+	{ value: "apple", label: "Apple" },
+	{ value: "banana", label: "Banana" },
+	{ value: "cherry", label: "Cherry" },
+];
+
+function setup(props: Partial<React.ComponentProps<typeof Typeahead>> = {}) {
+	const onSearch = vi.fn();
+	const onSelect = vi.fn();
+	render(
+		<Typeahead
+			options={OPTIONS}
+			onSearch={onSearch}
+			onSelect={onSelect}
+			{...props}
+		/>,
+	);
+	return { onSearch, onSelect, input: screen.getByRole("combobox") };
+}
+
+describe("Typeahead", () => {
+	describe("base structure", () => {
+		it("renders a combobox input", () => {
+			setup();
+			expect(screen.getByRole("combobox")).toBeInTheDocument();
+		});
+
+		it("applies ds-input to the input element", () => {
+			setup();
+			expect(screen.getByRole("combobox")).toHaveClass("ds-input");
+		});
+
+		it("applies ds-typeahead to the root element", () => {
+			const { container } = render(
+				<Typeahead options={OPTIONS} onSearch={vi.fn()} onSelect={vi.fn()} />,
+			);
+			expect(container.firstChild).toHaveClass("ds-typeahead");
+		});
+	});
+
+	describe("placeholder", () => {
+		it("defaults to Search…", () => {
+			setup();
+			expect(screen.getByPlaceholderText("Search…")).toBeInTheDocument();
+		});
+
+		it("accepts a custom placeholder", () => {
+			setup({ placeholder: "Find users…" });
+			expect(screen.getByPlaceholderText("Find users…")).toBeInTheDocument();
+		});
+	});
+
+	describe("panel — opens on focus", () => {
+		it("shows a listbox when focused", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+		});
+
+		it("shows options when the list is open", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			expect(screen.getAllByRole("option")).toHaveLength(OPTIONS.length);
+		});
+
+		it("closes on Escape", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			await userEvent.keyboard("{Escape}");
+			expect(screen.queryByRole("listbox")).toBeNull();
+		});
+	});
+
+	describe("panel — status messages", () => {
+		it("shows promptMessage when the query is empty", async () => {
+			setup({ options: [], promptMessage: "Start typing to search" });
+			await userEvent.click(screen.getByRole("combobox"));
+			expect(screen.getByText("Start typing to search")).toBeInTheDocument();
+		});
+
+		it("shows emptyMessage when a non-empty query yields no options", async () => {
+			setup({ options: [], emptyMessage: "Nothing here" });
+			await userEvent.type(screen.getByRole("combobox"), "xyz");
+			expect(screen.getByText("Nothing here")).toBeInTheDocument();
+		});
+
+		it("shows loading indicator when loading is true", async () => {
+			setup({ loading: true });
+			await userEvent.click(screen.getByRole("combobox"));
+			expect(screen.getByText("Searching…")).toBeInTheDocument();
+		});
+
+		it("shows error message when error is provided", async () => {
+			setup({ error: "Failed to load" });
+			await userEvent.click(screen.getByRole("combobox"));
+			expect(screen.getByText("Failed to load")).toBeInTheDocument();
+		});
+	});
+
+	describe("onSearch", () => {
+		it("calls onSearch when the user types", async () => {
+			const { onSearch, input } = setup();
+			await userEvent.type(input, "ap");
+			expect(onSearch).toHaveBeenLastCalledWith("ap");
+		});
+	});
+
+	describe("onSelect", () => {
+		it("calls onSelect when an option is clicked", async () => {
+			const { onSelect, input } = setup();
+			await userEvent.click(input);
+			const options = screen.getAllByRole("option");
+			await userEvent.click(options[0]);
+			expect(onSelect).toHaveBeenCalledWith(OPTIONS[0]);
+		});
+
+		it("closes the panel after selection", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			await userEvent.click(screen.getAllByRole("option")[0]);
+			expect(screen.queryByRole("listbox")).toBeNull();
+		});
+	});
+
+	describe("keyboard navigation", () => {
+		it("ArrowDown highlights the first option", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}");
+			expect(screen.getAllByRole("option")[0]).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
+
+		it("ArrowDown then ArrowDown highlights the second option", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+			expect(screen.getAllByRole("option")[1]).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
+
+		it("ArrowUp clamps at the first option", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+			// After Down then Up we should be at index 0
+			expect(screen.getAllByRole("option")[0]).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
+
+		it("Enter selects the highlighted option", async () => {
+			const { onSelect, input } = setup();
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}{Enter}");
+			expect(onSelect).toHaveBeenCalledWith(OPTIONS[0]);
+		});
+
+		it("Enter does nothing when no option is highlighted", async () => {
+			const { onSelect, input } = setup();
+			await userEvent.click(input);
+			await userEvent.keyboard("{Enter}");
+			expect(onSelect).not.toHaveBeenCalled();
+		});
+
+		it("ArrowDown opens the panel when closed", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			await userEvent.keyboard("{Escape}");
+			expect(screen.queryByRole("listbox")).toBeNull();
+			await userEvent.keyboard("{ArrowDown}");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+		});
+	});
+
+	describe("clear button", () => {
+		it("shows clear button when onClear and valueLabel are provided", () => {
+			setup({ onClear: vi.fn(), valueLabel: "Alice" });
+			expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+		});
+
+		it("hides clear button when valueLabel is empty", () => {
+			setup({ onClear: vi.fn(), valueLabel: "" });
+			expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+		});
+
+		it("hides clear button when onClear is not provided", () => {
+			setup({ valueLabel: "Alice" });
+			expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+		});
+
+		it("hides clear button when disabled even if valueLabel is set", () => {
+			setup({ onClear: vi.fn(), valueLabel: "Alice", disabled: true });
+			expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+		});
+
+		it("calls onClear when the clear button is clicked", async () => {
+			const onClear = vi.fn();
+			const { onSearch } = setup({ onClear, valueLabel: "Alice" });
+			await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+			expect(onClear).toHaveBeenCalled();
+			expect(onSearch).toHaveBeenCalledWith("");
+		});
+
+		it("shows clear button after typing a non-empty search", async () => {
+			const { input } = setup({ onClear: vi.fn() });
+			await userEvent.type(input, "ap");
+			expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+		});
+	});
+
+	describe("selectedValue", () => {
+		it("shows a check icon next to the currently selected option", async () => {
+			const { input } = setup({ selectedValue: "apple" });
+			await userEvent.click(input);
+			const appleOption = screen.getAllByRole("option")[0];
+			expect(
+				appleOption.querySelector(".ds-select-item__indicator svg"),
+			).toBeInTheDocument();
+		});
+
+		it("does not show a check icon for non-selected options", async () => {
+			const { input } = setup({ selectedValue: "apple" });
+			await userEvent.click(input);
+			const bananaOption = screen.getAllByRole("option")[1];
+			expect(
+				bananaOption.querySelector(".ds-select-item__indicator svg"),
+			).toBeNull();
+		});
+	});
+
+	describe("renderOption", () => {
+		it("uses custom renderOption when provided", async () => {
+			const { input } = setup({
+				renderOption: (opt) => <strong>{opt.label.toUpperCase()}</strong>,
+			});
+			await userEvent.click(input);
+			expect(screen.getByText("APPLE")).toBeInTheDocument();
+		});
+
+		it("falls back to option.label when renderOption is not provided", async () => {
+			const { input } = setup();
+			await userEvent.click(input);
+			expect(screen.getByText("Apple")).toBeInTheDocument();
+		});
+	});
+
+	describe("invalid", () => {
+		it("sets aria-invalid when invalid is true", () => {
+			setup({ invalid: true });
+			expect(screen.getByRole("combobox")).toHaveAttribute(
+				"aria-invalid",
+				"true",
+			);
+		});
+
+		it("does not set aria-invalid when invalid is false", () => {
+			setup({ invalid: false });
+			expect(screen.getByRole("combobox")).not.toHaveAttribute("aria-invalid");
+		});
+	});
+
+	describe("disabled", () => {
+		it("disables the input when disabled is true", () => {
+			setup({ disabled: true });
+			expect(screen.getByRole("combobox")).toBeDisabled();
+		});
+	});
+
+	describe("aria-label", () => {
+		it("sets aria-label on the input", () => {
+			setup({ "aria-label": "Search users" });
+			expect(screen.getByRole("combobox")).toHaveAttribute(
+				"aria-label",
+				"Search users",
+			);
+		});
+	});
+
+	describe("className", () => {
+		it("merges custom className on the root element", () => {
+			const { container } = render(
+				<Typeahead
+					options={OPTIONS}
+					onSearch={vi.fn()}
+					onSelect={vi.fn()}
+					className="extra"
+				/>,
+			);
+			expect(container.firstChild).toHaveClass("ds-typeahead", "extra");
+		});
+	});
+});
