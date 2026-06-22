@@ -197,4 +197,20 @@ describe("referenceWidget", () => {
 			);
 		});
 	});
+
+	describe("displayValue sync", () => {
+		it("adopts a late-arriving server label when label still equals the raw sys_id", async () => {
+			const { rerender } = render(
+				referenceWidget(makeCtx({ value: "sys123", displayValue: undefined })),
+			);
+			// Initially the label falls back to the raw value
+			expect(screen.getByRole("textbox")).toHaveValue("sys123");
+
+			// Server delivers the human-readable display value later
+			rerender(
+				referenceWidget(makeCtx({ value: "sys123", displayValue: "Alice" })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("Alice");
+		});
+	});
 });
