@@ -158,7 +158,7 @@ describe("radioWidget", () => {
 			// No interactive radios are rendered…
 			expect(screen.queryAllByRole("radio")).toHaveLength(0);
 			// …the selected option's label shows as a read-only value.
-			const value = document.querySelector(".now-schema-form__readonly-value");
+			const value = document.querySelector(".ui-form__readonly-value");
 			expect(value).toHaveAttribute("data-readonly", "true");
 			expect((value as HTMLInputElement)?.value).toBe("medium");
 		});
@@ -166,11 +166,8 @@ describe("radioWidget", () => {
 		it("shows an em dash when read-only with no value", () => {
 			render(radioWidget(makeCtx({ value: "", ui: { "ui:readonly": true } })));
 			expect(
-				(
-					document.querySelector(
-						".now-schema-form__readonly-value",
-					) as HTMLInputElement
-				)?.value,
+				(document.querySelector(".ui-form__readonly-value") as HTMLInputElement)
+					?.value,
 			).toBe("—");
 		});
 
@@ -178,9 +175,7 @@ describe("radioWidget", () => {
 			render(
 				radioWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
 			);
-			expect(
-				document.querySelector(".now-schema-form__required-marker"),
-			).toBeNull();
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
 	});
 

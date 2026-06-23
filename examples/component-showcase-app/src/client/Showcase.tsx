@@ -167,8 +167,6 @@ export function Showcase() {
 						Every primitive exported by{" "}
 						<code>@servicenow/react-components</code>, styled with the{" "}
 						<code>--ds-*</code> design tokens delivered by your instance theme.
-						Import the components from the package and the static stylesheet at{" "}
-						<code>@servicenow/react-components/style.css</code>.
 					</p>
 				</header>
 

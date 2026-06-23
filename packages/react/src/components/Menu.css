@@ -1,93 +1,90 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	/*
+@import "../tokens.css";
+/*
  * Shared menu surface used by DropdownMenu and ContextMenu.
  * Selector lists both components so a single rule covers both.
  */
 
-	.ds-menu-content {
-		min-width: 200px;
-		padding: var(--ds-space-1);
-		font-size: var(--ds-font-size-md);
-		z-index: var(--ds-z-popover);
-	}
+.ds-menu-content {
+	min-width: 200px;
+	padding: var(--ds-space-1);
+	font-size: var(--ds-font-size-md);
+	z-index: var(--ds-z-popover);
+}
 
-	.ds-menu-item,
-	.ds-menu-checkbox-item,
-	.ds-menu-radio-item,
-	.ds-menu-subtrigger {
-		all: unset;
-		display: flex;
-		align-items: center;
-		gap: var(--ds-space-2);
-		padding: 0 var(--ds-space-2) 0 var(--ds-space-6);
-		height: 28px;
-		border-radius: var(--ds-radius-sm);
-		color: var(--ds-text-primary);
-		cursor: pointer;
-		user-select: none;
-		position: relative;
-		outline: none;
-	}
+.ds-menu-item,
+.ds-menu-checkbox-item,
+.ds-menu-radio-item,
+.ds-menu-subtrigger {
+	all: unset;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	padding: 0 var(--ds-space-2) 0 var(--ds-space-6);
+	height: 28px;
+	border-radius: var(--ds-radius-sm);
+	color: var(--ds-text-primary);
+	cursor: pointer;
+	user-select: none;
+	position: relative;
+	outline: none;
+}
 
-	.ds-menu-item[data-highlighted],
-	.ds-menu-checkbox-item[data-highlighted],
-	.ds-menu-radio-item[data-highlighted],
-	.ds-menu-subtrigger[data-highlighted],
-	.ds-menu-subtrigger[data-state="open"] {
-		background: var(--ds-bg-selected);
-		color: var(--ds-color-accent-9);
-	}
+.ds-menu-item[data-highlighted],
+.ds-menu-checkbox-item[data-highlighted],
+.ds-menu-radio-item[data-highlighted],
+.ds-menu-subtrigger[data-highlighted],
+.ds-menu-subtrigger[data-state="open"] {
+	background: var(--ds-bg-selected);
+	color: var(--ds-color-accent-9);
+}
 
-	.ds-menu-item[data-disabled],
-	.ds-menu-checkbox-item[data-disabled],
-	.ds-menu-radio-item[data-disabled] {
-		color: var(--ds-text-disabled);
-		pointer-events: none;
-	}
+.ds-menu-item[data-disabled],
+.ds-menu-checkbox-item[data-disabled],
+.ds-menu-radio-item[data-disabled] {
+	color: var(--ds-text-disabled);
+	pointer-events: none;
+}
 
-	.ds-menu-item[data-variant="danger"] {
-		color: var(--ds-text-negative);
-	}
+.ds-menu-item[data-variant="danger"] {
+	color: var(--ds-text-negative);
+}
 
-	.ds-menu-item[data-variant="danger"][data-highlighted] {
-		background: var(--ds-color-negative-1);
-		color: var(--ds-color-negative-9);
-	}
+.ds-menu-item[data-variant="danger"][data-highlighted] {
+	background: var(--ds-color-negative-1);
+	color: var(--ds-color-negative-9);
+}
 
-	.ds-menu-item__shortcut {
-		margin-left: auto;
-		color: var(--ds-text-tertiary);
-		font-size: var(--ds-font-size-xs);
-	}
+.ds-menu-item__shortcut {
+	margin-left: auto;
+	color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-xs);
+}
 
-	.ds-menu-item__indicator {
-		position: absolute;
-		left: var(--ds-space-2);
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--ds-color-accent-7);
-	}
+.ds-menu-item__indicator {
+	position: absolute;
+	left: var(--ds-space-2);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--ds-color-accent-7);
+}
 
-	.ds-menu-label {
-		padding: var(--ds-space-1) var(--ds-space-3);
-		font-size: var(--ds-font-size-xs);
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-		color: var(--ds-text-tertiary);
-		font-weight: var(--ds-font-weight-semibold);
-	}
+.ds-menu-label {
+	padding: var(--ds-space-1) var(--ds-space-3);
+	font-size: var(--ds-font-size-xs);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--ds-text-tertiary);
+	font-weight: var(--ds-font-weight-semibold);
+}
 
-	.ds-menu-separator {
-		height: 1px;
-		background: var(--ds-border-subtle);
-		margin: var(--ds-space-1) 0;
-	}
+.ds-menu-separator {
+	height: 1px;
+	background: var(--ds-border-subtle);
+	margin: var(--ds-space-1) 0;
+}
 
-	.ds-menu-subtrigger__chevron {
-		margin-left: auto;
-		color: var(--ds-text-tertiary);
-	}
+.ds-menu-subtrigger__chevron {
+	margin-left: auto;
+	color: var(--ds-text-tertiary);
 }

@@ -1,128 +1,125 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	.ds-field {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ds-space-1);
-	}
+@import "../tokens.css";
+.ds-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-1);
+}
 
-	.ds-field__label {
-		font-size: var(--ds-font-size-sm);
-		font-weight: var(--ds-font-weight-medium);
-		color: var(--ds-text-primary);
-	}
+.ds-field__label {
+	font-size: var(--ds-font-size-sm);
+	font-weight: var(--ds-font-weight-medium);
+	color: var(--ds-text-primary);
+}
 
-	.ds-field__hint {
-		font-size: var(--ds-font-size-xs);
-		color: var(--ds-text-tertiary);
-	}
+.ds-field__hint {
+	font-size: var(--ds-font-size-xs);
+	color: var(--ds-text-tertiary);
+}
 
-	.ds-field__error {
-		font-size: var(--ds-font-size-xs);
-		color: var(--ds-text-negative);
-	}
+.ds-field__error {
+	font-size: var(--ds-font-size-xs);
+	color: var(--ds-text-negative);
+}
 
-	.ds-input,
-	.ds-textarea {
-		width: 100%;
-		background: var(--ds-bg-surface);
-		color: var(--ds-text-primary);
-		border: 1px solid var(--ds-border-default);
-		border-radius: var(--ds-radius-md);
-		font-family: inherit;
-		font-size: var(--ds-font-size-md);
-		line-height: var(--ds-line-height-normal);
-		padding: 0 var(--ds-space-3);
-		height: 32px;
-		transition:
-			border-color var(--ds-duration-fast) var(--ds-easing-standard),
-			box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
-	}
+.ds-input,
+.ds-textarea {
+	width: 100%;
+	background: var(--ds-bg-surface);
+	color: var(--ds-text-primary);
+	border: 1px solid var(--ds-border-default);
+	border-radius: var(--ds-radius-md);
+	font-family: inherit;
+	font-size: var(--ds-font-size-md);
+	line-height: var(--ds-line-height-normal);
+	padding: 0 var(--ds-space-3);
+	height: 32px;
+	transition:
+		border-color var(--ds-duration-fast) var(--ds-easing-standard),
+		box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
+}
 
-	.ds-textarea {
-		height: auto;
-		padding: var(--ds-space-2) var(--ds-space-3);
-		resize: vertical;
-		min-height: 80px;
-	}
+.ds-textarea {
+	height: auto;
+	padding: var(--ds-space-2) var(--ds-space-3);
+	resize: vertical;
+	min-height: 80px;
+}
 
-	.ds-input::placeholder,
-	.ds-textarea::placeholder {
-		color: var(--ds-text-tertiary);
-	}
+.ds-input::placeholder,
+.ds-textarea::placeholder {
+	color: var(--ds-text-tertiary);
+}
 
-	.ds-input:hover:not(:disabled):not([aria-invalid="true"]),
-	.ds-textarea:hover:not(:disabled):not([aria-invalid="true"]) {
-		border-color: var(--ds-border-strong);
-	}
+.ds-input:hover:not(:disabled):not([aria-invalid="true"]),
+.ds-textarea:hover:not(:disabled):not([aria-invalid="true"]) {
+	border-color: var(--ds-border-strong);
+}
 
-	.ds-input:focus,
-	.ds-textarea:focus {
-		outline: none;
-		border-color: var(--ds-border-focus);
-		box-shadow: var(--ds-ring-focus);
-	}
+.ds-input:focus,
+.ds-textarea:focus {
+	outline: none;
+	border-color: var(--ds-border-focus);
+	box-shadow: var(--ds-ring-focus);
+}
 
-	.ds-input:disabled,
-	.ds-textarea:disabled {
-		background: var(--ds-bg-disabled);
-		color: var(--ds-text-disabled);
-		cursor: not-allowed;
-	}
+.ds-input:disabled,
+.ds-textarea:disabled {
+	background: var(--ds-bg-disabled);
+	color: var(--ds-text-disabled);
+	cursor: not-allowed;
+}
 
-	/* Read-only (not disabled): the value stays legible and selectable/copyable,
-	   but the field reads as non-editable. Distinct from :disabled, which dims
-	   the text and signals the field is inert. */
-	.ds-input:read-only:not(:disabled),
-	.ds-textarea:read-only:not(:disabled) {
-		background: var(--ds-bg-subtle);
-		border-color: var(--ds-border-subtle);
-		cursor: default;
-		user-select: text;
-	}
+/* Read-only (not disabled): the value stays legible and selectable/copyable,
+   but the field reads as non-editable. Distinct from :disabled, which dims
+   the text and signals the field is inert. */
+.ds-input:read-only:not(:disabled),
+.ds-textarea:read-only:not(:disabled) {
+	background: var(--ds-bg-subtle);
+	border-color: var(--ds-border-subtle);
+	cursor: default;
+	user-select: text;
+}
 
-	.ds-input:read-only:not(:disabled):hover,
-	.ds-textarea:read-only:not(:disabled):hover {
-		border-color: var(--ds-border-subtle);
-	}
+.ds-input:read-only:not(:disabled):hover,
+.ds-textarea:read-only:not(:disabled):hover {
+	border-color: var(--ds-border-subtle);
+}
 
-	.ds-input[aria-invalid="true"],
-	.ds-textarea[aria-invalid="true"] {
-		border-color: var(--ds-color-negative-7);
-	}
+.ds-input[aria-invalid="true"],
+.ds-textarea[aria-invalid="true"] {
+	border-color: var(--ds-color-negative-7);
+}
 
-	.ds-input[aria-invalid="true"]:focus,
-	.ds-textarea[aria-invalid="true"]:focus {
-		box-shadow: 0 0 0 3px rgba(181, 49, 33, 0.18);
-	}
+.ds-input[aria-invalid="true"]:focus,
+.ds-textarea[aria-invalid="true"]:focus {
+	box-shadow: 0 0 0 3px rgba(181, 49, 33, 0.18);
+}
 
-	/* ----- Input with affixes ----- */
-	.ds-input-wrap {
-		position: relative;
-		display: flex;
-		align-items: center;
-	}
+/* ----- Input with affixes ----- */
+.ds-input-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
 
-	.ds-input-wrap .ds-input {
-		padding-left: var(--_pad-left, var(--ds-space-3));
-		padding-right: var(--_pad-right, var(--ds-space-3));
-	}
+.ds-input-wrap .ds-input {
+	padding-left: var(--_pad-left, var(--ds-space-3));
+	padding-right: var(--_pad-right, var(--ds-space-3));
+}
 
-	.ds-input-wrap__affix {
-		position: absolute;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--ds-text-tertiary);
-		display: inline-flex;
-		pointer-events: none;
-	}
+.ds-input-wrap__affix {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--ds-text-tertiary);
+	display: inline-flex;
+	pointer-events: none;
+}
 
-	.ds-input-wrap__affix--leading {
-		left: var(--ds-space-2);
-	}
+.ds-input-wrap__affix--leading {
+	left: var(--ds-space-2);
+}
 
-	.ds-input-wrap__affix--trailing {
-		right: var(--ds-space-2);
-	}
+.ds-input-wrap__affix--trailing {
+	right: var(--ds-space-2);
 }

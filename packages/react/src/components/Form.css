@@ -1,3 +1,4 @@
+@import "../tokens.css";
 /**
  * Default styles for the React `<NowSchemaForm>` component.
  *
@@ -200,7 +201,7 @@
 	color: var(--ds-text-negative);
 }
 
-.now-schema-form__readonly-value {
+.ui-form__readonly-value {
 	min-height: 32px;
 	display: flex;
 	align-items: center;

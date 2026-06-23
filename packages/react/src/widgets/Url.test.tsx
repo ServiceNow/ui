@@ -36,6 +36,7 @@ describe("urlWidget", () => {
 	it("calls setValue on change", () => {
 		const setValue = vi.fn();
 		const { container } = render(urlWidget(makeCtx({ setValue })));
+		// biome-ignore lint/style/noNonNullAssertion: if this is missing it should fail
 		fireEvent.change(container.querySelector('input[type="url"]')!, {
 			target: { value: "https://new.com" },
 		});

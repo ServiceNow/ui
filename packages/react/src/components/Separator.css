@@ -1,22 +1,19 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	.ds-separator {
-		background: var(--ds-border-subtle);
-		border: 0;
-		flex-shrink: 0;
-	}
+@import "../tokens.css";
+.ds-separator {
+	background: var(--ds-border-subtle);
+	border: 0;
+	flex-shrink: 0;
+}
 
-	.ds-separator[data-orientation="horizontal"] {
-		height: 1px;
-		width: 100%;
-		margin: var(--ds-space-3) 0;
-	}
+.ds-separator[data-orientation="horizontal"] {
+	height: 1px;
+	width: 100%;
+	margin: var(--ds-space-3) 0;
+}
 
-	.ds-separator[data-orientation="vertical"] {
-		width: 1px;
-		height: 100%;
-		align-self: stretch;
-		margin: 0 var(--ds-space-3);
-	}
+.ds-separator[data-orientation="vertical"] {
+	width: 1px;
+	height: 100%;
+	align-self: stretch;
+	margin: 0 var(--ds-space-3);
 }

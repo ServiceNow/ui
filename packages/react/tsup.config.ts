@@ -1,11 +1,143 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Plugin } from "esbuild";
+import postcss from "postcss";
+import postcssImport from "postcss-import";
 import { defineConfig } from "tsup";
 
-export default defineConfig({
-	entry: { index: "src/index.ts" },
-	format: ["esm"],
+/** PostCSS plugin that removes --ds-* declarations not referenced by any var(). */
+const pruneUnusedTokens: postcss.Plugin = {
+	postcssPlugin: "prune-unused-tokens",
+	Once(root) {
+		const referenced = new Set<string>();
+		root.walkDecls((decl) => {
+			for (const [, name] of decl.value.matchAll(
+				/var\(\s*(--ds-[a-z0-9_-]+)/g,
+			)) {
+				referenced.add(name);
+			}
+		});
+		root.walkRules(":root", (rule) => {
+			rule.walkDecls(/^--ds-/, (decl) => {
+				if (!referenced.has(decl.prop)) decl.remove();
+			});
+			if (rule.nodes?.length === 0) rule.remove();
+		});
+	},
+};
+
+/**
+ * Esbuild plugin that marks CSS imports as external (preserving them in the
+ * JS output) and processes each CSS file through PostCSS at resolve time,
+ * writing the result straight to dist.
+ */
+const processCss: Plugin = {
+	name: "process-css",
+	setup(build) {
+		const srcDir = resolve("src/components");
+		const distDir = resolve("dist");
+		const processor = postcss([postcssImport(), pruneUnusedTokens]);
+		const processed = new Set<string>();
+
+		build.onResolve({ filter: /\.css$/ }, async (args) => {
+			const cssFile = args.path.replace(/^\.\//, "");
+
+			if (!processed.has(cssFile)) {
+				const from = resolve(srcDir, cssFile);
+				if (existsSync(from)) {
+					mkdirSync(distDir, { recursive: true });
+					const css = readFileSync(from, "utf8");
+					const result = await processor.process(css, { from });
+					writeFileSync(resolve(distDir, cssFile), result.css);
+					processed.add(cssFile);
+				}
+			}
+
+			return { path: `./${cssFile}`, external: true, sideEffects: true };
+		});
+	},
+};
+
+/**
+ * Esbuild plugin that rewrites sibling imports within src/components/unstyled/
+ * to point at the styled re-export in src/components/ when one exists.
+ *
+ * e.g. unstyled/NowList.tsx imports "./Select" → rewritten to "../Select"
+ *      (which carries `import "./Select.css"` + re-exports the unstyled code)
+ *
+ * Combined with ignoreAnnotations (which prevents the package.json
+ * sideEffects field from stripping CSS imports during the build),
+ * this makes CSS flow naturally through the import graph.
+ */
+const rewriteToStyled: Plugin = {
+	name: "rewrite-to-styled",
+	setup(build) {
+		const unstyledDir = resolve("src/components/unstyled");
+		const styledDir = resolve("src/components");
+
+		build.onResolve({ filter: /^\.\// }, (args) => {
+			if (!args.resolveDir.startsWith(unstyledDir)) return;
+			const name = args.path.slice(2).replace(/\.tsx?$/, "");
+			if (name.includes("/")) return;
+			const styled = resolve(styledDir, `${name}.tsx`);
+			if (existsSync(styled)) return { path: styled };
+		});
+	},
+};
+
+const components = [
+	"Accordion",
+	"AlertDialog",
+	"Avatar",
+	"Badge",
+	"Button",
+	"Card",
+	"Checkbox",
+	"ContextMenu",
+	"Dialog",
+	"DropdownMenu",
+	"HoverCard",
+	"Input",
+	"NavigationMenu",
+	"Popover",
+	"Progress",
+	"RadioGroup",
+	"ScrollArea",
+	"Select",
+	"Separator",
+	"Slider",
+	"Switch",
+	"Tabs",
+	"Textarea",
+	"Toggle",
+	"Tooltip",
+	"Typeahead",
+] as const;
+
+const styledEntries = Object.fromEntries(
+	components.map((c) => [c, `src/components/${c}.tsx`]),
+);
+
+const unstyledEntries = Object.fromEntries(
+	components.map((c) => [`unstyled/${c}`, `src/components/unstyled/${c}.tsx`]),
+);
+
+const shared = {
+	format: ["esm"] as ["esm"],
+	splitting: false,
 	dts: true,
 	sourcemap: true,
-	clean: true,
+	esbuildOptions(
+		options: Parameters<
+			NonNullable<import("tsup").Options["esbuildOptions"]>
+		>[0],
+	) {
+		// The package.json "sideEffects": ["*.css"] is for consumers.
+		// During our own build it causes esbuild to drop CSS side-effect
+		// imports from intermediate styled re-export modules. Ignoring
+		// annotations prevents that.
+		options.ignoreAnnotations = true;
+	},
 	external: [
 		"react",
 		"react-dom",
@@ -17,4 +149,51 @@ export default defineConfig({
 		// context across @radix-ui/react-* packages).
 		/^@radix-ui\//,
 	],
-});
+};
+
+export default defineConfig([
+	// ── Styled build ────────────────────────────────────────────────
+	// Includes rewriteToStyled so unstyled sub-components resolve to
+	// styled wrappers (which carry CSS side-effect imports).
+	{
+		...shared,
+		entry: {
+			index: "src/index.ts",
+			...styledEntries,
+			FieldWrapper: "src/components/FieldWrapper.tsx",
+			NowSchemaForm: "src/components/NowSchemaForm.tsx",
+			NowSchemaField: "src/components/NowSchemaField.tsx",
+			NowList: "src/components/NowList.tsx",
+
+			// Hooks
+			"hooks/useGlideForm": "src/hooks/useGlideForm.ts",
+			"hooks/useGlideList": "src/hooks/useGlideList.ts",
+			"hooks/useGlideSubmit": "src/hooks/useGlideSubmit.ts",
+			"hooks/useReferenceLookup": "src/hooks/useReferenceLookup.ts",
+
+			// Utilities
+			cx: "src/lib/cx.ts",
+			registry: "src/registry.ts",
+			widgets: "src/widgets/index.ts",
+		},
+		clean: true,
+		esbuildPlugins: [processCss, rewriteToStyled],
+	},
+
+	// ── Unstyled build ──────────────────────────────────────────────
+	// No rewriteToStyled — imports stay within unstyled/, so the
+	// output is CSS-free. Consumers bring their own styles.
+	{
+		...shared,
+		entry: {
+			unstyled: "src/unstyled.ts",
+			...unstyledEntries,
+			"unstyled/FieldWrapper": "src/components/unstyled/FieldWrapper.tsx",
+			"unstyled/NowSchemaForm": "src/components/unstyled/NowSchemaForm.tsx",
+			"unstyled/NowSchemaField": "src/components/unstyled/NowSchemaField.tsx",
+			"unstyled/NowList": "src/components/unstyled/NowList.tsx",
+		},
+		clean: false,
+		esbuildPlugins: [],
+	},
+]);

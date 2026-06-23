@@ -1,53 +1,50 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	.ds-avatar {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		vertical-align: middle;
-		overflow: hidden;
-		user-select: none;
-		width: 36px;
-		height: 36px;
-		border-radius: 50%;
-		background: var(--ds-color-accent-1);
-		color: var(--ds-color-accent-9);
-		font-weight: var(--ds-font-weight-semibold);
-		font-size: var(--ds-font-size-md);
-	}
+@import "../tokens.css";
+.ds-avatar {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	vertical-align: middle;
+	overflow: hidden;
+	user-select: none;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: var(--ds-color-accent-1);
+	color: var(--ds-color-accent-9);
+	font-weight: var(--ds-font-weight-semibold);
+	font-size: var(--ds-font-size-md);
+}
 
-	.ds-avatar--sm {
-		width: 24px;
-		height: 24px;
-		font-size: var(--ds-font-size-xs);
-	}
+.ds-avatar--sm {
+	width: 24px;
+	height: 24px;
+	font-size: var(--ds-font-size-xs);
+}
 
-	.ds-avatar--md {
-		width: 36px;
-		height: 36px;
-	}
+.ds-avatar--md {
+	width: 36px;
+	height: 36px;
+}
 
-	.ds-avatar--lg {
-		width: 48px;
-		height: 48px;
-		font-size: var(--ds-font-size-lg);
-	}
+.ds-avatar--lg {
+	width: 48px;
+	height: 48px;
+	font-size: var(--ds-font-size-lg);
+}
 
-	.ds-avatar__image {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		border-radius: inherit;
-	}
+.ds-avatar__image {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: inherit;
+}
 
-	.ds-avatar__fallback {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 100%;
-		height: 100%;
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-	}
+.ds-avatar__fallback {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
 }

@@ -1,20 +1,17 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	.ds-tooltip-content {
-		padding: var(--ds-space-1) var(--ds-space-2);
-		font-size: var(--ds-font-size-sm);
-		line-height: var(--ds-line-height-tight);
-		background: var(--ds-color-neutral-10);
-		color: var(--ds-text-inverse);
-		border: 0;
-		border-radius: var(--ds-radius-sm);
-		box-shadow: var(--ds-shadow-md);
-		max-width: 260px;
-		z-index: var(--ds-z-tooltip);
-	}
+@import "../tokens.css";
+.ds-panel.ds-tooltip-content {
+	padding: var(--ds-space-1) var(--ds-space-2);
+	font-size: var(--ds-font-size-sm);
+	line-height: var(--ds-line-height-tight);
+	background: var(--ds-color-neutral-10);
+	color: var(--ds-text-inverse);
+	border: 0;
+	border-radius: var(--ds-radius-sm);
+	box-shadow: var(--ds-shadow-md);
+	max-width: 260px;
+	z-index: var(--ds-z-tooltip);
+}
 
-	.ds-tooltip-arrow {
-		fill: var(--ds-color-neutral-10);
-	}
+.ds-tooltip-arrow {
+	fill: var(--ds-color-neutral-10);
 }

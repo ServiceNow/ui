@@ -513,9 +513,7 @@ describe("NowSchemaForm — schema mode", () => {
 			// No interactive widgets are dispatched…
 			expect(vi.mocked(dispatchWidget)).not.toHaveBeenCalled();
 			// …each field shows its value as a read-only value instead.
-			const values = container.querySelectorAll(
-				".now-schema-form__readonly-value",
-			);
+			const values = container.querySelectorAll(".ui-form__readonly-value");
 			expect(values).toHaveLength(2);
 			expect((values[0] as HTMLInputElement).value).toBe("Alice");
 			expect((values[1] as HTMLInputElement).value).toBe("alice@example.com");
@@ -532,7 +530,7 @@ describe("NowSchemaForm — schema mode", () => {
 			expect(
 				(
 					container.querySelector(
-						".now-schema-form__readonly-value",
+						".ui-form__readonly-value",
 					) as HTMLInputElement
 				)?.value,
 			).toBe("—");

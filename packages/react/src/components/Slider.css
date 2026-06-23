@@ -1,75 +1,72 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	.ds-slider {
-		position: relative;
-		display: flex;
-		align-items: center;
-		user-select: none;
-		touch-action: none;
-		width: 100%;
-		min-width: 160px;
-		height: 20px;
-	}
+@import "../tokens.css";
+.ds-slider {
+	position: relative;
+	display: flex;
+	align-items: center;
+	user-select: none;
+	touch-action: none;
+	width: 100%;
+	min-width: 160px;
+	height: 20px;
+}
 
-	.ds-slider[data-orientation="vertical"] {
-		flex-direction: column;
-		width: 20px;
-		height: 160px;
-		min-width: 0;
-	}
+.ds-slider[data-orientation="vertical"] {
+	flex-direction: column;
+	width: 20px;
+	height: 160px;
+	min-width: 0;
+}
 
-	.ds-slider__track {
-		background: var(--ds-bg-active);
-		position: relative;
-		flex-grow: 1;
-		border-radius: var(--ds-radius-full);
-		height: 4px;
-	}
+.ds-slider__track {
+	background: var(--ds-bg-active);
+	position: relative;
+	flex-grow: 1;
+	border-radius: var(--ds-radius-full);
+	height: 4px;
+}
 
-	.ds-slider[data-orientation="vertical"] .ds-slider__track {
-		width: 4px;
-		height: 100%;
-	}
+.ds-slider[data-orientation="vertical"] .ds-slider__track {
+	width: 4px;
+	height: 100%;
+}
 
-	.ds-slider__range {
-		position: absolute;
-		background: var(--ds-color-accent-7);
-		border-radius: var(--ds-radius-full);
-		height: 100%;
-	}
+.ds-slider__range {
+	position: absolute;
+	background: var(--ds-color-accent-7);
+	border-radius: var(--ds-radius-full);
+	height: 100%;
+}
 
-	.ds-slider[data-orientation="vertical"] .ds-slider__range {
-		width: 100%;
-	}
+.ds-slider[data-orientation="vertical"] .ds-slider__range {
+	width: 100%;
+}
 
-	.ds-slider__thumb {
-		display: block;
-		width: 14px;
-		height: 14px;
-		background: #ffffff;
-		border: 1px solid var(--ds-color-accent-7);
-		box-shadow: 0 1px 2px rgba(15, 23, 31, 0.2);
-		border-radius: 50%;
-		cursor: pointer;
-		transition: box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
-	}
+.ds-slider__thumb {
+	display: block;
+	width: 14px;
+	height: 14px;
+	background: #ffffff;
+	border: 1px solid var(--ds-color-accent-7);
+	box-shadow: 0 1px 2px rgba(15, 23, 31, 0.2);
+	border-radius: 50%;
+	cursor: pointer;
+	transition: box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
+}
 
-	.ds-slider__thumb:hover {
-		box-shadow: 0 0 0 4px rgba(31, 112, 193, 0.18);
-	}
+.ds-slider__thumb:hover {
+	box-shadow: 0 0 0 4px rgba(31, 112, 193, 0.18);
+}
 
-	.ds-slider__thumb:focus-visible {
-		outline: none;
-		box-shadow: var(--ds-ring-focus);
-	}
+.ds-slider__thumb:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
 
-	.ds-slider[data-disabled] .ds-slider__range {
-		background: var(--ds-color-neutral-5);
-	}
+.ds-slider[data-disabled] .ds-slider__range {
+	background: var(--ds-color-neutral-5);
+}
 
-	.ds-slider[data-disabled] .ds-slider__thumb {
-		border-color: var(--ds-color-neutral-5);
-		cursor: not-allowed;
-	}
+.ds-slider[data-disabled] .ds-slider__thumb {
+	border-color: var(--ds-color-neutral-5);
+	cursor: not-allowed;
 }

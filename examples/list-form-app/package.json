@@ -23,6 +23,7 @@
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"react-router-dom": "catalog:",
+		"@servicenow/core-components": "workspace:*",
 		"@servicenow/react-components": "workspace:*"
 	},
 	"devDependencies": {

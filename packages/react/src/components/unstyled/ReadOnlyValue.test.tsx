@@ -11,7 +11,7 @@ describe("ReadOnlyValue", () => {
 	it("carries a data-readonly marker", () => {
 		const { container } = render(<ReadOnlyValue value="Hello" />);
 		expect(
-			container.querySelector(".now-schema-form__readonly-value"),
+			container.querySelector(".ui-form__readonly-value"),
 		).toHaveAttribute("data-readonly", "true");
 	});
 
@@ -28,7 +28,7 @@ describe("ReadOnlyValue", () => {
 	it("mirrors name onto data-field-value", () => {
 		const { container } = render(<ReadOnlyValue value="Hello" name="status" />);
 		expect(
-			container.querySelector(".now-schema-form__readonly-value"),
+			container.querySelector(".ui-form__readonly-value"),
 		).toHaveAttribute("data-field-value", "status");
 	});
 
@@ -37,7 +37,7 @@ describe("ReadOnlyValue", () => {
 			<ReadOnlyValue value="Hello" className="extra" />,
 		);
 		expect(
-			container.querySelector(".now-schema-form__readonly-value.extra"),
+			container.querySelector(".ui-form__readonly-value.extra"),
 		).toBeInTheDocument();
 	});
 });
