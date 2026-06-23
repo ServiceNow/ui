@@ -141,13 +141,17 @@ describe("radioWidget", () => {
 			// …the selected option's label shows as a read-only value.
 			const value = document.querySelector(".now-schema-form__readonly-value");
 			expect(value).toHaveAttribute("data-readonly", "true");
-			expect(value?.textContent).toBe("medium");
+			expect((value as HTMLInputElement)?.value).toBe("medium");
 		});
 
 		it("shows an em dash when read-only with no value", () => {
 			render(radioWidget(makeCtx({ value: "", ui: { "ui:readonly": true } })));
 			expect(
-				document.querySelector(".now-schema-form__readonly-value")?.textContent,
+				(
+					document.querySelector(
+						".now-schema-form__readonly-value",
+					) as HTMLInputElement
+				)?.value,
 			).toBe("—");
 		});
 

@@ -515,8 +515,8 @@ describe("NowSchemaForm — schema mode", () => {
 				".now-schema-form__readonly-value",
 			);
 			expect(values).toHaveLength(2);
-			expect(values[0].textContent).toBe("Alice");
-			expect(values[1].textContent).toBe("alice@example.com");
+			expect((values[0] as HTMLInputElement).value).toBe("Alice");
+			expect((values[1] as HTMLInputElement).value).toBe("alice@example.com");
 		});
 
 		it("renders an em dash for an empty field in display mode", () => {
@@ -528,8 +528,11 @@ describe("NowSchemaForm — schema mode", () => {
 				/>,
 			);
 			expect(
-				container.querySelector(".now-schema-form__readonly-value")
-					?.textContent,
+				(
+					container.querySelector(
+						".now-schema-form__readonly-value",
+					) as HTMLInputElement
+				)?.value,
 			).toBe("—");
 		});
 	});

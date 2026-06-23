@@ -218,7 +218,7 @@ describe("selectWidget", () => {
 			// …the selected option label shows as a read-only value.
 			const value = document.querySelector(".now-schema-form__readonly-value");
 			expect(value).toHaveAttribute("data-readonly", "true");
-			expect(value?.textContent).toBe("open");
+			expect((value as HTMLInputElement)?.value).toBe("open");
 		});
 
 		it("prefers displayValue for the read-only label when present", () => {
@@ -235,7 +235,11 @@ describe("selectWidget", () => {
 				),
 			);
 			expect(
-				document.querySelector(".now-schema-form__readonly-value")?.textContent,
+				(
+					document.querySelector(
+						".now-schema-form__readonly-value",
+					) as HTMLInputElement
+				)?.value,
 			).toBe("Open ticket");
 		});
 	});
