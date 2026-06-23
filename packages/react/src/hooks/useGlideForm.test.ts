@@ -28,9 +28,11 @@ const mockForm = {
 		canRead: true,
 		isValid: true,
 		lastErrorMessage: "",
+		encodedRecord: "",
 	},
 	formMessages: [],
 	fieldMessages: [],
+	dataLookupFields: [],
 };
 
 beforeEach(() => {

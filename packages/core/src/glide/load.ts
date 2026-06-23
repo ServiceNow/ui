@@ -18,14 +18,14 @@
  */
 
 import type { JSONSchema7 } from "json-schema";
-import { type FormQueryVariables, fetchFormLayout } from "./api";
+import { type FormQueryVariables, fetchFormData } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
 import {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
 	type UISchema,
 } from "./transform";
-import type { FieldMessage, FormMessage } from "./types";
+import type { DataLookupField, FieldMessage, FormMessage } from "./types";
 
 export type LoadGlideFormResult = {
 	schema: JSONSchema7;
@@ -35,6 +35,12 @@ export type LoadGlideFormResult = {
 	meta: LoadGlideFormMeta;
 	formMessages: FormMessage[];
 	fieldMessages: FieldMessage[];
+	/**
+	 * Fields driven by data-lookup definitions (e.g. `impact`/`urgency` →
+	 * `priority`). Empty when the table has none. Feed these to a data-lookup
+	 * runner to recompute derived fields as the user edits.
+	 */
+	dataLookupFields: DataLookupField[];
 };
 
 export type LoadGlideFormMeta = {
@@ -45,6 +51,8 @@ export type LoadGlideFormMeta = {
 	canRead: boolean;
 	isValid: boolean;
 	lastErrorMessage: string;
+	/** The record's serialized state — pass to data-lookup / reference calls. */
+	encodedRecord: string;
 };
 
 export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId">;
@@ -59,7 +67,11 @@ export async function loadGlideForm(
 	sysId?: string,
 	options: LoadGlideFormOptions = {},
 ): Promise<LoadGlideFormResult> {
-	const layout = await fetchFormLayout({ table, sysId, ...options });
+	const { layout, dataLookupFields } = await fetchFormData({
+		table,
+		sysId,
+		...options,
+	});
 
 	return {
 		schema: formLayoutToJsonSchema(layout),
@@ -73,8 +85,10 @@ export async function loadGlideForm(
 			canRead: layout.canReadRecord,
 			isValid: layout.isValidRecord,
 			lastErrorMessage: layout.lastErrorMessage,
+			encodedRecord: layout.encodedRecord ?? "",
 		},
 		formMessages: layout.formMessages ?? [],
 		fieldMessages: layout.fieldMessages ?? [],
+		dataLookupFields,
 	};
 }

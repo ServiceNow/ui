@@ -21,6 +21,35 @@ import type { ReferenceDataRecord } from "./types";
 /** Extension keyword the transform writes onto reference-field schemas. */
 export const REFERENCE_KEYWORD = "x-snc-reference";
 
+/**
+ * Extension keyword marking a field whose options depend on another field —
+ * a dependent choice list or a reference field with a field-driven reference
+ * qualifier. Written by `transform.ts` onto both kinds.
+ */
+export const DEPENDENT_KEYWORD = "x-snc-dependent";
+
+/** Shape of the `x-snc-dependent` extension on a dependent field's schema. */
+export type DependentExtension = {
+	/** Controlling field whose value scopes this field's options. */
+	field: string;
+	/** For dependent choices, the table the choice list is sourced from. */
+	table?: string;
+};
+
+/**
+ * The name of the field this one depends on, or null when it's independent.
+ * Reads the `x-snc-dependent` extension; a consumer can watch the named field
+ * and refresh this field's options (choices / reference matches) when it
+ * changes.
+ */
+export function getDependentField(schema: JSONSchema7): string | null {
+	if (!schema || typeof schema !== "object") return null;
+	const ext = (schema as Record<string, unknown>)[DEPENDENT_KEYWORD];
+	if (!ext || typeof ext !== "object") return null;
+	const field = (ext as DependentExtension).field;
+	return typeof field === "string" && field ? field : null;
+}
+
 /** Shape of the `x-snc-reference` extension on a field's JSON Schema. */
 export type ReferenceExtension = {
 	table?: string;

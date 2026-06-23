@@ -9,8 +9,35 @@ export type GraphQLFormLayoutResponse = {
 		GlideLayout_Query?: {
 			formLayout?: FormLayout | null;
 		};
+		/** Sibling query: which fields are driven by data-lookup definitions. */
+		GlideDataLookupQuery_Query?: {
+			dataLookup?: { fields?: DataLookupField[] } | null;
+		};
 	};
 	errors?: GraphQLError[];
+};
+
+/** One data-lookup definition (a row in `dl_definition`) that can set fields. */
+export type DataLookupDefinition = {
+	name: string;
+	sysId: string;
+};
+
+/**
+ * A field that participates in data lookups: when `field` changes, each of its
+ * `definitions` is evaluated server-side and may set other fields (e.g. a
+ * change to `impact` runs the Priority lookup, which sets `priority`).
+ */
+export type DataLookupField = {
+	field: string;
+	definitions: DataLookupDefinition[];
+};
+
+/** One recomputed field returned by the data-lookup endpoint. */
+export type DataLookupResult = {
+	name: string;
+	value: string;
+	displayValue: string;
 };
 
 export type GraphQLError = {
@@ -26,6 +53,8 @@ export type FormLayout = {
 	isValidRecord: boolean;
 	canReadRecord: boolean;
 	lastErrorMessage: string;
+	/** The record's serialized state — sent to data-lookup / reference calls. */
+	encodedRecord: string;
 	recordMetadata: { modCount: number };
 	formMessages: FormMessage[];
 	fieldMessages: FieldMessage[];
@@ -101,6 +130,13 @@ export type ElementData = {
 	reference?: string;
 	/** Reference display field key. */
 	referenceKey?: string;
+	/**
+	 * Reference fields: whether this field's reference qualifier depends on
+	 * another field's value (e.g. a CI filtered by the chosen company).
+	 */
+	dependent?: boolean;
+	/** Reference fields: the controlling field name `dependent` refers to. */
+	dependentOnField?: string;
 	/** Multi-line / value fields. */
 	maxLength?: number;
 	defaultRows?: number;
@@ -123,6 +159,15 @@ export type ElementDictionary = {
 	scope: string;
 	schemaTableName: string;
 	maxLength: number;
+	/**
+	 * Controlling field this field's options depend on. For dependent choice
+	 * fields it names the field whose value filters the choice list; for
+	 * dependent reference fields it backs the reference qualifier. Empty when
+	 * the field is independent.
+	 */
+	dependentField?: string;
+	/** For dependent choices, the table the dependent choices are sourced from. */
+	dependentTable?: string;
 	/**
 	 * Optional — only present on instances whose schema defines it. Omitted
 	 * when querying an older instance that doesn't support the field.
@@ -223,6 +268,28 @@ export type RecordListQueryRow = {
 			referenceKeySysId: string | null;
 		};
 	}[];
+};
+
+/* ─── dependent choice list (nowSchemaUiChoiceData) ─── */
+
+export type GraphQLChoiceDataResponse = {
+	data?: {
+		GlideLayout_Query?: {
+			choiceDataRetriever?: ChoiceDataRetriever | null;
+		};
+	};
+	errors?: GraphQLError[];
+};
+
+export type ChoiceDataRetriever = {
+	/** The filtered choice list for the field (and controlling value, if any). */
+	choice: ChoiceDataOption[];
+};
+
+/** One choice option: the stored `value` and its human-readable `label`. */
+export type ChoiceDataOption = {
+	value: string;
+	label: string;
 };
 
 /* ─── reference field typeahead (snRecordReferenceConnected) ─── */

@@ -91,6 +91,17 @@ export {
 	type ReadOnlyValueProps,
 } from "./components/ReadOnlyValue";
 /* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
+export {
+	type DataLookupUpdates,
+	type UseDataLookupOptions,
+	type UseDataLookupResult,
+	useDataLookup,
+} from "./hooks/useDataLookup";
+export {
+	type UseDependentChoicesOptions,
+	type UseDependentChoicesResult,
+	useDependentChoices,
+} from "./hooks/useDependentChoices";
 export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
 export { type UseGlideListState, useGlideList } from "./hooks/useGlideList";
 export {

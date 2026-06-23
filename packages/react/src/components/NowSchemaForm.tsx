@@ -44,6 +44,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import { useDataLookup } from "../hooks/useDataLookup";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
@@ -191,11 +192,41 @@ function GlideBackedForm(props: TableModeProps) {
 	);
 	const { submit } = useGlideSubmit(table, sysId);
 	const [data, setData] = useState<Record<string, unknown>>({});
+	const [displayValues, setDisplayValues] = useState<Record<string, string>>(
+		{},
+	);
 
-	// Seed local data once the form arrives; let edits flow through useState.
+	// Recompute derived fields (e.g. priority from impact/urgency) as the user
+	// edits, via the table's data-lookup definitions.
+	const { recompute } = useDataLookup({
+		table,
+		sysId,
+		fields: form?.dataLookupFields,
+		encodedRecord: form?.meta.encodedRecord,
+	});
+
+	// Seed local data + labels once the form arrives (and on reload after save);
+	// let edits flow through useState.
 	useEffect(() => {
-		if (form) setData(form.data);
+		if (form) {
+			setData(form.data);
+			setDisplayValues(form.displayValues);
+		}
 	}, [form]);
+
+	// Apply a field edit, then run any data lookups it triggers and merge the
+	// recomputed values + labels back in.
+	const handleChange = useCallback(
+		(next: Record<string, unknown>, change: { field: string }) => {
+			setData(next);
+			void recompute(change.field, next, displayValues).then((updates) => {
+				if (!updates) return;
+				setData((d) => ({ ...d, ...updates.values }));
+				setDisplayValues((dv) => ({ ...dv, ...updates.displayValues }));
+			});
+		},
+		[recompute, displayValues],
+	);
 
 	// Save, then re-fetch so the form reflects whatever the server changed
 	// (derived/recalculated fields, normalized values). Reload only on success,
@@ -225,8 +256,8 @@ function GlideBackedForm(props: TableModeProps) {
 			schema={form.schema}
 			ui={form.ui}
 			data={data}
-			onChange={(next) => setData(next)}
-			displayValues={form.displayValues}
+			onChange={handleChange}
+			displayValues={displayValues}
 			onSubmit={onSubmit}
 			defaultSave={saveAndRefresh}
 			selective={selective}
