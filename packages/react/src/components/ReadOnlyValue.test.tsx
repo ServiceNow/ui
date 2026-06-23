@@ -5,7 +5,7 @@ import { ReadOnlyValue } from "./ReadOnlyValue";
 describe("ReadOnlyValue", () => {
 	it("renders the value text", () => {
 		render(<ReadOnlyValue value="Hello" />);
-		expect(screen.getByText("Hello")).toBeInTheDocument();
+		expect(screen.getByDisplayValue("Hello")).toBeInTheDocument();
 	});
 
 	it("carries a data-readonly marker", () => {
@@ -17,12 +17,12 @@ describe("ReadOnlyValue", () => {
 
 	it("renders an em dash for an empty value", () => {
 		const { container } = render(<ReadOnlyValue value="" />);
-		expect(container.firstChild).toHaveTextContent("—");
+		expect(container.firstChild).toHaveValue("—");
 	});
 
 	it("renders an em dash for a whitespace-only value", () => {
 		const { container } = render(<ReadOnlyValue value="   " />);
-		expect(container.firstChild).toHaveTextContent("—");
+		expect(container.firstChild).toHaveValue("—");
 	});
 
 	it("mirrors name onto data-field-value", () => {
