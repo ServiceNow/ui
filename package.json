@@ -10,6 +10,7 @@
 		"node": ">=20.18"
 	},
 	"scripts": {
+		"nuke": "git clean -fxd && pnpm install && pnpm run ci",
 		"build": "pnpm -r build",
 		"ci": "pnpm build && pnpm typecheck && pnpm lint && pnpm test",
 		"typecheck": "pnpm -r --filter \"./packages/*\" typecheck",
