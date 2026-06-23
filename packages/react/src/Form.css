@@ -199,3 +199,16 @@
 .ui-form__error {
 	color: var(--ds-text-negative);
 }
+
+.now-schema-form__readonly-value {
+	padding: var(--ds-space-2) 0;
+	min-height: 32px;
+	display: flex;
+	align-items: center;
+	color: var(--ds-text-primary);
+	font-size: var(--ds-font-size-md);
+	line-height: var(--ds-line-height-normal);
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	user-select: text;
+}

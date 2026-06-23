@@ -9,6 +9,7 @@ import {
 } from "@servicenow/core-components";
 import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import { RadioGroup, RadioItem } from "../components/RadioGroup";
+import { ReadOnlyValue } from "../components/ReadOnlyValue";
 import type { ReactWidget } from "../widget-types";
 
 export const radioTester: Tester = (schema, ui) => {
@@ -20,7 +21,9 @@ export const radioWidget: ReactWidget = (ctx) => {
 	const hint = hintOf(ctx);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
 	const options = optionsOf(ctx.schema);
-	const disabled = isReadOnly(ctx) || isDisabled(ctx);
+	const readOnly = isReadOnly(ctx);
+	const disabled = isDisabled(ctx);
+	const editable = !readOnly && !disabled;
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
 	const wrapperClass = `ui-form__field ui-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
 
@@ -32,28 +35,40 @@ export const radioWidget: ReactWidget = (ctx) => {
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
 			<legend
-				className={`ui-form__label${ctx.required ? " ui-form__label--required" : ""}`}
+				className={`ui-form__label${ctx.required && editable ? " ui-form__label--required" : ""}`}
 			>
 				{labelOf(ctx)}
-				{ctx.required && (
+				{ctx.required && editable && (
 					<span className="ui-form__required-marker" aria-hidden="true">
 						{" *"}
 					</span>
 				)}
 			</legend>
-			<RadioGroup
-				name={ctx.name}
-				value={currentValue}
-				onValueChange={(v) => ctx.setValue(v)}
-				required={ctx.required || undefined}
-				disabled={disabled || undefined}
-			>
-				{options
-					.filter((opt) => opt.value !== "")
-					.map((opt) => (
-						<RadioItem key={opt.value} value={opt.value} label={opt.label} />
-					))}
-			</RadioGroup>
+			{readOnly ? (
+				// A radio group has no native read-only state; degrade to the
+				// selected option's label as plain, copyable text.
+				<ReadOnlyValue
+					value={
+						options.find((opt) => opt.value === currentValue)?.label ??
+						currentValue
+					}
+					name={ctx.name}
+				/>
+			) : (
+				<RadioGroup
+					name={ctx.name}
+					value={currentValue}
+					onValueChange={(v) => ctx.setValue(v)}
+					required={ctx.required || undefined}
+					disabled={disabled || undefined}
+				>
+					{options
+						.filter((opt) => opt.value !== "")
+						.map((opt) => (
+							<RadioItem key={opt.value} value={opt.value} label={opt.label} />
+						))}
+				</RadioGroup>
+			)}
 		</fieldset>,
 	);
 };

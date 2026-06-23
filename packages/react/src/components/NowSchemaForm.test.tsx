@@ -470,6 +470,70 @@ describe("NowSchemaForm — schema mode", () => {
 		});
 	});
 
+	describe("form-level readOnly", () => {
+		it("defaults every field to ui:readonly when readOnly is set", () => {
+			render(<NowSchemaForm schema={simpleSchema} readOnly />);
+			for (const call of vi.mocked(dispatchWidget).mock.calls) {
+				expect(call[1]).toEqual(
+					expect.objectContaining({ "ui:readonly": true }),
+				);
+			}
+		});
+
+		it("lets a per-field ui:readonly:false override the form-level default", () => {
+			render(
+				<NowSchemaForm
+					schema={simpleSchema}
+					ui={{ fields: { name: { "ui:readonly": false } } }}
+					readOnly
+				/>,
+			);
+			// dispatchWidget is called as (schema, ui); find the "name" field by
+			// its schema title. It keeps its explicit false — not forced read-only.
+			const nameCall = vi
+				.mocked(dispatchWidget)
+				.mock.calls.find((c) => (c[0] as { title?: string })?.title === "Name");
+			expect(nameCall?.[1]).toEqual(
+				expect.objectContaining({ "ui:readonly": false }),
+			);
+		});
+	});
+
+	describe("form-level displayMode", () => {
+		it("renders every field as plain read-only text when displayMode is 'display'", () => {
+			const { container } = render(
+				<NowSchemaForm
+					schema={simpleSchema}
+					data={{ name: "Alice", email: "alice@example.com" }}
+					displayMode="display"
+				/>,
+			);
+			// No interactive widgets are dispatched…
+			expect(vi.mocked(dispatchWidget)).not.toHaveBeenCalled();
+			// …each field shows its value as a read-only value instead.
+			const values = container.querySelectorAll(
+				".now-schema-form__readonly-value",
+			);
+			expect(values).toHaveLength(2);
+			expect(values[0].textContent).toBe("Alice");
+			expect(values[1].textContent).toBe("alice@example.com");
+		});
+
+		it("renders an em dash for an empty field in display mode", () => {
+			const { container } = render(
+				<NowSchemaForm
+					schema={simpleSchema}
+					data={{ name: "", email: "" }}
+					displayMode="display"
+				/>,
+			);
+			expect(
+				container.querySelector(".now-schema-form__readonly-value")
+					?.textContent,
+			).toBe("—");
+		});
+	});
+
 	describe("submit without a handler", () => {
 		it("does nothing when the form is submitted but no onSubmit handler is configured", () => {
 			const { container } = render(<NowSchemaForm schema={simpleSchema} />);

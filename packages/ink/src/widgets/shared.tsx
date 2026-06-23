@@ -9,14 +9,16 @@
  */
 
 import type { WidgetContext } from "@servicenow/core-components";
-import { isDisabled, isReadOnly } from "@servicenow/core-components";
+import { isEditable } from "@servicenow/core-components";
 
 /** Current value as a display string (never null/undefined). */
 export function valueString(ctx: WidgetContext): string {
 	return ctx.value == null ? "" : String(ctx.value);
 }
 
-/** A field is editable (and thus focusable) unless marked read-only/disabled. */
-export function editable(ctx: WidgetContext): boolean {
-	return !isReadOnly(ctx) && !isDisabled(ctx);
-}
+/**
+ * A field is editable (and thus focusable) unless marked read-only/disabled.
+ * Re-exported from core's {@link isEditable} so terminal focus navigation and
+ * the React adapter share one definition.
+ */
+export const editable = isEditable;

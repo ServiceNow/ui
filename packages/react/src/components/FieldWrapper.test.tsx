@@ -177,6 +177,32 @@ describe("FieldWrapper", () => {
 			);
 			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
+
+		it("omits the required marker for a read-only field", () => {
+			render(
+				<FieldWrapper
+					ctx={makeCtx({ required: true, ui: { "ui:readonly": true } })}
+				>
+					<input />
+				</FieldWrapper>,
+			);
+			expect(
+				document.querySelector(".now-schema-form__required-marker"),
+			).toBeNull();
+		});
+
+		it("omits the required marker in display mode", () => {
+			render(
+				<FieldWrapper
+					ctx={makeCtx({ required: true, ui: { "ui:displaymode": "display" } })}
+				>
+					<input />
+				</FieldWrapper>,
+			);
+			expect(
+				document.querySelector(".now-schema-form__required-marker"),
+			).toBeNull();
+		});
 	});
 
 	describe("children", () => {
