@@ -186,9 +186,33 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(
-				document.querySelector(".now-schema-form__required-marker"),
-			).toBeNull();
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ui-form__label--required")).toBeNull();
+		});
+
+		it("omits the required marker for a disabled field", () => {
+			render(
+				<FieldWrapper
+					ctx={makeCtx({ required: true, ui: { "ui:disabled": true } })}
+				>
+					<input />
+				</FieldWrapper>,
+			);
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+		});
+
+		it("omits the required marker when schema is readOnly", () => {
+			render(
+				<FieldWrapper
+					ctx={makeCtx({
+						required: true,
+						schema: { type: "string", readOnly: true },
+					})}
+				>
+					<input />
+				</FieldWrapper>,
+			);
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
 
 		it("omits the required marker in display mode", () => {
@@ -199,9 +223,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(
-				document.querySelector(".now-schema-form__required-marker"),
-			).toBeNull();
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
 	});
 

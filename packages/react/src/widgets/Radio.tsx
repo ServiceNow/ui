@@ -24,6 +24,7 @@ export const radioWidget: ReactWidget = (ctx) => {
 	const readOnly = isReadOnly(ctx);
 	const disabled = isDisabled(ctx);
 	const editable = !readOnly && !disabled;
+	const showRequired = !!ctx.required && editable;
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
 	const wrapperClass = `ui-form__field ui-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
 
@@ -35,10 +36,10 @@ export const radioWidget: ReactWidget = (ctx) => {
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
 			<legend
-				className={`ui-form__label${ctx.required && editable ? " ui-form__label--required" : ""}`}
+				className={`ui-form__label${showRequired ? " ui-form__label--required" : ""}`}
 			>
 				{labelOf(ctx)}
-				{ctx.required && editable && (
+				{showRequired && (
 					<span className="ui-form__required-marker" aria-hidden="true">
 						{" *"}
 					</span>
@@ -60,6 +61,7 @@ export const radioWidget: ReactWidget = (ctx) => {
 					value={currentValue}
 					onValueChange={(v) => ctx.setValue(v)}
 					required={ctx.required || undefined}
+					aria-required={showRequired || undefined}
 					disabled={disabled || undefined}
 				>
 					{options

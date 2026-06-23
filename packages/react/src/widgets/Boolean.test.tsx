@@ -161,4 +161,26 @@ describe("booleanWidget", () => {
 			).not.toThrow();
 		});
 	});
+
+	describe("required", () => {
+		it("marks the checkbox aria-required when required and editable", () => {
+			render(booleanWidget(makeCtx({ required: true })));
+			expect(screen.getByRole("checkbox")).toHaveAttribute(
+				"aria-required",
+				"true",
+			);
+		});
+
+		it("omits aria-required when not required", () => {
+			render(booleanWidget(makeCtx({ required: false })));
+			expect(screen.getByRole("checkbox")).not.toHaveAttribute("aria-required");
+		});
+
+		it("omits aria-required on a read-only field", () => {
+			render(
+				booleanWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
+			);
+			expect(screen.getByRole("checkbox")).not.toHaveAttribute("aria-required");
+		});
+	});
 });

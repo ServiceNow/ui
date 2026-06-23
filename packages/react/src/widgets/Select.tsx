@@ -32,6 +32,7 @@ export const selectWidget: ReactWidget = (ctx) => {
 	const options = optionsOf(ctx.schema);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
 	const matched = options.some((opt) => opt.value === currentValue);
+	const showRequired = !!ctx.required && !isReadOnly(ctx) && !isDisabled(ctx);
 
 	// A dropdown can't usefully be "read-only" (opening it invites a change), so
 	// a read-only choice degrades to the selected option's label as plain text.
@@ -70,7 +71,7 @@ export const selectWidget: ReactWidget = (ctx) => {
 				required={ctx.required || undefined}
 				disabled={isDisabled(ctx) || undefined}
 			>
-				<SelectTrigger>
+				<SelectTrigger aria-required={showRequired || undefined}>
 					<SelectValue placeholder={placeholderOf(ctx)} />
 				</SelectTrigger>
 				<SelectContent>

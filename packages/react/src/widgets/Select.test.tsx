@@ -49,8 +49,10 @@ vi.mock("../components/Select", () => ({
 			{children}
 		</div>
 	),
-	SelectTrigger: ({ children }: { children?: React.ReactNode }) => (
-		<div data-testid="select-trigger">{children}</div>
+	SelectTrigger: ({ children, ...rest }: { children?: React.ReactNode }) => (
+		<div data-testid="select-trigger" {...rest}>
+			{children}
+		</div>
 	),
 	SelectValue: ({ placeholder }: { placeholder?: string }) => (
 		<span data-testid="select-value" data-placeholder={placeholder}>
@@ -266,6 +268,32 @@ describe("selectWidget", () => {
 			expect(document.querySelector(".ui-form__label")?.textContent).toContain(
 				"Status",
 			);
+		});
+	});
+
+	describe("required", () => {
+		it("marks the trigger aria-required when required and editable", () => {
+			render(selectWidget(makeCtx({ required: true })));
+			expect(screen.getByTestId("select-trigger")).toHaveAttribute(
+				"aria-required",
+				"true",
+			);
+		});
+
+		it("omits aria-required when not required", () => {
+			render(selectWidget(makeCtx({ required: false })));
+			expect(screen.getByTestId("select-trigger")).not.toHaveAttribute(
+				"aria-required",
+			);
+		});
+
+		it("degrades to ReadOnlyValue (no select trigger) on a read-only field", () => {
+			render(
+				selectWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
+			);
+			// Read-only select degrades to a plain readonly input; no trigger rendered.
+			expect(screen.queryByTestId("select-trigger")).toBeNull();
+			expect(screen.getByRole("textbox")).toBeInTheDocument();
 		});
 	});
 });

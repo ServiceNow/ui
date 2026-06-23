@@ -114,6 +114,7 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				loading={loading}
 				error={error}
 				placeholder={placeholderOf(ctx)}
+				required={ctx.required || undefined}
 				name={ctx.name}
 				aria-label={ctx.name}
 			/>
