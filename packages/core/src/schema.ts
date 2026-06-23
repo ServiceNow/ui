@@ -34,6 +34,40 @@ export function isDisabled(ctx: WidgetContext): boolean {
 	return !!ctx.ui?.["ui:disabled"];
 }
 
+/**
+ * True when the field accepts user edits — i.e. neither read-only nor disabled.
+ * The single source of truth for "can the user change this?"; every adapter
+ * (react/, ink/, …) routes focus/interaction through this rather than
+ * re-deriving `!isReadOnly && !isDisabled` per widget.
+ */
+export function isEditable(ctx: WidgetContext): boolean {
+	return !isReadOnly(ctx) && !isDisabled(ctx);
+}
+
+/**
+ * True when the field should render as plain label/value text instead of an
+ * interactive (or read-only) control. Driven by `ui:displaymode === "display"`.
+ */
+export function isDisplayMode(ctx: WidgetContext): boolean {
+	return ctx.ui?.["ui:displaymode"] === "display";
+}
+
+/**
+ * The human-facing string for a field's current value, for read-only / display
+ * rendering. Prefers a server-supplied `displayValue` (reference labels, choice
+ * captions), then formats common primitives. Returns "" for empty values so the
+ * caller can decide how to render a blank (e.g. an em dash).
+ */
+export function displayStringOf(ctx: WidgetContext): string {
+	if (ctx.displayValue) return ctx.displayValue;
+	const v = ctx.value;
+	if (v == null || v === "") return "";
+	if (typeof v === "boolean" || v === "true" || v === "false")
+		return v === true || v === "true" ? "Yes" : "No";
+	if (Array.isArray(v)) return v.map(String).join(", ");
+	return String(v);
+}
+
 export type Option = { value: string; label: string };
 
 /**

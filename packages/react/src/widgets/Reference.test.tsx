@@ -61,11 +61,11 @@ beforeEach(() => {
 
 describe("referenceWidget", () => {
 	describe("static mode (no table)", () => {
-		it("renders a read-only disabled Input when table is absent", () => {
+		it("renders a read-only (copyable, not disabled) Input when table is absent", () => {
 			render(referenceWidget(makeCtx()));
 			const input = screen.getByRole("textbox");
 			expect(input).toHaveAttribute("readonly");
-			expect(input).toBeDisabled();
+			expect(input).not.toBeDisabled();
 		});
 
 		it("shows the display value when table is absent and value is set", () => {
@@ -107,7 +107,8 @@ describe("referenceWidget", () => {
 			);
 			const input = screen.getByRole("textbox");
 			expect(input).toHaveAttribute("readonly");
-			expect(input).toBeDisabled();
+			// Read-only references stay copyable — not disabled.
+			expect(input).not.toBeDisabled();
 		});
 
 		it("renders static Input when ui:disabled is true even with a table", () => {

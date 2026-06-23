@@ -65,7 +65,8 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		});
 	}, [ctx.value, ctx.displayValue]);
 
-	const readOnly = isReadOnly(ctx) || isDisabled(ctx);
+	const readOnly = isReadOnly(ctx);
+	const disabled = isDisabled(ctx);
 
 	const { setSearch, options, loading, error } = useReferenceLookup({
 		table,
@@ -78,11 +79,19 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		formData: data,
 	});
 
-	// No Glide backing (schema mode) or read-only: static, non-interactive display.
-	if (!table || readOnly) {
+	// No Glide backing (schema mode), read-only, or disabled: static,
+	// non-interactive display. Read-only keeps the value selectable/copyable
+	// (`readOnly`, not `disabled`); only a genuinely disabled field renders the
+	// inert, greyed input.
+	if (!table || readOnly || disabled) {
 		return (
 			<FieldWrapper ctx={ctx} modifier="reference">
-				<Input value={display.label} readOnly disabled aria-label={ctx.name} />
+				<Input
+					value={display.label}
+					readOnly
+					disabled={disabled || undefined}
+					aria-label={ctx.name}
+				/>
 			</FieldWrapper>
 		);
 	}

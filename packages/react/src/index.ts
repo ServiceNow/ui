@@ -49,9 +49,12 @@ export type {
 	WidgetEntry,
 } from "@servicenow/core-components";
 export {
+	displayStringOf,
 	hasOptions,
 	hintOf,
 	isDisabled,
+	isDisplayMode,
+	isEditable,
 	isReadOnly,
 	labelOf,
 	matchFormat,
@@ -83,6 +86,10 @@ export {
 	NowSchemaForm,
 	type NowSchemaFormProps,
 } from "./components/NowSchemaForm";
+export {
+	ReadOnlyValue,
+	type ReadOnlyValueProps,
+} from "./components/ReadOnlyValue";
 /* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
 export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
 export { type UseGlideListState, useGlideList } from "./hooks/useGlideList";

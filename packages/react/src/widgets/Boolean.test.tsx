@@ -59,23 +59,40 @@ describe("booleanWidget", () => {
 	});
 
 	describe("disabled", () => {
-		it("disables checkbox when ui:readonly is true", () => {
-			render(booleanWidget(makeCtx({ ui: { "ui:readonly": true } })));
-			expect(screen.getByRole("checkbox")).toBeDisabled();
-		});
-
 		it("disables checkbox when ui:disabled is true", () => {
 			render(booleanWidget(makeCtx({ ui: { "ui:disabled": true } })));
 			expect(screen.getByRole("checkbox")).toBeDisabled();
 		});
+	});
 
-		it("disables checkbox when schema.readOnly is true", () => {
+	describe("readOnly", () => {
+		it("marks checkbox aria-readonly (not disabled) when ui:readonly is true", () => {
+			render(booleanWidget(makeCtx({ ui: { "ui:readonly": true } })));
+			const checkbox = screen.getByRole("checkbox");
+			expect(checkbox).toHaveAttribute("aria-readonly", "true");
+			expect(checkbox).not.toBeDisabled();
+		});
+
+		it("marks checkbox aria-readonly (not disabled) when schema.readOnly is true", () => {
 			render(
 				booleanWidget(
 					makeCtx({ schema: { type: "boolean", readOnly: true } as never }),
 				),
 			);
-			expect(screen.getByRole("checkbox")).toBeDisabled();
+			const checkbox = screen.getByRole("checkbox");
+			expect(checkbox).toHaveAttribute("aria-readonly", "true");
+			expect(checkbox).not.toBeDisabled();
+		});
+
+		it("does not call setValue when read-only and clicked", async () => {
+			const setValue = vi.fn();
+			render(
+				booleanWidget(
+					makeCtx({ value: false, setValue, ui: { "ui:readonly": true } }),
+				),
+			);
+			await userEvent.click(screen.getByRole("checkbox"));
+			expect(setValue).not.toHaveBeenCalled();
 		});
 	});
 

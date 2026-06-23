@@ -1,11 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./app";
-// The package's static stylesheet: the `--ds-*` design tokens (+ Form.css).
-// Required — the components reference these tokens, and they ship only via
-// this subpath export (the @layer component CSS is injected at runtime on
-// package import). now-sdk bundles it into the page's JS at build time.
-import "@servicenow/react-components/style.css";
+
+// Note: do NOT import '@servicenow/react-components/style.css' here. The
+// now-sdk build can't emit a stylesheet from outside the client dir (it tries
+// to emit a relative-path asset, which Rollup rejects). The package injects all
+// its styles — `--ds-*` tokens, Form.css, and the @layer component CSS — at
+// runtime on import instead, so this app is fully styled without it.
 
 const rootElement = document.getElementById("root");
 if (rootElement) {
