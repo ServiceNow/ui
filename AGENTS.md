@@ -1,4 +1,4 @@
-# Agent guide — `@servicenow/now-schema-ui`
+# Agent guide — `@servicenow/ui-components`
 
 React components for schema-driven ServiceNow forms. Customize by editing
 the JSON Schema, layering UI hints, or writing markup overrides — three
@@ -255,10 +255,10 @@ const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
 For loaders without React (Vue/Angular adapters, raw scripts):
 
 ```ts
-import { loadGlideSchema, loadGlideRecord, updateRecord } from '@servicenow/now-schema-ui-glide'
+import { loadGlideSchema, loadGlideRecord, updateRecord } from '@servicenow/core-components'
 ```
 
-Lower-level primitives also exported from `@servicenow/now-schema-ui-glide`:
+Lower-level primitives also exported from `@servicenow/core-components`:
 `fetchTableMeta`, `fetchRecord`, `glideMetaToJsonSchema`, `glideMetaToUiSchema`,
 `recordToData`, `recordToDisplayValues`.
 
@@ -341,7 +341,7 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 |---|---|---|
 | `@servicenow/react-components` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, widget registry | All React consumers |
 | `@servicenow/core-components` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
-| `@servicenow/now-schema-ui-glide` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
+| `@servicenow/core-components` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
 | `@servicenow/react-components/style.css` | Default stylesheet | Import alongside the React adapter |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't

@@ -122,7 +122,7 @@ describe("stringWidget", () => {
 		it("shows required marker in label", () => {
 			const { container } = render(stringWidget(makeCtx({ required: true })));
 			expect(
-				container.querySelector(".now-schema-form__required-marker"),
+				container.querySelector(".ui-form__required-marker"),
 			).toBeInTheDocument();
 		});
 	});
@@ -134,13 +134,13 @@ describe("stringWidget", () => {
 					makeCtx({ schema: { type: "string", title: "Full Name" } }),
 				),
 			);
-			const label = document.querySelector(".now-schema-form__label");
+			const label = document.querySelector(".ui-form__label");
 			expect(label?.textContent).toContain("Full Name");
 		});
 
 		it("falls back to ctx.name when no schema.title", () => {
 			render(stringWidget(makeCtx({ name: "email_addr" })));
-			const label = document.querySelector(".now-schema-form__label");
+			const label = document.querySelector(".ui-form__label");
 			expect(label?.textContent).toContain("email_addr");
 		});
 	});

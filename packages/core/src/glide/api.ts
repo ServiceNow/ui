@@ -146,13 +146,13 @@ export async function fetchFormLayout(
 
 	if (body.errors?.length) {
 		throw new Error(
-			`[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
 	const formLayout = body.data?.GlideLayout_Query?.formLayout;
 	if (!formLayout) {
-		throw new Error("[now-schema-ui] GraphQL response missing formLayout");
+		throw new Error("[ui-components] GraphQL response missing formLayout");
 	}
 	return formLayout;
 }
@@ -276,13 +276,13 @@ export async function fetchRecordList(
 
 	if (body.errors?.length) {
 		throw new Error(
-			`[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
 	const layout = body.data?.GlideListLayout_Query?.getListLayout;
 	if (!layout) {
-		throw new Error("[now-schema-ui] GraphQL response missing getListLayout");
+		throw new Error("[ui-components] GraphQL response missing getListLayout");
 	}
 
 	const rows = layout.layoutQuery?.queryRows ?? [];
@@ -411,14 +411,14 @@ export async function fetchReferenceData(
 
 	if (body.errors?.length) {
 		throw new Error(
-			`[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
 	const retriever = body.data?.GlideLayout_Query?.referenceDataRetriever;
 	if (!retriever) {
 		throw new Error(
-			"[now-schema-ui] GraphQL response missing referenceDataRetriever",
+			"[ui-components] GraphQL response missing referenceDataRetriever",
 		);
 	}
 	return retriever;

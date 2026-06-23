@@ -235,9 +235,9 @@ describe("selectWidget", () => {
 					}),
 				),
 			);
-			expect(
-				document.querySelector(".now-schema-form__label")?.textContent,
-			).toContain("Status");
+			expect(document.querySelector(".ui-form__label")?.textContent).toContain(
+				"Status",
+			);
 		});
 	});
 });

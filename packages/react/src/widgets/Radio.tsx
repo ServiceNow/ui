@@ -22,7 +22,7 @@ export const radioWidget: ReactWidget = (ctx) => {
 	const options = optionsOf(ctx.schema);
 	const disabled = isReadOnly(ctx) || isDisabled(ctx);
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `now-schema-form__field now-schema-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
+	const wrapperClass = `ui-form__field ui-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
 
 	return withHintTooltip(
 		hint,
@@ -32,11 +32,11 @@ export const radioWidget: ReactWidget = (ctx) => {
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
 			<legend
-				className={`now-schema-form__label${ctx.required ? " now-schema-form__label--required" : ""}`}
+				className={`ui-form__label${ctx.required ? " ui-form__label--required" : ""}`}
 			>
 				{labelOf(ctx)}
 				{ctx.required && (
-					<span className="now-schema-form__required-marker" aria-hidden="true">
+					<span className="ui-form__required-marker" aria-hidden="true">
 						{" *"}
 					</span>
 				)}

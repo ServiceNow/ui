@@ -20,7 +20,7 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	const hint = hintOf(ctx);
 	const checked = ctx.value === true || ctx.value === "true";
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `now-schema-form__field now-schema-form__field--boolean${extraClass ? ` ${extraClass}` : ""}`;
+	const wrapperClass = `ui-form__field ui-form__field--boolean${extraClass ? ` ${extraClass}` : ""}`;
 	return withHintTooltip(
 		hint,
 		<div

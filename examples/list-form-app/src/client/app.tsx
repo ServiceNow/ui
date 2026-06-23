@@ -44,7 +44,7 @@ import {
 const DEFAULT_TABLE = "incident";
 
 /** localStorage key the DaisyUI toggle persists to. */
-const DAISY_PREF_KEY = "now-schema-ui:daisy";
+const DAISY_PREF_KEY = "ui-components:daisy";
 
 type DaisyTheme = "light" | "dark";
 

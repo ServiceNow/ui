@@ -10,15 +10,15 @@ describe("ensureProtoStyles", () => {
 	it("injects a style element and is idempotent", async () => {
 		const { ensureProtoStyles } = await import("./inject-proto");
 
-		expect(document.getElementById("now-schema-ui-proto")).toBeNull();
+		expect(document.getElementById("ui-components-proto")).toBeNull();
 		ensureProtoStyles();
-		const el = document.getElementById("now-schema-ui-proto");
+		const el = document.getElementById("ui-components-proto");
 		expect(el).toBeInTheDocument();
 		expect(el?.tagName).toBe("STYLE");
 
 		// Second call should be a no-op
 		ensureProtoStyles();
-		expect(document.querySelectorAll("#now-schema-ui-proto")).toHaveLength(1);
+		expect(document.querySelectorAll("#ui-components-proto")).toHaveLength(1);
 	});
 });
 
@@ -26,14 +26,14 @@ describe("ensureBaseStyles", () => {
 	it("injects a style element and is idempotent", async () => {
 		const { ensureBaseStyles } = await import("./inject-static");
 
-		expect(document.getElementById("now-schema-ui-base")).toBeNull();
+		expect(document.getElementById("ui-components-base")).toBeNull();
 		ensureBaseStyles();
-		const el = document.getElementById("now-schema-ui-base");
+		const el = document.getElementById("ui-components-base");
 		expect(el).toBeInTheDocument();
 		expect(el?.tagName).toBe("STYLE");
 
 		ensureBaseStyles();
-		expect(document.querySelectorAll("#now-schema-ui-base")).toHaveLength(1);
+		expect(document.querySelectorAll("#ui-components-base")).toHaveLength(1);
 	});
 });
 

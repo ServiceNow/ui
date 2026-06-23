@@ -1,6 +1,6 @@
 # `playground-app`
 
-A now-sdk app that hosts the [`@servicenow/now-schema-ui` playground](../../playground/)
+A now-sdk app that hosts the [`@servicenow/ui-components` playground](../../playground/)
 as a UI page inside ServiceNow. When loaded inside the instance, the
 playground's mock layer is bypassed — table-mode JSX makes real GraphQL
 calls to `/api/now/graphql` via `sn-http-request`, using the page's
