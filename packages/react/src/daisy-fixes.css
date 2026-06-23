@@ -25,8 +25,8 @@
  * inputs, selects and tabs. Scoped to [data-theme] so primitives mode is
  * untouched.
  */
-[data-theme] .now-schema-form__section,
-[data-theme] .now-schema-form__group {
+[data-theme] .ui-form__section,
+[data-theme] .ui-form__group {
 	background-color: var(--color-base-100);
 	border-color: color-mix(in oklab, var(--color-base-content) 20%, transparent);
 	border-radius: var(--radius-box);

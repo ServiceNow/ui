@@ -33,14 +33,14 @@ describe("radioWidget", () => {
 				),
 			);
 			// legend has no ARIA role, query by class
-			const legend = document.querySelector(".now-schema-form__label");
+			const legend = document.querySelector(".ui-form__label");
 			expect(legend?.tagName).toBe("LEGEND");
 			expect(legend?.textContent).toContain("Priority Level");
 		});
 
 		it("falls back to ctx.name for the legend text", () => {
 			render(radioWidget(makeCtx({ name: "status" })));
-			const legend = document.querySelector(".now-schema-form__label");
+			const legend = document.querySelector(".ui-form__label");
 			expect(legend?.textContent).toContain("status");
 		});
 	});
@@ -49,22 +49,20 @@ describe("radioWidget", () => {
 		it("adds required marker to legend when ctx.required is true", () => {
 			render(radioWidget(makeCtx({ required: true })));
 			expect(
-				document.querySelector(".now-schema-form__required-marker"),
+				document.querySelector(".ui-form__required-marker"),
 			).toBeInTheDocument();
 		});
 
-		it("applies now-schema-form__label--required class to legend", () => {
+		it("applies ui-form__label--required class to legend", () => {
 			render(radioWidget(makeCtx({ required: true })));
 			expect(
-				document.querySelector(".now-schema-form__label--required"),
+				document.querySelector(".ui-form__label--required"),
 			).toBeInTheDocument();
 		});
 
 		it("does not show required marker when ctx.required is false", () => {
 			render(radioWidget(makeCtx({ required: false })));
-			expect(
-				document.querySelector(".now-schema-form__required-marker"),
-			).toBeNull();
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
 	});
 
@@ -141,10 +139,10 @@ describe("radioWidget", () => {
 	});
 
 	describe("wrapper", () => {
-		it("applies now-schema-form__field--radio modifier", () => {
+		it("applies ui-form__field--radio modifier", () => {
 			const { container } = render(radioWidget(makeCtx()));
 			expect(
-				container.querySelector(".now-schema-form__field--radio"),
+				container.querySelector(".ui-form__field--radio"),
 			).toBeInTheDocument();
 		});
 

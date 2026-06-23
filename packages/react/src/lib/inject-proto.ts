@@ -22,7 +22,7 @@ export function ensureProtoStyles(): void {
 	injected = true;
 
 	const style = document.createElement("style");
-	style.id = "now-schema-ui-proto";
+	style.id = "ui-components-proto";
 	style.textContent = protoCss;
 	document.head.appendChild(style);
 }

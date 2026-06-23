@@ -1,5 +1,5 @@
 /**
- * @servicenow/now-schema-ui playground — reusable App component.
+ * ui-components playground — reusable App component.
  *
  * 3-column × 3-row grid:
  *   - Col 1: preset sidebar (grouped by adapter)
@@ -276,7 +276,7 @@ export default function App() {
 		<div className="page">
 			<header className="header">
 				<h1>
-					@servicenow/now-schema-ui playground
+					ui-components playground
 					<span className="header__version">v{VERSION}</span>
 				</h1>
 				{mockTableMode && (

@@ -48,7 +48,7 @@ export class WidgetRegistry<W> {
 		if (best) return best.widget;
 		if (this.fallback) return this.fallback;
 		throw new Error(
-			"[now-schema-ui] No widget matched and no fallback registered. " +
+			"[ui-components] No widget matched and no fallback registered. " +
 				"Register at least one default widget catalog.",
 		);
 	}

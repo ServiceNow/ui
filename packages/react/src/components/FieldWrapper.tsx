@@ -2,8 +2,8 @@
  * Standard wrapper around one field. Every widget renders inside this
  * unless it has a reason not to:
  *
- *   <div class="now-schema-form__field" data-field="name">
- *     <label class="now-schema-form__label">…</label>
+ *   <div class="ui-form__field" data-field="name">
+ *     <label class="ui-form__label">…</label>
  *     {control}
  *   </div>
  *
@@ -44,7 +44,7 @@ export function withHintTooltip(
 
 export type FieldWrapperProps = {
 	ctx: WidgetContext;
-	/** Optional modifier appended as `now-schema-form__field--{modifier}`. */
+	/** Optional modifier appended as `ui-form__field--{modifier}`. */
 	modifier?: string;
 	/** Some widgets (boolean, radio) own their own labels — pass `false` to skip. */
 	showLabel?: boolean;
@@ -76,8 +76,8 @@ export function FieldWrapper({
 	children,
 }: FieldWrapperProps) {
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `now-schema-form__field${modifier ? ` now-schema-form__field--${modifier}` : ""}${extraClass ? ` ${extraClass}` : ""}`;
-	const labelClass = `now-schema-form__label${ctx.required ? " now-schema-form__label--required" : ""}`;
+	const wrapperClass = `ui-form__field${modifier ? ` ui-form__field--${modifier}` : ""}${extraClass ? ` ${extraClass}` : ""}`;
+	const labelClass = `ui-form__label${ctx.required ? " ui-form__label--required" : ""}`;
 	const label = labelOf(ctx);
 	const hint = hintOf(ctx);
 	const LabelTag = labelTag;
@@ -92,10 +92,7 @@ export function FieldWrapper({
 				<LabelTag className={labelClass}>
 					{label}
 					{ctx.required && (
-						<span
-							className="now-schema-form__required-marker"
-							aria-hidden="true"
-						>
+						<span className="ui-form__required-marker" aria-hidden="true">
 							{" *"}
 						</span>
 					)}

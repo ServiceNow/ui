@@ -1,14 +1,30 @@
-# `@servicenow/now-schema-ui`
+# UI Components
 
-Schema-driven components for ServiceNow UI.
+Schema-driven components for ServiceNow UI — React widgets, a terminal (Ink)
+adapter, and the adapter-neutral core.
 
 > Agent reference: [`AGENTS.md`](./AGENTS.md)
+
+## Packages
+
+| Package | Description |
+|---|---|
+| `@servicenow/react-components` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, `<NowList>`, widget registry, Radix UI primitives |
+| `@servicenow/ink-components` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
+| `@servicenow/core-components` | Adapter-neutral primitives — widget registry, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
 
 ## Use
 
 ```ts
 import { NowSchemaForm, NowSchemaField } from '@servicenow/react-components'
-import '@servicenow/react-components/style.css'
+```
+
+Styles inject automatically on import. For bundler-based consumers (Vite /
+webpack) you can also import the emitted stylesheet — but skip this in
+`now-sdk` apps where the SDK's asset pipeline rejects out-of-directory CSS:
+
+```ts
+import '@servicenow/react-components/style.css' // optional — not for now-sdk apps
 ```
 
 ### Glide-backed (table mode)
@@ -53,21 +69,85 @@ Skip table mode and supply schema + data directly. Submit wiring is yours.
 />
 ```
 
-For manual Glide wiring (e.g. transforming the schema before render), use
-the hooks:
+### Record list
+
+`<NowList>` renders a Workspace-style table. In table mode it fetches the
+record list automatically; in schema mode you drive it.
+
+```tsx
+import { NowList } from '@servicenow/react-components'
+
+<NowList table="incident" columns={['number', 'short_description', 'state']} />
+```
+
+### Manual Glide wiring
+
+For cases where you need to transform the schema before render or chain your
+own logic around submit, use the exported hooks:
 
 ```tsx
 import { useGlideForm, useGlideSubmit } from '@servicenow/react-components'
 
-const { schema } = useGlideForm('sys_user', sysId)
-const { submit } = useGlideSubmit('sys_user', sysId)
+const { form, error, reload } = useGlideForm('sys_user', sysId)
+// form?.schema — JSONSchema7
+// form?.data   — current field values
+// reload()     — re-fetch after an external save
+
+const { submit, status, error: submitError } = useGlideSubmit('sys_user', sysId)
 ```
+
+For manual Glide wiring without React (Vue / Angular / vanilla):
+
+```ts
+import { loadGlideForm, updateRecord } from '@servicenow/core-components'
+// lower-level helpers:
+import {
+    formLayoutToJsonSchema,
+    formLayoutToUiSchema,
+    recordValuesToData,
+    recordValuesToDisplayValues,
+} from '@servicenow/core-components'
+```
+
+## Terminal (Ink)
+
+`@servicenow/ink-components` exposes the same `<NowSchemaForm>`, `<NowSchemaField>`,
+`<NowList>`, and Glide hooks as the React package, rendered for the terminal.
+See [`examples/user-profile-cli`](./examples/user-profile-cli/) for a runnable
+demo that lists records, drills into a row, and saves edits back to the instance.
+
+```ts
+import { NowSchemaForm, NowSchemaField } from '@servicenow/ink-components'
+```
+
+## Examples
+
+| App | What it shows |
+|---|---|
+| [`playground-app`](./examples/playground-app/) | Interactive playground deployed as a ServiceNow UI page |
+| [`list-form-app`](./examples/list-form-app/) | `<NowList>` + `<NowSchemaForm>` side-by-side in a now-sdk app |
+| [`incident-manager-app`](./examples/incident-manager-app/) | Incident workflow using table mode forms |
+| [`user-profile-app`](./examples/user-profile-app/) | User profile editor in a now-sdk app |
+| [`user-profile-cli`](./examples/user-profile-cli/) | Terminal CLI using `@servicenow/ink-components` |
 
 ## Development
 
+**Requirements:** Node ≥ 20.18 (`.nvmrc` pins 22), pnpm 9.
+
 ```bash
 pnpm install        # one shot — workspace deps resolve via workspace:*
-pnpm build          # → packages/{core,react,glide}/dist/
+pnpm build          # → packages/{core,react,ink}/dist/
 pnpm typecheck      # tsc --noEmit on each package
-pnpm playground     # JSON-editing playground on :5174
+pnpm test           # vitest (coverage) across packages
+pnpm lint           # Biome lint
+pnpm format         # Biome format (writes)
+pnpm ci             # full gate: build + typecheck + lint + test
+```
+
+Run an example app (requires a live ServiceNow instance and now-sdk credentials):
+
+```bash
+pnpm --filter list-form-app dev        # now-sdk dev server
+pnpm --filter playground-app dev       # interactive playground UI page
+pnpm --filter user-profile-cli start   # terminal CLI
 ```

@@ -24,7 +24,7 @@ export function ensureBaseStyles(): void {
 	injected = true;
 
 	const style = document.createElement("style");
-	style.id = "now-schema-ui-base";
+	style.id = "ui-components-base";
 	style.textContent = staticCss;
 	document.head.appendChild(style);
 }

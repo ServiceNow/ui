@@ -193,13 +193,13 @@ function GlideBackedForm(props: TableModeProps) {
 
 	if (error) {
 		return (
-			<p className="now-schema-form__error">
+			<p className="ui-form__error">
 				Error loading {table}: {error}
 			</p>
 		);
 	}
 	if (!form) {
-		return <p className="now-schema-form__loading">Loading…</p>;
+		return <p className="ui-form__loading">Loading…</p>;
 	}
 
 	return (
@@ -284,7 +284,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					const prop = props[name];
 					if (!prop) {
 						console.warn(
-							`[now-schema-ui] <NowSchemaField name="${name}"> doesn't match any property on the JSON Schema. Skipping.`,
+							`[ui-components] <NowSchemaField name="${name}"> doesn't match any property on the JSON Schema. Skipping.`,
 						);
 						return null;
 					}
@@ -375,7 +375,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		const prop = props[name];
 		if (!prop) {
 			console.warn(
-				`[now-schema-ui] Section layout references "${name}" but it's not in the schema. Skipping.`,
+				`[ui-components] Section layout references "${name}" but it's not in the schema. Skipping.`,
 			);
 			return null;
 		}
@@ -401,17 +401,17 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	};
 
 	const renderSectionRows = (section: (typeof primarySections)[number]) => (
-		<div className="now-schema-form__section-rows">
+		<div className="ui-form__section-rows">
 			{section.rows.map((row, rIdx) => (
 				<div
 					key={rIdx}
-					className="now-schema-form__row"
+					className="ui-form__row"
 					style={{
 						gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`,
 					}}
 				>
 					{row.map((cell, cIdx) => (
-						<div key={cIdx} className="now-schema-form__cell">
+						<div key={cIdx} className="ui-form__cell">
 							{cell.fields.map(renderField)}
 						</div>
 					))}
@@ -427,7 +427,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	return (
 		<FormContext.Provider value={ctxValue}>
 			<form
-				className={`now-schema-form${className ? ` ${className}` : ""}`}
+				className={`ui-form${className ? ` ${className}` : ""}`}
 				onSubmit={handleSubmit}
 				noValidate
 			>
@@ -436,7 +436,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						{primarySections.map((section, sIdx) => (
 							<fieldset
 								key={section.sysId || sIdx}
-								className="now-schema-form__section"
+								className="ui-form__section"
 							>
 								{renderSectionRows(section)}
 							</fieldset>
@@ -444,9 +444,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						{tabSections.length === 1 && (
 							<fieldset
 								key={tabSections[0].sysId || "section-1"}
-								className="now-schema-form__section"
+								className="ui-form__section"
 							>
-								<legend className="now-schema-form__section-caption">
+								<legend className="ui-form__section-caption">
 									{tabSections[0].captionDisplay}
 								</legend>
 								{renderSectionRows(tabSections[0])}
@@ -488,14 +488,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					))
 				)}
 				{hasSubmit && (
-					<div className="now-schema-form__submit-row">
+					<div className="ui-form__submit-row">
 						<Button type="submit" disabled={submitting}>
 							{submitting ? "Saving…" : submitLabel}
 						</Button>
 						{submitError && (
-							<span className="now-schema-form__submit-error">
-								{submitError}
-							</span>
+							<span className="ui-form__submit-error">{submitError}</span>
 						)}
 					</div>
 				)}
@@ -549,13 +547,13 @@ function extractOverrides(children: ReactNode): {
 		const props = child.props as NowSchemaFieldProps;
 		if (!props.name) {
 			console.warn(
-				'[now-schema-ui] <NowSchemaField> needs a "name" prop. Ignoring.',
+				'[ui-components] <NowSchemaField> needs a "name" prop. Ignoring.',
 			);
 			return;
 		}
 		if (props.name in byName) {
 			console.warn(
-				`[now-schema-ui] Duplicate <NowSchemaField name="${props.name}">. Keeping the first.`,
+				`[ui-components] Duplicate <NowSchemaField name="${props.name}">. Keeping the first.`,
 			);
 			return;
 		}

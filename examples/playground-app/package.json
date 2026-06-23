@@ -1,7 +1,7 @@
 {
 	"name": "playground-app",
 	"version": "0.0.1",
-	"description": "now-sdk app that hosts the @servicenow/now-schema-ui playground as a UI page so it can talk to the instance.",
+	"description": "now-sdk app that hosts the ui-components playground as a UI page so it can talk to the instance.",
 	"license": "UNLICENSED",
 	"private": true,
 	"type": "module",

@@ -6,7 +6,7 @@ UiPage({
 	$id: Now.ID["playground-page"],
 	endpoint: "x_snc_nsu_play_now.do",
 	description:
-		"@servicenow/now-schema-ui playground (live JSX + JSON editing against the instance).",
+		"ui-components playground (live JSX + JSON editing against the instance).",
 	category: "general",
 	html: playgroundPage,
 	direct: true,

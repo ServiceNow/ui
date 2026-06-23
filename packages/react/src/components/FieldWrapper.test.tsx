@@ -65,15 +65,13 @@ describe("withHintTooltip", () => {
 
 describe("FieldWrapper", () => {
 	describe("wrapper element", () => {
-		it("applies now-schema-form__field class", () => {
+		it("applies ui-form__field class", () => {
 			const { container } = render(
 				<FieldWrapper ctx={makeCtx()}>
 					<input />
 				</FieldWrapper>,
 			);
-			expect(
-				container.querySelector(".now-schema-form__field"),
-			).toBeInTheDocument();
+			expect(container.querySelector(".ui-form__field")).toBeInTheDocument();
 		});
 
 		it("sets data-field attribute from ctx.name", () => {
@@ -94,7 +92,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				container.querySelector(".now-schema-form__field--wide"),
+				container.querySelector(".ui-form__field--wide"),
 			).toBeInTheDocument();
 		});
 
@@ -126,9 +124,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(
-				document.querySelector(".now-schema-form__label"),
-			).toBeInTheDocument();
+			expect(document.querySelector(".ui-form__label")).toBeInTheDocument();
 		});
 
 		it("does not render a label when showLabel is false", () => {
@@ -137,7 +133,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".now-schema-form__label")).toBeNull();
+			expect(document.querySelector(".ui-form__label")).toBeNull();
 		});
 
 		it("renders <legend> when labelTag is legend", () => {
@@ -147,7 +143,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				container.querySelector("legend.now-schema-form__label"),
+				container.querySelector("legend.ui-form__label"),
 			).toBeInTheDocument();
 		});
 
@@ -158,7 +154,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				document.querySelector(".now-schema-form__label--required"),
+				document.querySelector(".ui-form__label--required"),
 			).toBeInTheDocument();
 		});
 
@@ -169,7 +165,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				document.querySelector(".now-schema-form__required-marker"),
+				document.querySelector(".ui-form__required-marker"),
 			).toBeInTheDocument();
 		});
 
@@ -179,9 +175,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(
-				document.querySelector(".now-schema-form__required-marker"),
-			).toBeNull();
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
 	});
 

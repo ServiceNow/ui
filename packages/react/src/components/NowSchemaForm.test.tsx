@@ -158,11 +158,9 @@ describe("NowSchemaForm — schema mode", () => {
 	});
 
 	describe("form element", () => {
-		it("renders a <form> element with class now-schema-form", () => {
+		it("renders a <form> element with class ui-form", () => {
 			const { container } = render(<NowSchemaForm schema={simpleSchema} />);
-			expect(
-				container.querySelector("form.now-schema-form"),
-			).toBeInTheDocument();
+			expect(container.querySelector("form.ui-form")).toBeInTheDocument();
 		});
 
 		it("merges a custom className onto the form", () => {
@@ -551,9 +549,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={schemaWithLayout} ui={ui} />,
 			);
-			expect(
-				container.querySelector(".now-schema-form__section"),
-			).toBeInTheDocument();
+			expect(container.querySelector(".ui-form__section")).toBeInTheDocument();
 		});
 
 		it("renders a tabbed layout for multiple captioned sections", () => {
@@ -663,9 +659,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={simpleSchema} ui={ui} />,
 			);
-			expect(
-				container.querySelector(".now-schema-form__section"),
-			).toBeInTheDocument();
+			expect(container.querySelector(".ui-form__section")).toBeInTheDocument();
 		});
 
 		it("uses 'section-1' as key when a single tab section has no sysId", () => {

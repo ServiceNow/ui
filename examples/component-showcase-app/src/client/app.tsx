@@ -16,7 +16,7 @@ import { Showcase } from "./Showcase";
 import { useMeasuredHeightVar } from "./use-measured-height-var";
 
 /** localStorage key the DaisyUI toggle persists to. */
-const DAISY_PREF_KEY = "now-schema-ui:showcase-daisy";
+const DAISY_PREF_KEY = "ui-components:showcase-daisy";
 
 type DaisyTheme = "light" | "dark";
 
