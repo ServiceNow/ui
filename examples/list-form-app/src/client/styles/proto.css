@@ -1185,7 +1185,7 @@
 	color: var(--ds-text-negative);
 }
 
-.now-schema-form__readonly-value {
+.ui-form__readonly-value {
 	min-height: 32px;
 	display: flex;
 	align-items: center;

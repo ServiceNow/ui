@@ -553,9 +553,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							{submitting ? "Saving…" : submitLabel}
 						</Button>
 						{submitError && (
-							<span className="ui-form__submit-error">
-								{submitError}
-							</span>
+							<span className="ui-form__submit-error">{submitError}</span>
 						)}
 					</div>
 				)}

@@ -10,9 +10,10 @@ describe("ReadOnlyValue", () => {
 
 	it("carries a data-readonly marker", () => {
 		const { container } = render(<ReadOnlyValue value="Hello" />);
-		expect(
-			container.querySelector(".ui-form__readonly-value"),
-		).toHaveAttribute("data-readonly", "true");
+		expect(container.querySelector(".ui-form__readonly-value")).toHaveAttribute(
+			"data-readonly",
+			"true",
+		);
 	});
 
 	it("renders an em dash for an empty value", () => {
@@ -27,9 +28,10 @@ describe("ReadOnlyValue", () => {
 
 	it("mirrors name onto data-field-value", () => {
 		const { container } = render(<ReadOnlyValue value="Hello" name="status" />);
-		expect(
-			container.querySelector(".ui-form__readonly-value"),
-		).toHaveAttribute("data-field-value", "status");
+		expect(container.querySelector(".ui-form__readonly-value")).toHaveAttribute(
+			"data-field-value",
+			"status",
+		);
 	});
 
 	it("applies an extra className", () => {

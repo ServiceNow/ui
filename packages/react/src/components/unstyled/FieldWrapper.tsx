@@ -100,10 +100,7 @@ export function FieldWrapper({
 				<LabelTag className={labelClass}>
 					{label}
 					{showRequired && (
-						<span
-							className="ui-form__required-marker"
-							aria-hidden="true"
-						>
+						<span className="ui-form__required-marker" aria-hidden="true">
 							{" *"}
 						</span>
 					)}
