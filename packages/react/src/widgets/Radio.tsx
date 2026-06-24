@@ -5,11 +5,13 @@ import {
 	isDisabled,
 	isReadOnly,
 	labelOf,
-	optionsOf,
 } from "@servicenow/core-components";
+import { useContext } from "react";
 import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
+import { FormContext } from "../components/FormContext";
 import { RadioGroup, RadioItem } from "../components/RadioGroup";
 import { ReadOnlyValue } from "../components/ReadOnlyValue";
+import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
 
 export const radioTester: Tester = (schema, ui) => {
@@ -17,10 +19,25 @@ export const radioTester: Tester = (schema, ui) => {
 	return ui?.["ui:widget"] === "radio" ? 20 : false;
 };
 
-export const radioWidget: ReactWidget = (ctx) => {
+export const radioWidget: ReactWidget = (ctx) => <RadioField ctx={ctx} />;
+
+function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
+	// Read the form context optionally — a standalone render (schema mode, tests)
+	// has no provider, which correctly leaves the dependent-choices hook inert.
+	const formCtx = useContext(FormContext);
 	const hint = hintOf(ctx);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
-	const options = optionsOf(ctx.schema);
+	// Dependent choice fields refresh their options when the controlling field
+	// changes; for a plain choice field this returns the schema's static set.
+	const { options } = useDependentChoices({
+		schema: ctx.schema,
+		field: ctx.name,
+		value: currentValue,
+		table: formCtx?.table,
+		sysId: formCtx?.sysId,
+		formData: formCtx?.data,
+		onClear: () => ctx.setValue(""),
+	});
 	const readOnly = isReadOnly(ctx);
 	const disabled = isDisabled(ctx);
 	const editable = !readOnly && !disabled;
@@ -73,4 +90,4 @@ export const radioWidget: ReactWidget = (ctx) => {
 			)}
 		</fieldset>,
 	);
-};
+}

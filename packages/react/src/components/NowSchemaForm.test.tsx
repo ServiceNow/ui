@@ -42,9 +42,11 @@ function makeFormResult(
 			canRead: true,
 			isValid: true,
 			lastErrorMessage: "",
+			encodedRecord: "",
 		},
 		formMessages: [],
 		fieldMessages: [],
+		dataLookupFields: [],
 		...overrides,
 	};
 }

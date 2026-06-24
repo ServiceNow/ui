@@ -3,10 +3,11 @@ import {
 	hasOptions,
 	isDisabled,
 	isReadOnly,
-	optionsOf,
 	placeholderOf,
 } from "@servicenow/core-components";
+import { useContext } from "react";
 import { FieldWrapper } from "../components/FieldWrapper";
+import { FormContext } from "../components/FormContext";
 import { ReadOnlyValue } from "../components/ReadOnlyValue";
 import {
 	Select,
@@ -15,6 +16,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "../components/Select";
+import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
 
 // Radix Select reserves value="" for "no selection" and throws on an item with
@@ -28,9 +30,24 @@ const fromRadix = (v: string) => (v === EMPTY_VALUE ? "" : v);
 export const selectTester: Tester = (schema) =>
 	hasOptions(schema) ? 5 : false;
 
-export const selectWidget: ReactWidget = (ctx) => {
-	const options = optionsOf(ctx.schema);
+export const selectWidget: ReactWidget = (ctx) => <SelectField ctx={ctx} />;
+
+function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
+	// Read the form context optionally — a standalone render (schema mode, tests)
+	// has no provider, which correctly leaves the dependent-choices hook inert.
+	const formCtx = useContext(FormContext);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
+	// Dependent choice fields refresh their options when the controlling field
+	// changes; for a plain choice field this returns the schema's static set.
+	const { options } = useDependentChoices({
+		schema: ctx.schema,
+		field: ctx.name,
+		value: currentValue,
+		table: formCtx?.table,
+		sysId: formCtx?.sysId,
+		formData: formCtx?.data,
+		onClear: () => ctx.setValue(""),
+	});
 	const matched = options.some((opt) => opt.value === currentValue);
 	const showRequired = !!ctx.required && !isReadOnly(ctx) && !isDisabled(ctx);
 
@@ -91,4 +108,4 @@ export const selectWidget: ReactWidget = (ctx) => {
 			</Select>
 		</FieldWrapper>
 	);
-};
+}

@@ -22,7 +22,15 @@
  *           recordMetadata.modCount (for save-conflict detection),
  *           formMessages/fieldMessages, sectionLayout (so the renderer can
  *           group fields), recordValues + valuesList, elementsData with
- *           dictionary + Choice/Reference/Value polymorphic spreads.
+ *           dictionary + Choice/Reference/Value polymorphic spreads, and the
+ *           dependent-field metadata (dictionary.dependentField/dependentTable
+ *           plus reference dependent/dependentOnField) so dependent choices and
+ *           reference fields can scope their options to a controlling field,
+ *           encodedRecord (the form's serialized state — needed by the data
+ *           lookup + reference-qualifier calls), and a sibling
+ *           GlideDataLookupQuery_Query.dataLookup selection that lists which
+ *           fields are driven by data-lookup definitions (impact/urgency →
+ *           priority, etc.) so the form can recompute them on change.
  *   - Dropped: catalog variables, related lists, formatters, annotations,
  *              field styles/states, highlightedValueStyle, fieldRegexPattern,
  *              fieldNowAssistContextMenu, domainSeparation, formSettings,
@@ -92,6 +100,7 @@ const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
                 isValidRecord
                 canReadRecord
                 lastErrorMessage
+                encodedRecord
                 recordMetadata {
                     modCount
                 }
@@ -149,6 +158,8 @@ const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
                         scope
                         schemaTableName
                         maxLength
+                        dependentField
+                        dependentTable
 __OPTIONAL_DICTIONARY_FIELDS__
                     }
                     ... on GlideLayout_ChoiceElementType {
@@ -162,10 +173,23 @@ __OPTIONAL_DICTIONARY_FIELDS__
                     ... on GlideLayout_ReferenceElementType {
                         reference
                         referenceKey
+                        dependent
+                        dependentOnField
                     }
                     ... on GlideLayout_ValueElementType {
                         maxLength
                         defaultRows
+                    }
+                }
+            }
+        }
+        GlideDataLookupQuery_Query {
+            dataLookup(table: $table) {
+                fields {
+                    field
+                    definitions {
+                        name
+                        sysId
                     }
                 }
             }
@@ -249,6 +273,45 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
                         key
                         value
                     }
+                }
+            }
+        }
+    }
+`;
+
+/* ─── dependent choice list ─── */
+
+export const SN_CHOICE_DATA_OPERATION_NAME = "nowSchemaUiChoiceData";
+
+/**
+ * `choiceDataRetriever` — server-side choice list for a (table, field) pair,
+ * filtered by the controlling field's value for dependent choice fields (e.g.
+ * `incident.subcategory` scoped by `category`). Mirrors the operation the
+ * platform's choice field uses to refresh options when its controlling field
+ * changes.
+ *
+ * The controlling field's current value rides in `serializedChanges` as a JSON
+ * object of field name → value (e.g. `{"category":"software"}`), so the server
+ * evaluates the dependency against the in-progress edit rather than only the
+ * saved record. Returns the filtered `choice` list ({@link ChoiceDataOption}).
+ */
+export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
+    query nowSchemaUiChoiceData(
+        $table: String!
+        $field: String!
+        $sysId: String
+        $serializedChanges: String
+    ) {
+        GlideLayout_Query {
+            choiceDataRetriever(
+                tableName: $table
+                fieldName: $field
+                sysId: $sysId
+                serializedChanges: $serializedChanges
+            ) {
+                choice {
+                    value
+                    label
                 }
             }
         }

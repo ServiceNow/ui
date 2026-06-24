@@ -68,13 +68,19 @@ import {
 	buildFormQuery,
 	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
 	OPTIONAL_DICTIONARY_FIELDS,
+	SN_CHOICE_DATA_OPERATION_NAME,
+	SN_CHOICE_DATA_QUERY,
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_RECORD_LIST_QUERY,
 	SN_REFERENCE_DATA_OPERATION_NAME,
 	SN_REFERENCE_DATA_QUERY,
 } from "./queries";
 import type {
+	ChoiceDataOption,
+	DataLookupField,
+	DataLookupResult,
 	FormLayout,
+	GraphQLChoiceDataResponse,
 	GraphQLFormLayoutResponse,
 	GraphQLRecordListResponse,
 	GraphQLReferenceDataResponse,
@@ -97,13 +103,21 @@ export type FormQueryVariables = {
 	skipRelatedListEval?: boolean;
 };
 
+/** Combined result of one form round-trip: the layout plus data-lookup fields. */
+export type FetchFormDataResult = {
+	layout: FormLayout;
+	/** Fields driven by data-lookup definitions (empty when the table has none). */
+	dataLookupFields: DataLookupField[];
+};
+
 /**
- * One round-trip to fetch schema + record + layout. Throws on GraphQL
+ * One round-trip to fetch schema + record + layout, plus the data-lookup field
+ * map (sibling `GlideDataLookupQuery_Query.dataLookup`). Throws on GraphQL
  * errors or when `formLayout` is missing from the response.
  */
-export async function fetchFormLayout(
+export async function fetchFormData(
 	variables: FormQueryVariables,
-): Promise<FormLayout> {
+): Promise<FetchFormDataResult> {
 	const http = await getHttp();
 
 	const requestVariables = {
@@ -154,7 +168,84 @@ export async function fetchFormLayout(
 	if (!formLayout) {
 		throw new Error("[ui-components] GraphQL response missing formLayout");
 	}
-	return formLayout;
+	const dataLookupFields =
+		body.data?.GlideDataLookupQuery_Query?.dataLookup?.fields ?? [];
+	return { layout: formLayout, dataLookupFields };
+}
+
+/**
+ * Fetch just the form layout (schema + record + metadata). Thin wrapper over
+ * {@link fetchFormData} for callers that don't need the data-lookup field map.
+ */
+export async function fetchFormLayout(
+	variables: FormQueryVariables,
+): Promise<FormLayout> {
+	return (await fetchFormData(variables)).layout;
+}
+
+/* ─── data lookup (derived field recompute) ─── */
+
+/** One field of the serialized form, as the data-lookup endpoint expects it. */
+export type SerializedFormField = {
+	name: string;
+	value: string;
+	displayValue: string;
+};
+
+/**
+ * Serialize the form's current values into the field array the data-lookup
+ * endpoint expects — `[{ name, value, displayValue }]`. `displayValue` falls
+ * back to the stringified value when no resolved label is known.
+ */
+export function serializeFormFields(
+	data: Record<string, unknown>,
+	displayValues: Record<string, string> = {},
+): SerializedFormField[] {
+	return Object.entries(data).map(([name, raw]) => {
+		const value = raw == null ? "" : String(raw);
+		return { name, value, displayValue: displayValues[name] ?? value };
+	});
+}
+
+export type RunDataLookupParams = {
+	/** The data-lookup definition's sys_id (from {@link DataLookupField}). */
+	definitionSysId: string;
+	/** Table being edited (e.g. `incident`). */
+	table: string;
+	/** Record sys_id, or omitted/empty for a new record (sent as `-1`). */
+	sysId?: string;
+	/** The serialized form (see {@link serializeFormFields}). */
+	fields: SerializedFormField[];
+	/** The record's encoded state, from the form layout's `encodedRecord`. */
+	encodedRecord?: string;
+};
+
+/**
+ * Evaluate a single data-lookup definition against the current form state and
+ * return the fields it recomputed (e.g. `priority` from `impact` + `urgency`).
+ * POSTs to the platform's `/api/now/ui/datalookup/{sysId}` endpoint — the same
+ * call the platform form makes. Returns an empty array when nothing was set.
+ */
+export async function runDataLookup(
+	params: RunDataLookupParams,
+): Promise<DataLookupResult[]> {
+	const http = await getHttp();
+	const response = await http.request(
+		`/api/now/ui/datalookup/${encodeURIComponent(params.definitionSysId)}`,
+		"POST",
+		{
+			params: {
+				sysparm_table: params.table,
+				sysparm_sys_id: params.sysId?.length ? params.sysId : "-1",
+			},
+			data: {
+				fields: params.fields,
+				encoded_record: params.encodedRecord ?? "",
+			},
+		},
+	);
+	const body = response?.data ?? response;
+	return (body?.result as DataLookupResult[] | undefined) ?? [];
 }
 
 /**
@@ -422,4 +513,62 @@ export async function fetchReferenceData(
 		);
 	}
 	return retriever;
+}
+
+/* ─── dependent choice list (choiceDataRetriever GraphQL) ─── */
+
+export type ChoiceDataVariables = {
+	/** Table the field belongs to (e.g. `incident`). */
+	table: string;
+	/** The choice field's name (e.g. `subcategory`). */
+	field: string;
+	/** Record sys_id, for dependency context. */
+	sysId?: string;
+	/**
+	 * Serialized field changes (a JSON object of field name → value) so the
+	 * server filters the choice list by the controlling field's current value —
+	 * e.g. `{"category":"software"}`. Omit for a field with no dependency.
+	 */
+	serializedChanges?: string;
+};
+
+/**
+ * Fetch the choice list for a field, filtered by the controlling field's
+ * value carried in `serializedChanges`. Used to refresh a dependent choice
+ * field's options when its controlling field changes (e.g. `subcategory`
+ * after `category` is picked). Returns the choices as {@link ChoiceDataOption}.
+ */
+export async function fetchChoiceData(
+	variables: ChoiceDataVariables,
+): Promise<ChoiceDataOption[]> {
+	const http = await getHttp();
+
+	const response = await http.request("/api/now/graphql", "POST", {
+		data: {
+			operationName: SN_CHOICE_DATA_OPERATION_NAME,
+			query: SN_CHOICE_DATA_QUERY,
+			variables: {
+				table: variables.table,
+				field: variables.field,
+				sysId: variables.sysId ?? "",
+				serializedChanges: variables.serializedChanges ?? "{}",
+			},
+		},
+	});
+
+	const body: GraphQLChoiceDataResponse = response?.data ?? response;
+
+	if (body.errors?.length) {
+		throw new Error(
+			`[now-schema-ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+		);
+	}
+
+	const retriever = body.data?.GlideLayout_Query?.choiceDataRetriever;
+	if (!retriever) {
+		throw new Error(
+			"[now-schema-ui] GraphQL response missing choiceDataRetriever",
+		);
+	}
+	return retriever.choice ?? [];
 }

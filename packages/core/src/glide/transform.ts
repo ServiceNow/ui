@@ -13,6 +13,7 @@
 import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "../context";
 import type { UISchema } from "../walk";
+import { DEPENDENT_KEYWORD, type DependentExtension } from "./reference";
 import type { ElementData, FieldState, FormLayout } from "./types";
 
 export type { UISchema } from "../walk";
@@ -41,11 +42,29 @@ function hasChoices(el: ElementData): boolean {
 	return Array.isArray(el.choices) && el.choices.length > 0;
 }
 
+/**
+ * The dependency extension for a dependent choice / reference field, or null.
+ * A reference field's controlling field comes from `dependentOnField`; a
+ * choice field's from the dictionary's `dependentField` (with the choice
+ * source table from `dependentTable`).
+ */
+function dependentExtension(el: ElementData): DependentExtension | null {
+	const field = el.dependentOnField || el.dictionary.dependentField;
+	if (!field) return null;
+	const table = el.dictionary.dependentTable;
+	return table ? { field, table } : { field };
+}
+
 function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	const dict = el.dictionary;
 	const base: JSONSchema7 = { title: dict.label || dict.name };
 	if (dict.fieldHint) (base as any).description = dict.fieldHint;
 	if (readOnly) (base as any).readOnly = true;
+
+	// Dependent choice / reference fields: surface the controlling field so the
+	// UI can refresh this field's options when that field's value changes.
+	const dependency = dependentExtension(el);
+	if (dependency) (base as any)[DEPENDENT_KEYWORD] = dependency;
 
 	// Reference fields tagged with our extension keyword so the reference
 	// widget picks them up via tester match.

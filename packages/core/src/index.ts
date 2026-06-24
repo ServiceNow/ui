@@ -10,14 +10,22 @@
 
 export type { Tester, UIOptions, WidgetContext } from "./context";
 export {
+	type ChoiceDataVariables,
+	type FetchFormDataResult,
 	type FormQueryVariables,
+	fetchChoiceData,
+	fetchFormData,
 	fetchFormLayout,
 	fetchRecordList,
 	fetchReferenceData,
 	type RecordListResult,
 	type RecordListVariables,
 	type ReferenceDataVariables,
+	type RunDataLookupParams,
+	runDataLookup,
+	type SerializedFormField,
 	type SnHttpClient,
+	serializeFormFields,
 	setHttpClient,
 	updateRecord,
 } from "./glide/api";
@@ -43,6 +51,9 @@ export {
 	OPTIONAL_DICTIONARY_FIELDS,
 } from "./glide/queries";
 export {
+	DEPENDENT_KEYWORD,
+	type DependentExtension,
+	getDependentField,
 	getReferenceExtension,
 	getReferenceQueryParams,
 	getReferenceSelection,
@@ -64,11 +75,17 @@ export {
 } from "./glide/transform";
 /* ─── Glide loader (ServiceNow-specific) ─── */
 export type {
+	ChoiceDataOption,
+	ChoiceDataRetriever,
+	DataLookupDefinition,
+	DataLookupField,
+	DataLookupResult,
 	ElementData,
 	ElementDictionary,
 	FieldMessage,
 	FormLayout,
 	FormMessage,
+	GraphQLChoiceDataResponse,
 	GraphQLError,
 	GraphQLFormLayoutResponse,
 	GraphQLRecordListResponse,
