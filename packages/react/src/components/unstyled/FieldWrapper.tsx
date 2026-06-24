@@ -2,8 +2,8 @@
  * Standard wrapper around one field. Every widget renders inside this
  * unless it has a reason not to:
  *
- *   <div class="ui-form__field" data-field="name">
- *     <label class="ui-form__label">…</label>
+ *   <div class="ds-form__field" data-field="name">
+ *     <label class="ds-form__label">…</label>
  *     {control}
  *   </div>
  *
@@ -49,7 +49,7 @@ export function withHintTooltip(
 
 export type FieldWrapperProps = {
 	ctx: WidgetContext;
-	/** Optional modifier appended as `ui-form__field--{modifier}`. */
+	/** Optional modifier appended as `ds-form__field--{modifier}`. */
 	modifier?: string;
 	/** Some widgets (boolean, radio) own their own labels — pass `false` to skip. */
 	showLabel?: boolean;
@@ -81,11 +81,11 @@ export function FieldWrapper({
 	children,
 }: FieldWrapperProps) {
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `ui-form__field${modifier ? ` ui-form__field--${modifier}` : ""}${extraClass ? ` ${extraClass}` : ""}`;
+	const wrapperClass = `ds-form__field${modifier ? ` ds-form__field--${modifier}` : ""}${extraClass ? ` ${extraClass}` : ""}`;
 	// A read-only / disabled / display-mode field can't be filled in, so the
 	// "required" affordance (asterisk + class) would be misleading — drop it.
 	const showRequired = !!ctx.required && isEditable(ctx) && !isDisplayMode(ctx);
-	const labelClass = `ui-form__label${showRequired ? " ui-form__label--required" : ""}`;
+	const labelClass = `ds-form__label${showRequired ? " ds-form__label--required" : ""}`;
 	const label = labelOf(ctx);
 	const hint = hintOf(ctx);
 	const LabelTag = labelTag;
@@ -100,7 +100,7 @@ export function FieldWrapper({
 				<LabelTag className={labelClass}>
 					{label}
 					{showRequired && (
-						<span className="ui-form__required-marker" aria-hidden="true">
+						<span className="ds-form__required-marker" aria-hidden="true">
 							{" *"}
 						</span>
 					)}

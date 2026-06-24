@@ -124,10 +124,10 @@ describe("booleanWidget", () => {
 	});
 
 	describe("wrapper", () => {
-		it("applies ui-form__field--boolean modifier", () => {
+		it("applies ds-form__field--boolean modifier", () => {
 			const { container } = render(booleanWidget(makeCtx()));
 			expect(
-				container.querySelector(".ui-form__field--boolean"),
+				container.querySelector(".ds-form__field--boolean"),
 			).toBeInTheDocument();
 		});
 
@@ -143,7 +143,7 @@ describe("booleanWidget", () => {
 				booleanWidget(makeCtx({ ui: { class: "my-extra-class" } })),
 			);
 			expect(
-				container.querySelector(".ui-form__field--boolean.my-extra-class"),
+				container.querySelector(".ds-form__field--boolean.my-extra-class"),
 			).toBeInTheDocument();
 		});
 	});

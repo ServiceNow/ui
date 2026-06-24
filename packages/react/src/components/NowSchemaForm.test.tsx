@@ -160,9 +160,9 @@ describe("NowSchemaForm — schema mode", () => {
 	});
 
 	describe("form element", () => {
-		it("renders a <form> element with class ui-form", () => {
+		it("renders a <form> element with class ds-form", () => {
 			const { container } = render(<NowSchemaForm schema={simpleSchema} />);
-			expect(container.querySelector("form.ui-form")).toBeInTheDocument();
+			expect(container.querySelector("form.ds-form")).toBeInTheDocument();
 		});
 
 		it("merges a custom className onto the form", () => {
@@ -513,7 +513,7 @@ describe("NowSchemaForm — schema mode", () => {
 			// No interactive widgets are dispatched…
 			expect(vi.mocked(dispatchWidget)).not.toHaveBeenCalled();
 			// …each field shows its value as a read-only value instead.
-			const values = container.querySelectorAll(".ui-form__readonly-value");
+			const values = container.querySelectorAll(".ds-form__readonly-value");
 			expect(values).toHaveLength(2);
 			expect((values[0] as HTMLInputElement).value).toBe("Alice");
 			expect((values[1] as HTMLInputElement).value).toBe("alice@example.com");
@@ -530,7 +530,7 @@ describe("NowSchemaForm — schema mode", () => {
 			expect(
 				(
 					container.querySelector(
-						".ui-form__readonly-value",
+						".ds-form__readonly-value",
 					) as HTMLInputElement
 				)?.value,
 			).toBe("—");
@@ -616,7 +616,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={schemaWithLayout} ui={ui} />,
 			);
-			expect(container.querySelector(".ui-form__section")).toBeInTheDocument();
+			expect(container.querySelector(".ds-form__section")).toBeInTheDocument();
 		});
 
 		it("renders a tabbed layout for multiple captioned sections", () => {
@@ -726,7 +726,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={simpleSchema} ui={ui} />,
 			);
-			expect(container.querySelector(".ui-form__section")).toBeInTheDocument();
+			expect(container.querySelector(".ds-form__section")).toBeInTheDocument();
 		});
 
 		it("uses 'section-1' as key when a single tab section has no sysId", () => {

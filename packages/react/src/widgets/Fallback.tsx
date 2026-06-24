@@ -6,7 +6,7 @@ export const fallbackWidget: ReactWidget = (ctx) => {
 	const display = v == null || v === "" ? "—" : String(v);
 	return (
 		<FieldWrapper ctx={ctx} modifier="fallback">
-			<div className="ui-form__fallback">{display}</div>
+			<div className="ds-form__fallback">{display}</div>
 		</FieldWrapper>
 	);
 };

@@ -86,7 +86,7 @@ describe("referenceWidget", () => {
 		it("applies reference modifier to FieldWrapper", () => {
 			const { container } = render(referenceWidget(makeCtx()));
 			expect(
-				container.querySelector(".ui-form__field--reference"),
+				container.querySelector(".ds-form__field--reference"),
 			).toBeInTheDocument();
 		});
 	});
