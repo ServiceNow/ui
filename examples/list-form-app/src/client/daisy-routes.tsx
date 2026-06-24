@@ -3,7 +3,6 @@
  *
  * Lazy-loaded from app.tsx under `#/daisy/*`. All CSS loading is
  * managed by the DaisyThemeProvider (see use-daisy-theme.tsx).
- * A toggle on each page lets you switch DaisyUI on/off at runtime.
  */
 
 import type { ListRecord } from "@servicenow/core-components";
@@ -17,27 +16,9 @@ import {
 	useNavigate,
 	useParams,
 } from "react-router-dom";
-import { DaisyThemeProvider, useDaisyToggle } from "./use-daisy-theme";
+import { DaisyThemeProvider } from "./use-daisy-theme";
 
 const DEFAULT_TABLE = "incident";
-
-function DaisyToggle() {
-	const { enabled, toggle } = useDaisyToggle();
-	return (
-		<label
-			style={{
-				display: "inline-flex",
-				alignItems: "center",
-				gap: 6,
-				cursor: "pointer",
-				fontSize: 13,
-			}}
-		>
-			<input type="checkbox" checked={enabled} onChange={toggle} />
-			DaisyUI
-		</label>
-	);
-}
 
 export default function DaisyRoutes() {
 	return (
@@ -66,7 +47,6 @@ function DaisyListPage() {
 					Browse <code>{table}</code> with <code>&lt;NowList&gt;</code>, then
 					pick a row to edit it in a <code>&lt;NowSchemaForm&gt;</code>.
 				</p>
-				<DaisyToggle />
 			</header>
 
 			<NowList
@@ -98,7 +78,6 @@ function DaisyRecordPage() {
 				<span className="lf__crumb">
 					<code>{table}</code> · <code>{sysId}</code>
 				</span>
-				<DaisyToggle />
 			</div>
 			<div className="form-container">
 				<NowSchemaForm table={table} sysId={sysId} />

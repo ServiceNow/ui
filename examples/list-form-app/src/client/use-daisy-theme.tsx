@@ -2,19 +2,16 @@
  * DaisyUI theme manager.
  *
  * Owns all CSS injection (proto, daisy, daisy-mapped, karuna, token bridge)
- * and exposes a toggle to switch DaisyUI styling on/off at runtime.
+ * for the DaisyUI route tree.
  *
  * Usage:
- *   import { DaisyThemeProvider, useDaisyToggle } from "./use-daisy-theme";
+ *   import { DaisyThemeProvider } from "./use-daisy-theme";
  *
  *   // Wrap your tree:
  *   <DaisyThemeProvider> … </DaisyThemeProvider>
- *
- *   // In any child component:
- *   const { enabled, toggle } = useDaisyToggle();
  */
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 // @ts-expect-error
 import daisyCssText from "./styles/daisy.css?inline";
 // @ts-expect-error
@@ -25,20 +22,6 @@ import karunaCssText from "./styles/karuna.css?inline";
 import protoCssText from "./styles/proto.css?inline";
 // @ts-expect-error
 import bridgeCssText from "./styles/unstyled-daisy.css?inline";
-
-interface DaisyToggleCtx {
-	enabled: boolean;
-	toggle: () => void;
-}
-
-const DaisyToggleContext = createContext<DaisyToggleCtx>({
-	enabled: true,
-	toggle: () => {},
-});
-
-export function useDaisyToggle() {
-	return useContext(DaisyToggleContext);
-}
 
 function injectStyle(attr: string, css: string): HTMLStyleElement {
 	const el = document.createElement("style");
@@ -53,8 +36,6 @@ export function DaisyThemeProvider({
 }: {
 	children: React.ReactNode;
 }) {
-	const [enabled, setEnabled] = useState(true);
-
 	// Inject all style tags once on mount, clean up on unmount
 	useEffect(() => {
 		document.documentElement.setAttribute("data-theme", "light");
@@ -75,29 +56,5 @@ export function DaisyThemeProvider({
 		};
 	}, []);
 
-	// Toggle all injected styles on/off
-	useEffect(() => {
-		for (const attr of ["karuna", "bridge", "proto", "daisy", "daisy-mapped"]) {
-			const el = document.querySelector(
-				`style[data-${attr}]`,
-			) as HTMLStyleElement | null;
-			if (el) el.disabled = !enabled;
-		}
-		if (!enabled) {
-			document.documentElement.removeAttribute("data-theme");
-		} else {
-			document.documentElement.setAttribute("data-theme", "light");
-		}
-	}, [enabled]);
-
-	const ctx = useMemo(
-		() => ({ enabled, toggle: () => setEnabled((v) => !v) }),
-		[enabled],
-	);
-
-	return (
-		<DaisyToggleContext.Provider value={ctx}>
-			{children}
-		</DaisyToggleContext.Provider>
-	);
+	return <>{children}</>;
 }

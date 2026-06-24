@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { RouteToggle } from "./route-toggle";
 
 const StyledListPage = lazy(() =>
 	import("./styled-routes").then((m) => ({ default: m.ListPage })),
@@ -12,6 +13,7 @@ const DaisyRoutes = lazy(() => import("./daisy-routes"));
 export default function App() {
 	return (
 		<HashRouter>
+			<RouteToggle />
 			<Suspense>
 				<Routes>
 					{/* Styled (proto CSS via component imports — lazy-loaded) */}
