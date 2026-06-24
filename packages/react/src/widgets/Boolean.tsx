@@ -23,7 +23,7 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	const disabled = isDisabled(ctx);
 	const showRequired = !!ctx.required && !readOnly && !disabled;
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `ui-form__field ui-form__field--boolean${extraClass ? ` ${extraClass}` : ""}`;
+	const wrapperClass = `ds-form__field ds-form__field--boolean${extraClass ? ` ${extraClass}` : ""}`;
 	// A checkbox has no native read-only state, so we keep it focusable but
 	// announce `aria-readonly` and swallow the toggle (the value stays put
 	// because it's controlled). `disabled` is reserved for genuinely disabled

@@ -321,6 +321,8 @@ export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
 /* ─── record list (GlideListLayout) ─── */
 
 export const SN_RECORD_LIST_OPERATION_NAME = "nowSchemaUiRecordList";
+export const SN_RECORD_LIST_GROUPED_OPERATION_NAME =
+	"nowSchemaUiRecordListGrouped";
 
 /**
  * GraphQL type name of the *grouped* row in the `queryRows` union. When the

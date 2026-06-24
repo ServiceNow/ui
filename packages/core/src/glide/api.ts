@@ -70,6 +70,7 @@ import {
 	OPTIONAL_DICTIONARY_FIELDS,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_CHOICE_DATA_QUERY,
+	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
 	SN_RECORD_LIST_GROUPED_QUERY,
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_RECORD_LIST_QUERY,
@@ -373,9 +374,9 @@ export async function fetchRecordList(
 
 	const response = await http.request("/api/now/graphql", "POST", {
 		data: {
-			// The grouped query adds the aggregate-row fragment; it's sent only
-			// when grouping so a wrong group typename can't affect plain lists.
-			operationName: SN_RECORD_LIST_OPERATION_NAME,
+			operationName: groupBy
+				? SN_RECORD_LIST_GROUPED_OPERATION_NAME
+				: SN_RECORD_LIST_OPERATION_NAME,
 			query: groupBy ? SN_RECORD_LIST_GROUPED_QUERY : SN_RECORD_LIST_QUERY,
 			variables: {
 				table,
@@ -429,7 +430,7 @@ export async function fetchRecordList(
 			)
 			.map((group) => ({
 				value: group.value ?? "",
-				label: (group.displayValue || group.value) ?? "",
+				label: group.displayValue ?? group.value ?? "",
 				field: group.field || groupField,
 				count: typeof group.count === "number" ? group.count : undefined,
 				query: group.aggregateQuery,
@@ -437,9 +438,15 @@ export async function fetchRecordList(
 					.filter((row) => row.uniqueId)
 					.map(rowToListRecord),
 			}));
+		// Any top-level leaf rows the server returns outside a group bucket (e.g.
+		// records with no group value) are preserved in the flat records list.
+		const ungroupedLeafRows = rows
+			.filter(
+				(row): row is RecordListQueryRow => "uniqueId" in row && !!row.uniqueId,
+			)
+			.map(rowToListRecord);
 		return {
-			// Flatten in group order so non-grouping consumers see plain rows.
-			records: groups.flatMap((g) => g.records),
+			records: [...groups.flatMap((g) => g.records), ...ungroupedLeafRows],
 			total,
 			columns,
 			tableLabel: layout.tableLabel,

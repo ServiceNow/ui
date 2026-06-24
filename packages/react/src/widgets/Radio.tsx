@@ -43,7 +43,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	const editable = !readOnly && !disabled;
 	const showRequired = !!ctx.required && editable;
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `ui-form__field ui-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
+	const wrapperClass = `ds-form__field ds-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
 
 	return withHintTooltip(
 		hint,
@@ -53,11 +53,11 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
 			<legend
-				className={`ui-form__label${showRequired ? " ui-form__label--required" : ""}`}
+				className={`ds-form__label${showRequired ? " ds-form__label--required" : ""}`}
 			>
 				{labelOf(ctx)}
 				{showRequired && (
-					<span className="ui-form__required-marker" aria-hidden="true">
+					<span className="ds-form__required-marker" aria-hidden="true">
 						{" *"}
 					</span>
 				)}

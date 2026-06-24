@@ -65,13 +65,13 @@ describe("withHintTooltip", () => {
 
 describe("FieldWrapper", () => {
 	describe("wrapper element", () => {
-		it("applies ui-form__field class", () => {
+		it("applies ds-form__field class", () => {
 			const { container } = render(
 				<FieldWrapper ctx={makeCtx()}>
 					<input />
 				</FieldWrapper>,
 			);
-			expect(container.querySelector(".ui-form__field")).toBeInTheDocument();
+			expect(container.querySelector(".ds-form__field")).toBeInTheDocument();
 		});
 
 		it("sets data-field attribute from ctx.name", () => {
@@ -92,7 +92,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				container.querySelector(".ui-form__field--wide"),
+				container.querySelector(".ds-form__field--wide"),
 			).toBeInTheDocument();
 		});
 
@@ -124,7 +124,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__label")).toBeInTheDocument();
+			expect(document.querySelector(".ds-form__label")).toBeInTheDocument();
 		});
 
 		it("does not render a label when showLabel is false", () => {
@@ -133,7 +133,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__label")).toBeNull();
+			expect(document.querySelector(".ds-form__label")).toBeNull();
 		});
 
 		it("renders <legend> when labelTag is legend", () => {
@@ -143,7 +143,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				container.querySelector("legend.ui-form__label"),
+				container.querySelector("legend.ds-form__label"),
 			).toBeInTheDocument();
 		});
 
@@ -154,7 +154,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				document.querySelector(".ui-form__label--required"),
+				document.querySelector(".ds-form__label--required"),
 			).toBeInTheDocument();
 		});
 
@@ -165,7 +165,7 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(
-				document.querySelector(".ui-form__required-marker"),
+				document.querySelector(".ds-form__required-marker"),
 			).toBeInTheDocument();
 		});
 
@@ -175,7 +175,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 		});
 
 		it("omits the required marker for a read-only field", () => {
@@ -186,8 +186,8 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
-			expect(document.querySelector(".ui-form__label--required")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__label--required")).toBeNull();
 		});
 
 		it("omits the required marker for a disabled field", () => {
@@ -198,7 +198,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 		});
 
 		it("omits the required marker when schema is readOnly", () => {
@@ -212,7 +212,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 		});
 
 		it("omits the required marker in display mode", () => {
@@ -223,7 +223,7 @@ describe("FieldWrapper", () => {
 					<input />
 				</FieldWrapper>,
 			);
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 		});
 	});
 

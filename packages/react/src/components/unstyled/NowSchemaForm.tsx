@@ -245,13 +245,13 @@ function GlideBackedForm(props: TableModeProps) {
 
 	if (error) {
 		return (
-			<p className="ui-form__error">
+			<p className="ds-form__error">
 				Error loading {table}: {error}
 			</p>
 		);
 	}
 	if (!form) {
-		return <p className="ui-form__loading">Loading…</p>;
+		return <p className="ds-form__loading">Loading…</p>;
 	}
 
 	return (
@@ -459,17 +459,17 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	};
 
 	const renderSectionRows = (section: (typeof primarySections)[number]) => (
-		<div className="ui-form__section-rows">
+		<div className="ds-form__section-rows">
 			{section.rows.map((row, rIdx) => (
 				<div
 					key={rIdx}
-					className="ui-form__row"
+					className="ds-form__row"
 					style={{
 						gridTemplateColumns: `repeat(${row.length}, minmax(0, 1fr))`,
 					}}
 				>
 					{row.map((cell, cIdx) => (
-						<div key={cIdx} className="ui-form__cell">
+						<div key={cIdx} className="ds-form__cell">
 							{cell.fields.map(renderField)}
 						</div>
 					))}
@@ -485,7 +485,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	return (
 		<FormContext.Provider value={ctxValue}>
 			<form
-				className={`ui-form${className ? ` ${className}` : ""}`}
+				className={`ds-form${className ? ` ${className}` : ""}`}
 				onSubmit={handleSubmit}
 				noValidate
 			>
@@ -494,7 +494,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						{primarySections.map((section, sIdx) => (
 							<fieldset
 								key={section.sysId || sIdx}
-								className="ui-form__section"
+								className="ds-form__section"
 							>
 								{renderSectionRows(section)}
 							</fieldset>
@@ -502,9 +502,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						{tabSections.length === 1 && (
 							<fieldset
 								key={tabSections[0].sysId || "section-1"}
-								className="ui-form__section"
+								className="ds-form__section"
 							>
-								<legend className="ui-form__section-caption">
+								<legend className="ds-form__section-caption">
 									{tabSections[0].captionDisplay}
 								</legend>
 								{renderSectionRows(tabSections[0])}
@@ -548,12 +548,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					))
 				)}
 				{hasSubmit && (
-					<div className="ui-form__submit-row">
+					<div className="ds-form__submit-row">
 						<Button type="submit" disabled={submitting}>
 							{submitting ? "Saving…" : submitLabel}
 						</Button>
 						{submitError && (
-							<span className="ui-form__submit-error">{submitError}</span>
+							<span className="ds-form__submit-error">{submitError}</span>
 						)}
 					</div>
 				)}

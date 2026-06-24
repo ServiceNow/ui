@@ -56,15 +56,15 @@ describe("fallbackWidget", () => {
 	});
 
 	describe("structure", () => {
-		it("renders ui-form__fallback div", () => {
+		it("renders ds-form__fallback div", () => {
 			const { container } = render(fallbackWidget(makeCtx({ value: "x" })));
-			expect(container.querySelector(".ui-form__fallback")).toBeInTheDocument();
+			expect(container.querySelector(".ds-form__fallback")).toBeInTheDocument();
 		});
 
 		it("applies fallback modifier to the field wrapper", () => {
 			const { container } = render(fallbackWidget(makeCtx({ value: "x" })));
 			expect(
-				container.querySelector(".ui-form__field--fallback"),
+				container.querySelector(".ds-form__field--fallback"),
 			).toBeInTheDocument();
 		});
 

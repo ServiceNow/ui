@@ -8,17 +8,17 @@
  * than hardcoded colors. Consumer CSS still cascades in freely; the class
  * taxonomy is BEM-shaped and stable:
  *
- *   .ui-form               root container
- *   .ui-form__group        section (fieldset)
- *   .ui-form__group-title  section legend
- *   .ui-form__field        wrapper around one field
- *   .ui-form__field--boolean / --radio / --reference / --fallback
- *   .ui-form__label / --inline / --required
- *   .ui-form__required-marker
- *   .ui-form__input / __select / __textarea / __checkbox / __radio
- *   .ui-form__radio-group / __radio-option
- *   .ui-form__hint         description / help text
- *   .ui-form__fallback     read-only display for unknown types
+ *   .ds-form               root container
+ *   .ds-form__group        section (fieldset)
+ *   .ds-form__group-title  section legend
+ *   .ds-form__field        wrapper around one field
+ *   .ds-form__field--boolean / --radio / --reference / --fallback
+ *   .ds-form__label / --inline / --required
+ *   .ds-form__required-marker
+ *   .ds-form__input / __select / __textarea / __checkbox / __radio
+ *   .ds-form__radio-group / __radio-option
+ *   .ds-form__hint         description / help text
+ *   .ds-form__fallback     read-only display for unknown types
  *
  * Reference fields use the shared <Typeahead> primitive (ds-typeahead, see
  * components/Typeahead.css), not classes in this file.
@@ -26,7 +26,7 @@
  * Per-field targeting: every field wrapper carries `data-field="<name>"`.
  */
 
-.ui-form {
+.ds-form {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ds-space-3);
@@ -35,14 +35,14 @@
 	box-sizing: border-box;
 }
 
-.ui-form__group {
+.ds-form__group {
 	border: 1px solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-md);
 	padding: var(--ds-space-3) var(--ds-space-4);
 	margin: var(--ds-space-1) 0;
 }
 
-.ui-form__group-title {
+.ds-form__group-title {
 	font-weight: var(--ds-font-weight-semibold);
 	font-size: var(--ds-font-size-sm);
 	color: var(--ds-text-secondary);
@@ -50,76 +50,76 @@
 }
 
 /* Section layout (rendered when ui.layout.sections is present). */
-.ui-form__section {
+.ds-form__section {
 	border: 1px solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-md);
 	padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4);
 	margin: 0;
 }
 
-.ui-form__section-caption {
+.ds-form__section-caption {
 	font-weight: var(--ds-font-weight-semibold);
 	font-size: var(--ds-font-size-sm);
 	color: var(--ds-text-secondary);
 	padding: 0 var(--ds-space-1);
 }
 
-.ui-form__section-rows {
+.ds-form__section-rows {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ds-space-3);
 }
 
 /* `grid-template-columns` is set inline based on cell count per row. */
-.ui-form__row {
+.ds-form__row {
 	display: grid;
 	gap: var(--ds-space-4);
 }
 
 /* Cell: vertical stack of fields. `min-width: 0` prevents long inputs
  * from forcing the grid track wider. */
-.ui-form__cell {
+.ds-form__cell {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ds-space-2);
 	min-width: 0;
 }
 
-.ui-form__field {
+.ds-form__field {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ds-space-1);
 }
 
-.ui-form__field--boolean {
+.ds-form__field--boolean {
 	flex-direction: row;
 	align-items: center;
 	gap: var(--ds-space-2);
 }
 
-.ui-form__field--radio {
+.ds-form__field--radio {
 	border: none;
 	padding: 0;
 	margin: 0;
 }
 
-.ui-form__label {
+.ds-form__label {
 	font-size: var(--ds-font-size-sm);
 	font-weight: var(--ds-font-weight-medium);
 	color: var(--ds-text-primary);
 }
 
-.ui-form__label--inline {
+.ds-form__label--inline {
 	font-weight: var(--ds-font-weight-regular);
 }
 
-.ui-form__required-marker {
+.ds-form__required-marker {
 	color: var(--ds-text-negative);
 }
 
-.ui-form__input,
-.ui-form__select,
-.ui-form__textarea {
+.ds-form__input,
+.ds-form__select,
+.ds-form__textarea {
 	padding: var(--ds-space-2);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
@@ -130,25 +130,25 @@
 	width: 100%;
 }
 
-.ui-form__textarea {
+.ds-form__textarea {
 	resize: vertical;
 	min-height: 80px;
 }
 
-.ui-form__radio-group {
+.ds-form__radio-group {
 	display: flex;
 	flex-direction: column;
 	gap: var(--ds-space-1);
 }
 
-.ui-form__radio-option {
+.ds-form__radio-option {
 	display: flex;
 	align-items: center;
 	gap: var(--ds-space-2);
 	font-size: var(--ds-font-size-sm);
 }
 
-.ui-form__hint {
+.ds-form__hint {
 	color: var(--ds-text-tertiary);
 	font-size: var(--ds-font-size-sm);
 }
@@ -157,7 +157,7 @@
    components/Typeahead.css); read-only / schema-mode references render a
    disabled <Input>. No reference-specific chrome lives here. */
 
-.ui-form__fallback {
+.ds-form__fallback {
 	padding: var(--ds-space-2);
 	background: var(--ds-bg-subtle);
 	border: 1px dashed var(--ds-border-default);
@@ -166,15 +166,15 @@
 	font-size: var(--ds-font-size-sm);
 }
 
-.ui-form__input:invalid,
-.ui-form__select:invalid,
-.ui-form__textarea:invalid {
+.ds-form__input:invalid,
+.ds-form__select:invalid,
+.ds-form__textarea:invalid {
 	border-color: var(--ds-text-negative);
 }
 
 /* Submit row (rendered when onSubmit is provided). The button itself is the
    <Button> primitive (ds-button--primary), so it carries its own styling. */
-.ui-form__submit-row {
+.ds-form__submit-row {
 	display: flex;
 	align-items: center;
 	gap: var(--ds-space-3);
@@ -183,25 +183,25 @@
 	border-top: 1px solid var(--ds-border-subtle);
 }
 
-.ui-form__submit-error {
+.ds-form__submit-error {
 	color: var(--ds-text-negative);
 	font-size: var(--ds-font-size-sm);
 }
 
 /* Glide-mode loading / error states. */
-.ui-form__loading,
-.ui-form__error {
+.ds-form__loading,
+.ds-form__error {
 	padding: var(--ds-space-3);
 	font-size: var(--ds-font-size-sm);
 	color: var(--ds-text-tertiary);
 	font-family: var(--ds-font-family-body);
 }
 
-.ui-form__error {
+.ds-form__error {
 	color: var(--ds-text-negative);
 }
 
-.ui-form__readonly-value {
+.ds-form__readonly-value {
 	min-height: 32px;
 	display: flex;
 	align-items: center;

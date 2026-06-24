@@ -44,7 +44,11 @@ const processCss: Plugin = {
 	setup(build) {
 		const srcDir = resolve("src/components");
 		const distDir = resolve("dist");
-		const processor = postcss([postcssImport(), pruneUnusedTokens, stripComments]);
+		const processor = postcss([
+			postcssImport(),
+			pruneUnusedTokens,
+			stripComments,
+		]);
 		const processed = new Set<string>();
 
 		build.onResolve({ filter: /\.css$/ }, async (args) => {
@@ -110,6 +114,7 @@ const components = [
 	"Popover",
 	"Progress",
 	"RadioGroup",
+	"ReadOnlyValue",
 	"ScrollArea",
 	"Select",
 	"Separator",

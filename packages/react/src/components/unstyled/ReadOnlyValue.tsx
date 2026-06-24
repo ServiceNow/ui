@@ -13,7 +13,7 @@ export function ReadOnlyValue({ value, name, className }: ReadOnlyValueProps) {
 	const text = value?.trim() ? value : "—";
 	return (
 		<Input
-			className={cx("ui-form__readonly-value", className)}
+			className={cx("ds-form__readonly-value", className)}
 			data-field-value={name}
 			data-readonly="true"
 			name={name}

@@ -33,14 +33,14 @@ describe("radioWidget", () => {
 				),
 			);
 			// legend has no ARIA role, query by class
-			const legend = document.querySelector(".ui-form__label");
+			const legend = document.querySelector(".ds-form__label");
 			expect(legend?.tagName).toBe("LEGEND");
 			expect(legend?.textContent).toContain("Priority Level");
 		});
 
 		it("falls back to ctx.name for the legend text", () => {
 			render(radioWidget(makeCtx({ name: "status" })));
-			const legend = document.querySelector(".ui-form__label");
+			const legend = document.querySelector(".ds-form__label");
 			expect(legend?.textContent).toContain("status");
 		});
 	});
@@ -49,20 +49,20 @@ describe("radioWidget", () => {
 		it("adds required marker to legend when ctx.required is true", () => {
 			render(radioWidget(makeCtx({ required: true })));
 			expect(
-				document.querySelector(".ui-form__required-marker"),
+				document.querySelector(".ds-form__required-marker"),
 			).toBeInTheDocument();
 		});
 
-		it("applies ui-form__label--required class to legend", () => {
+		it("applies ds-form__label--required class to legend", () => {
 			render(radioWidget(makeCtx({ required: true })));
 			expect(
-				document.querySelector(".ui-form__label--required"),
+				document.querySelector(".ds-form__label--required"),
 			).toBeInTheDocument();
 		});
 
 		it("does not show required marker when ctx.required is false", () => {
 			render(radioWidget(makeCtx({ required: false })));
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 		});
 
 		it("marks the group aria-required when required and editable", () => {
@@ -79,7 +79,7 @@ describe("radioWidget", () => {
 			);
 			// Read-only radio has no native read-only state; it renders a plain
 			// readonly input instead, so no radiogroup or required marker is present.
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 			expect(screen.queryByRole("radiogroup")).toBeNull();
 			expect(screen.getByRole("textbox")).toBeInTheDocument();
 		});
@@ -158,7 +158,7 @@ describe("radioWidget", () => {
 			// No interactive radios are rendered…
 			expect(screen.queryAllByRole("radio")).toHaveLength(0);
 			// …the selected option's label shows as a read-only value.
-			const value = document.querySelector(".ui-form__readonly-value");
+			const value = document.querySelector(".ds-form__readonly-value");
 			expect(value).toHaveAttribute("data-readonly", "true");
 			expect((value as HTMLInputElement)?.value).toBe("medium");
 		});
@@ -166,7 +166,7 @@ describe("radioWidget", () => {
 		it("shows an em dash when read-only with no value", () => {
 			render(radioWidget(makeCtx({ value: "", ui: { "ui:readonly": true } })));
 			expect(
-				(document.querySelector(".ui-form__readonly-value") as HTMLInputElement)
+				(document.querySelector(".ds-form__readonly-value") as HTMLInputElement)
 					?.value,
 			).toBe("—");
 		});
@@ -175,15 +175,15 @@ describe("radioWidget", () => {
 			render(
 				radioWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
 			);
-			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(document.querySelector(".ds-form__required-marker")).toBeNull();
 		});
 	});
 
 	describe("wrapper", () => {
-		it("applies ui-form__field--radio modifier", () => {
+		it("applies ds-form__field--radio modifier", () => {
 			const { container } = render(radioWidget(makeCtx()));
 			expect(
-				container.querySelector(".ui-form__field--radio"),
+				container.querySelector(".ds-form__field--radio"),
 			).toBeInTheDocument();
 		});
 
