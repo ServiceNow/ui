@@ -19,8 +19,15 @@ export const booleanWidget: ReactWidget = (ctx) => {
 function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	const hint = hintOf(ctx);
 	const checked = ctx.value === true || ctx.value === "true";
+	const readOnly = isReadOnly(ctx);
+	const disabled = isDisabled(ctx);
+	const showRequired = !!ctx.required && !readOnly && !disabled;
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
 	const wrapperClass = `ui-form__field ui-form__field--boolean${extraClass ? ` ${extraClass}` : ""}`;
+	// A checkbox has no native read-only state, so we keep it focusable but
+	// announce `aria-readonly` and swallow the toggle (the value stays put
+	// because it's controlled). `disabled` is reserved for genuinely disabled
+	// fields, which are inert and not focusable.
 	return withHintTooltip(
 		hint,
 		<div
@@ -32,9 +39,12 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				name={ctx.name}
 				label={labelOf(ctx)}
 				checked={checked}
-				onCheckedChange={(c) => ctx.setValue(c === true)}
-				required={ctx.required || undefined}
-				disabled={isReadOnly(ctx) || isDisabled(ctx) || undefined}
+				onCheckedChange={readOnly ? undefined : (c) => ctx.setValue(c === true)}
+				required={showRequired || undefined}
+				aria-required={showRequired || undefined}
+				disabled={disabled || undefined}
+				aria-readonly={readOnly || undefined}
+				data-readonly={readOnly || undefined}
 			/>
 		</div>,
 	);

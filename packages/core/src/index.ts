@@ -96,9 +96,12 @@ export {
 	WidgetRegistry,
 } from "./registry";
 export {
+	displayStringOf,
 	hasOptions,
 	hintOf,
 	isDisabled,
+	isDisplayMode,
+	isEditable,
 	isReadOnly,
 	labelOf,
 	type Option,

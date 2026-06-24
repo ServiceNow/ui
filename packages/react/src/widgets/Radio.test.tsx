@@ -64,6 +64,25 @@ describe("radioWidget", () => {
 			render(radioWidget(makeCtx({ required: false })));
 			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
 		});
+
+		it("marks the group aria-required when required and editable", () => {
+			render(radioWidget(makeCtx({ required: true })));
+			expect(screen.getByRole("radiogroup")).toHaveAttribute(
+				"aria-required",
+				"true",
+			);
+		});
+
+		it("degrades to ReadOnlyValue (no radiogroup) on a read-only field", () => {
+			render(
+				radioWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
+			);
+			// Read-only radio has no native read-only state; it renders a plain
+			// readonly input instead, so no radiogroup or required marker is present.
+			expect(document.querySelector(".ui-form__required-marker")).toBeNull();
+			expect(screen.queryByRole("radiogroup")).toBeNull();
+			expect(screen.getByRole("textbox")).toBeInTheDocument();
+		});
 	});
 
 	describe("options", () => {
@@ -129,12 +148,39 @@ describe("radioWidget", () => {
 				expect(radio).toBeDisabled();
 			}
 		});
+	});
 
-		it("disables all radio buttons when ui:readonly is true", () => {
-			render(radioWidget(makeCtx({ ui: { "ui:readonly": true } })));
-			for (const radio of screen.getAllByRole("radio")) {
-				expect(radio).toBeDisabled();
-			}
+	describe("readOnly", () => {
+		it("renders the selected option label as read-only text instead of radios", () => {
+			render(
+				radioWidget(makeCtx({ value: "medium", ui: { "ui:readonly": true } })),
+			);
+			// No interactive radios are rendered…
+			expect(screen.queryAllByRole("radio")).toHaveLength(0);
+			// …the selected option's label shows as a read-only value.
+			const value = document.querySelector(".now-schema-form__readonly-value");
+			expect(value).toHaveAttribute("data-readonly", "true");
+			expect((value as HTMLInputElement)?.value).toBe("medium");
+		});
+
+		it("shows an em dash when read-only with no value", () => {
+			render(radioWidget(makeCtx({ value: "", ui: { "ui:readonly": true } })));
+			expect(
+				(
+					document.querySelector(
+						".now-schema-form__readonly-value",
+					) as HTMLInputElement
+				)?.value,
+			).toBe("—");
+		});
+
+		it("omits the required marker when read-only", () => {
+			render(
+				radioWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
+			);
+			expect(
+				document.querySelector(".now-schema-form__required-marker"),
+			).toBeNull();
 		});
 	});
 

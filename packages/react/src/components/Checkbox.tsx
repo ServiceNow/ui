@@ -12,6 +12,7 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
 	function Checkbox({ className, label, id, ...rest }, ref) {
 		const generatedId = React.useId();
 		const inputId = id ?? generatedId;
+		const readOnly = (rest as { "data-readonly"?: boolean })["data-readonly"];
 
 		const box = (
 			<RadixCheckbox.Root
@@ -37,6 +38,7 @@ export const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
 				className="ds-checkbox-row"
 				htmlFor={inputId}
 				data-disabled={rest.disabled || undefined}
+				data-readonly={readOnly || undefined}
 			>
 				{box}
 				<span>{label}</span>

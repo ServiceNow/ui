@@ -26,7 +26,9 @@
 
 import type { UIOptions } from "@servicenow/core-components";
 import {
+	displayStringOf,
 	type FieldSpec,
+	isDisplayMode,
 	type UISchema,
 	walkSchema,
 } from "@servicenow/core-components";
@@ -46,8 +48,10 @@ import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
 import { Button } from "./Button";
+import { FieldWrapper } from "./FieldWrapper";
 import { FormContext } from "./FormContext";
 import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
+import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
 /**
@@ -100,6 +104,18 @@ type CommonProps = {
 	onSubmit?: SubmitHandler;
 	/** Label for the default Save button. Defaults to "Save". */
 	submitLabel?: string;
+	/**
+	 * Render every field read-only. A per-field `ui:readonly` (or
+	 * `<NowSchemaField readOnly>`) still wins, so individual fields can opt back
+	 * into editing. Useful for record-view screens.
+	 */
+	readOnly?: boolean;
+	/**
+	 * `"display"` renders every field as plain label/value text (no input
+	 * chrome) — a flat read-only view. `"edit"` (default) renders controls.
+	 * A per-field `ui:displaymode` overrides this.
+	 */
+	displayMode?: "edit" | "display";
 	children?: ReactNode;
 };
 
@@ -164,6 +180,8 @@ function GlideBackedForm(props: TableModeProps) {
 		selective,
 		className,
 		submitLabel,
+		readOnly,
+		displayMode,
 		children,
 	} = props;
 	const { form, error, reload } = useGlideForm(
@@ -214,6 +232,8 @@ function GlideBackedForm(props: TableModeProps) {
 			selective={selective}
 			className={className}
 			submitLabel={submitLabel}
+			readOnly={readOnly}
+			displayMode={displayMode}
 			glideTable={table}
 			glideSysId={sysId}
 		>
@@ -249,6 +269,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		className,
 		onSubmit,
 		submitLabel = "Save",
+		readOnly = false,
+		displayMode = "edit",
 		glideTable,
 		glideSysId,
 		defaultSave,
@@ -396,6 +418,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				value={currentData[name]}
 				displayValue={displayValues[name]}
 				setValue={setValue}
+				formReadOnly={readOnly}
+				formDisplayMode={displayMode}
 			/>
 		);
 	};
@@ -484,6 +508,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							value={currentData[field.name]}
 							displayValue={displayValues[field.name]}
 							setValue={setValue}
+							formReadOnly={readOnly}
+							formDisplayMode={displayMode}
 						/>
 					))
 				)}
@@ -508,17 +534,25 @@ function FieldRenderer({
 	value,
 	displayValue,
 	setValue,
+	formReadOnly,
+	formDisplayMode,
 }: {
 	field: FieldSpec;
 	override: FieldOverride | undefined;
 	value: unknown;
 	displayValue: string | undefined;
 	setValue: (name: string, value: unknown) => void;
+	formReadOnly: boolean;
+	formDisplayMode: "edit" | "display";
 }) {
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
-		ui: mergeUi(field.ui, override?.props),
+		ui: applyFormDefaults(
+			mergeUi(field.ui, override?.props),
+			formReadOnly,
+			formDisplayMode,
+		),
 		value,
 		setValue: (next: unknown) => setValue(field.name, next),
 		displayValue,
@@ -527,6 +561,16 @@ function FieldRenderer({
 
 	if (override?.props.render) {
 		return <>{override.props.render(ctx)}</>;
+	}
+
+	// Display mode short-circuits every widget to a flat label/value view, so
+	// the rendering is uniform across field types (text, choice, boolean, …).
+	if (isDisplayMode(ctx)) {
+		return (
+			<FieldWrapper ctx={ctx}>
+				<ReadOnlyValue value={displayStringOf(ctx)} name={ctx.name} />
+			</FieldWrapper>
+		);
 	}
 
 	const widget = dispatchWidget(ctx.schema, ctx.ui);
@@ -604,4 +648,24 @@ function mergeUi(
 		merged["ui:options"] = { ...opts, rows: overrideProps.rows };
 	}
 	return merged;
+}
+
+/**
+ * Layer form-level `readOnly` / `displayMode` underneath a field's own UI
+ * options: they set a default only when the field hasn't already specified
+ * `ui:readonly` / `ui:displaymode`, so per-field settings (and
+ * `<NowSchemaField>` overrides) always win.
+ */
+function applyFormDefaults(
+	ui: UIOptions | undefined,
+	formReadOnly: boolean,
+	formDisplayMode: "edit" | "display",
+): UIOptions | undefined {
+	if (!formReadOnly && formDisplayMode === "edit") return ui;
+	const next: UIOptions = { ...(ui ?? {}) };
+	if (formReadOnly && next["ui:readonly"] === undefined)
+		next["ui:readonly"] = true;
+	if (formDisplayMode === "display" && next["ui:displaymode"] === undefined)
+		next["ui:displaymode"] = "display";
+	return next;
 }

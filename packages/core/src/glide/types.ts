@@ -32,6 +32,22 @@ export type FormLayout = {
 	sectionLayout: SectionLayout[];
 	recordValues: RecordValue[];
 	elementsData: ElementData[];
+	/**
+	 * Effective per-field UI state (mandatory / readonly / hidden) after the
+	 * platform applies UI policy, data policy, and form mandatory overrides.
+	 * This is distinct from the static `dictionary` attributes: a field made
+	 * mandatory by a UI policy reports `dictionary.isMandatory: false` but
+	 * `fieldStates[].mandatory: true`. Optional — older instances may omit it.
+	 */
+	fieldStates?: FieldState[];
+};
+
+/** One field's effective UI state (see {@link FormLayout.fieldStates}). */
+export type FieldState = {
+	name: string;
+	mandatory: boolean;
+	readonly: boolean;
+	hidden: boolean;
 };
 
 export type FormMessage = {

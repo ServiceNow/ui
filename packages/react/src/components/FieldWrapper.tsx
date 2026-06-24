@@ -12,7 +12,12 @@
  */
 
 import type { UIOptions, WidgetContext } from "@servicenow/core-components";
-import { hintOf, labelOf } from "@servicenow/core-components";
+import {
+	hintOf,
+	isDisplayMode,
+	isEditable,
+	labelOf,
+} from "@servicenow/core-components";
 import type { ReactElement, ReactNode } from "react";
 import {
 	Tooltip,
@@ -77,7 +82,10 @@ export function FieldWrapper({
 }: FieldWrapperProps) {
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
 	const wrapperClass = `ui-form__field${modifier ? ` ui-form__field--${modifier}` : ""}${extraClass ? ` ${extraClass}` : ""}`;
-	const labelClass = `ui-form__label${ctx.required ? " ui-form__label--required" : ""}`;
+	// A read-only / disabled / display-mode field can't be filled in, so the
+	// "required" affordance (asterisk + class) would be misleading — drop it.
+	const showRequired = !!ctx.required && isEditable(ctx) && !isDisplayMode(ctx);
+	const labelClass = `ui-form__label${showRequired ? " ui-form__label--required" : ""}`;
 	const label = labelOf(ctx);
 	const hint = hintOf(ctx);
 	const LabelTag = labelTag;
@@ -91,7 +99,7 @@ export function FieldWrapper({
 			{showLabel && (
 				<LabelTag className={labelClass}>
 					{label}
-					{ctx.required && (
+					{showRequired && (
 						<span className="ui-form__required-marker" aria-hidden="true">
 							{" *"}
 						</span>

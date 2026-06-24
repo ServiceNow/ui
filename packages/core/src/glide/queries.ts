@@ -123,6 +123,12 @@ const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
                         displayValue
                     }
                 }
+                fieldStates {
+                    name
+                    mandatory
+                    readonly
+                    hidden
+                }
                 elementsData {
                     name: elementName
                     dictionary: dictionaryData {

@@ -55,6 +55,30 @@ Add `<NowSchemaField>` children for selective rendering or per-field overrides:
 </NowSchemaForm>
 ```
 
+### Read-only & display mode
+
+Make the whole form read-only with `readOnly` (a per-field `ui:readonly` or
+`<NowSchemaField readOnly>` still wins, so individual fields can opt back into
+editing):
+
+```tsx
+<NowSchemaForm table="sys_user" sysId={sysId} readOnly />
+```
+
+Read-only fields keep their field shape but can't be edited: text inputs stay
+selectable/copyable, choice fields (select, radio) show the selected label as
+plain text, and checkboxes expose `aria-readonly` rather than looking disabled.
+A genuinely `disabled` field (`ui:disabled`) stays inert and greyed.
+
+For a flat label/value view (no input chrome at all), use `displayMode`:
+
+```tsx
+<NowSchemaForm table="sys_user" sysId={sysId} displayMode="display" />
+```
+
+Both can be set per field too — `ui:readonly` / `ui:displaymode` in the UI
+schema, or `<NowSchemaField readOnly>`.
+
 ### Schema-driven (BYO)
 
 Skip table mode and supply schema + data directly. Submit wiring is yours.

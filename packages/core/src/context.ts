@@ -17,6 +17,13 @@ export type UIOptions = {
 	"ui:placeholder"?: string;
 	"ui:readonly"?: boolean;
 	"ui:disabled"?: boolean;
+	/**
+	 * Render mode for the field. `"display"` renders the value as plain,
+	 * selectable label/value text (no input chrome) — distinct from
+	 * `"ui:readonly"`, which keeps the field's control affordance but blocks
+	 * edits. Defaults to `"edit"`.
+	 */
+	"ui:displaymode"?: "edit" | "display";
 	"ui:help"?: string;
 	"ui:options"?: Record<string, unknown>;
 	[key: string]: unknown;

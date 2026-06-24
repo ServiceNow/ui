@@ -13,7 +13,7 @@
 import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "../context";
 import type { UISchema } from "../walk";
-import type { ElementData, FormLayout } from "./types";
+import type { ElementData, FieldState, FormLayout } from "./types";
 
 export type { UISchema } from "../walk";
 
@@ -41,11 +41,11 @@ function hasChoices(el: ElementData): boolean {
 	return Array.isArray(el.choices) && el.choices.length > 0;
 }
 
-function elementToProperty(el: ElementData): JSONSchema7 {
+function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	const dict = el.dictionary;
 	const base: JSONSchema7 = { title: dict.label || dict.name };
 	if (dict.fieldHint) (base as any).description = dict.fieldHint;
-	if (dict.sys_readonly) (base as any).readOnly = true;
+	if (readOnly) (base as any).readOnly = true;
 
 	// Reference fields tagged with our extension keyword so the reference
 	// widget picks them up via tester match.
@@ -121,17 +121,38 @@ function elementToProperty(el: ElementData): JSONSchema7 {
 	}
 }
 
+/** Index `fieldStates` by field name for O(1) lookup during the traversal. */
+function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
+	const map = new Map<string, FieldState>();
+	for (const s of layout.fieldStates ?? []) {
+		if (s?.name) map.set(s.name, s);
+	}
+	return map;
+}
+
 /**
  * Build a JSON Schema from the GraphQL formLayout response. One property
  * per element; mandatory writable elements go into `required`.
+ *
+ * Mandatory / read-only state is taken from the per-field `fieldStates`
+ * (the platform's *effective* state, which honors UI policy, data policy,
+ * and form-level mandatory overrides), falling back to the static
+ * `dictionary` attributes when an element has no field state. A field made
+ * mandatory by a UI policy reports `dictionary.isMandatory: false`, so
+ * without this it would never enter `required` and the form would show no
+ * required indicator.
  */
 export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 	const properties: Record<string, JSONSchema7> = {};
 	const required: string[] = [];
+	const states = fieldStateMap(layout);
 
 	for (const el of layout.elementsData ?? []) {
-		properties[el.name] = elementToProperty(el);
-		if (el.dictionary.isMandatory && !el.dictionary.sys_readonly) {
+		const state = states.get(el.name);
+		const mandatory = state?.mandatory ?? el.dictionary.isMandatory;
+		const readOnly = (state?.readonly ?? false) || !!el.dictionary.sys_readonly;
+		properties[el.name] = elementToProperty(el, readOnly);
+		if (mandatory && !readOnly) {
 			required.push(el.name);
 		}
 	}

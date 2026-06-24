@@ -71,6 +71,22 @@
 		cursor: not-allowed;
 	}
 
+	/* Read-only (not disabled): the value stays legible and selectable/copyable,
+	   but the field reads as non-editable. Distinct from :disabled, which dims
+	   the text and signals the field is inert. */
+	.ds-input:read-only:not(:disabled),
+	.ds-textarea:read-only:not(:disabled) {
+		background: var(--ds-bg-subtle);
+		border-color: var(--ds-border-subtle);
+		cursor: default;
+		user-select: text;
+	}
+
+	.ds-input:read-only:not(:disabled):hover,
+	.ds-textarea:read-only:not(:disabled):hover {
+		border-color: var(--ds-border-subtle);
+	}
+
 	.ds-input[aria-invalid="true"],
 	.ds-textarea[aria-invalid="true"] {
 		border-color: var(--ds-color-negative-7);

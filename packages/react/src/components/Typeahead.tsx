@@ -47,6 +47,7 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	error?: string | null;
 	placeholder?: string;
 	disabled?: boolean;
+	required?: boolean;
 	invalid?: boolean;
 	/** Shown while the query is empty. */
 	promptMessage?: React.ReactNode;
@@ -73,6 +74,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	error = null,
 	placeholder,
 	disabled,
+	required,
 	invalid,
 	promptMessage = "Type to search…",
 	emptyMessage = "No matches",
@@ -359,6 +361,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 						open && active >= 0 ? optionId(active) : undefined
 					}
 					aria-label={ariaLabel}
+					aria-required={required || undefined}
 					aria-invalid={invalid || undefined}
 					autoComplete="off"
 					disabled={disabled}

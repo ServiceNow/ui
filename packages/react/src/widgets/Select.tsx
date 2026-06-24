@@ -7,6 +7,7 @@ import {
 	placeholderOf,
 } from "@servicenow/core-components";
 import { FieldWrapper } from "../components/FieldWrapper";
+import { ReadOnlyValue } from "../components/ReadOnlyValue";
 import {
 	Select,
 	SelectContent,
@@ -31,6 +32,23 @@ export const selectWidget: ReactWidget = (ctx) => {
 	const options = optionsOf(ctx.schema);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
 	const matched = options.some((opt) => opt.value === currentValue);
+	const showRequired = !!ctx.required && !isReadOnly(ctx) && !isDisabled(ctx);
+
+	// A dropdown can't usefully be "read-only" (opening it invites a change), so
+	// a read-only choice degrades to the selected option's label as plain text.
+	// `disabled` is kept separate below: a disabled select stays a greyed,
+	// inert <Select>.
+	if (isReadOnly(ctx)) {
+		const label =
+			options.find((opt) => opt.value === currentValue)?.label ??
+			ctx.displayValue ??
+			currentValue;
+		return (
+			<FieldWrapper ctx={ctx}>
+				<ReadOnlyValue value={label} name={ctx.name} />
+			</FieldWrapper>
+		);
+	}
 
 	return (
 		<FieldWrapper ctx={ctx}>
@@ -51,9 +69,9 @@ export const selectWidget: ReactWidget = (ctx) => {
 					ctx.setValue(fromRadix(v));
 				}}
 				required={ctx.required || undefined}
-				disabled={isReadOnly(ctx) || isDisabled(ctx) || undefined}
+				disabled={isDisabled(ctx) || undefined}
 			>
-				<SelectTrigger>
+				<SelectTrigger aria-required={showRequired || undefined}>
 					<SelectValue placeholder={placeholderOf(ctx)} />
 				</SelectTrigger>
 				<SelectContent>

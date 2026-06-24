@@ -49,8 +49,10 @@ vi.mock("../components/Select", () => ({
 			{children}
 		</div>
 	),
-	SelectTrigger: ({ children }: { children?: React.ReactNode }) => (
-		<div data-testid="select-trigger">{children}</div>
+	SelectTrigger: ({ children, ...rest }: { children?: React.ReactNode }) => (
+		<div data-testid="select-trigger" {...rest}>
+			{children}
+		</div>
 	),
 	SelectValue: ({ placeholder }: { placeholder?: string }) => (
 		<span data-testid="select-value" data-placeholder={placeholder}>
@@ -206,13 +208,41 @@ describe("selectWidget", () => {
 				"true",
 			);
 		});
+	});
 
-		it("disables when ui:readonly is true", () => {
-			render(selectWidget(makeCtx({ ui: { "ui:readonly": true } })));
-			expect(screen.getByTestId("select")).toHaveAttribute(
-				"data-disabled",
-				"true",
+	describe("readOnly", () => {
+		it("renders the selected option label as read-only text instead of a select", () => {
+			render(
+				selectWidget(makeCtx({ value: "open", ui: { "ui:readonly": true } })),
 			);
+			// The interactive select isn't rendered when read-only…
+			expect(screen.queryByTestId("select")).not.toBeInTheDocument();
+			// …the selected option label shows as a read-only value.
+			const value = document.querySelector(".now-schema-form__readonly-value");
+			expect(value).toHaveAttribute("data-readonly", "true");
+			expect((value as HTMLInputElement)?.value).toBe("open");
+		});
+
+		it("prefers displayValue for the read-only label when present", () => {
+			render(
+				selectWidget(
+					makeCtx({
+						value: "open",
+						displayValue: "Open ticket",
+						// displayValue wins only when the value isn't a known option, so
+						// use a value outside the enum here.
+						schema: { type: "string", enum: ["closed"] },
+						ui: { "ui:readonly": true },
+					}),
+				),
+			);
+			expect(
+				(
+					document.querySelector(
+						".now-schema-form__readonly-value",
+					) as HTMLInputElement
+				)?.value,
+			).toBe("Open ticket");
 		});
 	});
 
@@ -238,6 +268,32 @@ describe("selectWidget", () => {
 			expect(document.querySelector(".ui-form__label")?.textContent).toContain(
 				"Status",
 			);
+		});
+	});
+
+	describe("required", () => {
+		it("marks the trigger aria-required when required and editable", () => {
+			render(selectWidget(makeCtx({ required: true })));
+			expect(screen.getByTestId("select-trigger")).toHaveAttribute(
+				"aria-required",
+				"true",
+			);
+		});
+
+		it("omits aria-required when not required", () => {
+			render(selectWidget(makeCtx({ required: false })));
+			expect(screen.getByTestId("select-trigger")).not.toHaveAttribute(
+				"aria-required",
+			);
+		});
+
+		it("degrades to ReadOnlyValue (no select trigger) on a read-only field", () => {
+			render(
+				selectWidget(makeCtx({ required: true, ui: { "ui:readonly": true } })),
+			);
+			// Read-only select degrades to a plain readonly input; no trigger rendered.
+			expect(screen.queryByTestId("select-trigger")).toBeNull();
+			expect(screen.getByRole("textbox")).toBeInTheDocument();
 		});
 	});
 });
