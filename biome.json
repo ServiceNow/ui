@@ -6,7 +6,14 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["**", "!docs", "!**/src/fluent/generated"]
+		"includes": [
+			"**",
+			"!docs",
+			"!**/src/fluent/generated",
+			"!examples/list-form-app/src/client/styles/daisy.css",
+			"!examples/list-form-app/src/client/styles/daisy-mapped.css",
+			"!examples/list-form-app/src/client/styles/proto.css"
+		]
 	},
 	"linter": {
 		"enabled": true,

@@ -4,29 +4,33 @@
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
 	"type": "module",
-	"main": "./dist/index.js",
-	"types": "./dist/index.d.ts",
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
 		},
-		"./style.css": "./dist/index.css"
+		"./*": {
+			"types": "./dist/*.d.ts",
+			"default": "./dist/*.js"
+		},
+		"./unstyled": {
+			"types": "./dist/unstyled.d.ts",
+			"default": "./dist/unstyled.js"
+		},
+		"./unstyled/*": {
+			"types": "./dist/unstyled/*.d.ts",
+			"default": "./dist/unstyled/*.js"
+		}
 	},
 	"files": [
 		"dist"
 	],
 	"sideEffects": [
-		"./src/index.ts",
-		"./dist/index.js",
 		"*.css"
 	],
 	"scripts": {
-		"gen:proto-css": "node scripts/gen-proto-css.mjs",
-		"prebuild": "node scripts/gen-proto-css.mjs",
 		"build": "tsup",
 		"dev": "tsup --watch",
-		"pretypecheck": "node scripts/gen-proto-css.mjs",
 		"typecheck": "tsc --noEmit",
 		"test": "FORCE_COLOR=1 vitest run",
 		"test:watch": "vitest",
@@ -66,6 +70,7 @@
 		"@types/react-dom": "19.2.3",
 		"@vitest/coverage-v8": "4.1.9",
 		"jsdom": "29.1.1",
+		"postcss-import": "^16.1.1",
 		"tsup": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "4.1.9"

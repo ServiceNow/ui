@@ -1,56 +1,53 @@
-/* Wrapped in @layer proto so DaisyUI component classes can override these
-   styles when the DaisyUI toggle is on. See ../daisy-layers.css. */
-@layer proto {
-	.ds-badge {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--ds-space-1);
-		padding: 2px var(--ds-space-2);
-		border-radius: var(--ds-radius-full);
-		font-size: var(--ds-font-size-xs);
-		font-weight: var(--ds-font-weight-semibold);
-		line-height: 1.4;
-		letter-spacing: 0.02em;
-		white-space: nowrap;
-		background: var(--ds-bg-subtle);
-		color: var(--ds-text-secondary);
-	}
+@import "../tokens.css";
+.ds-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ds-space-1);
+	padding: 2px var(--ds-space-2);
+	border-radius: var(--ds-radius-full);
+	font-size: var(--ds-font-size-xs);
+	font-weight: var(--ds-font-weight-semibold);
+	line-height: 1.4;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+	background: var(--ds-bg-subtle);
+	color: var(--ds-text-secondary);
+}
 
-	.ds-badge--neutral {
-		background: var(--ds-bg-subtle);
-		color: var(--ds-text-secondary);
-	}
+.ds-badge--neutral {
+	background: var(--ds-bg-subtle);
+	color: var(--ds-text-secondary);
+}
 
-	.ds-badge--accent {
-		background: var(--ds-color-accent-1);
-		color: var(--ds-color-accent-9);
-	}
+.ds-badge--accent {
+	background: var(--ds-color-accent-1);
+	color: var(--ds-color-accent-9);
+}
 
-	.ds-badge--positive {
-		background: var(--ds-color-positive-1);
-		color: var(--ds-color-positive-9);
-	}
+.ds-badge--positive {
+	background: var(--ds-color-positive-1);
+	color: var(--ds-color-positive-9);
+}
 
-	.ds-badge--negative {
-		background: var(--ds-color-negative-1);
-		color: var(--ds-color-negative-9);
-	}
+.ds-badge--negative {
+	background: var(--ds-color-negative-1);
+	color: var(--ds-color-negative-9);
+}
 
-	.ds-badge--caution {
-		background: var(--ds-color-caution-1);
-		color: var(--ds-color-caution-9);
-	}
+.ds-badge--caution {
+	background: var(--ds-color-caution-1);
+	color: var(--ds-color-caution-9);
+}
 
-	.ds-badge--outline {
-		background: transparent;
-		color: var(--ds-text-secondary);
-		border: 1px solid var(--ds-border-default);
-	}
+.ds-badge--outline {
+	background: transparent;
+	color: var(--ds-text-secondary);
+	border: 1px solid var(--ds-border-default);
+}
 
-	.ds-badge__dot {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: currentColor;
-	}
+.ds-badge__dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
 }

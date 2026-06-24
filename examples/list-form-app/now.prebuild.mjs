@@ -4,6 +4,8 @@ import {
 	servicenowFrontEndPlugins,
 	uiPageSourceManifest,
 } from "@servicenow/isomorphic-rollup";
+import { mapDaisy } from "./scripts/map-daisy.mjs";
+import cssInline from "./scripts/rollup-css-inline.mjs";
 
 /**
  * Prebuild step: rolls the client HTML/TSX into static-content/ before
@@ -19,6 +21,7 @@ export default async ({
 	logger,
 	registerExplicitId,
 }) => {
+	mapDaisy();
 	const clientDir = path.join(rootDir, config.clientDir);
 	const htmlFilePattern = path.join(clientDir, "**", "*.html");
 	const htmlFiles = await glob(htmlFilePattern, { fs });
@@ -38,6 +41,7 @@ export default async ({
 			warn(warning);
 		},
 		plugins: [
+			cssInline(),
 			servicenowFrontEndPlugins({
 				scope: config.scope,
 				rootDir: clientDir,

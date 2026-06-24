@@ -1,10 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { cx } from "./cx";
-import { setDaisyEnabled } from "./daisy";
-
-afterEach(() => {
-	setDaisyEnabled(false);
-});
 
 describe("cx", () => {
 	describe("basic string joining", () => {
@@ -64,42 +59,6 @@ describe("cx", () => {
 			expect(cx("base", ["variant", false], "extra")).toBe(
 				"base variant extra",
 			);
-		});
-	});
-
-	describe("DaisyUI mode", () => {
-		it("appends mapped DaisyUI class alongside the ds-* class when enabled", () => {
-			setDaisyEnabled(true);
-			const result = cx("ds-button");
-			expect(result).toContain("ds-button");
-			expect(result).toContain("btn");
-		});
-
-		it("maps multiple ds-* classes in one call", () => {
-			setDaisyEnabled(true);
-			const result = cx("ds-button", "ds-button--primary");
-			expect(result).toContain("btn");
-			expect(result).toContain("btn-primary");
-		});
-
-		it("does not add a mapping for unmapped ds-* classes", () => {
-			setDaisyEnabled(true);
-			const result = cx("ds-separator");
-			expect(result).toBe("ds-separator");
-		});
-
-		it("does not append DaisyUI classes when disabled", () => {
-			const result = cx("ds-button");
-			expect(result).toBe("ds-button");
-			expect(result).not.toContain("btn");
-		});
-
-		it("preserves non-ds classes alongside mapped ones", () => {
-			setDaisyEnabled(true);
-			const result = cx("my-class", "ds-input");
-			expect(result).toContain("my-class");
-			expect(result).toContain("ds-input");
-			expect(result).toContain("input");
 		});
 	});
 });

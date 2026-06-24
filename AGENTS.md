@@ -337,33 +337,75 @@ Web Awesome, your own) without forking the library.
 
 The repo is a pnpm workspace publishing three packages on lockstep versions.
 
-| Package | What it is | When to depend on it |
+| Package / entry | What it is | When to depend on it |
 |---|---|---|
-| `@servicenow/react-components` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, widget registry | All React consumers |
+| `@servicenow/react-components` | Styled React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, all UI primitives, widget registry. CSS injected as side effects. | All React consumers who want default styles. |
+| `@servicenow/react-components/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
 | `@servicenow/core-components` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
-| `@servicenow/core-components` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
-| `@servicenow/react-components/style.css` | Default stylesheet | Import alongside the React adapter |
+| `@servicenow/now-schema-ui-glide` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't
 depend on it directly unless you're writing a new adapter.
 
-## Styling
+## Styled vs. unstyled components
 
-Light styles, BEM-shaped. Override freely from consumer CSS.
+Every UI primitive (Button, Input, Select, Dialog, …) exists in two
+variants, sharing the same React code but differing in CSS:
 
-| Class | What it is |
-|---|---|
-| `.now-schema-form` | Root container. |
-| `.now-schema-form__field` | Wrapper around one field. |
-| `.now-schema-form__field--boolean` / `--radio` / `--reference` / `--fallback` | Layout modifiers. |
-| `.now-schema-form__label` / `--required` | Field label. |
-| `.now-schema-form__input` / `__select` / `__textarea` | Native controls. |
-| `.now-schema-form__radio-group` / `__radio-option` | Radio list. |
-| `.now-schema-form__hint` | Description / help text. |
-| `.now-schema-form__reference-value` / `__reference-target` | Reference field display. |
-| `.now-schema-form__fallback` | Read-only display for unknown types. |
+| Variant | Import path | CSS |
+|---|---|---|
+| **Styled** | `@servicenow/react-components` or `@servicenow/react-components/Button` | Each component imports its own `.css` file as a side effect. Tokens use `--ds-*` custom properties. |
+| **Unstyled** | `@servicenow/react-components/unstyled` or `@servicenow/react-components/unstyled/Button` | No CSS imports. Consumers supply all styles. |
 
-Each field wrapper also carries `data-field="<name>"` for per-field targeting:
+### File layout
+
+```
+packages/react/src/
+  index.ts                          ← styled barrel (re-exports everything)
+  unstyled.ts                       ← unstyled barrel (re-exports everything)
+  components/
+    Button.tsx                      ← import "./Button.css"; export * from "./unstyled/Button"
+    Button.css                      ← design-token styles for Button
+    unstyled/
+      Button.tsx                    ← actual React component (no CSS import)
+      Button.test.tsx
+```
+
+Styled wrappers are one-liners: import the CSS, re-export the unstyled
+module. The `tsup` build has two passes:
+
+1. **Styled build** — uses `rewriteToStyled` esbuild plugin so
+   cross-component imports within `unstyled/` resolve to the styled
+   wrappers (pulling in CSS transitively).
+2. **Unstyled build** — no rewriting; imports stay within `unstyled/`,
+   so output is CSS-free.
+
+### Adding a new component
+
+Checklist when creating a new UI primitive:
+
+1. **Create the unstyled component** at
+   `src/components/unstyled/NewThing.tsx`. Export the component and its
+   props interface.
+2. **Create the CSS** at `src/components/NewThing.css`. Use `--ds-*`
+   tokens and `ds-` prefixed class names.
+3. **Create the styled re-export** at `src/components/NewThing.tsx`:
+   ```ts
+   import "./NewThing.css";
+   export * from "./unstyled/NewThing";
+   ```
+4. **Add to the `components` array** in `tsup.config.ts` — this drives
+   both the styled and unstyled per-component entry points.
+5. **Add to both barrel files** — `src/index.ts` (styled) and
+   `src/unstyled.ts`. Keep exports sorted alphabetically by source path
+   (Biome enforces this).
+6. **Rebuild** — `pnpm run build` in `packages/react`.
+
+### Styling conventions
+
+All classes use the `ds-` prefix. Override freely from consumer CSS.
+
+Each field wrapper carries `data-field="<name>"` for per-field targeting:
 
 ```css
 .now-schema-form [data-field="priority"] { background: #fff7ed; }
@@ -392,8 +434,8 @@ stylesheet for multi-column layouts.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Form renders unstyled | Stylesheet not imported. | `import '@servicenow/react-components/style.css'`. |
+| Form renders unstyled | Using unstyled entry point without custom styles, or styled package not built. | Import from `@servicenow/react-components` (styled) or supply your own CSS. |
 | `<NowSchemaField>` ignored | Not a direct child of `<NowSchemaForm>`. | Move it up — only top-level children are scanned. |
 | Edits don't show up | Controlled but no `onChange`. | Either add `onChange`, or switch to `defaultData`. |
 | Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideRecord`. |
-| Build error: `Could not load .../dist/index.css` | Library hasn't been built. | `pnpm build` at the workspace root. |
+| Build error: `Could not load .../dist/...` | Library hasn't been built. | `pnpm build` at the workspace root. |

@@ -218,7 +218,7 @@ describe("selectWidget", () => {
 			// The interactive select isn't rendered when read-only…
 			expect(screen.queryByTestId("select")).not.toBeInTheDocument();
 			// …the selected option label shows as a read-only value.
-			const value = document.querySelector(".now-schema-form__readonly-value");
+			const value = document.querySelector(".ui-form__readonly-value");
 			expect(value).toHaveAttribute("data-readonly", "true");
 			expect((value as HTMLInputElement)?.value).toBe("open");
 		});
@@ -237,11 +237,8 @@ describe("selectWidget", () => {
 				),
 			);
 			expect(
-				(
-					document.querySelector(
-						".now-schema-form__readonly-value",
-					) as HTMLInputElement
-				)?.value,
+				(document.querySelector(".ui-form__readonly-value") as HTMLInputElement)
+					?.value,
 			).toBe("Open ticket");
 		});
 	});

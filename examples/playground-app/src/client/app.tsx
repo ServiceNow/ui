@@ -34,11 +34,6 @@ import React, {
 	useRef,
 	useState,
 } from "react";
-// Note: do NOT import '@servicenow/react-components/style.css'. The now-sdk
-// build can't emit a stylesheet from outside the client dir (it tries to emit a
-// relative-path asset, which Rollup rejects). The package injects all its
-// styles — `--ds-*` tokens, Form.css, and the @layer component CSS — at runtime
-// on import instead, so the playground is fully styled without it.
 import "./chrome.css";
 import pkg from "../../package.json";
 import { PRESET_GROUPS, PRESETS, type Preset } from "./presets";

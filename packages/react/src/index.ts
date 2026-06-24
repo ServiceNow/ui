@@ -1,37 +1,6 @@
 /**
  * Public API of `@servicenow/react-components`.
- *
- * Side-effect on import: injects the primitive styles, registers the default
- * widget catalog, and bundles the static stylesheet (emitted as
- * `dist/index.css`, available at the `@servicenow/react-components/style.css`
- * subpath export).
- *
- * Styles are injected as <style> strings on import (ensureBaseStyles +
- * ensureProtoStyles) rather than imported as .css. The ServiceNow SDK can't
- * consume a published package's out-of-client-dir stylesheet — it bails and
- * emits a relative-path asset that Rollup rejects (see lib/inject-proto.ts) —
- * so injection is the only delivery path that works in now-sdk apps.
- *
- *   - ensureBaseStyles: the static "base" CSS — tokens.css (`--ds-*` design
- *     tokens), daisy-fixes.css, Form.css.
- *   - ensureProtoStyles: the `@layer proto` primitive component CSS.
- *
- * The same base CSS is still bundled into dist/index.css (the `style.css`
- * export) for bundler-based consumers (Vite/webpack) who prefer an import; the
- * `import './*.css'` lines below feed that artifact. Importing it is optional —
- * injection already covers it — and must be avoided in now-sdk apps.
  */
-
-import "./tokens.css";
-import "./daisy-fixes.css";
-import "./Form.css";
-import { ensureProtoStyles } from "./lib/inject-proto";
-import { ensureBaseStyles } from "./lib/inject-static";
-import { registerDefaultWidgets } from "./widgets/index";
-
-ensureBaseStyles();
-ensureProtoStyles();
-registerDefaultWidgets();
 
 /* ─── shared core re-exports for convenience ─── */
 export type {
@@ -64,13 +33,23 @@ export {
 	optionsOf,
 	placeholderOf,
 } from "@servicenow/core-components";
-/* ─── UI primitives (Button, Input, Select, Dialog, …) ─── */
-export * from "./components";
+export * from "./components/Accordion";
+export * from "./components/AlertDialog";
+export * from "./components/Avatar";
+export * from "./components/Badge";
+export * from "./components/Button";
+export * from "./components/Card";
+export * from "./components/Checkbox";
+export * from "./components/ContextMenu";
+export * from "./components/Dialog";
+export * from "./components/DropdownMenu";
 export {
 	FieldWrapper,
 	type FieldWrapperProps,
 } from "./components/FieldWrapper";
-/* ─── record list (Workspace-style; table mode fetches via core) ─── */
+export * from "./components/HoverCard";
+export * from "./components/Input";
+export * from "./components/NavigationMenu";
 export {
 	NowList,
 	type NowListColumn,
@@ -86,11 +65,20 @@ export {
 	NowSchemaForm,
 	type NowSchemaFormProps,
 } from "./components/NowSchemaForm";
-export {
-	ReadOnlyValue,
-	type ReadOnlyValueProps,
-} from "./components/ReadOnlyValue";
-/* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
+export * from "./components/Popover";
+export * from "./components/Progress";
+export * from "./components/RadioGroup";
+export * from "./components/ReadOnlyValue";
+export * from "./components/ScrollArea";
+export * from "./components/Select";
+export * from "./components/Separator";
+export * from "./components/Slider";
+export * from "./components/Switch";
+export * from "./components/Tabs";
+export * from "./components/Textarea";
+export * from "./components/Toggle";
+export * from "./components/Tooltip";
+export * from "./components/Typeahead";
 export {
 	type DataLookupUpdates,
 	type UseDataLookupOptions,
@@ -114,13 +102,7 @@ export {
 	type UseReferenceLookupResult,
 	useReferenceLookup,
 } from "./hooks/useReferenceLookup";
-/* ─── DaisyUI bridge (opt-in; off by default) ─── */
 export { type ClassValue, cx } from "./lib/cx";
-export { DAISY_MAP, isDaisyEnabled, setDaisyEnabled } from "./lib/daisy";
-export { ensureDaisyuiStyles } from "./lib/inject-daisyui";
-export { ensureProtoStyles } from "./lib/inject-proto";
-export { ensureBaseStyles } from "./lib/inject-static";
-/* ─── widget registry (escape hatch for custom widgets) ─── */
 export {
 	clearWidgets,
 	dispatchWidget,

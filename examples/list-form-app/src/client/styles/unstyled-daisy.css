@@ -1,0 +1,387 @@
+/*
+ * Token bridge: DaisyUI / Karuna CSS vars  →  --ds-* design tokens.
+ *
+ * daisy.css is loaded as a raw <style> tag (bypassing the SDK parser).
+ * karuna.css is imported normally and provides [data-theme] scoped
+ * palette variables (--neutral-*, --primary-*, --color-*).
+ *
+ * This file maps those upstream variables to the --ds-* tokens that
+ * proto.css structural rules consume. All colour values are var()
+ * references — change the DaisyUI/Karuna theme and components follow.
+ */
+
+/* ───── Design tokens ──────────────────────────────────────────────── */
+[data-theme] {
+	/* Brand / accent — mapped from Karuna primary scale */
+	--ds-color-accent-1: var(--primary-100);
+	--ds-color-accent-3: var(--primary-200);
+	--ds-color-accent-5: var(--primary-500);
+	--ds-color-accent-7: var(--color-info);
+	--ds-color-accent-8: var(--primary-800);
+	--ds-color-accent-9: var(--primary-950);
+
+	/* Neutrals — mapped from Karuna neutral scale */
+	--ds-color-neutral-1: var(--color-base-100);
+	--ds-color-neutral-2: var(--neutral-50);
+	--ds-color-neutral-3: var(--neutral-100);
+	--ds-color-neutral-4: var(--neutral-200);
+	--ds-color-neutral-5: var(--neutral-300);
+	--ds-color-neutral-6: var(--neutral-500);
+	--ds-color-neutral-7: var(--neutral-600);
+	--ds-color-neutral-8: var(--neutral-700);
+	--ds-color-neutral-9: var(--neutral-800);
+	--ds-color-neutral-10: var(--neutral-950);
+
+	/* Status — mapped from Karuna base colours */
+	--ds-color-positive-1: var(--color-green-50);
+	--ds-color-positive-7: var(--color-green-600);
+	--ds-color-positive-9: var(--color-green-950);
+
+	--ds-color-negative-1: var(--color-red-50);
+	--ds-color-negative-7: var(--color-red-600);
+	--ds-color-negative-9: var(--color-red-950);
+
+	--ds-color-caution-1: var(--color-orange-50);
+	--ds-color-caution-7: var(--color-orange-600);
+	--ds-color-caution-9: var(--color-orange-950);
+
+	/* Surfaces — mapped from DaisyUI base colours */
+	--ds-bg-page: var(--color-base-200);
+	--ds-bg-surface: var(--color-base-100);
+	--ds-bg-surface-raised: var(--color-base-100);
+	--ds-bg-subtle: var(--color-base-300);
+	--ds-bg-hover: var(--color-base-300);
+	--ds-bg-active: var(--color-base-300);
+	--ds-bg-selected: var(--color-base-300);
+	--ds-bg-disabled: var(--color-base-200);
+	--ds-bg-overlay: rgba(0, 0, 0, 0.5);
+
+	/* Text — mapped from DaisyUI / Karuna content colours */
+	--ds-text-primary: var(--color-base-content);
+	--ds-text-secondary: var(--neutral-800);
+	--ds-text-tertiary: var(--neutral-600);
+	--ds-text-inverse: var(--color-primary-content);
+	--ds-text-accent: var(--color-info);
+	--ds-text-positive: var(--color-success);
+	--ds-text-negative: var(--color-error);
+	--ds-text-caution: var(--color-warning);
+	--ds-text-disabled: var(--neutral-500);
+
+	/* Borders — derived from neutral scale */
+	--ds-border-subtle: var(--neutral-200);
+	--ds-border-default: var(--neutral-300);
+	--ds-border-strong: var(--neutral-400);
+	--ds-border-accent: var(--color-info);
+	--ds-border-focus: var(--color-primary);
+	--ds-ring-focus: 0 0 0 3px oklab(0 0 0 / 0.12);
+
+	/* Typography — Karuna fonts */
+	--ds-font-family-body: Lato, Arial, sans-serif;
+	--ds-font-family-heading: Cabin, Arial, sans-serif;
+	--ds-font-family-mono: "SF Mono", Monaco, Menlo, Consolas, monospace;
+
+	--ds-font-size-xs: 0.625rem;
+	--ds-font-size-sm: 0.75rem;
+	--ds-font-size-md: 0.875rem;
+	--ds-font-size-lg: 1rem;
+	--ds-font-size-xl: 1.125rem;
+	--ds-font-size-2xl: 1.25rem;
+	--ds-font-size-3xl: 1.5rem;
+
+	--ds-font-weight-regular: 400;
+	--ds-font-weight-medium: 500;
+	--ds-font-weight-semibold: 600;
+	--ds-font-weight-bold: 700;
+
+	--ds-line-height-tight: 1.33;
+	--ds-line-height-normal: 1.25;
+	--ds-line-height-loose: 1.6;
+
+	/* Spacing */
+	--ds-space-0: 0;
+	--ds-space-1: 0.25rem;
+	--ds-space-2: 0.5rem;
+	--ds-space-3: 0.75rem;
+	--ds-space-4: 1rem;
+	--ds-space-5: 1.25rem;
+	--ds-space-6: 1.5rem;
+	--ds-space-8: 2rem;
+	--ds-space-10: 2.5rem;
+	--ds-space-12: 3rem;
+
+	/* Radius — mapped from DaisyUI shape tokens */
+	--ds-radius-sm: 0.125rem;
+	--ds-radius-md: var(--size-field);
+	--ds-radius-lg: var(--radius-field);
+	--ds-radius-xl: var(--radius-field);
+	--ds-radius-full: 999px;
+
+	/* Shadow */
+	--ds-shadow-sm: 0 0.125rem 0.25rem 0 rgba(56, 56, 56, 0.25);
+	--ds-shadow-md: 0 0.25rem 0.5rem 0 rgba(56, 56, 56, 0.25);
+	--ds-shadow-lg: 0 0.5rem 0.75rem 0 rgba(56, 56, 56, 0.25);
+	--ds-shadow-overlay: 0 0.75rem 1rem 0 rgba(56, 56, 56, 0.25);
+
+	/* Motion */
+	--ds-duration-fast: 100ms;
+	--ds-duration-normal: 200ms;
+	--ds-easing-standard: cubic-bezier(0.4, 0, 0.5, 1);
+
+	/* Z-index */
+	--ds-z-sticky: 10;
+	--ds-z-overlay: 9000;
+	--ds-z-dialog: 9001;
+	--ds-z-popover: 9100;
+	--ds-z-tooltip: 9200;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-theme] {
+		--ds-duration-fast: 1ms;
+		--ds-duration-normal: 1ms;
+	}
+}
+
+/* ───── Karuna body canvas ──────────────────────────────────────────── */
+/* Karuna overrides the page background to a warm beige, even though the
+   component tokens stay in the cool ServiceNow palette. */
+html[data-theme] body {
+	background-color: var(--color-base-200);
+}
+
+/* ───── Overrides not covered by daisy-mapped.css ──────────────────── */
+/* daisy-mapped.css handles: input/textarea/button/checkbox/radio/card.
+   Selects, tabs, menus, dialogs, tooltips have incompatible DOM
+   structures so they keep manual Karuna overrides below. */
+
+/* DaisyUI .input sets width:clamp(3rem,20rem,100%) — override to full width */
+[data-theme] .ds-input,
+[data-theme] .ds-textarea {
+	width: 100%;
+}
+
+/* DaisyUI bumps --font-size to 1rem on focus (iOS zoom hack) — keep 14px */
+[data-theme] .ds-input:focus,
+[data-theme] .ds-input:focus-within,
+[data-theme] .ds-textarea:focus {
+	--font-size: 0.875rem;
+}
+
+/* Typeahead: proto adds 32px left pad for search icon — match reference at 12px */
+[data-theme] .ds-input.ds-typeahead__input {
+	padding-inline-start: 0.75rem;
+}
+
+/* Checkbox: Radix uses data-state + SVG indicator instead of :checked + ::before.
+   Hide DaisyUI's ::before pseudo-element; style Radix's indicator instead. */
+[data-theme] .ds-checkbox::before {
+	display: none;
+}
+
+[data-theme] .ds-checkbox[data-state="checked"] {
+	background-color: var(--color-base-content);
+	border-color: var(--color-base-content);
+	color: var(--color-base-100);
+}
+
+[data-theme] .ds-checkbox__indicator {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+[data-theme] .ds-checkbox__indicator svg {
+	width: 18px;
+	height: 18px;
+}
+
+[data-theme] .ds-checkbox[data-state="checked"] .ds-checkbox__indicator svg {
+	color: var(--color-base-100);
+}
+
+/* Textarea: DaisyUI .input is inline-flex; textareas need block + auto height */
+[data-theme] .ds-textarea {
+	height: auto;
+	min-height: 80px;
+	display: block;
+}
+
+/* Select trigger: Karuna field radius, 20% border */
+[data-theme] .ds-select-trigger {
+	height: 40px;
+	padding: 0 12px;
+	border-radius: var(--radius-field);
+	border-color: oklab(0 0 0 / 0.2);
+}
+
+/* Select trigger focus: match DaisyUI input focus ring */
+[data-theme] .ds-select-trigger:focus,
+[data-theme] .ds-select-trigger[data-state="open"] {
+	outline: 2px solid var(--color-base-content);
+	outline-offset: 2px;
+}
+
+/* Disabled select */
+[data-theme] .ds-select-trigger[data-disabled] {
+	background: var(--neutral-100);
+	border-color: var(--neutral-100);
+	color: oklab(0 0 0 / 0.4);
+}
+
+/* Tabs — Karuna pill style */
+[data-theme] .ds-tabs-list {
+	background-color: var(--color-base-100);
+	border: 1px solid oklab(0 0 0 / 0.2);
+	border-radius: var(--radius-box);
+	padding: 4px;
+}
+
+[data-theme] .ds-tabs-trigger {
+	height: 42px;
+	padding: 0 12px;
+	border-bottom: none;
+	border-radius: var(--radius-selector);
+	margin-bottom: 0;
+}
+
+[data-theme] .ds-tabs-trigger[data-state="active"] {
+	background-color: var(--neutral-700);
+	color: var(--color-base-100);
+	border-color: transparent;
+}
+
+[data-theme] .ds-tabs-trigger:not([data-state="active"]) {
+	color: oklab(0 0 0 / 0.6);
+}
+
+[data-theme]
+	.ds-tabs-trigger:hover:not([data-state="active"]):not([data-disabled]) {
+	background-color: var(--neutral-200);
+}
+
+/* Dialog / panel: box radius */
+[data-theme] .ds-dialog-content,
+[data-theme] .ds-panel {
+	border-radius: var(--radius-box);
+}
+
+/* Menu / select popovers */
+[data-theme] .ds-menu-content,
+[data-theme] .ds-select-content {
+	background: var(--color-base-100);
+	border: 1px solid oklab(0 0 0 / 0.2);
+	border-radius: var(--radius-box);
+	box-shadow: var(--ds-shadow-lg);
+	padding: 0.375rem;
+}
+
+/* Menu / select items */
+[data-theme] .ds-menu-item,
+[data-theme] .ds-menu-checkbox-item,
+[data-theme] .ds-menu-radio-item,
+[data-theme] .ds-menu-subtrigger,
+[data-theme] .ds-select-item {
+	height: 36px;
+	padding: 0 12px 0 24px;
+	border-radius: var(--radius-field);
+}
+
+/* Hovered / active item */
+[data-theme] .ds-menu-item[data-highlighted],
+[data-theme] .ds-menu-checkbox-item[data-highlighted],
+[data-theme] .ds-menu-radio-item[data-highlighted],
+[data-theme] .ds-menu-subtrigger[data-highlighted],
+[data-theme] .ds-menu-subtrigger[data-state="open"],
+[data-theme] .ds-select-item[data-highlighted] {
+	background: var(--neutral-200);
+}
+
+/* Disabled items */
+[data-theme] .ds-menu-item[data-disabled],
+[data-theme] .ds-select-item[data-disabled] {
+	color: var(--ds-text-disabled);
+	cursor: not-allowed;
+}
+
+/* Section labels + separators */
+[data-theme] .ds-menu-label,
+[data-theme] .ds-select-label {
+	color: var(--ds-text-tertiary);
+}
+
+[data-theme] .ds-menu-separator,
+[data-theme] .ds-select-separator {
+	background: var(--neutral-300);
+}
+
+/* Tooltip — proto uses .ds-panel.ds-tooltip-content (0,2,0), match it */
+[data-theme] .ds-panel.ds-tooltip-content {
+	font-size: var(--ds-font-size-md);
+	border-radius: var(--radius-field);
+}
+
+/* Form sections: white panel, Karuna border, box radius */
+[data-theme] .ui-form__section,
+[data-theme] .ui-form__group {
+	background-color: var(--color-base-100);
+	border: var(--border) solid oklab(0 0 0 / 0.2);
+	border-radius: var(--radius-box);
+}
+
+/* NowList: neutral hover/selection (proto defaults to accent) */
+[data-theme] .ds-list {
+	border-radius: var(--radius-box);
+	--ds-bg-hover: var(--neutral-200);
+	--ds-bg-active: var(--neutral-300);
+	--ds-bg-selected: var(--neutral-200);
+}
+
+/* List footer text at 14px */
+[data-theme] .ds-list__footer,
+[data-theme] .ds-list__count,
+[data-theme] .ds-list__pagesize,
+[data-theme] .ds-list__page {
+	font-size: 14px;
+}
+
+/* Page chips: neutral bg when active (not accent) */
+[data-theme] .ds-list__page {
+	min-width: 40px;
+	height: 40px;
+	border-radius: var(--radius-box);
+}
+
+[data-theme] .ds-list__page[aria-current="page"] {
+	background-color: var(--neutral-200);
+	color: var(--ds-text-primary);
+	font-weight: 600;
+}
+
+/* Pagesize trigger: override proto's compact 28px height */
+[data-theme] .ds-select-trigger.ds-list__pagesize-trigger {
+	height: 40px;
+	padding: 0 12px;
+	font-size: 14px;
+}
+
+/* Select content: auto-size to fit items (don't clamp to trigger width) */
+[data-theme] .ds-select-content {
+	width: max-content;
+	min-width: var(--radix-select-trigger-width);
+}
+
+/* Check indicator: black (not green/accent) */
+[data-theme] .ds-select-item__indicator,
+[data-theme] .ds-menu-item__indicator {
+	color: var(--color-base-content);
+}
+
+/* Navigation-menu dropdown */
+[data-theme] .ds-nav-content {
+	background: var(--color-base-100);
+	border: var(--border) solid oklab(0 0 0 / 0.2);
+	border-radius: var(--radius-box);
+	box-shadow: var(--ds-shadow-lg);
+}
