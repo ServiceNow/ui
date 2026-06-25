@@ -217,7 +217,7 @@ describe("NowSchemaForm — schema mode", () => {
 					onSubmit={onSubmit}
 				/>,
 			);
-			fireEvent.submit(container.querySelector("form")!);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
 			expect(onSubmit).toHaveBeenCalledWith(
 				expect.objectContaining({
@@ -238,7 +238,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
-			fireEvent.submit(container.querySelector("form")!);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
 				expect(
 					screen.getByRole("button", { name: "Saving…" }),
@@ -254,7 +254,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
-			fireEvent.submit(container.querySelector("form")!);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
 				expect(screen.getByText("Server error")).toBeInTheDocument(),
 			);
@@ -265,7 +265,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const { container } = render(
 				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
-			fireEvent.submit(container.querySelector("form")!);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
 				expect(screen.getByText("plain string error")).toBeInTheDocument(),
 			);
@@ -549,7 +549,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("does nothing when the form is submitted but no onSubmit handler is configured", () => {
 			const { container } = render(<NowSchemaForm schema={simpleSchema} />);
 			// fireEvent.submit bypasses the missing button; handleSubmit should return early
-			fireEvent.submit(container.querySelector("form")!);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
 		});
 	});
@@ -889,7 +889,7 @@ describe("NowSchemaForm — table mode", () => {
 		const { container } = render(
 			<NowSchemaForm table="incident" sysId="abc123" />,
 		);
-		fireEvent.submit(container.querySelector("form")!);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => {
 			expect(submit).toHaveBeenCalledWith({ name: "", email: "" });
 			expect(reload).toHaveBeenCalled();
@@ -913,7 +913,7 @@ describe("NowSchemaForm — table mode", () => {
 		const { container } = render(
 			<NowSchemaForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
 		);
-		fireEvent.submit(container.querySelector("form")!);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => {
 			expect(onSubmit).toHaveBeenCalled();
 			expect(submit).toHaveBeenCalled();
@@ -940,7 +940,7 @@ describe("NowSchemaForm — table mode", () => {
 		const { container } = render(
 			<NowSchemaForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
 		);
-		fireEvent.submit(container.querySelector("form")!);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 		expect(submit).not.toHaveBeenCalled();
 	});
