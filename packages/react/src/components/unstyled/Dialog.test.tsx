@@ -21,7 +21,11 @@ function OpenDialog({
 } = {}) {
 	return (
 		<Dialog open>
-			<DialogContent showCloseButton={showCloseButton}>
+			<DialogContent
+				showCloseButton={showCloseButton}
+				aria-describedby={undefined}
+			>
+				<DialogTitle>Dialog</DialogTitle>
 				{children}
 			</DialogContent>
 		</Dialog>
@@ -41,7 +45,9 @@ describe("DialogContent", () => {
 		it("merges custom className", () => {
 			render(
 				<Dialog open>
-					<DialogContent className="extra" />
+					<DialogContent className="extra" aria-describedby={undefined}>
+						<DialogTitle>Dialog</DialogTitle>
+					</DialogContent>
 				</Dialog>,
 			);
 			expect(screen.getByRole("dialog")).toHaveClass(
@@ -73,7 +79,7 @@ describe("DialogContent", () => {
 			render(
 				<Dialog>
 					<DialogTrigger>Open</DialogTrigger>
-					<DialogContent>
+					<DialogContent aria-describedby={undefined}>
 						<DialogTitle>My Dialog</DialogTitle>
 					</DialogContent>
 				</Dialog>,
@@ -89,7 +95,9 @@ describe("DialogContent", () => {
 			const ref = React.createRef<HTMLDivElement>();
 			render(
 				<Dialog open>
-					<DialogContent ref={ref} />
+					<DialogContent ref={ref} aria-describedby={undefined}>
+						<DialogTitle>Dialog</DialogTitle>
+					</DialogContent>
 				</Dialog>,
 			);
 			expect(ref.current).toBeInstanceOf(HTMLDivElement);
@@ -102,7 +110,7 @@ describe("DialogTitle", () => {
 	it("applies ds-dialog-title", () => {
 		render(
 			<Dialog open>
-				<DialogContent>
+				<DialogContent aria-describedby={undefined}>
 					<DialogTitle data-testid="title">My Title</DialogTitle>
 				</DialogContent>
 			</Dialog>,
@@ -113,7 +121,7 @@ describe("DialogTitle", () => {
 	it("merges className", () => {
 		render(
 			<Dialog open>
-				<DialogContent>
+				<DialogContent aria-describedby={undefined}>
 					<DialogTitle data-testid="title" className="extra">
 						Title
 					</DialogTitle>
@@ -142,7 +150,7 @@ describe("DialogFooter", () => {
 	it("applies ds-dialog-footer", () => {
 		render(
 			<Dialog open>
-				<DialogContent>
+				<DialogContent aria-describedby={undefined}>
 					<DialogTitle>Title</DialogTitle>
 					<DialogFooter data-testid="footer">Actions</DialogFooter>
 				</DialogContent>
@@ -154,7 +162,7 @@ describe("DialogFooter", () => {
 	it("merges className", () => {
 		render(
 			<Dialog open>
-				<DialogContent>
+				<DialogContent aria-describedby={undefined}>
 					<DialogTitle>Title</DialogTitle>
 					<DialogFooter data-testid="footer" className="extra">
 						Actions
@@ -174,7 +182,7 @@ describe("DialogClose", () => {
 		render(
 			<Dialog>
 				<DialogTrigger>Open</DialogTrigger>
-				<DialogContent showCloseButton={false}>
+				<DialogContent showCloseButton={false} aria-describedby={undefined}>
 					<DialogTitle>Title</DialogTitle>
 					<DialogClose>Close me</DialogClose>
 				</DialogContent>

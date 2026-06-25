@@ -17,23 +17,47 @@ import {
 	ContextMenuTrigger,
 } from "./ContextMenu";
 
-function OpenContextMenu({ children }: { children: React.ReactNode }) {
-	return (
-		<ContextMenu open onOpenChange={() => {}}>
-			<ContextMenuTrigger>Right-click me</ContextMenuTrigger>
+async function renderOpenContextMenu(children: React.ReactNode) {
+	render(
+		<ContextMenu>
+			<ContextMenuTrigger data-testid="ctx-trigger">
+				Right-click me
+			</ContextMenuTrigger>
 			<ContextMenuContent>{children}</ContextMenuContent>
-		</ContextMenu>
+		</ContextMenu>,
 	);
+	await userEvent.pointer({
+		keys: "[MouseRight]",
+		target: screen.getByTestId("ctx-trigger"),
+	});
+}
+
+async function renderOpenContextMenuWithSub() {
+	render(
+		<ContextMenu>
+			<ContextMenuTrigger data-testid="ctx-trigger">
+				Right-click
+			</ContextMenuTrigger>
+			<ContextMenuContent>
+				<ContextMenuSub>
+					<ContextMenuSubTrigger data-testid="sub">More</ContextMenuSubTrigger>
+					<ContextMenuSubContent>
+						<ContextMenuItem>Sub Action</ContextMenuItem>
+					</ContextMenuSubContent>
+				</ContextMenuSub>
+			</ContextMenuContent>
+		</ContextMenu>,
+	);
+	await userEvent.pointer({
+		keys: "[MouseRight]",
+		target: screen.getByTestId("ctx-trigger"),
+	});
 }
 
 describe("ContextMenuContent", () => {
 	describe("classes", () => {
-		it("applies ds-panel and ds-menu-content when open", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem>Action</ContextMenuItem>
-				</OpenContextMenu>,
-			);
+		it("applies ds-panel and ds-menu-content when open", async () => {
+			await renderOpenContextMenu(<ContextMenuItem>Action</ContextMenuItem>);
 			expect(document.querySelector(".ds-menu-content")).toHaveClass(
 				"ds-panel",
 				"ds-menu-content",
@@ -65,46 +89,38 @@ describe("ContextMenuContent", () => {
 
 describe("ContextMenuItem", () => {
 	describe("classes", () => {
-		it("applies ds-menu-item", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem data-testid="item">Action</ContextMenuItem>
-				</OpenContextMenu>,
+		it("applies ds-menu-item", async () => {
+			await renderOpenContextMenu(
+				<ContextMenuItem data-testid="item">Action</ContextMenuItem>,
 			);
 			expect(screen.getByTestId("item")).toHaveClass("ds-menu-item");
 		});
 
-		it("merges custom className", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem data-testid="item" className="extra">
-						Action
-					</ContextMenuItem>
-				</OpenContextMenu>,
+		it("merges custom className", async () => {
+			await renderOpenContextMenu(
+				<ContextMenuItem data-testid="item" className="extra">
+					Action
+				</ContextMenuItem>,
 			);
 			expect(screen.getByTestId("item")).toHaveClass("ds-menu-item", "extra");
 		});
 	});
 
 	describe("shortcut", () => {
-		it("renders no shortcut span when omitted", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem data-testid="item">Action</ContextMenuItem>
-				</OpenContextMenu>,
+		it("renders no shortcut span when omitted", async () => {
+			await renderOpenContextMenu(
+				<ContextMenuItem data-testid="item">Action</ContextMenuItem>,
 			);
 			expect(
 				screen.getByTestId("item").querySelector(".ds-menu-item__shortcut"),
 			).toBeNull();
 		});
 
-		it("renders shortcut span when provided", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem data-testid="item" shortcut="⌘C">
-						Copy
-					</ContextMenuItem>
-				</OpenContextMenu>,
+		it("renders shortcut span when provided", async () => {
+			await renderOpenContextMenu(
+				<ContextMenuItem data-testid="item" shortcut="⌘C">
+					Copy
+				</ContextMenuItem>,
 			);
 			const shortcut = screen
 				.getByTestId("item")
@@ -115,22 +131,18 @@ describe("ContextMenuItem", () => {
 	});
 
 	describe("variant", () => {
-		it("does not set data-variant for default variant", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem data-testid="item">Action</ContextMenuItem>
-				</OpenContextMenu>,
+		it("does not set data-variant for default variant", async () => {
+			await renderOpenContextMenu(
+				<ContextMenuItem data-testid="item">Action</ContextMenuItem>,
 			);
 			expect(screen.getByTestId("item")).not.toHaveAttribute("data-variant");
 		});
 
-		it("sets data-variant=danger for danger variant", () => {
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem data-testid="item" variant="danger">
-						Delete
-					</ContextMenuItem>
-				</OpenContextMenu>,
+		it("sets data-variant=danger for danger variant", async () => {
+			await renderOpenContextMenu(
+				<ContextMenuItem data-testid="item" variant="danger">
+					Delete
+				</ContextMenuItem>,
 			);
 			expect(screen.getByTestId("item")).toHaveAttribute(
 				"data-variant",
@@ -140,14 +152,12 @@ describe("ContextMenuItem", () => {
 	});
 
 	describe("ref", () => {
-		it("forwards ref to the item element", () => {
+		it("forwards ref to the item element", async () => {
 			const ref = React.createRef<HTMLDivElement>();
-			render(
-				<OpenContextMenu>
-					<ContextMenuItem ref={ref} data-testid="item">
-						Action
-					</ContextMenuItem>
-				</OpenContextMenu>,
+			await renderOpenContextMenu(
+				<ContextMenuItem ref={ref} data-testid="item">
+					Action
+				</ContextMenuItem>,
 			);
 			expect(ref.current).toBeInstanceOf(HTMLDivElement);
 			expect(ref.current).toBe(screen.getByTestId("item"));
@@ -156,24 +166,20 @@ describe("ContextMenuItem", () => {
 });
 
 describe("ContextMenuCheckboxItem", () => {
-	it("applies ds-menu-checkbox-item", () => {
-		render(
-			<OpenContextMenu>
-				<ContextMenuCheckboxItem data-testid="item" checked>
-					Bookmarks
-				</ContextMenuCheckboxItem>
-			</OpenContextMenu>,
+	it("applies ds-menu-checkbox-item", async () => {
+		await renderOpenContextMenu(
+			<ContextMenuCheckboxItem data-testid="item" checked>
+				Bookmarks
+			</ContextMenuCheckboxItem>,
 		);
 		expect(screen.getByTestId("item")).toHaveClass("ds-menu-checkbox-item");
 	});
 
-	it("renders an indicator", () => {
-		render(
-			<OpenContextMenu>
-				<ContextMenuCheckboxItem data-testid="item" checked>
-					Bookmarks
-				</ContextMenuCheckboxItem>
-			</OpenContextMenu>,
+	it("renders an indicator", async () => {
+		await renderOpenContextMenu(
+			<ContextMenuCheckboxItem data-testid="item" checked>
+				Bookmarks
+			</ContextMenuCheckboxItem>,
 		);
 		expect(
 			screen.getByTestId("item").querySelector(".ds-menu-item__indicator"),
@@ -182,69 +188,42 @@ describe("ContextMenuCheckboxItem", () => {
 });
 
 describe("ContextMenuRadioItem", () => {
-	it("applies ds-menu-radio-item", () => {
-		render(
-			<OpenContextMenu>
-				<ContextMenuRadioGroup value="a">
-					<ContextMenuRadioItem value="a" data-testid="item">
-						Option A
-					</ContextMenuRadioItem>
-				</ContextMenuRadioGroup>
-			</OpenContextMenu>,
+	it("applies ds-menu-radio-item", async () => {
+		await renderOpenContextMenu(
+			<ContextMenuRadioGroup value="a">
+				<ContextMenuRadioItem value="a" data-testid="item">
+					Option A
+				</ContextMenuRadioItem>
+			</ContextMenuRadioGroup>,
 		);
 		expect(screen.getByTestId("item")).toHaveClass("ds-menu-radio-item");
 	});
 });
 
 describe("ContextMenuLabel", () => {
-	it("applies ds-menu-label", () => {
-		render(
-			<OpenContextMenu>
-				<ContextMenuLabel data-testid="label">Section</ContextMenuLabel>
-			</OpenContextMenu>,
+	it("applies ds-menu-label", async () => {
+		await renderOpenContextMenu(
+			<ContextMenuLabel data-testid="label">Section</ContextMenuLabel>,
 		);
 		expect(screen.getByTestId("label")).toHaveClass("ds-menu-label");
 	});
 });
 
 describe("ContextMenuSeparator", () => {
-	it("applies ds-menu-separator", () => {
-		render(
-			<OpenContextMenu>
-				<ContextMenuSeparator data-testid="sep" />
-			</OpenContextMenu>,
-		);
+	it("applies ds-menu-separator", async () => {
+		await renderOpenContextMenu(<ContextMenuSeparator data-testid="sep" />);
 		expect(screen.getByTestId("sep")).toHaveClass("ds-menu-separator");
 	});
 });
 
 describe("ContextMenuSubTrigger", () => {
-	// SubTrigger must be inside ContextMenuSub
-	function OpenContextMenuWithSub() {
-		return (
-			<ContextMenu open onOpenChange={() => {}}>
-				<ContextMenuTrigger>Right-click</ContextMenuTrigger>
-				<ContextMenuContent>
-					<ContextMenuSub>
-						<ContextMenuSubTrigger data-testid="sub">
-							More
-						</ContextMenuSubTrigger>
-						<ContextMenuSubContent>
-							<ContextMenuItem>Sub Action</ContextMenuItem>
-						</ContextMenuSubContent>
-					</ContextMenuSub>
-				</ContextMenuContent>
-			</ContextMenu>
-		);
-	}
-
-	it("applies ds-menu-subtrigger", () => {
-		render(<OpenContextMenuWithSub />);
+	it("applies ds-menu-subtrigger", async () => {
+		await renderOpenContextMenuWithSub();
 		expect(screen.getByTestId("sub")).toHaveClass("ds-menu-subtrigger");
 	});
 
-	it("renders a chevron icon", () => {
-		render(<OpenContextMenuWithSub />);
+	it("renders a chevron icon", async () => {
+		await renderOpenContextMenuWithSub();
 		expect(
 			screen.getByTestId("sub").querySelector(".ds-menu-subtrigger__chevron"),
 		).toBeInTheDocument();
