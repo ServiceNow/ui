@@ -9,10 +9,6 @@
  *     // result.meta     — modCount + auth flags + last error
  *     // result.formMessages / result.fieldMessages — server-pushed UI state
  *
- * Single GraphQL round-trip (`nowSchemaUiForm` op). Replaces the previous
- * `loadGlideSchema` + `loadGlideRecord` pair, which required two REST
- * calls — that data is all in one response now.
- *
  * Drop down to `fetchFormLayout` / `recordValuesToData` / transformers
  * directly if you need finer control over the pipeline.
  */
@@ -60,7 +56,6 @@ export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId">;
 /**
  * Fetch the schema + layout + record values for a Glide table (and
  * optionally a record). Omit `sysId` to request the empty form layout
- * (useful for "show me the shape" previews).
  */
 export async function loadGlideForm(
 	table: string,
