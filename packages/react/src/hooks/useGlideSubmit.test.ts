@@ -49,7 +49,9 @@ describe("useGlideSubmit", () => {
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 
 			// Fire submit without awaiting so the pending promise keeps status = saving
-			result.current.submit({ state: "1" });
+			act(() => {
+				result.current.submit({ state: "1" });
+			});
 
 			await waitFor(() => expect(result.current.status).toBe("saving"));
 
@@ -62,7 +64,9 @@ describe("useGlideSubmit", () => {
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 
 			// First call fails; fire-and-forget so the re-throw doesn't escape act
-			result.current.submit({}).catch(() => {});
+			act(() => {
+				result.current.submit({}).catch(() => {});
+			});
 			await waitFor(() => expect(result.current.error).toBe("First failure"));
 
 			// Second call succeeds
@@ -79,21 +83,27 @@ describe("useGlideSubmit", () => {
 		it("sets status to error when updateRecord rejects", async () => {
 			vi.mocked(updateRecord).mockRejectedValue(new Error("Save failed"));
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
-			result.current.submit({}).catch(() => {});
+			act(() => {
+				result.current.submit({}).catch(() => {});
+			});
 			await waitFor(() => expect(result.current.status).toBe("error"));
 		});
 
 		it("sets error message when updateRecord rejects with an Error", async () => {
 			vi.mocked(updateRecord).mockRejectedValue(new Error("Server error"));
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
-			result.current.submit({}).catch(() => {});
+			act(() => {
+				result.current.submit({}).catch(() => {});
+			});
 			await waitFor(() => expect(result.current.error).toBe("Server error"));
 		});
 
 		it("coerces non-Error rejections to strings", async () => {
 			vi.mocked(updateRecord).mockRejectedValue("string error");
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
-			result.current.submit({}).catch(() => {});
+			act(() => {
+				result.current.submit({}).catch(() => {});
+			});
 			await waitFor(() => expect(result.current.error).toBe("string error"));
 		});
 

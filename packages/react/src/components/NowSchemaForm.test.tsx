@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -238,7 +244,9 @@ describe("NowSchemaForm — schema mode", () => {
 					screen.getByRole("button", { name: "Saving…" }),
 				).toBeInTheDocument(),
 			);
-			resolve();
+			await act(async () => {
+				resolve();
+			});
 		});
 
 		it("shows an error message when onSubmit throws", async () => {

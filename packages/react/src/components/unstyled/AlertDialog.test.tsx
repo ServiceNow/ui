@@ -18,6 +18,9 @@ function OpenAlertDialog({ children }: { children?: React.ReactNode } = {}) {
 		<AlertDialog open>
 			<AlertDialogContent>
 				<AlertDialogTitle>Are you sure?</AlertDialogTitle>
+				<AlertDialogDescription>
+					This action cannot be undone.
+				</AlertDialogDescription>
 				{children}
 			</AlertDialogContent>
 		</AlertDialog>
@@ -39,6 +42,7 @@ describe("AlertDialogContent", () => {
 				<AlertDialog open>
 					<AlertDialogContent className="extra">
 						<AlertDialogTitle>Title</AlertDialogTitle>
+						<AlertDialogDescription>Description</AlertDialogDescription>
 					</AlertDialogContent>
 				</AlertDialog>,
 			);
@@ -56,6 +60,7 @@ describe("AlertDialogContent", () => {
 					<AlertDialogTrigger>Delete</AlertDialogTrigger>
 					<AlertDialogContent>
 						<AlertDialogTitle>Confirm Delete</AlertDialogTitle>
+						<AlertDialogDescription>Description</AlertDialogDescription>
 					</AlertDialogContent>
 				</AlertDialog>,
 			);
@@ -70,6 +75,7 @@ describe("AlertDialogContent", () => {
 					<AlertDialogTrigger>Open</AlertDialogTrigger>
 					<AlertDialogContent>
 						<AlertDialogTitle>Title</AlertDialogTitle>
+						<AlertDialogDescription>Description</AlertDialogDescription>
 						<AlertDialogFooter>
 							<AlertDialogCancel>Cancel</AlertDialogCancel>
 						</AlertDialogFooter>
@@ -90,6 +96,7 @@ describe("AlertDialogContent", () => {
 				<AlertDialog open>
 					<AlertDialogContent ref={ref}>
 						<AlertDialogTitle>Title</AlertDialogTitle>
+						<AlertDialogDescription>Description</AlertDialogDescription>
 					</AlertDialogContent>
 				</AlertDialog>,
 			);
@@ -110,6 +117,7 @@ describe("AlertDialogTitle", () => {
 			<AlertDialog open>
 				<AlertDialogContent>
 					<AlertDialogTitle className="extra">Title</AlertDialogTitle>
+					<AlertDialogDescription>Description</AlertDialogDescription>
 				</AlertDialogContent>
 			</AlertDialog>,
 		);
@@ -120,11 +128,14 @@ describe("AlertDialogTitle", () => {
 describe("AlertDialogDescription", () => {
 	it("applies ds-dialog-description", () => {
 		render(
-			<OpenAlertDialog>
-				<AlertDialogDescription data-testid="desc">
-					This cannot be undone.
-				</AlertDialogDescription>
-			</OpenAlertDialog>,
+			<AlertDialog open>
+				<AlertDialogContent>
+					<AlertDialogTitle>Are you sure?</AlertDialogTitle>
+					<AlertDialogDescription data-testid="desc">
+						This cannot be undone.
+					</AlertDialogDescription>
+				</AlertDialogContent>
+			</AlertDialog>,
 		);
 		expect(screen.getByTestId("desc")).toHaveClass("ds-dialog-description");
 	});
