@@ -1,0 +1,849 @@
+{
+	"data": {
+		"GlideLayout_Query": {
+			"formLayout": {
+				"baseTable": "sys_user",
+				"table": "sys_user",
+				"sysId": "62826bf03710200044e0bfc8bcbe5df1",
+				"isValidRecord": true,
+				"canReadRecord": true,
+				"lastErrorMessage": "",
+				"recordMetadata": {
+					"modCount": 4
+				},
+				"formMessages": [],
+				"fieldMessages": [],
+				"sectionLayout": [
+					{
+						"sysId": "5134502bc611227c019dbdc4d7e32319",
+						"caption": "",
+						"captionDisplay": "User",
+						"rows": [
+							[
+								{
+									"fields": [
+										"user_name",
+										"first_name",
+										"last_name",
+										"title",
+										"department",
+										"user_password",
+										"password_needs_reset",
+										"locked_out",
+										"active",
+										"identity_type",
+										"web_service_access_only",
+										"internal_integration_user"
+									]
+								},
+								{
+									"fields": [
+										"email",
+										"preferred_language",
+										"notification",
+										"calendar_integration",
+										"time_zone",
+										"date_format",
+										"phone",
+										"mobile_phone",
+										"photo"
+									]
+								}
+							]
+						]
+					}
+				],
+				"recordValues": [
+					{
+						"name": "calendar_integration",
+						"value": "1",
+						"displayValue": "Outlook",
+						"valuesList": []
+					},
+					{
+						"name": "user_password",
+						"value": "",
+						"displayValue": "********",
+						"valuesList": []
+					},
+					{
+						"name": "user_name",
+						"value": "abel.tuter",
+						"displayValue": "abel.tuter",
+						"valuesList": []
+					},
+					{
+						"name": "locked_out",
+						"value": "false",
+						"displayValue": "false",
+						"valuesList": []
+					},
+					{
+						"name": "last_name",
+						"value": "Tuter",
+						"displayValue": "Tuter",
+						"valuesList": []
+					},
+					{
+						"name": "active",
+						"value": "true",
+						"displayValue": "true",
+						"valuesList": []
+					},
+					{
+						"name": "photo",
+						"value": "",
+						"displayValue": null,
+						"valuesList": []
+					},
+					{
+						"name": "title",
+						"value": "",
+						"displayValue": null,
+						"valuesList": []
+					},
+					{
+						"name": "time_zone",
+						"value": "",
+						"displayValue": "System (America/Los_Angeles)",
+						"valuesList": []
+					},
+					{
+						"name": "web_service_access_only",
+						"value": "false",
+						"displayValue": null,
+						"valuesList": []
+					},
+					{
+						"name": "notification",
+						"value": "2",
+						"displayValue": "Enable",
+						"valuesList": []
+					},
+					{
+						"name": "internal_integration_user",
+						"value": "false",
+						"displayValue": null,
+						"valuesList": []
+					},
+					{
+						"name": "phone",
+						"value": "",
+						"displayValue": null,
+						"valuesList": []
+					},
+					{
+						"name": "mobile_phone",
+						"value": "",
+						"displayValue": null,
+						"valuesList": []
+					},
+					{
+						"name": "date_format",
+						"value": "",
+						"displayValue": "System (yyyy-MM-dd)",
+						"valuesList": []
+					},
+					{
+						"name": "department",
+						"value": "9a7ed3f03710200044e0bfc8bcbe5db7",
+						"displayValue": "Product Management",
+						"valuesList": []
+					},
+					{
+						"name": "identity_type",
+						"value": "",
+						"displayValue": "-- None --",
+						"valuesList": []
+					},
+					{
+						"name": "first_name",
+						"value": "Abel",
+						"displayValue": "Abel",
+						"valuesList": []
+					},
+					{
+						"name": "email",
+						"value": "abel.tuter@example.com",
+						"displayValue": "abel.tuter@example.com",
+						"valuesList": []
+					},
+					{
+						"name": "preferred_language",
+						"value": "",
+						"displayValue": "-- None --",
+						"valuesList": []
+					},
+					{
+						"name": "password_needs_reset",
+						"value": "false",
+						"displayValue": "false",
+						"valuesList": []
+					}
+				],
+				"elementsData": [
+					{
+						"name": "user_name",
+						"dictionary": {
+							"type": "string",
+							"name": "user_name",
+							"label": "User ID",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "first_name",
+						"dictionary": {
+							"type": "string",
+							"name": "first_name",
+							"label": "First name",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 50,
+							"readOnlyOption": ""
+						},
+						"maxLength": 50,
+						"defaultRows": null
+					},
+					{
+						"name": "last_name",
+						"dictionary": {
+							"type": "string",
+							"name": "last_name",
+							"label": "Last name",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 50,
+							"readOnlyOption": ""
+						},
+						"maxLength": 50,
+						"defaultRows": null
+					},
+					{
+						"name": "title",
+						"dictionary": {
+							"type": "string",
+							"name": "title",
+							"label": "Title",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 60,
+							"readOnlyOption": ""
+						},
+						"maxLength": 60,
+						"defaultRows": null
+					},
+					{
+						"name": "department",
+						"dictionary": {
+							"type": "reference",
+							"name": "department",
+							"label": "Department",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "reference",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 32,
+							"readOnlyOption": ""
+						},
+						"reference": "cmn_department",
+						"referenceKey": null
+					},
+					{
+						"name": "user_password",
+						"dictionary": {
+							"type": "password",
+							"name": "user_password",
+							"label": "Password",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "password",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 100,
+							"readOnlyOption": ""
+						},
+						"maxLength": 100,
+						"defaultRows": null
+					},
+					{
+						"name": "password_needs_reset",
+						"dictionary": {
+							"type": "boolean",
+							"name": "password_needs_reset",
+							"label": "Password needs reset",
+							"fieldHint": "User will be prompted to change password at next login",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "boolean",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "locked_out",
+						"dictionary": {
+							"type": "boolean",
+							"name": "locked_out",
+							"label": "Locked out",
+							"fieldHint": "When checked, user cannot login",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "boolean",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "active",
+						"dictionary": {
+							"type": "boolean",
+							"name": "active",
+							"label": "Active",
+							"fieldHint": "Inactive users do not show in user choice lists",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "boolean",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "identity_type",
+						"dictionary": {
+							"type": "choice",
+							"name": "identity_type",
+							"label": "Identity type",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "choice",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"choices": [
+							{
+								"displayValue": "-- None --",
+								"value": ""
+							},
+							{
+								"displayValue": "Human",
+								"value": "human"
+							},
+							{
+								"displayValue": "Machine",
+								"value": "machine"
+							},
+							{
+								"displayValue": "AI",
+								"value": "ai_agent"
+							},
+							{
+								"displayValue": "-",
+								"value": "unclassified"
+							}
+						],
+						"reference": "",
+						"referenceKey": ""
+					},
+					{
+						"name": "web_service_access_only",
+						"dictionary": {
+							"type": "boolean",
+							"name": "web_service_access_only",
+							"label": "Web service access only",
+							"fieldHint": "Prevent user from accessing UI, and require a SOAP role to make API protocol calls (such as SOAP and WSDL requests)",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "boolean",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "internal_integration_user",
+						"dictionary": {
+							"type": "boolean",
+							"name": "internal_integration_user",
+							"label": "Internal Integration User",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "boolean",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 1,
+							"readOnlyOption": ""
+						},
+						"maxLength": 1,
+						"defaultRows": null
+					},
+					{
+						"name": "email",
+						"dictionary": {
+							"type": "email",
+							"name": "email",
+							"label": "Email",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "email",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 100,
+							"readOnlyOption": ""
+						},
+						"maxLength": 100,
+						"defaultRows": null
+					},
+					{
+						"name": "preferred_language",
+						"dictionary": {
+							"type": "choice",
+							"name": "preferred_language",
+							"label": "Language",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"choices": [
+							{
+								"displayValue": "-- None --",
+								"value": ""
+							},
+							{
+								"displayValue": "English",
+								"value": "en"
+							}
+						],
+						"reference": "",
+						"referenceKey": ""
+					},
+					{
+						"name": "notification",
+						"dictionary": {
+							"type": "choice",
+							"name": "notification",
+							"label": "Notification",
+							"fieldHint": "Enable or disable notifications for this user ie. email, SMS etc",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "integer",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"choices": [
+							{
+								"displayValue": "Disable",
+								"value": "1"
+							},
+							{
+								"displayValue": "Enable",
+								"value": "2"
+							}
+						],
+						"reference": "",
+						"referenceKey": ""
+					},
+					{
+						"name": "calendar_integration",
+						"dictionary": {
+							"type": "choice",
+							"name": "calendar_integration",
+							"label": "Calendar integration",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "integer",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"choices": [
+							{
+								"displayValue": "-- None --",
+								"value": ""
+							},
+							{
+								"displayValue": "Outlook",
+								"value": "1"
+							}
+						],
+						"reference": "",
+						"referenceKey": ""
+					},
+					{
+						"name": "time_zone",
+						"dictionary": {
+							"type": "choice",
+							"name": "time_zone",
+							"label": "Time zone",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"choices": [
+							{
+								"displayValue": "System (America/Los_Angeles)",
+								"value": ""
+							},
+							{
+								"displayValue": "Canada/Atlantic",
+								"value": "Canada/Atlantic"
+							},
+							{
+								"displayValue": "Canada/Central",
+								"value": "Canada/Central"
+							},
+							{
+								"displayValue": "Canada/Eastern",
+								"value": "Canada/Eastern"
+							},
+							{
+								"displayValue": "Canada/Mountain",
+								"value": "Canada/Mountain"
+							},
+							{
+								"displayValue": "Canada/Pacific",
+								"value": "Canada/Pacific"
+							},
+							{
+								"displayValue": "Europe/Amsterdam",
+								"value": "Europe/Amsterdam"
+							},
+							{
+								"displayValue": "Europe/Berlin",
+								"value": "Europe/Berlin"
+							},
+							{
+								"displayValue": "Europe/Brussels",
+								"value": "Europe/Brussels"
+							},
+							{
+								"displayValue": "Europe/Copenhagen",
+								"value": "Europe/Copenhagen"
+							},
+							{
+								"displayValue": "Europe/Dublin",
+								"value": "Europe/Dublin"
+							},
+							{
+								"displayValue": "Europe/London",
+								"value": "Europe/London"
+							},
+							{
+								"displayValue": "Europe/Madrid",
+								"value": "Europe/Madrid"
+							},
+							{
+								"displayValue": "Europe/Paris",
+								"value": "Europe/Paris"
+							},
+							{
+								"displayValue": "Europe/Rome",
+								"value": "Europe/Rome"
+							},
+							{
+								"displayValue": "Europe/Stockholm",
+								"value": "Europe/Stockholm"
+							},
+							{
+								"displayValue": "Europe/Zurich",
+								"value": "Europe/Zurich"
+							},
+							{
+								"displayValue": "GMT",
+								"value": "GMT"
+							},
+							{
+								"displayValue": "Hongkong",
+								"value": "Hongkong"
+							},
+							{
+								"displayValue": "US/Arizona",
+								"value": "US/Arizona"
+							},
+							{
+								"displayValue": "US/Central",
+								"value": "US/Central"
+							},
+							{
+								"displayValue": "US/Eastern",
+								"value": "US/Eastern"
+							},
+							{
+								"displayValue": "US/Hawaii",
+								"value": "US/Hawaii"
+							},
+							{
+								"displayValue": "US/Mountain",
+								"value": "US/Mountain"
+							},
+							{
+								"displayValue": "US/Pacific",
+								"value": "US/Pacific"
+							}
+						],
+						"reference": "",
+						"referenceKey": ""
+					},
+					{
+						"name": "date_format",
+						"dictionary": {
+							"type": "choice",
+							"name": "date_format",
+							"label": "Date format",
+							"fieldHint": "Display dates with this format (blank means system default)",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "string",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"choices": [
+							{
+								"displayValue": "System (yyyy-MM-dd)",
+								"value": ""
+							},
+							{
+								"displayValue": "MM/dd/yy",
+								"value": "MM/dd/yy"
+							},
+							{
+								"displayValue": "dd/MM/yy",
+								"value": "dd/MM/yy"
+							},
+							{
+								"displayValue": "MM-dd-yyyy",
+								"value": "MM-dd-yyyy"
+							},
+							{
+								"displayValue": "MM/dd/yyyy",
+								"value": "MM/dd/yyyy"
+							},
+							{
+								"displayValue": "dd-MM-yyyy",
+								"value": "dd-MM-yyyy"
+							},
+							{
+								"displayValue": "dd/MM/yyyy",
+								"value": "dd/MM/yyyy"
+							},
+							{
+								"displayValue": "dd.MM.yyyy",
+								"value": "dd.MM.yyyy"
+							},
+							{
+								"displayValue": "yyyy/MM/dd",
+								"value": "yyyy/MM/dd"
+							},
+							{
+								"displayValue": "yyyy.MM.dd",
+								"value": "yyyy.MM.dd"
+							},
+							{
+								"displayValue": "yyyy-MM-dd",
+								"value": "yyyy-MM-dd"
+							}
+						],
+						"reference": "",
+						"referenceKey": ""
+					},
+					{
+						"name": "phone",
+						"dictionary": {
+							"type": "ph_number",
+							"name": "phone",
+							"label": "Business phone",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "ph_number",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "mobile_phone",
+						"dictionary": {
+							"type": "ph_number",
+							"name": "mobile_phone",
+							"label": "Mobile phone",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "ph_number",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						},
+						"maxLength": 40,
+						"defaultRows": null
+					},
+					{
+						"name": "photo",
+						"dictionary": {
+							"type": "user_image",
+							"name": "photo",
+							"label": "Photo",
+							"fieldHint": "",
+							"canWrite": true,
+							"canRead": true,
+							"canCreate": true,
+							"internalType": "user_image",
+							"isMandatory": false,
+							"sys_readonly": false,
+							"attributes": [],
+							"scope": "global",
+							"schemaTableName": "sys_user",
+							"maxLength": 40,
+							"readOnlyOption": ""
+						}
+					}
+				]
+			}
+		}
+	}
+}

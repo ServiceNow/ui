@@ -18,6 +18,10 @@ describe("cx", () => {
 		it("splits multi-class strings into tokens", () => {
 			expect(cx("foo bar", "baz")).toBe("foo bar baz");
 		});
+
+		it("strips empty tokens from leading/trailing whitespace", () => {
+			expect(cx(" leading", "trailing ")).toBe("leading trailing");
+		});
 	});
 
 	describe("falsy filtering", () => {

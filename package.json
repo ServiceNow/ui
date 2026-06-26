@@ -17,11 +17,12 @@
 		"lint": "biome lint .",
 		"format": "biome format --write .",
 		"check": "biome check --write .",
-		"test": "pnpm -r test:coverage",
+		"test": "FORCE_COLOR=1 vitest run --coverage",
 		"prepare": "git config core.hooksPath .githooks",
 		"publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "catalog:"
+		"@biomejs/biome": "catalog:",
+		"vitest": "4.1.9"
 	}
 }
