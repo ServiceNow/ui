@@ -18,14 +18,20 @@
 	"scripts": {
 		"build": "tsup",
 		"dev": "tsup --watch",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"test": "FORCE_COLOR=1 vitest run",
+		"test:watch": "vitest",
+		"test:coverage": "FORCE_COLOR=1 vitest run --coverage"
 	},
 	"dependencies": {
 		"@types/json-schema": "catalog:",
 		"sn-http-request": "catalog:"
 	},
 	"devDependencies": {
+		"@vitest/coverage-istanbul": "4.1.9",
+		"jsdom": "29.1.1",
 		"tsup": "catalog:",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"vitest": "4.1.9"
 	}
 }

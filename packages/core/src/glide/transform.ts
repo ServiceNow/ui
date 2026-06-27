@@ -4,10 +4,6 @@
  * One traversal of `elementsData` produces both the JSON Schema (types,
  * required, x-snc-reference for refs) and the UI Schema (widget hints +
  * section layout copied from `sectionLayout`).
- *
- * Server-side view rules already filter visibility, so we don't need a
- * client-side `HIDDEN_BY_DEFAULT` list anymore. Anything the server sends
- * gets rendered; anything it withholds (sys_id, sys_created_*, etc.) isn't.
  */
 
 import type { JSONSchema7 } from "json-schema";

@@ -213,5 +213,33 @@ describe("referenceWidget", () => {
 			);
 			expect(screen.getByRole("textbox")).toHaveValue("Alice");
 		});
+
+		it("falls back to the raw value as label when value changes without displayValue", () => {
+			const { rerender } = render(
+				referenceWidget(makeCtx({ value: "abc123" })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("abc123");
+
+			// External value change with no displayValue → label is the raw sys_id
+			rerender(referenceWidget(makeCtx({ value: "def456" })));
+			expect(screen.getByRole("textbox")).toHaveValue("def456");
+		});
+
+		it("uses the incoming displayValue as label when value changes with displayValue", () => {
+			const { rerender } = render(
+				referenceWidget(makeCtx({ value: "abc123" })),
+			);
+
+			// External value change with a displayValue → label is the human-readable name
+			rerender(
+				referenceWidget(makeCtx({ value: "def456", displayValue: "Bob" })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("Bob");
+		});
+
+		it("treats null ctx.value as empty in display sync", () => {
+			render(referenceWidget(makeCtx({ value: null as any })));
+			expect(screen.getByRole("textbox")).toHaveValue("");
+		});
 	});
 });

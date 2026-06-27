@@ -1,0 +1,643 @@
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	fetchChoiceData,
+	fetchFormData,
+	fetchFormLayout,
+	fetchRecordList,
+	fetchReferenceData,
+	runDataLookup,
+	type SnHttpClient,
+	serializeFormFields,
+	setHttpClient,
+	updateRecord,
+} from "./api";
+import {
+	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+	SN_CHOICE_DATA_OPERATION_NAME,
+	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
+	SN_RECORD_LIST_OPERATION_NAME,
+	SN_REFERENCE_DATA_OPERATION_NAME,
+} from "./queries";
+
+afterEach(() => setHttpClient(null));
+
+/* ─── helpers ─────────────────────────────────────────────────────────── */
+
+/**
+ * sn-http-request follows axios conventions: the HTTP response body lives
+ * under `response.data`. All fake clients here simulate this by wrapping
+ * whatever the server would return in `{ data: <body> }`.
+ */
+function fakeClient(body: unknown): {
+	client: SnHttpClient;
+	calls: { url: string; method: string; opts: unknown }[];
+} {
+	const calls: { url: string; method: string; opts: unknown }[] = [];
+	const client: SnHttpClient = {
+		request: async (url, method, opts) => {
+			calls.push({ url, method, opts });
+			// Simulate sn-http-request: wraps the parsed response in { data: ... }
+			return { data: body };
+		},
+	};
+	return { client, calls };
+}
+
+/* Canonical GraphQL response body for a form-layout round-trip */
+const FORM_GQL: object = {
+	data: {
+		GlideLayout_Query: {
+			formLayout: {
+				baseTable: "incident",
+				table: "incident",
+				sysId: "abc123",
+				isValidRecord: true,
+				canReadRecord: true,
+				lastErrorMessage: "",
+				encodedRecord: "",
+				recordMetadata: { modCount: 2 },
+				formMessages: [],
+				fieldMessages: [],
+				sectionLayout: [],
+				recordValues: [],
+				elementsData: [],
+			},
+		},
+		GlideDataLookupQuery_Query: { dataLookup: { fields: [] } },
+	},
+};
+
+/* ─── fetchFormData ─── */
+
+describe("fetchFormData — request building", () => {
+	it("POSTs to /api/now/graphql", async () => {
+		const { client, calls } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		await fetchFormData({ table: "incident" });
+		expect(calls[0].url).toBe("/api/now/graphql");
+		expect(calls[0].method).toBe("POST");
+	});
+
+	it("sends the correct operation name", async () => {
+		const { client, calls } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		await fetchFormData({ table: "incident" });
+		expect((calls[0].opts as any).data.operationName).toBe(
+			NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+		);
+	});
+
+	it("maps variables to defaults when optional fields are omitted", async () => {
+		const { client, calls } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		await fetchFormData({ table: "incident" });
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.table).toBe("incident");
+		expect(vars.sysId).toBe("");
+		expect(vars.view).toBe("default");
+	});
+
+	it("sends explicit optional variables when provided", async () => {
+		const { client, calls } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		await fetchFormData({ table: "incident", sysId: "abc", view: "mobile" });
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.sysId).toBe("abc");
+		expect(vars.view).toBe("mobile");
+	});
+});
+
+describe("fetchFormData — response mapping", () => {
+	it("returns the formLayout and dataLookupFields", async () => {
+		const { client } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		const result = await fetchFormData({ table: "incident" });
+		expect(result.layout.table).toBe("incident");
+		expect(result.dataLookupFields).toEqual([]);
+	});
+
+	it("throws when the response contains GraphQL errors", async () => {
+		const { client } = fakeClient({ errors: [{ message: "Some error" }] });
+		setHttpClient(client);
+		await expect(fetchFormData({ table: "incident" })).rejects.toThrow(
+			"GraphQL error",
+		);
+	});
+
+	it("throws when formLayout is missing from the response", async () => {
+		const { client } = fakeClient({ data: { GlideLayout_Query: {} } });
+		setHttpClient(client);
+		await expect(fetchFormData({ table: "incident" })).rejects.toThrow(
+			"missing formLayout",
+		);
+	});
+});
+
+describe("fetchFormData — FieldUndefined retry", () => {
+	it("retries once, omitting the flagged optional field", async () => {
+		let calls = 0;
+		const client: SnHttpClient = {
+			request: async () => {
+				calls++;
+				if (calls === 1) {
+					// First call: server rejects readOnlyOption as undefined
+					return {
+						data: {
+							errors: [{ message: "FieldUndefined: readOnlyOption somewhere" }],
+						},
+					};
+				}
+				// Second call: succeeds after dropping readOnlyOption
+				return { data: FORM_GQL };
+			},
+		};
+		setHttpClient(client);
+		const result = await fetchFormData({ table: "incident" });
+		expect(calls).toBe(2);
+		expect(result.layout.table).toBe("incident");
+	});
+
+	it("does NOT retry on a non-FieldUndefined GraphQL error", async () => {
+		let calls = 0;
+		const client: SnHttpClient = {
+			request: async () => {
+				calls++;
+				return { data: { errors: [{ message: "Unauthorized" }] } };
+			},
+		};
+		setHttpClient(client);
+		await expect(fetchFormData({ table: "incident" })).rejects.toThrow(
+			"GraphQL error",
+		);
+		expect(calls).toBe(1);
+	});
+});
+
+describe("fetchFormLayout", () => {
+	it("returns just the formLayout (thin wrapper)", async () => {
+		const { client } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		const layout = await fetchFormLayout({ table: "incident" });
+		expect(layout.table).toBe("incident");
+	});
+});
+
+/* ─── updateRecord ─── */
+
+describe("updateRecord", () => {
+	it("PUTs to the correct REST endpoint", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await updateRecord("incident", "abc123", { short_description: "Test" });
+		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/abc123");
+		expect(calls[0].method).toBe("PUT");
+		expect((calls[0].opts as any).data).toEqual({
+			short_description: "Test",
+		});
+	});
+
+	it("URL-encodes special characters in table and sysId", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await updateRecord("my table", "id/slash", {});
+		expect(calls[0].url).toContain("my%20table");
+		expect(calls[0].url).toContain("id%2Fslash");
+	});
+});
+
+/* ─── runDataLookup ─── */
+
+describe("runDataLookup", () => {
+	it("POSTs to /api/now/ui/datalookup/{definitionSysId}", async () => {
+		const { client, calls } = fakeClient({ result: [] });
+		setHttpClient(client);
+		await runDataLookup({
+			definitionSysId: "def-123",
+			table: "incident",
+			fields: [{ name: "impact", value: "2", displayValue: "Medium" }],
+		});
+		expect(calls[0].url).toBe("/api/now/ui/datalookup/def-123");
+		expect(calls[0].method).toBe("POST");
+	});
+
+	it("uses -1 as sysparm_sys_id for new records", async () => {
+		const { client, calls } = fakeClient({ result: [] });
+		setHttpClient(client);
+		await runDataLookup({
+			definitionSysId: "d",
+			table: "incident",
+			fields: [],
+		});
+		expect((calls[0].opts as any).params.sysparm_sys_id).toBe("-1");
+	});
+
+	it("returns the result array", async () => {
+		const { client } = fakeClient({
+			result: [{ name: "priority", value: "3", displayValue: "Moderate" }],
+		});
+		setHttpClient(client);
+		const results = await runDataLookup({
+			definitionSysId: "d",
+			table: "incident",
+			fields: [],
+		});
+		expect(results).toHaveLength(1);
+		expect(results[0].name).toBe("priority");
+	});
+});
+
+/* ─── serializeFormFields ─── */
+
+describe("serializeFormFields", () => {
+	it("serializes data to {name, value, displayValue} tuples", () => {
+		expect(
+			serializeFormFields(
+				{ name: "Abel", active: true },
+				{ name: "Abel Tuter" },
+			),
+		).toEqual([
+			{ name: "name", value: "Abel", displayValue: "Abel Tuter" },
+			{ name: "active", value: "true", displayValue: "true" },
+		]);
+	});
+
+	it("falls back to the coerced value as displayValue when not in the map", () => {
+		expect(serializeFormFields({ x: "val" })[0].displayValue).toBe("val");
+	});
+
+	it("serializes null values as empty string", () => {
+		expect(serializeFormFields({ field: null })[0].value).toBe("");
+	});
+});
+
+/* ─── fetchChoiceData ─── */
+
+describe("fetchChoiceData", () => {
+	const CHOICE_GQL = {
+		data: {
+			GlideLayout_Query: {
+				choiceDataRetriever: {
+					choice: [
+						{ value: "software", label: "Software" },
+						{ value: "hardware", label: "Hardware" },
+					],
+				},
+			},
+		},
+	};
+
+	it("POSTs with the choice operation name", async () => {
+		const { client, calls } = fakeClient(CHOICE_GQL);
+		setHttpClient(client);
+		await fetchChoiceData({ table: "incident", field: "subcategory" });
+		expect((calls[0].opts as any).data.operationName).toBe(
+			SN_CHOICE_DATA_OPERATION_NAME,
+		);
+	});
+
+	it("sends table, field, sysId, and serializedChanges as variables", async () => {
+		const { client, calls } = fakeClient(CHOICE_GQL);
+		setHttpClient(client);
+		await fetchChoiceData({
+			table: "incident",
+			field: "subcategory",
+			sysId: "s1",
+			serializedChanges: '{"category":"software"}',
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.table).toBe("incident");
+		expect(vars.field).toBe("subcategory");
+		expect(vars.sysId).toBe("s1");
+		expect(vars.serializedChanges).toBe('{"category":"software"}');
+	});
+
+	it("returns the choice array", async () => {
+		const { client } = fakeClient(CHOICE_GQL);
+		setHttpClient(client);
+		const choices = await fetchChoiceData({
+			table: "incident",
+			field: "subcategory",
+		});
+		expect(choices).toHaveLength(2);
+		expect(choices[0]).toEqual({ value: "software", label: "Software" });
+	});
+
+	it("throws on GraphQL errors", async () => {
+		const { client } = fakeClient({ errors: [{ message: "bad" }] });
+		setHttpClient(client);
+		await expect(fetchChoiceData({ table: "t", field: "f" })).rejects.toThrow(
+			"GraphQL error",
+		);
+	});
+
+	it("throws when choiceDataRetriever is missing from response", async () => {
+		const { client } = fakeClient({ data: { GlideLayout_Query: {} } });
+		setHttpClient(client);
+		await expect(fetchChoiceData({ table: "t", field: "f" })).rejects.toThrow(
+			"missing choiceDataRetriever",
+		);
+	});
+});
+
+/* ─── fetchReferenceData ─── */
+
+describe("fetchReferenceData", () => {
+	const REF_GQL = {
+		data: {
+			GlideLayout_Query: {
+				referenceDataRetriever: {
+					totalCount: 1,
+					recentCount: 0,
+					matchesCount: 1,
+					referenceRecentDataList: [],
+					referenceDataList: [
+						{
+							sysId: "u1",
+							referenceKeyValue: "Abel",
+							referenceData: [],
+						},
+					],
+				},
+			},
+		},
+	};
+
+	it("POSTs with the reference data operation name", async () => {
+		const { client, calls } = fakeClient(REF_GQL);
+		setHttpClient(client);
+		await fetchReferenceData({
+			table: "incident",
+			field: "caller_id",
+			chars: "ab",
+		});
+		expect((calls[0].opts as any).data.operationName).toBe(
+			SN_REFERENCE_DATA_OPERATION_NAME,
+		);
+	});
+
+	it("returns the referenceDataRetriever payload", async () => {
+		const { client } = fakeClient(REF_GQL);
+		setHttpClient(client);
+		const result = await fetchReferenceData({
+			table: "incident",
+			field: "caller_id",
+			chars: "ab",
+		});
+		expect(result.referenceDataList).toHaveLength(1);
+	});
+
+	it("throws on GraphQL errors", async () => {
+		const { client } = fakeClient({ errors: [{ message: "bad" }] });
+		setHttpClient(client);
+		await expect(
+			fetchReferenceData({ table: "t", field: "f", chars: "x" }),
+		).rejects.toThrow("GraphQL error");
+	});
+
+	it("throws when referenceDataRetriever is missing", async () => {
+		const { client } = fakeClient({ data: { GlideLayout_Query: {} } });
+		setHttpClient(client);
+		await expect(
+			fetchReferenceData({ table: "t", field: "f", chars: "x" }),
+		).rejects.toThrow("missing referenceDataRetriever");
+	});
+});
+
+/* ─── fetchRecordList ─── */
+
+describe("fetchRecordList", () => {
+	const LIST_GQL = {
+		data: {
+			GlideListLayout_Query: {
+				getListLayout: {
+					tableLabel: "Incidents",
+					allColumns: [
+						{
+							columnName: "number",
+							internalType: "string",
+							columnData: {
+								label: "Number",
+								fullLabel: "Number",
+								internalType: "string",
+								isSortable: true,
+								isGroupable: false,
+								referenceDisplayName: "",
+								tableName: "incident",
+							},
+						},
+					],
+					layoutQuery: {
+						table: "incident",
+						count: 100,
+						orderByColumn: "number",
+						orderByIsDescending: false,
+						queryRows: [
+							{
+								uniqueId: "row1",
+								className: "incident",
+								displayValue: "INC0001",
+								rowData: [
+									{
+										columnName: "number",
+										columnData: {
+											displayValue: "INC0001",
+											value: "INC0001",
+											recordClassName: "incident",
+											referenceKeySysId: null,
+										},
+									},
+								],
+							},
+						],
+					},
+				},
+			},
+		},
+	};
+
+	it("POSTs with the record list operation name (ungrouped)", async () => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		await fetchRecordList({ table: "incident" });
+		expect((calls[0].opts as any).data.operationName).toBe(
+			SN_RECORD_LIST_OPERATION_NAME,
+		);
+	});
+
+	it("uses the grouped operation when groupBy is set", async () => {
+		const groupedGql = {
+			data: {
+				GlideListLayout_Query: {
+					getListLayout: {
+						tableLabel: "Incidents",
+						allColumns: [],
+						metadata: { isGrouped: true, groupedColumn: "state" },
+						layoutQuery: {
+							table: "incident",
+							count: 10,
+							groupCount: 3,
+							orderByColumn: "number",
+							orderByIsDescending: false,
+							queryRows: [],
+						},
+					},
+				},
+			},
+		};
+		const { client, calls } = fakeClient(groupedGql);
+		setHttpClient(client);
+		await fetchRecordList({ table: "incident", groupBy: "state" });
+		expect((calls[0].opts as any).data.operationName).toBe(
+			SN_RECORD_LIST_GROUPED_OPERATION_NAME,
+		);
+	});
+
+	it("returns normalized records, columns, total, and defaultSort", async () => {
+		const { client } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		const result = await fetchRecordList({ table: "incident" });
+		expect(result.records).toHaveLength(1);
+		expect(result.records[0].sysId).toBe("row1");
+		expect(result.records[0].fields.number.value).toBe("INC0001");
+		expect(result.total).toBe(100);
+		expect(result.tableLabel).toBe("Incidents");
+		expect(result.columns[0].name).toBe("number");
+		expect(result.defaultSort).toEqual({ field: "number", dir: "asc" });
+	});
+
+	it("folds an ORDERBY clause into the query when orderBy is specified", async () => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		await fetchRecordList({
+			table: "incident",
+			query: "active=true",
+			orderBy: "number",
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.query).toContain("ORDERBYnumber");
+	});
+
+	it("maps grouped queryRows into groups and flat records", async () => {
+		const { client } = fakeClient({
+			data: {
+				GlideListLayout_Query: {
+					getListLayout: {
+						tableLabel: "Incidents",
+						allColumns: [],
+						metadata: { isGrouped: true, groupedColumn: "state" },
+						layoutQuery: {
+							count: 2,
+							groupCount: 1,
+							orderByColumn: "number",
+							orderByIsDescending: false,
+							queryRows: [
+								{
+									value: "1",
+									displayValue: "Open",
+									field: "state",
+									count: 2,
+									aggregateQuery: "state=1",
+									query: [
+										{
+											uniqueId: "row1",
+											className: "incident",
+											displayValue: "INC0001",
+											rowData: [],
+										},
+										{
+											uniqueId: "row2",
+											className: "incident",
+											displayValue: "INC0002",
+											rowData: [],
+										},
+									],
+								},
+							],
+						},
+					},
+				},
+			},
+		});
+		setHttpClient(client);
+		const result = await fetchRecordList({
+			table: "incident",
+			groupBy: "state",
+		});
+		expect(result.groups).toHaveLength(1);
+		expect(result.groups?.[0].value).toBe("1");
+		expect(result.groups?.[0].label).toBe("Open");
+		expect(result.groups?.[0].count).toBe(2);
+		expect(result.records).toHaveLength(2);
+		expect(result.records[0].sysId).toBe("row1");
+	});
+
+	it("preserves ungrouped leaf rows alongside group rows", async () => {
+		const { client } = fakeClient({
+			data: {
+				GlideListLayout_Query: {
+					getListLayout: {
+						tableLabel: "Incidents",
+						allColumns: [],
+						metadata: { isGrouped: true, groupedColumn: "state" },
+						layoutQuery: {
+							count: 2,
+							groupCount: 1,
+							orderByColumn: "number",
+							orderByIsDescending: false,
+							queryRows: [
+								{
+									value: "1",
+									displayValue: "Open",
+									field: "state",
+									count: 1,
+									aggregateQuery: "state=1",
+									query: [
+										{
+											uniqueId: "row1",
+											className: "incident",
+											displayValue: "INC0001",
+											rowData: [],
+										},
+									],
+								},
+								// leaf row without a group bucket
+								{
+									uniqueId: "row2",
+									className: "incident",
+									displayValue: "INC0002",
+									rowData: [],
+								},
+							],
+						},
+					},
+				},
+			},
+		});
+		setHttpClient(client);
+		const result = await fetchRecordList({
+			table: "incident",
+			groupBy: "state",
+		});
+		expect(result.groups).toHaveLength(1);
+		expect(result.records).toHaveLength(2);
+		expect(result.records[1].sysId).toBe("row2");
+	});
+
+	it("throws on GraphQL errors", async () => {
+		const { client } = fakeClient({ errors: [{ message: "bad" }] });
+		setHttpClient(client);
+		await expect(fetchRecordList({ table: "t" })).rejects.toThrow(
+			"GraphQL error",
+		);
+	});
+
+	it("throws when getListLayout is missing", async () => {
+		const { client } = fakeClient({
+			data: { GlideListLayout_Query: {} },
+		});
+		setHttpClient(client);
+		await expect(fetchRecordList({ table: "t" })).rejects.toThrow(
+			"missing getListLayout",
+		);
+	});
+});

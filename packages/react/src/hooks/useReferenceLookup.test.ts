@@ -168,6 +168,19 @@ describe("useReferenceLookup", () => {
 			await waitFor(() => expect(result.current.error).toBe("Lookup failed"));
 		});
 
+		it("coerces a non-Error rejection to a string", async () => {
+			vi.mocked(lookupReferences).mockRejectedValue("plain string error");
+			const { result } = renderHook(() =>
+				useReferenceLookup({ ...baseOpts, debounceMs: 0 }),
+			);
+			act(() => {
+				result.current.setSearch("Alice");
+			});
+			await waitFor(() =>
+				expect(result.current.error).toBe("plain string error"),
+			);
+		});
+
 		it("sets options to empty on error", async () => {
 			vi.mocked(lookupReferences).mockRejectedValue(new Error("Error"));
 			const { result } = renderHook(() =>

@@ -193,5 +193,41 @@ describe("useGlideForm", () => {
 			// form should remain null because the update was cancelled
 			expect(result.current.form).toBeNull();
 		});
+
+		it("ignores a rejected fetch after the component unmounts", async () => {
+			let reject!: (e: Error) => void;
+			vi.mocked(loadGlideForm).mockReturnValue(
+				new Promise((_, rej) => {
+					reject = rej;
+				}),
+			);
+
+			const { result, unmount } = renderHook(() =>
+				useGlideForm("incident", "abc123"),
+			);
+			unmount();
+			await act(async () => {
+				reject(new Error("late error"));
+			});
+			// error should remain null because the update was cancelled
+			expect(result.current.error).toBeNull();
+		});
+	});
+
+	describe("reload with null sysId", () => {
+		it("passes undefined when reload is called and sysId is null", async () => {
+			const { result } = renderHook(() => useGlideForm("incident", null));
+			await waitFor(() => expect(result.current.form).not.toBeNull());
+
+			await act(async () => {
+				await result.current.reload();
+			});
+
+			expect(vi.mocked(loadGlideForm)).toHaveBeenLastCalledWith(
+				"incident",
+				undefined,
+				expect.any(Object),
+			);
+		});
 	});
 });

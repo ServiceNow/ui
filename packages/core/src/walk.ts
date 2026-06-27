@@ -5,8 +5,6 @@
  * specs" — one per leaf property. Adapters use this to drive their render
  * loop without each one re-implementing object-property traversal.
  *
- * v1 only handles a flat `{ type: 'object', properties: {...} }` root.
- * Nested objects / arrays come later.
  */
 
 import type { JSONSchema7 } from "json-schema";
