@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it, vi } from "vitest";
 import { NowFormActions, NowFormActionsProvider } from "./NowFormActions";
@@ -40,7 +40,7 @@ describe("NowFormActions — placement", () => {
 });
 
 describe("NowFormActions — cross-tree wiring", () => {
-	it("runs a non-submit action clicked from the external bar", () => {
+	it("runs a non-submit action clicked from the external bar", async () => {
 		const ping = vi.fn();
 		render(
 			<NowFormActionsProvider>
@@ -52,7 +52,11 @@ describe("NowFormActions — cross-tree wiring", () => {
 				/>
 			</NowFormActionsProvider>,
 		);
-		fireEvent.click(screen.getByRole("button", { name: "Ping" }));
+		// The handler runs via an async executeAction that flips busy state in a
+		// trailing microtask; await inside act() so that update is covered.
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Ping" }));
+		});
 		expect(ping).toHaveBeenCalledTimes(1);
 	});
 
