@@ -30,10 +30,6 @@ export function RouteToggle() {
 	return (
 		<label
 			style={{
-				position: "fixed",
-				top: 12,
-				right: 12,
-				zIndex: 1000,
 				display: "inline-flex",
 				alignItems: "center",
 				gap: 8,

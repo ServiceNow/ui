@@ -13,6 +13,13 @@ export type GraphQLFormLayoutResponse = {
 		GlideDataLookupQuery_Query?: {
 			dataLookup?: { fields?: DataLookupField[] } | null;
 		};
+		/** Sibling query: platform UI actions fetched in the same round-trip. */
+		GlideUIAction_Query?: {
+			uiActions?: {
+				formButtons?: RawUiAction[];
+				formMenuItems?: RawUiAction[];
+			} | null;
+		};
 	};
 	errors?: GraphQLError[];
 };
@@ -224,6 +231,59 @@ export type GraphQLRecordListResponse = {
 	data?: {
 		GlideListLayout_Query?: {
 			getListLayout?: RecordListLayout | null;
+		};
+	};
+	errors?: GraphQLError[];
+};
+
+/* ─── form UI actions ─── */
+
+/**
+ * One UI action on the `GlideUIAction_Query.uiActions` backend (verified
+ * against a live instance). `name` is the verb, `label` the button text.
+ */
+export type RawUiAction = {
+	sysId?: string;
+	name?: string;
+	label?: string;
+	order?: number;
+	type?: string;
+	style?: string;
+	hint?: string;
+	hasClientScript?: boolean;
+	clientScript?: string;
+};
+
+/**
+ * One UI action on the alternate `GlideLitActions_Query.getFormActions`
+ * backend. `name` is the label, `actionName` the verb.
+ */
+export type RawLitAction = {
+	id?: string;
+	name?: string;
+	actionName?: string;
+	order?: number;
+	hint?: string;
+	isClient?: boolean;
+	variant?: string;
+};
+
+export type GraphQLFormActionsResponse = {
+	data?: {
+		/** Primary backend. */
+		GlideUIAction_Query?: {
+			uiActions?: {
+				formButtons?: RawUiAction[];
+				formMenuItems?: RawUiAction[];
+			} | null;
+		};
+		/** Fallback backend. */
+		GlideLitActions_Query?: {
+			getFormActions?: {
+				buttons?: RawLitAction[];
+				contextMenuItems?: RawLitAction[];
+				relatedLinks?: RawLitAction[];
+			} | null;
 		};
 	};
 	errors?: GraphQLError[];

@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+	deleteRecord,
+	executeFormAction,
 	fetchChoiceData,
+	fetchFormActions,
 	fetchFormData,
 	fetchFormLayout,
 	fetchRecordList,
 	fetchReferenceData,
+	insertRecord,
 	runDataLookup,
 	type SnHttpClient,
 	serializeFormFields,
@@ -93,7 +97,11 @@ describe("fetchFormData — request building", () => {
 		await fetchFormData({ table: "incident" });
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.table).toBe("incident");
-		expect(vars.sysId).toBe("");
+		// New record: the layout keeps its historical "" while the actions
+		// sub-query gets the "-1" draft sentinel.
+		expect(vars.layoutSysId).toBe("");
+		expect(vars.sysId).toBe("-1");
+		expect(vars.encodedRecord).toBe("");
 		expect(vars.view).toBe("default");
 	});
 
@@ -102,6 +110,8 @@ describe("fetchFormData — request building", () => {
 		setHttpClient(client);
 		await fetchFormData({ table: "incident", sysId: "abc", view: "mobile" });
 		const vars = (calls[0].opts as any).data.variables;
+		// Existing record: both the layout and the actions sub-query use the id.
+		expect(vars.layoutSysId).toBe("abc");
 		expect(vars.sysId).toBe("abc");
 		expect(vars.view).toBe("mobile");
 	});
@@ -114,6 +124,52 @@ describe("fetchFormData — response mapping", () => {
 		const result = await fetchFormData({ table: "incident" });
 		expect(result.layout.table).toBe("incident");
 		expect(result.dataLookupFields).toEqual([]);
+	});
+
+	it("returns actions=null when the uiActions backend is absent", async () => {
+		const { client } = fakeClient(FORM_GQL);
+		setHttpClient(client);
+		const result = await fetchFormData({ table: "incident" });
+		expect(result.actions).toBeNull();
+	});
+
+	it("parses combined uiActions (client actions filtered) in the same round-trip", async () => {
+		const { client, calls } = fakeClient({
+			data: {
+				...(FORM_GQL as { data: object }).data,
+				GlideUIAction_Query: {
+					uiActions: {
+						formButtons: [
+							{
+								sysId: "a1",
+								label: "Assign to me",
+								name: "ws_assign_incident_to_me",
+								order: 10,
+								style: "unstyled",
+								hasClientScript: false,
+							},
+							{
+								sysId: "a2",
+								label: "Resolve",
+								name: "resolve_incident",
+								order: 100,
+								style: "unstyled",
+								hasClientScript: true,
+							},
+						],
+						formMenuItems: [],
+					},
+				},
+			},
+		});
+		setHttpClient(client);
+		const result = await fetchFormData({ table: "incident", sysId: "abc" });
+		// Single HTTP request for layout + actions.
+		expect(calls).toHaveLength(1);
+		// Client action (Resolve) filtered out; server action survives.
+		expect(result.actions?.buttons.map((a) => a.actionName)).toEqual([
+			"ws_assign_incident_to_me",
+		]);
 	});
 
 	it("throws when the response contains GraphQL errors", async () => {
@@ -202,6 +258,256 @@ describe("updateRecord", () => {
 		await updateRecord("my table", "id/slash", {});
 		expect(calls[0].url).toContain("my%20table");
 		expect(calls[0].url).toContain("id%2Fslash");
+	});
+});
+
+/* ─── insertRecord ─── */
+
+describe("insertRecord", () => {
+	it("POSTs to the collection endpoint and returns the created record", async () => {
+		const { client, calls } = fakeClient({
+			result: { sys_id: "new1", number: "INC0010099" },
+		});
+		setHttpClient(client);
+		const created = await insertRecord("incident", {
+			short_description: "New",
+		});
+		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident");
+		expect(calls[0].method).toBe("POST");
+		expect((calls[0].opts as any).data).toEqual({ short_description: "New" });
+		expect(created.sys_id).toBe("new1");
+	});
+
+	it("URL-encodes the table name", async () => {
+		const { client, calls } = fakeClient({ result: { sys_id: "x" } });
+		setHttpClient(client);
+		await insertRecord("my table", {});
+		expect(calls[0].url).toContain("my%20table");
+	});
+
+	it("returns {} when the server omits a result", async () => {
+		const { client } = fakeClient({});
+		setHttpClient(client);
+		expect(await insertRecord("incident", {})).toEqual({});
+	});
+});
+
+/* ─── deleteRecord ─── */
+
+describe("deleteRecord", () => {
+	it("DELETEs the correct REST endpoint", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await deleteRecord("incident", "abc123");
+		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/abc123");
+		expect(calls[0].method).toBe("DELETE");
+	});
+
+	it("URL-encodes special characters", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await deleteRecord("my table", "id/slash");
+		expect(calls[0].url).toContain("my%20table");
+		expect(calls[0].url).toContain("id%2Fslash");
+	});
+});
+
+/* ─── fetchFormActions ─── */
+
+describe("fetchFormActions", () => {
+	it("maps the uiActions backend (formButtons → buttons, formMenuItems → contextMenu) and filters client actions", async () => {
+		const { client } = fakeClient({
+			data: {
+				GlideUIAction_Query: {
+					uiActions: {
+						formButtons: [
+							{
+								sysId: "a1",
+								label: "Resolve",
+								name: "resolve_incident",
+								order: 100,
+								style: "destructive",
+								hasClientScript: false,
+								hint: "Resolve it",
+							},
+							{
+								sysId: "a2",
+								label: "Client Action",
+								name: "client_thing",
+								order: 200,
+								style: null,
+								hasClientScript: true,
+							},
+						],
+						formMenuItems: [
+							{
+								sysId: "m1",
+								label: "Delete",
+								name: "sysverb_ws_delete",
+								order: 1,
+								style: "destructive",
+								hasClientScript: false,
+							},
+							{
+								sysId: "m2",
+								label: "Client Menu Item",
+								name: "client_menu",
+								order: 2,
+								hasClientScript: true,
+							},
+						],
+					},
+				},
+			},
+		});
+		setHttpClient(client);
+		const result = await fetchFormActions({ table: "incident", sysId: "abc" });
+		// label → name (display), name → actionName (verb); client actions filtered out.
+		expect(result.buttons).toEqual([
+			{
+				id: "a1",
+				name: "Resolve",
+				actionName: "resolve_incident",
+				order: 100,
+				hint: "Resolve it",
+				formStyle: "destructive",
+			},
+		]);
+		expect(result.contextMenu).toHaveLength(1);
+		expect(result.contextMenu[0].actionName).toBe("sysverb_ws_delete");
+		expect(result.links).toHaveLength(0);
+	});
+
+	it("falls back to the Lit getFormActions backend when uiActions is absent", async () => {
+		const bodies = [
+			{ data: { GlideUIAction_Query: { uiActions: null } } },
+			{
+				data: {
+					GlideLitActions_Query: {
+						getFormActions: {
+							buttons: [
+								{
+									id: "b1",
+									name: "Resolve",
+									actionName: "resolve_incident",
+									order: 1,
+									isClient: false,
+									variant: "primary",
+								},
+							],
+							contextMenuItems: [],
+							relatedLinks: [
+								{ id: "l1", name: "Link", actionName: "open_link", order: 2 },
+							],
+						},
+					},
+				},
+			},
+		];
+		let i = 0;
+		const client: SnHttpClient = {
+			request: async () => ({ data: bodies[i++] }),
+		};
+		setHttpClient(client);
+		const result = await fetchFormActions({ table: "incident" });
+		expect(result.buttons.map((a) => a.actionName)).toEqual([
+			"resolve_incident",
+		]);
+		// Lit shape: `name` is the display label.
+		expect(result.buttons[0].name).toBe("Resolve");
+		expect(result.links).toHaveLength(1);
+	});
+
+	it("sends -1 as the sysId for a new record (matches the execute path)", async () => {
+		const { client, calls } = fakeClient({
+			data: { GlideUIAction_Query: { uiActions: { formButtons: [] } } },
+		});
+		setHttpClient(client);
+		await fetchFormActions({ table: "incident" });
+		expect((calls[0].opts as any).data.variables.sysId).toBe("-1");
+	});
+
+	it("returns empty when neither backend has data and there's no error", async () => {
+		const { client } = fakeClient({ data: {} });
+		setHttpClient(client);
+		const result = await fetchFormActions({ table: "incident" });
+		expect(result).toEqual({ buttons: [], links: [], contextMenu: [] });
+	});
+
+	it("throws when both backends error", async () => {
+		const bodies = [
+			{ data: {}, errors: [{ message: "no uiActions" }] },
+			{ errors: [{ message: "no getFormActions" }] },
+		];
+		let i = 0;
+		const client: SnHttpClient = {
+			request: async () => ({ data: bodies[i++] }),
+		};
+		setHttpClient(client);
+		await expect(fetchFormActions({ table: "incident" })).rejects.toThrow(
+			"no getFormActions",
+		);
+	});
+});
+
+/* ─── executeFormAction ─── */
+
+describe("executeFormAction", () => {
+	it("POSTs the serialized record to the ui_action endpoint", async () => {
+		const { client, calls } = fakeClient({ result: { operation: "update" } });
+		setHttpClient(client);
+		const result = await executeFormAction({
+			actionId: "act1",
+			table: "incident",
+			sysId: "abc123",
+			fields: [{ name: "state", value: "6", displayValue: "Resolved" }],
+			encodedRecord: "enc",
+		});
+		expect(calls[0].url).toBe("/api/now/ui/ui_action/act1");
+		expect(calls[0].method).toBe("POST");
+		expect((calls[0].opts as any).params).toEqual({
+			sysparm_table: "incident",
+			sysparm_sys_id: "abc123",
+		});
+		expect((calls[0].opts as any).data.fields).toHaveLength(1);
+		expect(result.operation).toBe("update");
+	});
+
+	it("sends -1 for a new record", async () => {
+		const { client, calls } = fakeClient({ result: {} });
+		setHttpClient(client);
+		await executeFormAction({ actionId: "a", table: "incident", fields: [] });
+		expect((calls[0].opts as any).params.sysparm_sys_id).toBe("-1");
+	});
+
+	it("throws when the server reports a failure", async () => {
+		const { client } = fakeClient({
+			status: "failure",
+			error: { message: "Not allowed" },
+		});
+		setHttpClient(client);
+		await expect(
+			executeFormAction({ actionId: "a", table: "incident", fields: [] }),
+		).rejects.toThrow("Not allowed");
+	});
+
+	it("throws when failure is nested in the result envelope (live shape)", async () => {
+		// A live instance wraps the failure inside `result`:
+		// {"result":{"error":{"message":"Invalid value on Update"},"status":"failure"}}
+		const { client } = fakeClient({
+			result: {
+				status: "failure",
+				error: {
+					type: "ui_action_aborted",
+					message: "Invalid value on Update",
+				},
+				fieldMessages: [],
+			},
+		});
+		setHttpClient(client);
+		await expect(
+			executeFormAction({ actionId: "a", table: "incident", fields: [] }),
+		).rejects.toThrow("Invalid value on Update");
 	});
 });
 

@@ -16,6 +16,47 @@ body {
 	min-height: 100vh;
 }
 
+/*
+ * App header: each page's controls + the route toggle, pinned above the page
+ * content. The page fills `.lf__appbar-content`; the toggle sits at the far
+ * right. See app-header.tsx.
+ */
+.lf__appbar {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-4, 1rem);
+	padding: var(--ds-space-3, 0.75rem) var(--ds-space-6, 1.5rem);
+	background: var(--ds-bg-page, #fff);
+	border-bottom: 1px solid var(--ds-border-subtle, #e5e5e5);
+}
+
+.lf__appbar-content {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-3, 0.75rem);
+}
+
+/* Push an element (and everything after it) to the right edge of the header. */
+.lf__spacer {
+	margin-left: auto;
+}
+
+/*
+ * The form's action bar living in the header rather than as a footer: strip
+ * the footer chrome (top border/margin) and right-align it. Two-class selector
+ * so it wins over `.ds-form__actions` regardless of stylesheet order.
+ */
+.ds-form__actions.lf__header-actions {
+	margin: 0 0 0 auto;
+	padding: 0;
+	border-top: 0;
+}
+
 .lf {
 	padding: var(--ds-space-8, 2rem) var(--ds-space-6, 1.5rem)
 		var(--ds-space-12, 3rem);
@@ -58,6 +99,11 @@ body {
 	display: flex;
 	align-items: center;
 	gap: var(--ds-space-3, 0.75rem);
+}
+
+/* Header variant: push the action (e.g. New) to the far right. */
+.lf__bar--spread {
+	justify-content: space-between;
 }
 
 .lf__crumb {

@@ -72,12 +72,56 @@ export function buildFormQuery(omitFields: readonly string[] = []): string {
 	);
 }
 
+/**
+ * Field selection for one UI action on the `GlideUIAction_Query.uiActions`
+ * backend (verified against a live instance). `name` is the action verb
+ * (`resolve_incident`, `sysverb_ws_save`); `label` is the button text; `style`
+ * is `unstyled` / `primary` / `destructive`; `hasClientScript` marks a client
+ * action (its script runs in the browser, not on the server).
+ */
+const UI_ACTION_FIELDS = /* GraphQL */ `
+                sysId
+                name
+                label
+                order
+                type
+                style
+                hint
+                hasClientScript`;
+
+/**
+ * The `GlideUIAction_Query.uiActions` root selection — shared by the standalone
+ * {@link SN_FORM_ACTIONS_QUERY} and the combined form query, so both send an
+ * identical action sub-query. Assumes the enclosing operation declares
+ * `$table` / `$view` / `$sysId` / `$query` / `$encodedRecord`. The server
+ * evaluates each UI Action's condition + ACLs against the record (decoding
+ * `encodedRecord` + `query` to seed a draft for new records) and returns only
+ * the actions the user may run, grouped into `formButtons` / `formMenuItems`.
+ */
+const UI_ACTIONS_ROOT_SELECTION = /* GraphQL */ `
+        GlideUIAction_Query {
+            uiActions(
+                table: $table
+                view: $view
+                sysId: $sysId
+                query: $query
+                encodedRecord: $encodedRecord
+            ) {
+                formButtons {${UI_ACTION_FIELDS}
+                }
+                formMenuItems {${UI_ACTION_FIELDS}
+                }
+            }
+        }`;
+
 const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
     query nowSchemaUiForm(
         $table: String!
         $view: String
+        $layoutSysId: String
         $sysId: String
         $query: String
+        $encodedRecord: String
         $parentTable: String
         $parentRecordSysId: String
         $expandGlideVars: Boolean
@@ -87,7 +131,7 @@ const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
             formLayout(
                 table: $table
                 view: $view
-                sysId: $sysId
+                sysId: $layoutSysId
                 query: $query
                 parentTable: $parentTable
                 parentRecordSysId: $parentRecordSysId
@@ -194,6 +238,7 @@ __OPTIONAL_DICTIONARY_FIELDS__
                 }
             }
         }
+${UI_ACTIONS_ROOT_SELECTION}
     }
 `;
 
@@ -312,6 +357,75 @@ export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
                 choice {
                     value
                     label
+                }
+            }
+        }
+    }
+`;
+
+/* ─── form UI actions ─── */
+
+export const SN_FORM_ACTIONS_OPERATION_NAME = "nowSchemaUiFormActions";
+export const SN_FORM_TRIGGERS_OPERATION_NAME = "nowSchemaUiFormTriggers";
+
+/**
+ * Standalone `uiActions` query — the same action root the combined form query
+ * embeds ({@link UI_ACTIONS_ROOT_SELECTION}), wrapped in its own operation for
+ * callers that fetch actions on their own (e.g. `useGlideActions`).
+ */
+export const SN_FORM_ACTIONS_QUERY = /* GraphQL */ `
+    query nowSchemaUiFormActions(
+        $table: String!
+        $view: String
+        $sysId: String
+        $query: String
+        $encodedRecord: String
+    ) {
+${UI_ACTIONS_ROOT_SELECTION}
+    }
+`;
+
+/**
+ * Field selection for the alternate `GlideLitActions_Query.getFormActions`
+ * backend (newer Lit-based instances). Field names differ from `uiActions`:
+ * `name` is the label, `actionName` the verb, `isClient` the client flag,
+ * `variant` the style.
+ */
+const LIT_ACTION_FIELDS = /* GraphQL */ `
+                id
+                name
+                actionName
+                order
+                hint
+                isClient
+                variant`;
+
+/**
+ * Fallback for instances that expose the Lit `getFormActions` backend instead
+ * of `uiActions`. Grouped server-side into `buttons` / `contextMenuItems` /
+ * `relatedLinks`.
+ */
+export const SN_FORM_TRIGGERS_QUERY = /* GraphQL */ `
+    query nowSchemaUiFormTriggers(
+        $table: String!
+        $view: String
+        $sysId: String
+        $query: String
+        $encodedRecord: String
+    ) {
+        GlideLitActions_Query {
+            getFormActions(
+                table: $table
+                view: $view
+                sysId: $sysId
+                query: $query
+                encodedRecord: $encodedRecord
+            ) {
+                buttons {${LIT_ACTION_FIELDS}
+                }
+                contextMenuItems {${LIT_ACTION_FIELDS}
+                }
+                relatedLinks {${LIT_ACTION_FIELDS}
                 }
             }
         }

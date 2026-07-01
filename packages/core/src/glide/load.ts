@@ -14,7 +14,11 @@
  */
 
 import type { JSONSchema7 } from "json-schema";
-import { type FormQueryVariables, fetchFormData } from "./api";
+import {
+	type FormActionsResult,
+	type FormQueryVariables,
+	fetchFormData,
+} from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
 import {
 	formLayoutToJsonSchema,
@@ -37,6 +41,12 @@ export type LoadGlideFormResult = {
 	 * runner to recompute derived fields as the user edits.
 	 */
 	dataLookupFields: DataLookupField[];
+	/**
+	 * Platform UI actions (Save, Resolve, …) fetched in the same round-trip as
+	 * the layout. `null` when the instance doesn't expose the `uiActions`
+	 * backend — fall back to {@link fetchFormActions} for those.
+	 */
+	actions: FormActionsResult | null;
 };
 
 export type LoadGlideFormMeta = {
@@ -62,7 +72,7 @@ export async function loadGlideForm(
 	sysId?: string,
 	options: LoadGlideFormOptions = {},
 ): Promise<LoadGlideFormResult> {
-	const { layout, dataLookupFields } = await fetchFormData({
+	const { layout, dataLookupFields, actions } = await fetchFormData({
 		table,
 		sysId,
 		...options,
@@ -73,6 +83,7 @@ export async function loadGlideForm(
 		ui: formLayoutToUiSchema(layout),
 		data: recordValuesToData(layout.recordValues, layout.elementsData),
 		displayValues: recordValuesToDisplayValues(layout.recordValues),
+		actions,
 		meta: {
 			sysId: layout.sysId,
 			modCount: layout.recordMetadata?.modCount ?? 0,

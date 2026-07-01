@@ -4,6 +4,7 @@ import {
 	render,
 	screen,
 	waitFor,
+	within,
 } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,10 +24,30 @@ vi.mock("../hooks/useGlideSubmit", () => ({
 	useGlideSubmit: vi.fn(),
 }));
 
-import type {
-	LoadGlideFormResult,
-	WidgetContext,
+vi.mock("../hooks/useGlideDelete", () => ({
+	useGlideDelete: vi.fn(),
+}));
+
+vi.mock("../hooks/useGlideActions", () => ({
+	useGlideActions: vi.fn(),
+}));
+
+// Keep the real core (walkSchema, serializeFormFields, …) but stub the
+// UI-action execution so platform-action clicks don't hit the network.
+vi.mock("@servicenow/core-components", async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import("@servicenow/core-components")>();
+	return { ...actual, executeFormAction: vi.fn().mockResolvedValue({}) };
+});
+
+import {
+	executeFormAction,
+	type FormActionsResult,
+	type LoadGlideFormResult,
+	type WidgetContext,
 } from "@servicenow/core-components";
+import { useGlideActions } from "../hooks/useGlideActions";
+import { useGlideDelete } from "../hooks/useGlideDelete";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
@@ -53,6 +74,7 @@ function makeFormResult(
 		formMessages: [],
 		fieldMessages: [],
 		dataLookupFields: [],
+		actions: null,
 		...overrides,
 	};
 }
@@ -87,6 +109,17 @@ beforeEach(() => {
 		submit: vi.fn().mockResolvedValue(undefined),
 		status: "idle",
 		error: null,
+	});
+	vi.mocked(useGlideDelete).mockReturnValue({
+		remove: vi.fn().mockResolvedValue(undefined),
+		status: "idle",
+		error: null,
+	});
+	vi.mocked(useGlideActions).mockReturnValue({
+		actions: null,
+		loading: false,
+		error: null,
+		reload: vi.fn().mockResolvedValue(undefined),
 	});
 });
 
@@ -268,6 +301,103 @@ describe("NowSchemaForm — schema mode", () => {
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
 				expect(screen.getByText("plain string error")).toBeInTheDocument(),
+			);
+		});
+	});
+
+	describe("actions footer", () => {
+		it("renders a Cancel button when onCancel is provided and calls it", async () => {
+			const onCancel = vi.fn();
+			render(<NowSchemaForm schema={simpleSchema} onCancel={onCancel} />);
+			const cancel = screen.getByRole("button", { name: "Cancel" });
+			await act(async () => {
+				fireEvent.click(cancel);
+			});
+			expect(onCancel).toHaveBeenCalledOnce();
+		});
+
+		it("does not render Delete in schema mode without onDelete", () => {
+			render(<NowSchemaForm schema={simpleSchema} onSubmit={vi.fn()} />);
+			expect(
+				screen.queryByRole("button", { name: "Delete" }),
+			).not.toBeInTheDocument();
+		});
+
+		it("renders Delete in schema mode when onDelete is provided and runs it after AlertDialog confirm", async () => {
+			const onDelete = vi.fn();
+			render(
+				<NowSchemaForm
+					schema={simpleSchema}
+					data={{ name: "Bob", email: "" }}
+					onChange={vi.fn()}
+					onDelete={onDelete}
+				/>,
+			);
+			// Clicking Delete opens a confirmation dialog rather than running.
+			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+			const dialog = await screen.findByRole("alertdialog");
+			expect(
+				within(dialog).getByText("Delete this record?"),
+			).toBeInTheDocument();
+			expect(onDelete).not.toHaveBeenCalled();
+			// Confirm inside the dialog runs the handler.
+			fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+			await waitFor(() => expect(onDelete).toHaveBeenCalledOnce());
+			expect(onDelete).toHaveBeenCalledWith(
+				expect.objectContaining({
+					data: { name: "Bob", email: "" },
+					preventDefault: expect.any(Function),
+				}),
+			);
+		});
+
+		it("does not run a confirmed action when the user cancels the dialog", async () => {
+			const onDelete = vi.fn();
+			render(<NowSchemaForm schema={simpleSchema} onDelete={onDelete} />);
+			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+			const dialog = await screen.findByRole("alertdialog");
+			fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+			expect(onDelete).not.toHaveBeenCalled();
+		});
+
+		it("hides Delete in create mode", () => {
+			render(
+				<NowSchemaForm
+					schema={simpleSchema}
+					mode="create"
+					onDelete={vi.fn()}
+				/>,
+			);
+			expect(
+				screen.queryByRole("button", { name: "Delete" }),
+			).not.toBeInTheDocument();
+		});
+
+		it("renders a fully custom action set via the actions prop", async () => {
+			const onClick = vi.fn();
+			render(
+				<NowSchemaForm
+					schema={simpleSchema}
+					actions={[{ name: "ping", label: "Ping", onClick }]}
+				/>,
+			);
+			expect(
+				screen.queryByRole("button", { name: "Save" }),
+			).not.toBeInTheDocument();
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button", { name: "Ping" }));
+			});
+			expect(onClick).toHaveBeenCalledOnce();
+		});
+
+		it("surfaces an error thrown by a non-submit action", async () => {
+			const onCancel = vi.fn(() => {
+				throw new Error("cancel failed");
+			});
+			render(<NowSchemaForm schema={simpleSchema} onCancel={onCancel} />);
+			fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+			await waitFor(() =>
+				expect(screen.getByText("cancel failed")).toBeInTheDocument(),
 			);
 		});
 	});
@@ -943,5 +1073,245 @@ describe("NowSchemaForm — table mode", () => {
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 		expect(submit).not.toHaveBeenCalled();
+	});
+
+	it("renders a Delete button by default in table mode (existing record)", () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+	});
+
+	it("suppresses the Delete button when deletable is false", () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		render(<NowSchemaForm table="incident" sysId="abc123" deletable={false} />);
+		expect(
+			screen.queryByRole("button", { name: "Delete" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("runs the Glide delete then onDeleted when Delete is clicked", async () => {
+		const remove = vi.fn().mockResolvedValue(undefined);
+		const onDeleted = vi.fn();
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(
+			<NowSchemaForm table="incident" sysId="abc123" onDeleted={onDeleted} />,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() => {
+			expect(remove).toHaveBeenCalledOnce();
+			expect(onDeleted).toHaveBeenCalledOnce();
+		});
+	});
+
+	it("skips the Glide delete when onDelete calls preventDefault", async () => {
+		const remove = vi.fn().mockResolvedValue(undefined);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		const onDelete = vi.fn(
+			({ preventDefault }: { preventDefault: () => void }) => {
+				preventDefault();
+			},
+		);
+		render(
+			<NowSchemaForm table="incident" sysId="abc123" onDelete={onDelete} />,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() => expect(onDelete).toHaveBeenCalled());
+		expect(remove).not.toHaveBeenCalled();
+	});
+
+	it("treats sysId '-1' as create mode and hides Delete", () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		render(<NowSchemaForm table="incident" sysId="-1" />);
+		expect(
+			screen.queryByRole("button", { name: "Delete" }),
+		).not.toBeInTheDocument();
+	});
+
+	describe("create mode (no sysId)", () => {
+		it("renders a Create button (not Save) and no Delete", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowSchemaForm table="incident" />);
+			expect(
+				screen.getByRole("button", { name: "Create" }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: "Save" }),
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: "Delete" }),
+			).not.toBeInTheDocument();
+		});
+
+		it("loads the create layout via the '-1' sentinel", () => {
+			render(<NowSchemaForm table="incident" />);
+			expect(vi.mocked(useGlideForm)).toHaveBeenCalledWith(
+				"incident",
+				"-1",
+				undefined,
+			);
+		});
+
+		it("inserts then calls onCreated with the new sysId, without reloading", async () => {
+			const reload = vi.fn().mockResolvedValue(undefined);
+			const submit = vi.fn().mockResolvedValue({ sysId: "new99" });
+			const onCreated = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideSubmit).mockReturnValue({
+				submit,
+				status: "idle",
+				error: null,
+			});
+			const { container } = render(
+				<NowSchemaForm table="incident" onCreated={onCreated} />,
+			);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+			await waitFor(() => {
+				expect(submit).toHaveBeenCalled();
+				expect(onCreated).toHaveBeenCalledWith("new99");
+			});
+			expect(reload).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("platform UI actions", () => {
+		function actionsResult(
+			buttons: FormActionsResult["buttons"],
+		): FormActionsResult {
+			return { buttons, links: [], contextMenu: [] };
+		}
+
+		it("renders fetched platform actions and filters the platform save verb", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a2",
+						name: "Save",
+						actionName: "sysverb_update_and_stay",
+						order: 0,
+						formStyle: "primary",
+					},
+					{
+						id: "a1",
+						name: "Resolve",
+						actionName: "resolve_incident",
+						order: 100,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowSchemaForm table="incident" sysId="abc123" />);
+			expect(
+				screen.getByRole("button", { name: "Resolve" }),
+			).toBeInTheDocument();
+			// The platform's own save verb is filtered; only the built-in Save remains.
+			expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+		});
+
+		it("executes a server action then reloads the record and the action set", async () => {
+			const reload = vi.fn().mockResolvedValue(undefined);
+			const reloadActions = vi.fn().mockResolvedValue(undefined);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a1",
+						name: "Resolve",
+						actionName: "resolve_incident",
+						order: 1,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: reloadActions,
+			});
+			render(<NowSchemaForm table="incident" sysId="abc123" />);
+			fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+			await waitFor(() => {
+				expect(vi.mocked(executeFormAction)).toHaveBeenCalledWith(
+					expect.objectContaining({
+						actionId: "a1",
+						table: "incident",
+						sysId: "abc123",
+					}),
+				);
+				expect(reload).toHaveBeenCalled();
+				expect(reloadActions).toHaveBeenCalled();
+			});
+		});
+
+		it("skips fetching platform actions when platformActions is false", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowSchemaForm
+					table="incident"
+					sysId="abc123"
+					platformActions={false}
+				/>,
+			);
+			expect(vi.mocked(useGlideActions)).toHaveBeenCalledWith(
+				"incident",
+				"abc123",
+				expect.objectContaining({ enabled: false }),
+			);
+		});
 	});
 });

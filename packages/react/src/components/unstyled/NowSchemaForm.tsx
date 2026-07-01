@@ -24,11 +24,13 @@
  *     exists. Customize the button text via `submitLabel`.
  */
 
-import type { UIOptions } from "@servicenow/core-components";
+import type { FormActionRecord, UIOptions } from "@servicenow/core-components";
 import {
 	displayStringOf,
+	executeFormAction,
 	type FieldSpec,
 	isDisplayMode,
+	serializeFormFields,
 	type UISchema,
 	walkSchema,
 } from "@servicenow/core-components";
@@ -41,22 +43,101 @@ import {
 	type ReactNode,
 	useCallback,
 	useEffect,
+	useId,
 	useMemo,
 	useState,
 } from "react";
 import { useDataLookup } from "../../hooks/useDataLookup";
+import { useGlideActions } from "../../hooks/useGlideActions";
+import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
 import { useGlideSubmit } from "../../hooks/useGlideSubmit";
 import { dispatchWidget } from "../../registry";
 import { registerDefaultWidgets } from "../../widgets/index";
-import { Button } from "./Button";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+} from "./AlertDialog";
+import { Button, type ButtonVariant } from "./Button";
 import { FieldWrapper } from "./FieldWrapper";
+import {
+	FormActionsContext,
+	type FormActionsValue,
+	useFormActionsRegistry,
+} from "./FormActionsContext";
 import { FormContext } from "./FormContext";
+import {
+	buildDefaultActions,
+	type FormAction,
+	type FormActionConfirm,
+	type FormActionContext,
+	type FormMode,
+} from "./formActions";
+import { NowFormActions } from "./NowFormActions";
 import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
+// Re-exported from the form's own entry so the action bar and its provider are
+// bundled with <NowSchemaForm> — they share one React context only when they
+// live in the same entry (the build ships standalone, un-split entries).
+export {
+	type FormActionsValue,
+	NowFormActions,
+	type NowFormActionsProps,
+	NowFormActionsProvider,
+	useFormActions,
+} from "./NowFormActions";
+
 registerDefaultWidgets();
+
+/**
+ * Platform save/update/insert/delete verbs — including the workspace `ws_`
+ * variants (`sysverb_ws_save`, `sysverb_ws_delete`). The form owns these via
+ * its built-in Save and Delete actions, so they're filtered out of the fetched
+ * platform actions to avoid duplicate buttons.
+ */
+const SAVE_DELETE_VERB = /^sysverb_(ws_)?(update|insert|save|delete)/;
+
+/** Map a platform UI Action's style hint to a Button variant. */
+function actionStyleToVariant(
+	style: FormActionRecord["formStyle"],
+): ButtonVariant {
+	if (style === "primary") return "primary";
+	if (style === "destructive") return "danger";
+	return "secondary";
+}
+
+type ResolvedConfirm = {
+	title: string;
+	description?: string;
+	confirmLabel: string;
+	cancelLabel: string;
+	confirmVariant: ButtonVariant;
+};
+
+/**
+ * Normalize an action's `confirm` (a plain message string or a
+ * {@link FormActionConfirm}) into the fields the confirmation dialog renders,
+ * falling back to the action's own label/variant.
+ */
+function resolveConfirm(action: FormAction): ResolvedConfirm {
+	const confirm = action.confirm;
+	const c: FormActionConfirm =
+		typeof confirm === "string" ? { description: confirm } : (confirm ?? {});
+	return {
+		title: c.title ?? "Are you sure?",
+		description: c.description,
+		confirmLabel: c.confirmLabel ?? action.label ?? "Confirm",
+		cancelLabel: c.cancelLabel ?? "Cancel",
+		confirmVariant: c.confirmVariant ?? action.variant ?? "primary",
+	};
+}
 
 /**
  * Argument passed to a consumer's `onSubmit`. Behaves like a synthetic
@@ -95,6 +176,22 @@ export type SubmitEvent = {
 
 type SubmitHandler = (event: SubmitEvent) => void | Promise<void>;
 
+/**
+ * Argument passed to a consumer's `onDelete`. Mirrors {@link SubmitEvent}:
+ * the form's default delete (Glide delete in table mode) runs AFTER your
+ * handler resolves, UNLESS you call `preventDefault()`. Use the intercept to
+ * confirm-with-your-own-modal, run a soft delete, or replace the default
+ * entirely.
+ */
+export type DeleteEvent = {
+	/** Current form values at the moment the user clicked Delete. */
+	data: Record<string, unknown>;
+	/** Skip the auto-wired default delete. No-op in schema mode. */
+	preventDefault: () => void;
+};
+
+type DeleteHandler = (event: DeleteEvent) => void | Promise<void>;
+
 type CommonProps = {
 	/** Show only the fields listed in <NowSchemaField> children, in markup order. */
 	selective?: boolean;
@@ -106,8 +203,48 @@ type CommonProps = {
 	 * with no intercept.
 	 */
 	onSubmit?: SubmitHandler;
+	/**
+	 * Delete handler. Receives `{ data, preventDefault }`. In table mode the
+	 * auto-wired Glide delete runs after this resolves unless you call
+	 * `preventDefault()`. Providing this (or running in table mode) surfaces a
+	 * Delete action in the footer — but only when editing an existing record.
+	 */
+	onDelete?: DeleteHandler;
+	/** Called after a delete succeeds — e.g. to navigate away from the record. */
+	onDeleted?: () => void;
+	/**
+	 * Whether the Delete action is available. Defaults to `true`, so a table-mode
+	 * form (which has an auto-wired Glide delete) shows Delete when editing an
+	 * existing record. Set `false` to suppress it. In schema mode Delete only
+	 * appears when you also provide `onDelete`.
+	 */
+	deletable?: boolean;
+	/** Cancel handler. Providing this surfaces a Cancel action in the footer. */
+	onCancel?: () => void;
+	/**
+	 * Override the footer actions entirely. When set, the default
+	 * Save/Delete/Cancel set is not built — you render exactly these.
+	 */
+	actions?: FormAction[];
+	/**
+	 * Suppress the built-in footer action bar. The actions are still computed
+	 * and published to the nearest {@link NowFormActionsProvider}, so you can
+	 * render them elsewhere (e.g. a header) with `<NowFormActions>`. Defaults to
+	 * `false`.
+	 */
+	hideActions?: boolean;
+	/**
+	 * Whether the form is creating a new record or editing an existing one.
+	 * Drives mode-aware actions (Delete hides in `"create"`). Defaults to
+	 * `"edit"` in schema mode, and is derived from the sys_id in table mode.
+	 */
+	mode?: FormMode;
 	/** Label for the default Save button. Defaults to "Save". */
 	submitLabel?: string;
+	/** Label for the default Delete button. Defaults to "Delete". */
+	deleteLabel?: string;
+	/** Label for the default Cancel button. Defaults to "Cancel". */
+	cancelLabel?: string;
 	/**
 	 * Render every field read-only. A per-field `ui:readonly` (or
 	 * `<NowSchemaField readOnly>`) still wins, so individual fields can opt back
@@ -126,14 +263,30 @@ type CommonProps = {
 type TableModeProps = CommonProps & {
 	/** Glide table name. Form fetches schema, UI, and record automatically. */
 	table: string;
-	/** Record sys_id to load. */
-	sysId: string;
+	/**
+	 * Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record
+	 * form: the form loads the table's create layout with default values and
+	 * inserts on save.
+	 */
+	sysId?: string;
+	/**
+	 * Called after a new record is inserted, with its sys_id — e.g. to navigate
+	 * to the saved record. Only fires in create mode.
+	 */
+	onCreated?: (sysId: string) => void;
 	/**
 	 * Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to
 	 * the GraphQL `view` variable on `nowSchemaUiForm`. Falls back to the
 	 * platform default when omitted.
 	 */
 	view?: string;
+	/**
+	 * Fetch and render the record's platform UI Actions (Resolve, etc.) —
+	 * condition/ACL-filtered server-side — alongside the built-in Save/Delete/
+	 * Cancel. Defaults to `true`. Set `false` to skip the extra round-trip and
+	 * show only the built-in actions.
+	 */
+	platformActions?: boolean;
 	schema?: never;
 	ui?: never;
 	data?: never;
@@ -179,21 +332,56 @@ function GlideBackedForm(props: TableModeProps) {
 	const {
 		table,
 		sysId,
+		onCreated,
 		view,
 		onSubmit,
+		onDelete,
+		onDeleted,
+		onCancel,
+		deletable,
+		platformActions = true,
+		actions,
+		hideActions,
+		mode,
 		selective,
 		className,
 		submitLabel,
+		deleteLabel,
+		cancelLabel,
 		readOnly,
 		displayMode,
 		children,
 	} = props;
+
+	// A missing/`"-1"`/empty sys_id means "new record". The form-layout query
+	// needs the explicit `"-1"` sentinel to return the create layout + defaults
+	// (an empty string yields no fields), so normalize to it for every Glide
+	// call. Save then inserts (see useGlideSubmit) instead of updating.
+	const isCreate = !sysId || sysId === "-1";
+	const loadSysId = isCreate ? "-1" : sysId;
+
 	const { form, error, reload } = useGlideForm(
 		table,
-		sysId,
+		loadSysId,
 		view ? { view } : undefined,
 	);
-	const { submit } = useGlideSubmit(table, sysId);
+	const { submit } = useGlideSubmit(table, loadSysId);
+	const { remove } = useGlideDelete(table, loadSysId);
+	const encodedRecord = form?.meta.encodedRecord;
+	// Platform actions ride along with the form load (one round-trip). Only fetch
+	// them separately when the combined query returned none — i.e. an older
+	// instance whose schema lacks the `uiActions` backend, where useGlideActions
+	// can still reach the Lit `getFormActions` fallback.
+	const combinedActions = form?.actions ?? null;
+	const needsActionFallback =
+		platformActions && !actions && !!form && combinedActions === null;
+	const { actions: fallbackActions, reload: reloadFallbackActions } =
+		useGlideActions(table, loadSysId, {
+			view,
+			encodedRecord,
+			enabled: needsActionFallback,
+		});
+	const uiActions = combinedActions ?? fallbackActions;
 	const [data, setData] = useState<Record<string, unknown>>({});
 	const [displayValues, setDisplayValues] = useState<Record<string, string>>(
 		{},
@@ -203,7 +391,7 @@ function GlideBackedForm(props: TableModeProps) {
 	// edits, via the table's data-lookup definitions.
 	const { recompute } = useDataLookup({
 		table,
-		sysId,
+		sysId: loadSysId,
 		fields: form?.dataLookupFields,
 		encodedRecord: form?.meta.encodedRecord,
 	});
@@ -237,11 +425,67 @@ function GlideBackedForm(props: TableModeProps) {
 	// onSubmit owns its own refresh, so we don't reload after it.
 	const saveAndRefresh = useCallback(
 		async (next: Record<string, unknown>) => {
-			await submit(next);
+			const result = await submit(next);
+			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
+			// the saved record) — there's no point reloading the throwaway draft.
+			if (isCreate) {
+				if (result.sysId) onCreated?.(result.sysId);
+				return;
+			}
 			await reload();
 		},
-		[submit, reload],
+		[submit, reload, isCreate, onCreated],
 	);
+
+	// Default delete: hit the Glide delete endpoint. The form composes this with
+	// a consumer `onDelete` intercept; `onDeleted` (navigation) fires after.
+	const deleteRecord = useCallback(async () => {
+		await remove();
+	}, [remove]);
+
+	// Map the server-fetched platform UI Actions (Resolve, etc.) into the form's
+	// action model. Save/update/delete verbs are dropped — the built-in
+	// Save/Delete own those — so this surfaces the table-specific extras. A
+	// server action POSTs the current edits to the UI-action endpoint, then
+	// reloads the record + the action set (conditions re-evaluate). A client
+	// action has no scripting sandbox here, so it defers to `onClientAction`.
+	const extraActions = useMemo<FormAction[]>(() => {
+		const buttons = uiActions?.buttons;
+		if (!buttons?.length) return [];
+		return buttons
+			.filter((a) => !SAVE_DELETE_VERB.test(a.actionName))
+			.sort((a, b) => a.order - b.order)
+			.map((a) => ({
+				name: `platform:${a.id || a.actionName}`,
+				label: a.name,
+				title: a.hint,
+				variant: actionStyleToVariant(a.formStyle),
+				onClick: async (ctx) => {
+					await executeFormAction({
+						actionId: a.id,
+						table,
+						sysId: loadSysId,
+						fields: serializeFormFields(ctx.data, displayValues),
+						encodedRecord,
+					});
+					// reload() re-fetches the form, which re-fetches its combined
+					// actions too; only refresh the standalone fallback separately.
+					await reload();
+					if (needsActionFallback) await reloadFallbackActions();
+				},
+			}));
+	}, [
+		uiActions,
+		table,
+		loadSysId,
+		displayValues,
+		encodedRecord,
+		reload,
+		needsActionFallback,
+		reloadFallbackActions,
+	]);
+
+	const derivedMode: FormMode = mode ?? (isCreate ? "create" : "edit");
 
 	if (error) {
 		return (
@@ -263,13 +507,25 @@ function GlideBackedForm(props: TableModeProps) {
 			displayValues={displayValues}
 			onSubmit={onSubmit}
 			defaultSave={saveAndRefresh}
+			onDelete={onDelete}
+			onDeleted={onDeleted}
+			defaultDelete={deleteRecord}
+			deletable={deletable}
+			reload={reload}
+			onCancel={onCancel}
+			actions={actions}
+			hideActions={hideActions}
+			extraActions={extraActions}
+			mode={derivedMode}
 			selective={selective}
 			className={className}
 			submitLabel={submitLabel}
+			deleteLabel={deleteLabel}
+			cancelLabel={cancelLabel}
 			readOnly={readOnly}
 			displayMode={displayMode}
 			glideTable={table}
-			glideSysId={sysId}
+			glideSysId={loadSysId}
 		>
 			{children}
 		</SchemaDrivenForm>
@@ -284,11 +540,18 @@ function GlideBackedForm(props: TableModeProps) {
  *   - `defaultSave` — the auto-wired Glide save. Used directly when the
  *     consumer doesn't provide `onSubmit`; surfaced to a consumer-provided
  *     `onSubmit` via `helpers.save` for the augment pattern.
+ *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
+ *   - `reload` — re-fetch the record; exposed to action handlers.
  */
 type SchemaDrivenFormProps = SchemaModeProps & {
 	glideTable?: string;
 	glideSysId?: string;
 	defaultSave?: (data: Record<string, unknown>) => Promise<void>;
+	defaultDelete?: () => Promise<void>;
+	deletable?: boolean;
+	/** Server-fetched platform actions (Resolve, etc.) woven into the defaults. */
+	extraActions?: FormAction[];
+	reload?: () => Promise<void>;
 };
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -302,14 +565,31 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		selective = false,
 		className,
 		onSubmit,
-		submitLabel = "Save",
+		onDelete,
+		onDeleted,
+		onCancel,
+		deletable = true,
+		actions,
+		hideActions = false,
+		extraActions,
+		mode = "edit",
+		submitLabel: submitLabelProp,
+		deleteLabel = "Delete",
+		cancelLabel = "Cancel",
 		readOnly = false,
 		displayMode = "edit",
 		glideTable,
 		glideSysId,
 		defaultSave,
+		defaultDelete,
+		reload,
 		children,
 	} = props;
+
+	// Default the submit label to the mode: "Create" for a new record, "Save"
+	// when editing. An explicit `submitLabel` always wins.
+	const submitLabel =
+		submitLabelProp ?? (mode === "create" ? "Create" : "Save");
 
 	const isControlled = data !== undefined;
 	const [internalData, setInternalData] = useState<Record<string, unknown>>(
@@ -365,8 +645,18 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			setValue,
 			table: glideTable,
 			sysId: glideSysId,
+			mode,
 		}),
-		[schema, ui, currentData, displayValues, setValue, glideTable, glideSysId],
+		[
+			schema,
+			ui,
+			currentData,
+			displayValues,
+			setValue,
+			glideTable,
+			glideSysId,
+			mode,
+		],
 	);
 
 	// Submit flow — event-style:
@@ -405,6 +695,152 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		},
 		[hasSubmit, onSubmit, defaultSave, currentData],
 	);
+
+	// Delete flow — mirrors submit: await the consumer intercept (if any), then
+	// run the auto-wired Glide delete unless prevented, then fire onDeleted.
+	const hasDelete = !!onDelete || (deletable && !!defaultDelete);
+	const deleteHandler = useMemo(() => {
+		if (!hasDelete) return undefined;
+		return async () => {
+			let defaultPrevented = false;
+			if (onDelete) {
+				await onDelete({
+					data: currentData,
+					preventDefault: () => {
+						defaultPrevented = true;
+					},
+				});
+			}
+			if (!defaultPrevented && defaultDelete) {
+				await defaultDelete();
+			}
+			onDeleted?.();
+		};
+	}, [hasDelete, onDelete, defaultDelete, onDeleted, currentData]);
+
+	// Context handed to every action handler/predicate.
+	const actionCtx = useMemo<FormActionContext>(
+		() => ({
+			data: currentData,
+			mode,
+			table: glideTable,
+			sysId: glideSysId,
+			reload: reload ?? (async () => {}),
+		}),
+		[currentData, mode, glideTable, glideSysId, reload],
+	);
+
+	// Resolve the footer set: an explicit `actions` prop wins; otherwise build
+	// the mode-aware defaults from the wired handlers.
+	const resolvedActions = useMemo(
+		() =>
+			actions ??
+			buildDefaultActions({
+				hasSubmit,
+				onDelete: deleteHandler,
+				onCancel,
+				extraActions,
+				submitLabel,
+				deleteLabel,
+				cancelLabel,
+			}),
+		[
+			actions,
+			hasSubmit,
+			deleteHandler,
+			onCancel,
+			extraActions,
+			submitLabel,
+			deleteLabel,
+			cancelLabel,
+		],
+	);
+
+	const visibleActions = useMemo(
+		() => resolvedActions.filter((a) => !a.hidden?.(actionCtx)),
+		[resolvedActions, actionCtx],
+	);
+
+	// Which non-submit action is currently running (drives its busy label and
+	// disables the rest). The submit action uses `submitting` instead.
+	const [busyAction, setBusyAction] = useState<string | null>(null);
+	const [actionError, setActionError] = useState<string | null>(null);
+	const busy = submitting || busyAction !== null;
+
+	// Actually run an action's handler, tracking busy state + surfacing errors.
+	const executeAction = useCallback(
+		async (action: FormAction) => {
+			if (!action.onClick) return;
+			setBusyAction(action.name);
+			setActionError(null);
+			try {
+				await action.onClick(actionCtx);
+			} catch (err) {
+				setActionError(err instanceof Error ? err.message : String(err));
+			} finally {
+				setBusyAction(null);
+			}
+		},
+		[actionCtx],
+	);
+
+	// The action awaiting confirmation (drives the <AlertDialog> below). An
+	// action with `confirm` opens the dialog first; everything else runs
+	// immediately.
+	const [confirming, setConfirming] = useState<FormAction | null>(null);
+	const runAction = useCallback(
+		(action: FormAction) => {
+			if (!action.onClick) return;
+			if (action.confirm) {
+				setConfirming(action);
+				return;
+			}
+			void executeAction(action);
+		},
+		[executeAction],
+	);
+	const confirmPrompt = confirming ? resolveConfirm(confirming) : null;
+
+	// Stable id so a submit button rendered outside the <form> (e.g. a header
+	// bar via <NowFormActions>) can associate via `form={formId}`.
+	const formId = useId();
+
+	// The single source of truth shared by the footer bar and any external
+	// <NowFormActions>. Provided to descendants below and — when a
+	// <NowFormActionsProvider> wraps this form — published up to it so bars
+	// rendered outside the form can bind to it.
+	const formActionsValue = useMemo<FormActionsValue>(
+		() => ({
+			actions: visibleActions,
+			runAction,
+			actionCtx,
+			submitting,
+			busyAction,
+			busy,
+			submitError,
+			actionError,
+			formId,
+		}),
+		[
+			visibleActions,
+			runAction,
+			actionCtx,
+			submitting,
+			busyAction,
+			busy,
+			submitError,
+			actionError,
+			formId,
+		],
+	);
+
+	const actionsRegistry = useFormActionsRegistry();
+	// Publish the current value up to the nearest provider on every change (no
+	// null gap), and clear the registration only when this form unmounts.
+	useEffect(() => {
+		actionsRegistry?.register(formActionsValue);
+	}, [actionsRegistry, formActionsValue]);
+	useEffect(() => () => actionsRegistry?.register(null), [actionsRegistry]);
 
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
@@ -484,80 +920,117 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	return (
 		<FormContext.Provider value={ctxValue}>
-			<form
-				className={`ds-form${className ? ` ${className}` : ""}`}
-				onSubmit={handleSubmit}
-				noValidate
-			>
-				{sections ? (
-					<>
-						{primarySections.map((section, sIdx) => (
-							<fieldset
-								key={section.sysId || sIdx}
-								className="ds-form__section"
-							>
-								{renderSectionRows(section)}
-							</fieldset>
-						))}
-						{tabSections.length === 1 && (
-							<fieldset
-								key={tabSections[0].sysId || "section-1"}
-								className="ds-form__section"
-							>
-								<legend className="ds-form__section-caption">
-									{tabSections[0].captionDisplay}
-								</legend>
-								{renderSectionRows(tabSections[0])}
-							</fieldset>
-						)}
-						{tabSections.length > 1 && (
-							<Tabs defaultValue={tabValue(tabSections[0], 0)}>
-								<TabsList>
+			<FormActionsContext.Provider value={formActionsValue}>
+				<form
+					id={formId}
+					className={`ds-form${className ? ` ${className}` : ""}`}
+					onSubmit={handleSubmit}
+					noValidate
+				>
+					{sections ? (
+						<>
+							{primarySections.map((section, sIdx) => (
+								<fieldset
+									key={section.sysId || sIdx}
+									className="ds-form__section"
+								>
+									{renderSectionRows(section)}
+								</fieldset>
+							))}
+							{tabSections.length === 1 && (
+								<fieldset
+									key={tabSections[0].sysId || "section-1"}
+									className="ds-form__section"
+								>
+									<legend className="ds-form__section-caption">
+										{tabSections[0].captionDisplay}
+									</legend>
+									{renderSectionRows(tabSections[0])}
+								</fieldset>
+							)}
+							{tabSections.length > 1 && (
+								<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+									<TabsList>
+										{tabSections.map((section, tIdx) => (
+											<TabsTrigger
+												key={section.sysId || tIdx}
+												value={tabValue(section, tIdx)}
+											>
+												{section.captionDisplay}
+											</TabsTrigger>
+										))}
+									</TabsList>
 									{tabSections.map((section, tIdx) => (
-										<TabsTrigger
+										<TabsContent
 											key={section.sysId || tIdx}
 											value={tabValue(section, tIdx)}
 										>
-											{section.captionDisplay}
-										</TabsTrigger>
+											{renderSectionRows(section)}
+										</TabsContent>
 									))}
-								</TabsList>
-								{tabSections.map((section, tIdx) => (
-									<TabsContent
-										key={section.sysId || tIdx}
-										value={tabValue(section, tIdx)}
+								</Tabs>
+							)}
+						</>
+					) : (
+						fields.map((field) => (
+							<FieldRenderer
+								key={field.name}
+								field={field}
+								override={overrides.byName[field.name]}
+								value={currentData[field.name]}
+								displayValue={displayValues[field.name]}
+								setValue={setValue}
+								formReadOnly={readOnly}
+								formDisplayMode={displayMode}
+							/>
+						))
+					)}
+					{/* Footer bar — reads the same context as any external
+					    <NowFormActions>. `hideActions` suppresses it while still
+					    publishing the actions for a header/toolbar to render. */}
+					{!hideActions && <NowFormActions />}
+				</form>
+				{/* Confirmation for any action with `confirm` (e.g. the built-in
+				    Delete) — a real dialog rather than window.confirm. Portaled, so
+				    it works even when the triggering button is an external
+				    <NowFormActions> in a header. */}
+				<AlertDialog
+					open={confirming !== null}
+					onOpenChange={(open) => {
+						if (!open) setConfirming(null);
+					}}
+				>
+					{confirmPrompt && (
+						<AlertDialogContent>
+							<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
+							{confirmPrompt.description && (
+								<AlertDialogDescription>
+									{confirmPrompt.description}
+								</AlertDialogDescription>
+							)}
+							<AlertDialogFooter>
+								<AlertDialogCancel asChild>
+									<Button variant="secondary">
+										{confirmPrompt.cancelLabel}
+									</Button>
+								</AlertDialogCancel>
+								<AlertDialogAction asChild>
+									<Button
+										variant={confirmPrompt.confirmVariant}
+										onClick={() => {
+											const action = confirming;
+											setConfirming(null);
+											if (action) void executeAction(action);
+										}}
 									>
-										{renderSectionRows(section)}
-									</TabsContent>
-								))}
-							</Tabs>
-						)}
-					</>
-				) : (
-					fields.map((field) => (
-						<FieldRenderer
-							key={field.name}
-							field={field}
-							override={overrides.byName[field.name]}
-							value={currentData[field.name]}
-							displayValue={displayValues[field.name]}
-							setValue={setValue}
-							formReadOnly={readOnly}
-							formDisplayMode={displayMode}
-						/>
-					))
-				)}
-				{hasSubmit && (
-					<div className="ds-form__submit-row">
-						<Button type="submit" disabled={submitting}>
-							{submitting ? "Saving…" : submitLabel}
-						</Button>
-						{submitError && (
-							<span className="ds-form__submit-error">{submitError}</span>
-						)}
-					</div>
-				)}
-			</form>
+										{confirmPrompt.confirmLabel}
+									</Button>
+								</AlertDialogAction>
+							</AlertDialogFooter>
+						</AlertDialogContent>
+					)}
+				</AlertDialog>
+			</FormActionsContext.Provider>
 		</FormContext.Provider>
 	);
 }
