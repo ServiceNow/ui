@@ -63,6 +63,19 @@ jobs:
 
       - name: CI (build, typecheck, lint)
         run: pnpm run ci
-      
+
       - name: Post coverage comment
         uses: davelosert/vitest-coverage-report-action@v2
+
+      # Storybook interaction tests run in a real headless browser
+      # (Playwright/Chromium) via @storybook/addon-vitest — separate from the
+      # jsdom `pnpm run ci` suite above. Gated to a single matrix node version
+      # so the ~170 MB browser download + run happens once, not per-version.
+      # Remove these two steps if the browser run isn't worth keeping in CI.
+      - name: Install Playwright Chromium
+        if: matrix.node-version == needs.versions.outputs.nvmrc
+        run: pnpm --filter @servicenow/react-components exec playwright install --with-deps chromium
+
+      - name: Storybook interaction tests
+        if: matrix.node-version == needs.versions.outputs.nvmrc
+        run: pnpm --filter @servicenow/react-components test:storybook
