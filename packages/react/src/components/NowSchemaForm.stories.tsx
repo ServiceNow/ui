@@ -228,7 +228,8 @@ export const CustomRender: Story = {
 					name="first_name"
 					render={({ value, setValue }) => (
 						<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-							<span
+							<label
+								htmlFor="custom-first-name"
 								style={{
 									padding: "2px 8px",
 									borderRadius: 12,
@@ -239,8 +240,9 @@ export const CustomRender: Story = {
 								}}
 							>
 								First name
-							</span>
+							</label>
 							<input
+								id="custom-first-name"
 								type="text"
 								value={(value as string) ?? ""}
 								onChange={(e) => setValue(e.target.value)}
@@ -281,14 +283,15 @@ export default function Story() {
         name="first_name"
         render={({ value, setValue }) => (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{
+            <label htmlFor="custom-first-name" style={{
               padding: '2px 8px', borderRadius: 12,
               background: '#dbeafe', color: '#1e3a8a',
               fontSize: 12, fontWeight: 600,
             }}>
               First name
-            </span>
+            </label>
             <input
+              id="custom-first-name"
               type="text"
               value={value ?? ''}
               onChange={(e) => setValue(e.target.value)}
@@ -878,7 +881,8 @@ export const CustomRenderInteraction: Story = {
 					name="first_name"
 					render={({ value, setValue }) => (
 						<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-							<span
+							<label
+								htmlFor="custom-first-name"
 								style={{
 									padding: "2px 8px",
 									borderRadius: 12,
@@ -889,8 +893,9 @@ export const CustomRenderInteraction: Story = {
 								}}
 							>
 								First name
-							</span>
+							</label>
 							<input
+								id="custom-first-name"
 								type="text"
 								value={(value as string) ?? ""}
 								onChange={(e) => setValue(e.target.value)}

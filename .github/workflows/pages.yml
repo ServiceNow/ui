@@ -39,7 +39,7 @@ jobs:
       - name: Build React Storybook
         run: pnpm --filter @servicenow/react-components build-storybook
         env:
-          SB_BASE: /ui-components/react/
+          SB_BASE: /${{ github.event.repository.name }}/react/
 
       - name: Assemble site
         run: |
