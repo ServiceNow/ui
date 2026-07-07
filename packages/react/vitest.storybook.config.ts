@@ -27,13 +27,18 @@ import { defineConfig } from "vitest/config";
 const here = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-	plugins: [storybookTest({ configDir: resolve(here, ".storybook") })],
+	plugins: [
+		storybookTest({
+			configDir: resolve(here, ".storybook"),
+			tags: { include: ["interaction"] },
+		}),
+	],
 	test: {
 		name: "storybook",
 		browser: {
 			enabled: true,
 			provider: playwright(),
-			headless: true,
+			headless: process.env.HEADLESS !== "false",
 			instances: [{ browser: "chromium" }],
 		},
 	},

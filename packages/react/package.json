@@ -32,12 +32,13 @@
 		"build": "tsup",
 		"dev": "tsup --watch",
 		"typecheck": "tsc --noEmit",
-		"test": "FORCE_COLOR=1 vitest run",
-		"test:watch": "vitest",
-		"test:coverage": "FORCE_COLOR=1 vitest run --coverage",
+		"test": "pnpm run test:unit && pnpm run test:interaction",
+		"test:unit": "FORCE_COLOR=1 vitest run --coverage",
+		"test:unit:watch": "vitest",
+		"test:interaction": "vitest run --config vitest.storybook.config.ts",
+		"test:interaction:watch": "HEADLESS=false vitest watch --config vitest.storybook.config.ts",
 		"storybook": "storybook dev -p 6006",
-		"build-storybook": "storybook build -o storybook-static",
-		"test:storybook": "vitest run --config vitest.storybook.config.ts"
+		"build-storybook": "storybook build -o storybook-static"
 	},
 	"dependencies": {
 		"@radix-ui/react-accordion": "1.2.13",

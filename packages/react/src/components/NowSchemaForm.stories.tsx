@@ -631,7 +631,7 @@ export default function Story() {
 
 export const FillAndSubmit: Story = {
 	name: "Fill and submit",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			formFixtures.byoSchema.data,
@@ -685,7 +685,7 @@ export const FillAndSubmit: Story = {
 
 export const DefaultInteraction: Story = {
 	name: "Default (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
@@ -727,7 +727,7 @@ export const DefaultInteraction: Story = {
 
 export const SchemaFilteredInteraction: Story = {
 	name: "Schema filtered (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
@@ -789,7 +789,7 @@ export const SchemaFilteredInteraction: Story = {
 
 export const UiOverridesInteraction: Story = {
 	name: "UI overrides (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
@@ -856,7 +856,7 @@ export const UiOverridesInteraction: Story = {
 
 export const CustomRenderInteraction: Story = {
 	name: "Custom render (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
@@ -934,7 +934,7 @@ export const CustomRenderInteraction: Story = {
 
 export const InterceptSubmitInteraction: Story = {
 	name: "Intercept submit (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
@@ -983,7 +983,7 @@ export const InterceptSubmitInteraction: Story = {
 
 export const KitchenSinkInteraction: Story = {
 	name: "Kitchen sink (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			formFixtures.kitchenSink.data,
@@ -1055,7 +1055,7 @@ export const KitchenSinkInteraction: Story = {
 
 export const EmptyInteraction: Story = {
 	name: "Empty (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	render: () => {
 		const [data, setData] = useState<Record<string, unknown>>({});
 		return (

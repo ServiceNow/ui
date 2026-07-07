@@ -224,7 +224,7 @@ export default function Story() {
 
 export const RowAndGroupInteraction: Story = {
 	name: "Row click and group expand",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	args: {
 		records: listRecords,
 		columns: listColumns,
@@ -263,7 +263,7 @@ export const RowAndGroupInteraction: Story = {
 
 export const DefaultInteraction: Story = {
 	name: "Default row click",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	args: {
 		records: listRecords,
 		columns: listColumns,
@@ -296,7 +296,7 @@ export const DefaultInteraction: Story = {
 
 export const AutoColumnsInteraction: Story = {
 	name: "Auto-detected columns (interaction)",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	args: {
 		records: listRecords,
 		caption: "Auto-detected columns",
@@ -328,7 +328,7 @@ export const AutoColumnsInteraction: Story = {
 
 export const GroupedInteraction: Story = {
 	name: "Grouped expand and collapse",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	args: {
 		records: listRecords,
 		columns: listColumns,
@@ -367,7 +367,7 @@ export const GroupedInteraction: Story = {
 
 export const EmptyInteraction: Story = {
 	name: "Empty list message",
-	tags: ["!dev"],
+	tags: ["!dev", "interaction"],
 	args: {
 		records: [],
 		columns: listColumns,
