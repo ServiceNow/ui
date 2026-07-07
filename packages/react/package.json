@@ -34,7 +34,10 @@
 		"typecheck": "tsc --noEmit",
 		"test": "FORCE_COLOR=1 vitest run",
 		"test:watch": "vitest",
-		"test:coverage": "FORCE_COLOR=1 vitest run --coverage"
+		"test:coverage": "FORCE_COLOR=1 vitest run --coverage",
+		"storybook": "storybook dev -p 6006",
+		"build-storybook": "storybook build -o storybook-static",
+		"test:storybook": "vitest run --config vitest.storybook.config.ts"
 	},
 	"dependencies": {
 		"@radix-ui/react-accordion": "1.2.13",
@@ -63,17 +66,25 @@
 		"@types/json-schema": "catalog:"
 	},
 	"devDependencies": {
-		"@testing-library/jest-dom": "6.9.1",
-		"@testing-library/react": "16.3.2",
-		"@testing-library/user-event": "14.6.1",
-		"@types/react": "19.2.17",
-		"@types/react-dom": "19.2.3",
-		"@vitest/coverage-istanbul": "4.1.9",
-		"jsdom": "29.1.1",
-		"postcss-import": "^16.1.1",
+		"@storybook/addon-vitest": "catalog:",
+		"@storybook/react-vite": "catalog:",
+		"@testing-library/jest-dom": "catalog:",
+		"@testing-library/react": "catalog:",
+		"@testing-library/user-event": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"@vitest/browser": "catalog:",
+		"@vitest/browser-playwright": "catalog:",
+		"@vitest/coverage-istanbul": "catalog:",
+		"jsdom": "catalog:",
+		"playwright": "catalog:",
+		"postcss-import": "catalog:",
+		"storybook": "catalog:",
+		"storybook-addon-code-editor": "catalog:",
 		"tsup": "catalog:",
 		"typescript": "catalog:",
-		"vitest": "4.1.9"
+		"vite": "catalog:",
+		"vitest": "catalog:"
 	},
 	"peerDependencies": {
 		"react": ">=18",

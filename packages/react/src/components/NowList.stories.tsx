@@ -1,0 +1,386 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import React from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
+import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { listColumns, listRecords } from "../stories/fixtures";
+import { NowList } from "./NowList";
+
+const meta = {
+	title: "NowList",
+	component: NowList,
+	parameters: { layout: "padded" },
+	argTypes: {
+		onRowClick: { action: "rowClicked" },
+	},
+	// `fn()` makes onRowClick a spy so play functions can assert on it (and it
+	// still logs to the Actions panel). Storybook resets it before each story.
+	args: { onRowClick: fn() },
+} satisfies Meta<typeof NowList>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+// `default: React` is required — the classic JSX transform emits
+// React.createElement(...) calls, so React must be in scope.
+const availableImports = {
+	react: { __esModule: true, default: React },
+	"@servicenow/react-components": { NowList },
+};
+
+const inlineRecords = `
+const records = [
+  { sysId: "a1", fields: {
+    number:            { value: "INC0010001", displayValue: "INC0010001" },
+    short_description: { value: "Email is down", displayValue: "Email is down" },
+    priority:          { value: "1", displayValue: "1 - Critical" },
+    state:             { value: "2", displayValue: "In Progress" },
+    assigned_to:       { value: "62826bf0", displayValue: "Jackie Chan" },
+  }},
+  { sysId: "a2", fields: {
+    number:            { value: "INC0010002", displayValue: "INC0010002" },
+    short_description: { value: "VPN drops every few minutes", displayValue: "VPN drops every few minutes" },
+    priority:          { value: "2", displayValue: "2 - High" },
+    state:             { value: "1", displayValue: "New" },
+    assigned_to:       { value: "beth", displayValue: "Beth Anglin" },
+  }},
+  { sysId: "a3", fields: {
+    number:            { value: "INC0010003", displayValue: "INC0010003" },
+    short_description: { value: "Printer on 3rd floor jammed", displayValue: "Printer on 3rd floor jammed" },
+    priority:          { value: "4", displayValue: "4 - Low" },
+    state:             { value: "6", displayValue: "Resolved" },
+    assigned_to:       { value: "fred", displayValue: "Fred Luddy" },
+  }},
+  { sysId: "a4", fields: {
+    number:            { value: "INC0010004", displayValue: "INC0010004" },
+    short_description: { value: "Laptop won't boot after update", displayValue: "Laptop won't boot after update" },
+    priority:          { value: "2", displayValue: "2 - High" },
+    state:             { value: "2", displayValue: "In Progress" },
+    assigned_to:       { value: "62826bf0", displayValue: "Jackie Chan" },
+  }},
+  { sysId: "a5", fields: {
+    number:            { value: "INC0010005", displayValue: "INC0010005" },
+    short_description: { value: "Request for new monitor", displayValue: "Request for new monitor" },
+    priority:          { value: "4", displayValue: "4 - Low" },
+    state:             { value: "1", displayValue: "New" },
+    assigned_to:       { value: "beth", displayValue: "Beth Anglin" },
+  }},
+];
+`.trim();
+
+const inlineColumns = `
+const columns = [
+  { field: "number",            label: "Number",           width: 120 },
+  { field: "short_description", label: "Short description" },
+  { field: "priority",          label: "Priority",         width: 120 },
+  { field: "state",             label: "State",            width: 140 },
+  { field: "assigned_to",       label: "Assigned to",      width: 160 },
+];
+`.trim();
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Default — explicit records + columns
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Default: Story = {
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		caption: "Incidents",
+	},
+};
+
+makeLiveEditStory(Default, {
+	availableImports,
+	code: `
+import React from "react";
+import { NowList } from "@servicenow/react-components";
+
+${inlineRecords}
+
+${inlineColumns}
+
+export default function Story() {
+  return (
+    <NowList
+      records={records}
+      columns={columns}
+      caption="Incidents"
+    />
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * AutoColumns — columns inferred from the first row's fields
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const AutoColumns: Story = {
+	args: {
+		records: listRecords,
+		caption: "Auto-detected columns",
+	},
+};
+
+makeLiveEditStory(AutoColumns, {
+	availableImports,
+	code: `
+import React from "react";
+import { NowList } from "@servicenow/react-components";
+
+${inlineRecords}
+
+// No columns prop — headers are inferred from the first record's fields.
+export default function Story() {
+  return (
+    <NowList
+      records={records}
+      caption="Auto-detected columns"
+    />
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Grouped — client-side grouping via defaultGroupBy
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Grouped: Story = {
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		defaultGroupBy: "priority",
+		caption: "Grouped by Priority",
+	},
+};
+
+makeLiveEditStory(Grouped, {
+	availableImports,
+	code: `
+import React from "react";
+import { NowList } from "@servicenow/react-components";
+
+${inlineRecords}
+
+${inlineColumns}
+
+export default function Story() {
+  return (
+    <NowList
+      records={records}
+      columns={columns}
+      defaultGroupBy="priority"
+      caption="Grouped by Priority"
+    />
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Empty — zero rows
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Empty: Story = {
+	args: {
+		records: [],
+		columns: listColumns,
+		caption: "Empty list",
+		emptyMessage: "No incidents found.",
+	},
+};
+
+makeLiveEditStory(Empty, {
+	availableImports,
+	code: `
+import React from "react";
+import { NowList } from "@servicenow/react-components";
+
+${inlineColumns}
+
+export default function Story() {
+  return (
+    <NowList
+      records={[]}
+      columns={columns}
+      caption="Empty list"
+      emptyMessage="No incidents found."
+    />
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Interaction tests — NOT wrapped with makeLiveEditStory.
+ *
+ * Each story below is a dedicated interaction-test variant. Keeping them
+ * separate leaves the live-editor demo stories untouched while giving the
+ * Storybook Interactions panel — and @storybook/addon-vitest (run via
+ * `pnpm test:storybook`) — real play functions to run.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const RowAndGroupInteraction: Story = {
+	name: "Row click and group expand",
+	tags: ["!dev"],
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		defaultGroupBy: "priority",
+		caption: "Incidents",
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+
+		// ── 1. Expand the "1 - Critical" group. ──────────────────────────────
+		// Groups are collapsed by default; the group header is a button.
+		const criticalBtn = canvas.getByRole("button", { name: /1 - critical/i });
+		await user.click(criticalBtn);
+		// INC0010001 is the only Critical record in the fixture.
+		await expect(canvas.getByText("INC0010001")).toBeInTheDocument();
+
+		// ── 2. Collapse it by clicking the header again. ─────────────────────
+		await user.click(criticalBtn);
+		await expect(canvas.queryByText("INC0010001")).not.toBeInTheDocument();
+
+		// ── 3. Expand again, then click the row — onRowClick fires. ──────────
+		await user.click(criticalBtn);
+		const row = canvas.getByText("INC0010001").closest("tr") as HTMLElement;
+		await user.click(row);
+		await expect(args.onRowClick).toHaveBeenCalledWith(
+			expect.objectContaining({ sysId: "a1" }),
+		);
+	},
+};
+
+/* ── Default — interaction test ────────────────────────────────────────────
+ * Flat list (no grouping): verifies all 5 rows render and that clicking a
+ * row fires args.onRowClick with the correct record.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const DefaultInteraction: Story = {
+	name: "Default row click",
+	tags: ["!dev"],
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		caption: "Incidents",
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+
+		// ── 1. All 5 records are present (1 header row + 5 data rows). ────────
+		const rows = canvas.getAllByRole("row");
+		await expect(rows.length).toBeGreaterThanOrEqual(6);
+
+		// ── 2. Click the first data row — onRowClick fires. ──────────────────
+		// INC0010001 is the first record (sysId "a1") in the fixture.
+		const firstRow = canvas
+			.getByText("INC0010001")
+			.closest("tr") as HTMLElement;
+		await user.click(firstRow);
+		await expect(args.onRowClick).toHaveBeenCalledWith(
+			expect.objectContaining({ sysId: "a1" }),
+		);
+	},
+};
+
+/* ── AutoColumns — interaction test ────────────────────────────────────────
+ * No explicit columns prop: NowList derives headers from the first record's
+ * fields. Verifies rows render and row clicks still fire correctly.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const AutoColumnsInteraction: Story = {
+	name: "Auto-detected columns (interaction)",
+	tags: ["!dev"],
+	args: {
+		records: listRecords,
+		caption: "Auto-detected columns",
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+
+		// ── 1. Records render even without explicit columns. ─────────────────
+		const rows = canvas.getAllByRole("row");
+		await expect(rows.length).toBeGreaterThanOrEqual(2);
+		await expect(canvas.getByText("INC0010001")).toBeInTheDocument();
+
+		// ── 2. Click the first data row — onRowClick still fires. ────────────
+		const firstRow = canvas
+			.getByText("INC0010001")
+			.closest("tr") as HTMLElement;
+		await user.click(firstRow);
+		await expect(args.onRowClick).toHaveBeenCalledWith(
+			expect.objectContaining({ sysId: "a1" }),
+		);
+	},
+};
+
+/* ── Grouped — interaction test ─────────────────────────────────────────────
+ * Group headers render for each priority bucket. Expands "2 - High" (2
+ * records), verifies both appear, then collapses and confirms they hide.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const GroupedInteraction: Story = {
+	name: "Grouped expand and collapse",
+	tags: ["!dev"],
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		defaultGroupBy: "priority",
+		caption: "Grouped by Priority",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+
+		// ── 1. All three priority-group header buttons are rendered. ─────────
+		await expect(
+			canvas.getByRole("button", { name: /1 - critical/i }),
+		).toBeInTheDocument();
+		const highBtn = canvas.getByRole("button", { name: /2 - high/i });
+		await expect(highBtn).toBeInTheDocument();
+		await expect(
+			canvas.getByRole("button", { name: /4 - low/i }),
+		).toBeInTheDocument();
+
+		// ── 2. Expand "2 - High" — both High records become visible. ─────────
+		await user.click(highBtn);
+		await expect(canvas.getByText("INC0010002")).toBeInTheDocument();
+		await expect(canvas.getByText("INC0010004")).toBeInTheDocument();
+
+		// ── 3. Collapse — rows disappear from the DOM. ────────────────────────
+		await user.click(highBtn);
+		await expect(canvas.queryByText("INC0010002")).not.toBeInTheDocument();
+		await expect(canvas.queryByText("INC0010004")).not.toBeInTheDocument();
+	},
+};
+
+/* ── Empty — interaction test ───────────────────────────────────────────────
+ * Zero records: the empty-state message renders; no data rows are present.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const EmptyInteraction: Story = {
+	name: "Empty list message",
+	tags: ["!dev"],
+	args: {
+		records: [],
+		columns: listColumns,
+		caption: "Empty list",
+		emptyMessage: "No incidents found.",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		// ── 1. The custom empty-state message is visible. ─────────────────────
+		await expect(canvas.getByText("No incidents found.")).toBeInTheDocument();
+
+		// ── 2. No data record text leaks in. ─────────────────────────────────
+		await expect(canvas.queryByText("INC0010001")).not.toBeInTheDocument();
+	},
+};

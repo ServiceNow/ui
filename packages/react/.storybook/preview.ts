@@ -1,0 +1,48 @@
+import type { Preview } from "@storybook/react-vite";
+
+// Import all component CSS here so Vite bundles them into the initial eager
+// CSS chunk (iframe.css). Without this, Vite 8 fails to extract CSS from
+// lazy-loaded story chunks, resulting in completely unstyled forms in both
+// the dev server and the static build.
+import "../src/tokens.css";
+import "../src/components/Accordion.css";
+import "../src/components/Avatar.css";
+import "../src/components/Badge.css";
+import "../src/components/Button.css";
+import "../src/components/Card.css";
+import "../src/components/Checkbox.css";
+import "../src/components/Dialog.css";
+import "../src/components/Form.css";
+import "../src/components/Input.css";
+import "../src/components/Menu.css";
+import "../src/components/NavigationMenu.css";
+import "../src/components/NowList.css";
+import "../src/components/Overlay.css";
+import "../src/components/Popover.css";
+import "../src/components/Progress.css";
+import "../src/components/RadioGroup.css";
+import "../src/components/ScrollArea.css";
+import "../src/components/Select.css";
+import "../src/components/Separator.css";
+import "../src/components/Slider.css";
+import "../src/components/Switch.css";
+import "../src/components/Tabs.css";
+import "../src/components/Toggle.css";
+import "../src/components/Tooltip.css";
+import "../src/components/Typeahead.css";
+
+const preview: Preview = {
+	parameters: {
+		layout: "padded",
+		// Hide the Controls, Actions, and Interactions panels across every
+		// story — the sidebar is intentionally just the live-editor demos.
+		// This is UI-only: the (play) stories still run headlessly via
+		// @storybook/addon-vitest (`pnpm test:storybook` / CI).
+		controls: { disable: true },
+		actions: { disable: true },
+		interactions: { disable: true },
+		docs: { autodocs: false },
+	},
+};
+
+export default preview;

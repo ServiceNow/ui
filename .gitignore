@@ -10,3 +10,6 @@ build/
 target/
 coverage/*
 packages/**/coverage/*
+storybook-static/
+packages/**/storybook-static/
+_site/
