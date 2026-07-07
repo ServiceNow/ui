@@ -1,16 +1,15 @@
 /**
- * Storybook interaction-test project — runs every story's `play` function as a
- * real test in a headless browser (Playwright/Chromium) via
+ * Storybook interaction-test project — runs every story's `play` function
+ * (tagged "interaction") in a browser (Playwright/Chromium) via
  * @storybook/addon-vitest.
  *
- * This is DELIBERATELY separate from the jsdom unit-test project
- * (vitest.config.ts) and is NOT referenced by the root vitest.config.ts
- * `projects` array. That keeps `pnpm test` / `pnpm run ci` fast and
- * browser-free; the browser tests run only via their own command:
+ * Separate from the jsdom unit-test config (vitest.config.ts). Runs as part
+ * of `pnpm test` (via test:interaction) and also standalone:
  *
- *     pnpm --filter @servicenow/react-components test:storybook
+ *     pnpm --filter @servicenow/react-components test:interaction
+ *     pnpm --filter @servicenow/react-components test:interaction:watch
  *
- * Requires the Chromium browser to be installed once:
+ * Requires Chromium installed once:
  *
  *     pnpm --filter @servicenow/react-components exec playwright install chromium
  *

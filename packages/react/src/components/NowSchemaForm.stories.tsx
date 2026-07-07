@@ -626,7 +626,7 @@ export default function Story() {
  * Each story below is a dedicated interaction-test variant of the demo story
  * above it. Keeping them separate lets the live-editor stories stay intact
  * while giving the Storybook Interactions panel — and @storybook/addon-vitest
- * (run via `pnpm test:storybook`) — real play functions to drive.
+ * (run via `pnpm test:interaction`) — real play functions to drive.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const FillAndSubmit: Story = {
@@ -657,6 +657,7 @@ export const FillAndSubmit: Story = {
 		const titleInput = canvasElement.querySelector(
 			"[data-field='title'] input",
 		) as HTMLInputElement;
+		await expect(titleInput).toBeInTheDocument();
 		await user.clear(titleInput);
 		await user.type(titleInput, "Storybook plays well");
 		await expect(titleInput).toHaveValue("Storybook plays well");
@@ -710,6 +711,7 @@ export const DefaultInteraction: Story = {
 		const firstNameInput = canvasElement.querySelector(
 			"[data-field='first_name'] input",
 		) as HTMLInputElement;
+		await expect(firstNameInput).toBeInTheDocument();
 		await user.clear(firstNameInput);
 		await user.type(firstNameInput, "Jane");
 		await expect(firstNameInput).toHaveValue("Jane");
@@ -772,6 +774,7 @@ export const SchemaFilteredInteraction: Story = {
 		const firstNameInput = canvasElement.querySelector(
 			"[data-field='first_name'] input",
 		) as HTMLInputElement;
+		await expect(firstNameInput).toBeInTheDocument();
 		await user.clear(firstNameInput);
 		await user.type(firstNameInput, "Jane");
 		await expect(firstNameInput).toHaveValue("Jane");
@@ -821,6 +824,7 @@ export const UiOverridesInteraction: Story = {
 		const userNameInput = canvasElement.querySelector(
 			"[data-field='user_name'] input",
 		) as HTMLInputElement;
+		await expect(userNameInput).toBeInTheDocument();
 		await expect(userNameInput).toHaveAttribute(
 			"placeholder",
 			"e.g. jackie.chan",
@@ -913,6 +917,7 @@ export const CustomRenderInteraction: Story = {
 		const customInput = canvas.getByPlaceholderText(
 			"edit first name…",
 		) as HTMLInputElement;
+		await expect(customInput).toBeInTheDocument();
 		await expect(customInput).toHaveValue("Jackie");
 
 		// ── 2. Typing updates the value through the setValue callback. ────────
@@ -1007,6 +1012,7 @@ export const KitchenSinkInteraction: Story = {
 		const shortDesc = canvasElement.querySelector(
 			"[data-field='short_description'] input",
 		) as HTMLInputElement;
+		await expect(shortDesc).toBeInTheDocument();
 		await user.clear(shortDesc);
 		await user.type(shortDesc, "Keyboard down");
 		await expect(shortDesc).toHaveValue("Keyboard down");
@@ -1015,6 +1021,7 @@ export const KitchenSinkInteraction: Story = {
 		const descArea = canvasElement.querySelector(
 			"[data-field='description'] textarea",
 		) as HTMLTextAreaElement;
+		await expect(descArea).toBeInTheDocument();
 		await user.clear(descArea);
 		await user.type(descArea, "Keys are unresponsive");
 		await expect(descArea).toHaveValue("Keys are unresponsive");
@@ -1038,6 +1045,7 @@ export const KitchenSinkInteraction: Story = {
 		const riskInput = canvasElement.querySelector(
 			"[data-field='risk_score'] input",
 		) as HTMLInputElement;
+		await expect(riskInput).toBeInTheDocument();
 		await user.clear(riskInput);
 		await user.type(riskInput, "42");
 		await expect(riskInput).toHaveValue(42);

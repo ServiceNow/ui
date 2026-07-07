@@ -37,7 +37,7 @@ const preview: Preview = {
 		// Hide the Controls, Actions, and Interactions panels across every
 		// story — the sidebar is intentionally just the live-editor demos.
 		// This is UI-only: the (play) stories still run headlessly via
-		// @storybook/addon-vitest (`pnpm test:storybook` / CI).
+		// @storybook/addon-vitest (`pnpm test:interaction` / CI).
 		controls: { disable: true },
 		actions: { disable: true },
 		interactions: { disable: true },

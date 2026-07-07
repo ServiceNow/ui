@@ -23,7 +23,7 @@ export default defineConfig({
 				"packages/react/src/**/*.test.{ts,tsx}",
 				"packages/react/src/test/**",
 				// Stories + their fixtures are exercised by the separate
-				// Storybook browser project (test:storybook), not this jsdom run.
+				// Storybook browser project (test:interaction), not this jsdom run.
 				"packages/react/src/**/*.stories.tsx",
 				"packages/react/src/stories/**",
 			],

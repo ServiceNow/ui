@@ -219,7 +219,7 @@ export default function Story() {
  * Each story below is a dedicated interaction-test variant. Keeping them
  * separate leaves the live-editor demo stories untouched while giving the
  * Storybook Interactions panel — and @storybook/addon-vitest (run via
- * `pnpm test:storybook`) — real play functions to run.
+ * `pnpm test:interaction`) — real play functions to run.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const RowAndGroupInteraction: Story = {
