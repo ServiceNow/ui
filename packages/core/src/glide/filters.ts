@@ -28,9 +28,14 @@ export type ListFilterOperator =
 	| "contains"
 	| "notcontains"
 	| "isempty"
-	| "isnotempty";
+	| "isnotempty"
+	| "in";
 
-/** One column's active filter: an operator and (for non-unary operators) a value. */
+/**
+ * One column's active filter: an operator and (for non-unary operators) a
+ * value. For `in`, `value` is a comma-joined list of raw values (e.g. the
+ * choice codes picked from a column's multi-select filter, `"1,2"`).
+ */
 export type ListFilter = { operator: ListFilterOperator; value: string };
 
 /** Active filters keyed by field name. */
@@ -45,6 +50,14 @@ export type ListFilterOperatorDef = {
 	query: string;
 	/** No value input — the operator stands alone (e.g. `is empty`). */
 	unary?: boolean;
+	/**
+	 * Not offered in the operator menu — set programmatically instead. `in`
+	 * is driven by a column's choice multi-select (see `NowList`'s
+	 * `ColumnFilter`) rather than picked from the operator dropdown, since it
+	 * needs a value *list*, not the single text value the menu's other
+	 * operators collect.
+	 */
+	hidden?: boolean;
 };
 
 /** Operator catalogue, in menu order. Matches the platform list filter row. */
@@ -62,6 +75,7 @@ export const LIST_FILTER_OPERATORS: ListFilterOperatorDef[] = [
 		query: "ISNOTEMPTY",
 		unary: true,
 	},
+	{ value: "in", label: "is one of", query: "IN", hidden: true },
 ];
 
 const OPERATOR_BY_VALUE = new Map(
@@ -158,6 +172,14 @@ export function recordMatchesFilters(
 			case "notcontains":
 				pass = haystacks.every((h) => !h.includes(needle));
 				break;
+			case "in": {
+				const set = filter.value
+					.split(",")
+					.map((v) => v.trim().toLowerCase())
+					.filter(Boolean);
+				pass = haystacks.some((h) => set.includes(h));
+				break;
+			}
 			default:
 				pass = true;
 		}

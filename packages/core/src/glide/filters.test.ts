@@ -60,7 +60,13 @@ describe("getListFilterOperator", () => {
 			"notcontains",
 			"isempty",
 			"isnotempty",
+			"in",
 		]);
+	});
+
+	it("marks `in` as hidden (not offered in the operator menu)", () => {
+		expect(getListFilterOperator("in")?.hidden).toBe(true);
+		expect(getListFilterOperator("is")?.hidden).toBeUndefined();
 	});
 });
 
@@ -108,6 +114,12 @@ describe("buildFilterQuery", () => {
 		expect(buildFilterQuery({ a: { operator: "contains", value: "" } })).toBe(
 			"",
 		);
+	});
+
+	it("encodes `in` with its comma-joined value list, unquoted", () => {
+		expect(
+			buildFilterQuery({ priority: { operator: "in", value: "1,2" } }),
+		).toBe("priorityIN1,2");
 	});
 });
 
@@ -170,5 +182,14 @@ describe("recordMatchesFilters", () => {
 				short_description: { operator: "contains", value: "" },
 			}),
 		).toBe(true);
+	});
+
+	it("matches `in` against any value in the comma-joined list, raw or display", () => {
+		expect(
+			recordMatchesFilters(rec, { state: { operator: "in", value: "2,new" } }),
+		).toBe(true);
+		expect(
+			recordMatchesFilters(rec, { state: { operator: "in", value: "2,3" } }),
+		).toBe(false);
 	});
 });

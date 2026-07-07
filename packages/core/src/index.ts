@@ -25,8 +25,10 @@ export {
 	fetchFormActions,
 	fetchFormData,
 	fetchFormLayout,
+	fetchListFilterChoiceOptions,
 	fetchRecordList,
 	fetchReferenceData,
+	fetchTableChoiceOptions,
 	insertRecord,
 	type RecordListResult,
 	type RecordListVariables,
@@ -37,6 +39,7 @@ export {
 	type SnHttpClient,
 	serializeFormFields,
 	setHttpClient,
+	type TableChoiceOptionsVariables,
 	updateRecord,
 } from "./glide/api";
 export {

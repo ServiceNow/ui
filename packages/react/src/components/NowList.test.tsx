@@ -6,6 +6,14 @@ vi.mock("../hooks/useGlideList", () => ({
 	useGlideList: vi.fn(),
 }));
 
+vi.mock("@servicenow/core-components", async () => {
+	const actual = await vi.importActual<
+		typeof import("@servicenow/core-components")
+	>("@servicenow/core-components");
+	return { ...actual, fetchListFilterChoiceOptions: vi.fn() };
+});
+
+import { fetchListFilterChoiceOptions } from "@servicenow/core-components";
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
 
@@ -34,7 +42,11 @@ function makeRecord(
 }
 
 beforeEach(() => {
+	vi.clearAllMocks();
 	vi.mocked(useGlideList).mockReturnValue(makeUseGlideListResult());
+	// Default: no real choice options, so filter cells fall back to a text
+	// input unless a test explicitly resolves a choice list.
+	vi.mocked(fetchListFilterChoiceOptions).mockResolvedValue([]);
 });
 
 /* ─── data mode ─── */
@@ -1360,5 +1372,135 @@ describe("NowList — table mode filtering", () => {
 			"incident",
 			expect.objectContaining({ filters: {} }),
 		);
+	});
+});
+
+/* ─── table mode filtering: choice-backed columns ─── */
+//
+// A choice field's stored value (e.g. incident `priority` stores `1`) differs
+// from its display label ("1 - Critical"). A free-text filter sent straight
+// into the server-side query compares against the label and never matches,
+// silently returning zero rows — see `useChoiceFilterOptions`. These columns
+// get a dropdown of the field's real values instead.
+
+describe("NowList — table mode filtering (choice columns)", () => {
+	const records = [
+		makeRecord("1", { priority: { value: "1", displayValue: "1 - Critical" } }),
+	];
+
+	function renderList(internalType: string) {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: [
+					{ name: "priority", label: "Priority", internalType, sortable: true },
+				],
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "priority", label: "Priority" }]}
+			/>,
+		);
+	}
+
+	function mockChoices() {
+		vi.mocked(fetchListFilterChoiceOptions).mockResolvedValue([
+			{ value: "", label: "-- None --" },
+			{ value: "1", label: "1 - Critical" },
+			{ value: "2", label: "2 - High" },
+			{ value: "3", label: "3 - Moderate" },
+		]);
+	}
+
+	it("hides the operator picker and renders a checklist trigger once real options resolve", async () => {
+		mockChoices();
+		renderList("integer");
+
+		expect(
+			await screen.findByRole("button", { name: /filter value for priority/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("combobox", { name: /filter operator for priority/i }),
+		).toBeNull();
+	});
+
+	it("commits the raw values of every checked option, joined by comma, as an `in` filter", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		mockChoices();
+		renderList("integer");
+
+		const trigger = await screen.findByRole("button", {
+			name: /filter value for priority/i,
+		});
+		await userEvent.click(trigger);
+		await userEvent.click(
+			screen.getByRole("checkbox", { name: "1 - Critical" }),
+		);
+		await userEvent.click(screen.getByRole("checkbox", { name: "2 - High" }));
+
+		// The raw stored values ("1", "2"), not the labels, go into the query.
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { priority: { operator: "in", value: "1,2" } },
+			}),
+		);
+	});
+
+	it("checks every option via Select all, and clears them via Select none", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		mockChoices();
+		renderList("integer");
+
+		const trigger = await screen.findByRole("button", {
+			name: /filter value for priority/i,
+		});
+		await userEvent.click(trigger);
+		await userEvent.click(screen.getByRole("button", { name: "Select all" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { priority: { operator: "in", value: "1,2,3" } },
+			}),
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Select none" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			// An empty selection is inactive (matches the text-input filters'
+			// blank-value convention) — it clears the query clause but leaves the
+			// row configured as an `in` filter.
+			expect.objectContaining({
+				filters: { priority: { operator: "in", value: "" } },
+			}),
+		);
+	});
+
+	it("falls back to a text input with the full operator menu when the field has no real choice list", async () => {
+		vi.mocked(fetchListFilterChoiceOptions).mockResolvedValue([
+			{ value: "", label: "-- None --" },
+		]);
+		renderList("integer");
+
+		expect(
+			await screen.findByRole("textbox", {
+				name: /filter value for priority/i,
+			}),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("combobox", { name: /filter operator for priority/i }),
+		).toBeInTheDocument();
+	});
+
+	it("skips the choice lookup and keeps a text input for reference columns", async () => {
+		renderList("reference");
+
+		expect(
+			screen.getByRole("textbox", { name: /filter value for priority/i }),
+		).toBeInTheDocument();
+		expect(vi.mocked(fetchListFilterChoiceOptions)).not.toHaveBeenCalled();
 	});
 });
