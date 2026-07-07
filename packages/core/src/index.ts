@@ -44,6 +44,18 @@ export {
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
 export {
+	buildFilterQuery,
+	DEFAULT_LIST_FILTER_OPERATOR,
+	getListFilterOperator,
+	isListFilterActive,
+	LIST_FILTER_OPERATORS,
+	type ListFilter,
+	type ListFilterOperator,
+	type ListFilterOperatorDef,
+	type ListFilters,
+	recordMatchesFilters,
+} from "./glide/filters";
+export {
 	type LoadGlideListOptions,
 	type LoadGlideListResult,
 	loadGlideList,

@@ -310,6 +310,204 @@
 	text-align: center;
 }
 
+/* ─── column filters ─── */
+
+/* Toolbar above the table — currently home to the filter show/hide toggle. */
+.ds-list__toolbar {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	padding: var(--ds-space-2) var(--ds-space-4);
+	border-bottom: 1px solid var(--ds-border-subtle);
+	background: var(--ds-bg-surface);
+}
+
+/* Toggle button: funnel icon + "Filters" label + applied-count badge. */
+.ds-list__filter-toggle {
+	appearance: none;
+	background: none;
+	border: 1px solid var(--ds-border-default);
+	border-radius: var(--ds-radius-md);
+	padding: var(--ds-space-1) var(--ds-space-3);
+	font: inherit;
+	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-secondary);
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+}
+
+.ds-list__filter-toggle:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-primary);
+}
+
+.ds-list__filter-toggle:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+/* Pressed (filter row shown): filled neutral chip. */
+.ds-list__filter-toggle[aria-pressed="true"] {
+	background: var(--ds-bg-active);
+	color: var(--ds-text-primary);
+	border-color: var(--ds-border-default);
+}
+
+/* Applied-filter count badge on the toggle. */
+.ds-list__filter-badge {
+	min-width: 1.25rem;
+	padding: 0 var(--ds-space-2);
+	border-radius: var(--ds-radius-full, 999px);
+	background: var(--ds-text-accent);
+	color: var(--ds-bg-surface);
+	font-size: var(--ds-font-size-xs);
+	font-weight: var(--ds-font-weight-semibold);
+	text-align: center;
+}
+
+/* Filter row: a second header row of per-column operator/value controls,
+   quietly tinted to read as a band below the labels. */
+.ds-list__filter-row .ds-list__filter-cell {
+	padding: var(--ds-space-2) var(--ds-space-4);
+	vertical-align: top;
+	background: var(--ds-bg-page);
+	border-bottom: 1px solid var(--ds-border-default);
+}
+
+.ds-list__filter-gutter {
+	background: var(--ds-bg-page);
+	border-bottom: 1px solid var(--ds-border-default);
+}
+
+/* One column's filter control: operator picker stacked over the value row. */
+.ds-list__filter {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-2);
+	min-width: 8rem;
+}
+
+.ds-list__filter-op {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	font-size: var(--ds-font-size-xs);
+	color: var(--ds-text-tertiary);
+}
+
+.ds-list__filter-op-label {
+	font-weight: var(--ds-font-weight-medium);
+}
+
+/* Compact the shared Select trigger for the operator picker (mirrors the
+   pager's pagesize-trigger override). Both classes → wins regardless of
+   stylesheet concatenation order. */
+.ds-select-trigger.ds-list__filter-op-trigger {
+	min-width: 0;
+	height: 1.75rem;
+	padding: 0 var(--ds-space-2);
+	font-size: var(--ds-font-size-sm);
+	font-weight: var(--ds-font-weight-semibold);
+	color: var(--ds-text-accent);
+}
+
+/* Compact dropdowns (operator picker + pager page-size): their triggers are
+   narrow, and the base `.ds-select-content` ties the menu width to the trigger
+   — squeezing the options so they wrap onto the fixed-height rows and overlap
+   (or leaving the menu awkwardly mis-sized). Size these menus to their content
+   instead, but never narrower than the trigger. Both classes → wins over
+   `.ds-select-content` regardless of stylesheet order. */
+.ds-select-content.ds-list__filter-op-content,
+.ds-select-content.ds-list__pagesize-content {
+	width: max-content;
+	min-width: var(--radix-select-trigger-width);
+}
+
+/* Operator labels are long ("does not contain"): keep each on one line and cap
+   the overall width. */
+.ds-list__filter-op-content {
+	max-width: 16rem;
+}
+
+.ds-list__filter-op-content .ds-select-item {
+	white-space: nowrap;
+}
+
+/* Value input + remove button. */
+.ds-list__filter-control {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-1);
+}
+
+.ds-list__filter-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 1.75rem;
+	padding: 0 var(--ds-space-2);
+	border: 1px solid var(--ds-border-default);
+	border-radius: var(--ds-radius-md);
+	background: var(--ds-bg-surface);
+	color: var(--ds-text-primary);
+	font: inherit;
+	font-size: var(--ds-font-size-sm);
+	/* Reset the semibold inherited from the header cell so the value + its
+	   "Value" placeholder read as regular weight. */
+	font-weight: var(--ds-font-weight-regular);
+}
+
+.ds-list__filter-input::placeholder {
+	color: var(--ds-text-tertiary);
+}
+
+.ds-list__filter-input:focus-visible {
+	outline: none;
+	border-color: var(--ds-border-accent, var(--ds-text-accent));
+	box-shadow: var(--ds-ring-focus);
+}
+
+/* Spacer keeping the remove button aligned when a unary operator (is empty /
+   is not empty) drops the value input. */
+.ds-list__filter-unary {
+	flex: 1 1 auto;
+}
+
+.ds-list__filter-remove {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 2px;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+	color: var(--ds-text-tertiary);
+	cursor: pointer;
+}
+
+.ds-list__filter-remove:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-negative);
+}
+
+.ds-list__filter-remove:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+/* Empty state as a body row (used when the filter row keeps the table on
+   screen despite zero matches). */
+.ds-list__empty-cell {
+	padding: var(--ds-space-5) var(--ds-space-4);
+	text-align: center;
+	color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-sm);
+}
+
 /* Loading / error / empty states. */
 .ds-list__status {
 	padding: var(--ds-space-5) var(--ds-space-4);

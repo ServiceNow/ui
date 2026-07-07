@@ -88,6 +88,7 @@ export default function App() {
 			field: "actions",
 			label: "Actions",
 			sortable: false,
+			filterable: false,
 			render: (record: ListRecord) => (
 				<div className="im__actions" onClick={(e) => e.stopPropagation()}>
 					<Button

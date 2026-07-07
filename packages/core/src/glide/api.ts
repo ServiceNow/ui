@@ -64,6 +64,7 @@ async function getHttp(): Promise<SnHttpClient> {
 	return _http;
 }
 
+import { buildFilterQuery, type ListFilters } from "./filters";
 import {
 	buildFormQuery,
 	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
@@ -611,6 +612,13 @@ export type RecordListVariables = {
 	 * the group's records. Surfaced as {@link RecordListResult.groups}.
 	 */
 	groupBy?: string;
+	/**
+	 * Per-column filters, keyed by field. Encoded via {@link buildFilterQuery}
+	 * and composed into the query (before any `GROUPBY`/`ORDERBY`), so filtering
+	 * runs server-side alongside sort and grouping. Blank-value filters are
+	 * ignored.
+	 */
+	filters?: ListFilters;
 };
 
 export type RecordListResult = {
@@ -666,16 +674,22 @@ export async function fetchRecordList(
 		orderBy,
 		orderDir,
 		groupBy,
+		filters,
 	} = variables;
 
-	// Server-side sort + grouping: ServiceNow encodes both in the query string,
-	// `ORDERBY{field}` / `ORDERBYDESC{field}` and `GROUPBY{field}`. Append them
-	// so they compose with anything the caller already put in `query`.
+	// Server-side filter + sort + grouping: ServiceNow encodes all three in the
+	// query string — filter conditions (see `buildFilterQuery`), `GROUPBY{field}`,
+	// and `ORDERBY{field}` / `ORDERBYDESC{field}`. Append them so they compose
+	// with anything the caller already put in `query`. Filter clauses go first
+	// (they narrow the rows the group/order then act on).
+	const filterClause = filters ? buildFilterQuery(filters) : "";
 	const orderClause = orderBy
 		? `ORDERBY${orderDir === "desc" ? "DESC" : ""}${orderBy}`
 		: "";
 	const groupClause = groupBy ? `GROUPBY${groupBy}` : "";
-	const fullQuery = [query, groupClause, orderClause].filter(Boolean).join("^");
+	const fullQuery = [query, filterClause, groupClause, orderClause]
+		.filter(Boolean)
+		.join("^");
 
 	const response = await http.request("/api/now/graphql", "POST", {
 		data: {

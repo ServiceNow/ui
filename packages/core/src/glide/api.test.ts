@@ -823,6 +823,35 @@ describe("fetchRecordList", () => {
 		expect(vars.query).toContain("ORDERBYnumber");
 	});
 
+	it("composes filters into the query before GROUPBY/ORDERBY", async () => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		await fetchRecordList({
+			table: "incident",
+			query: "active=true",
+			orderBy: "number",
+			filters: {
+				short_description: { operator: "contains", value: "email" },
+			},
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.query).toBe(
+			"active=true^short_descriptionLIKEemail^ORDERBYnumber",
+		);
+	});
+
+	it("ignores blank-value filters when composing the query", async () => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		await fetchRecordList({
+			table: "incident",
+			query: "active=true",
+			filters: { short_description: { operator: "contains", value: "" } },
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.query).toBe("active=true");
+	});
+
 	it("maps grouped queryRows into groups and flat records", async () => {
 		const { client } = fakeClient({
 			data: {
