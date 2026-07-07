@@ -98,7 +98,7 @@ jobs:
         run: pnpm --filter @servicenow/react-components exec playwright install --with-deps chromium
 
       - name: Test
-        run: pnpm test
+        run: pnpm run ci:test
 
       - name: Post coverage comment
         uses: davelosert/vitest-coverage-report-action@v2
