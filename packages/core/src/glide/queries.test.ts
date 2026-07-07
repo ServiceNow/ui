@@ -48,8 +48,10 @@ describe("buildFormQuery", () => {
 			    query nowSchemaUiForm(
 			        $table: String!
 			        $view: String
+			        $layoutSysId: String
 			        $sysId: String
 			        $query: String
+			        $encodedRecord: String
 			        $parentTable: String
 			        $parentRecordSysId: String
 			        $expandGlideVars: Boolean
@@ -59,7 +61,7 @@ describe("buildFormQuery", () => {
 			            formLayout(
 			                table: $table
 			                view: $view
-			                sysId: $sysId
+			                sysId: $layoutSysId
 			                query: $query
 			                parentTable: $parentTable
 			                parentRecordSysId: $parentRecordSysId
@@ -163,6 +165,37 @@ describe("buildFormQuery", () => {
 			                        name
 			                        sysId
 			                    }
+			                }
+			            }
+			        }
+
+			        GlideUIAction_Query {
+			            uiActions(
+			                table: $table
+			                view: $view
+			                sysId: $sysId
+			                query: $query
+			                encodedRecord: $encodedRecord
+			            ) {
+			                formButtons {
+			                sysId
+			                name
+			                label
+			                order
+			                type
+			                style
+			                hint
+			                hasClientScript
+			                }
+			                formMenuItems {
+			                sysId
+			                name
+			                label
+			                order
+			                type
+			                style
+			                hint
+			                hasClientScript
 			                }
 			            }
 			        }

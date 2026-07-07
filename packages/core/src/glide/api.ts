@@ -70,6 +70,10 @@ import {
 	OPTIONAL_DICTIONARY_FIELDS,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_CHOICE_DATA_QUERY,
+	SN_FORM_ACTIONS_OPERATION_NAME,
+	SN_FORM_ACTIONS_QUERY,
+	SN_FORM_TRIGGERS_OPERATION_NAME,
+	SN_FORM_TRIGGERS_QUERY,
 	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
 	SN_RECORD_LIST_GROUPED_QUERY,
 	SN_RECORD_LIST_OPERATION_NAME,
@@ -83,6 +87,7 @@ import type {
 	DataLookupResult,
 	FormLayout,
 	GraphQLChoiceDataResponse,
+	GraphQLFormActionsResponse,
 	GraphQLFormLayoutResponse,
 	GraphQLRecordListResponse,
 	GraphQLReferenceDataResponse,
@@ -90,6 +95,8 @@ import type {
 	ListFieldValue,
 	ListGroup,
 	ListRecord,
+	RawLitAction,
+	RawUiAction,
 	RecordListColumnDef,
 	RecordListGroupRow,
 	RecordListQueryRow,
@@ -112,6 +119,13 @@ export type FetchFormDataResult = {
 	layout: FormLayout;
 	/** Fields driven by data-lookup definitions (empty when the table has none). */
 	dataLookupFields: DataLookupField[];
+	/**
+	 * Platform UI actions from the `uiActions` backend, fetched in the same
+	 * round-trip. `null` when the instance doesn't expose that backend — callers
+	 * that need actions there should fall back to {@link fetchFormActions} (which
+	 * also tries the Lit `getFormActions` shape).
+	 */
+	actions: FormActionsResult | null;
 };
 
 /**
@@ -127,8 +141,18 @@ export async function fetchFormData(
 	const requestVariables = {
 		table: variables.table,
 		view: variables.view ?? "default",
-		sysId: variables.sysId ?? "",
+		// The form layout and the actions sub-query use SEPARATE sysId args:
+		//  - `layoutSysId` keeps the layout's historical new-record value ("")
+		//    so the empty-form layout is unchanged.
+		//  - `sysId` feeds the actions sub-query, which needs "-1" to evaluate a
+		//    new-record draft (an empty string drops create-mode actions like
+		//    "Assign to me"). Both are the real sys_id for an existing record.
+		layoutSysId: variables.sysId ?? "",
+		sysId: variables.sysId?.length ? variables.sysId : "-1",
 		query: variables.query ?? "",
+		// Initial load has no in-progress edits, so actions evaluate against the
+		// persisted record.
+		encodedRecord: "",
 		parentTable: variables.parentTable ?? "",
 		parentRecordSysId: variables.parentRecordSysId ?? "",
 		expandGlideVars: variables.expandGlideVars ?? true,
@@ -174,7 +198,11 @@ export async function fetchFormData(
 	}
 	const dataLookupFields =
 		body.data?.GlideDataLookupQuery_Query?.dataLookup?.fields ?? [];
-	return { layout: formLayout, dataLookupFields };
+	// Actions ride along in the same round-trip. `null` (backend absent) tells
+	// callers to fall back to fetchFormActions (which also tries the Lit shape).
+	const ui = body.data?.GlideUIAction_Query?.uiActions;
+	const actions = ui ? mapUiActionsResult(ui) : null;
+	return { layout: formLayout, dataLookupFields, actions };
 }
 
 /**
@@ -268,6 +296,283 @@ export async function updateRecord(
 		{ data: payload },
 	);
 	return response?.data ?? response;
+}
+
+/**
+ * Insert a new record. POSTs to the REST GlideRecord collection endpoint
+ * (no sys_id). Returns the created record — `result.sys_id` is the new id.
+ * Throws on a transport/HTTP error.
+ */
+export async function insertRecord(
+	table: string,
+	payload: Record<string, unknown>,
+): Promise<{ sys_id?: string } & Record<string, unknown>> {
+	const http = await getHttp();
+	const response = await http.request(
+		`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
+		"POST",
+		{ data: payload },
+	);
+	const body = response?.data ?? response;
+	return (body?.result as { sys_id?: string }) ?? {};
+}
+
+/**
+ * Delete a record. Uses the same REST GlideRecord endpoint as
+ * {@link updateRecord}, with the DELETE verb. Resolves once the server
+ * confirms the delete; throws on a transport/HTTP error.
+ */
+export async function deleteRecord(
+	table: string,
+	sysId: string,
+): Promise<unknown> {
+	const http = await getHttp();
+	const response = await http.request(
+		`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
+		"DELETE",
+		{},
+	);
+	return response?.data ?? response;
+}
+
+/* ─── form UI actions (GlideLitActions) ─── */
+
+/** Visual style hint the platform attaches to a UI action. */
+export type FormActionStyle = "primary" | "destructive" | null;
+
+/** A single UI action, normalized from the GraphQL response. */
+export type FormActionRecord = {
+	/** UI Action sys_id — the id to POST when executing a server action. */
+	id: string;
+	/** Display label. */
+	name: string;
+	/** Action verb (e.g. `sysverb_update_and_stay`, `resolve_incident`). */
+	actionName: string;
+	/** Sort order within its bucket. */
+	order: number;
+	/** Tooltip text. */
+	hint?: string;
+	/** `"primary"` / `"destructive"` / `null` (default). */
+	formStyle: FormActionStyle;
+};
+
+/** Server-grouped UI actions for a record. */
+export type FormActionsResult = {
+	buttons: FormActionRecord[];
+	links: FormActionRecord[];
+	contextMenu: FormActionRecord[];
+};
+
+export type FormActionsVariables = {
+	/** Table to read actions for (e.g. `incident`). */
+	table: string;
+	/** Record sys_id, or omitted/empty for a new record. */
+	sysId?: string;
+	/** Form view whose action set + ACLs apply. */
+	view?: string;
+	/** Encoded query, for new-record condition evaluation. */
+	query?: string;
+	/** The record's encoded state (from the form layout's `encodedRecord`). */
+	encodedRecord?: string;
+};
+
+function normalizeStyle(style: string | undefined): FormActionStyle {
+	if (style === "primary") return "primary";
+	if (style === "destructive") return "destructive";
+	return null;
+}
+
+/** Map a `uiActions` (primary backend) action to the normalized shape. */
+function mapUiAction(a: RawUiAction): FormActionRecord {
+	return {
+		id: a.sysId ?? "",
+		name: a.label ?? "",
+		actionName: a.name ?? "",
+		order: a.order ?? 0,
+		hint: a.hint,
+		formStyle: normalizeStyle(a.style),
+	};
+}
+
+/** Map a `getFormActions` (Lit fallback backend) action to the normalized shape. */
+function mapLitAction(a: RawLitAction): FormActionRecord {
+	return {
+		id: a.id ?? "",
+		name: a.name ?? "",
+		actionName: a.actionName ?? "",
+		order: a.order ?? 0,
+		hint: a.hint,
+		formStyle: normalizeStyle(a.variant),
+	};
+}
+
+const EMPTY_ACTIONS: FormActionsResult = {
+	buttons: [],
+	links: [],
+	contextMenu: [],
+};
+
+/**
+ * Map a raw `uiActions` backend result into the normalized {@link
+ * FormActionsResult}. Client actions (`hasClientScript`) are dropped — this lib
+ * has no client-script sandbox to run them. Shared by {@link fetchFormActions}
+ * and the combined form fetch so both apply identical filtering.
+ */
+function mapUiActionsResult(ui: {
+	formButtons?: RawUiAction[];
+	formMenuItems?: RawUiAction[];
+}): FormActionsResult {
+	return {
+		buttons: (ui.formButtons ?? [])
+			.filter((a) => !a.hasClientScript)
+			.map(mapUiAction),
+		links: [],
+		contextMenu: (ui.formMenuItems ?? [])
+			.filter((a) => !a.hasClientScript)
+			.map(mapUiAction),
+	};
+}
+
+/**
+ * Fetch the UI actions available for a record — the same condition- and
+ * ACL-filtered set the platform form renders (Save, Resolve, Delete, …). Tries
+ * the platform `uiActions` backend first and transparently falls back to the
+ * Lit `getFormActions` shape on instances that expose that one instead.
+ *
+ * Returns actions grouped into `buttons` / `links` / `contextMenu`. Throws only
+ * on a transport error or when *both* backends error.
+ */
+export async function fetchFormActions(
+	variables: FormActionsVariables,
+): Promise<FormActionsResult> {
+	const http = await getHttp();
+
+	const post = async (
+		operationName: string,
+		query: string,
+	): Promise<GraphQLFormActionsResponse> => {
+		const response = await http.request("/api/now/graphql", "POST", {
+			data: {
+				operationName,
+				query,
+				variables: {
+					table: variables.table,
+					view: variables.view ?? "default",
+					// New records must evaluate against the `-1` draft sentinel (same
+					// as the execute path). An empty string yields an incomplete
+					// action set — verified against a live instance: a new incident
+					// returns `Save, Assign to me, Resolve` for `-1` but drops
+					// `Assign to me` for `""`.
+					sysId: variables.sysId?.length ? variables.sysId : "-1",
+					query: variables.query ?? "",
+					encodedRecord: variables.encodedRecord ?? "",
+				},
+			},
+		});
+		return response?.data ?? response;
+	};
+
+	// Primary backend (uiActions); fall back to the Lit getFormActions shape.
+	let body = await post(SN_FORM_ACTIONS_OPERATION_NAME, SN_FORM_ACTIONS_QUERY);
+	const ui = body.data?.GlideUIAction_Query?.uiActions;
+	if (ui) {
+		return mapUiActionsResult(ui);
+	}
+
+	body = await post(SN_FORM_TRIGGERS_OPERATION_NAME, SN_FORM_TRIGGERS_QUERY);
+	const lit = body.data?.GlideLitActions_Query?.getFormActions;
+	if (lit) {
+		return {
+			buttons: (lit.buttons ?? []).filter((a) => !a.isClient).map(mapLitAction),
+			links: (lit.relatedLinks ?? [])
+				.filter((a) => !a.isClient)
+				.map(mapLitAction),
+			contextMenu: (lit.contextMenuItems ?? [])
+				.filter((a) => !a.isClient)
+				.map(mapLitAction),
+		};
+	}
+
+	// Neither backend returned data — surface any error, else empty.
+	if (body.errors?.length) {
+		throw new Error(
+			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+		);
+	}
+	return EMPTY_ACTIONS;
+}
+
+/** Result of running a server UI action. */
+export type ExecuteFormActionResult = {
+	/** What the server did with the record. */
+	operation?: "insert" | "update" | "delete";
+	record?: { sys_id: string; table: string };
+	/** Present when the action asks the client to navigate elsewhere. */
+	redirect?: {
+		type?: string;
+		url?: string;
+		query_params?: Record<string, string>;
+		type_metadata?: { sys_id?: string; table?: string; query?: string };
+	};
+};
+
+export type ExecuteFormActionParams = {
+	/** UI Action sys_id (from {@link FormActionRecord.id}). */
+	actionId: string;
+	/** Table the record belongs to. */
+	table: string;
+	/** Record sys_id, or omitted/empty for a new record (sent as `-1`). */
+	sysId?: string;
+	/** The serialized form (see {@link serializeFormFields}). */
+	fields: SerializedFormField[];
+	/** The record's encoded state, from the form layout's `encodedRecord`. */
+	encodedRecord?: string;
+};
+
+/**
+ * Execute a server-side UI action against the current form state. POSTs the
+ * serialized record to `/api/now/ui/ui_action/{actionId}` — the same endpoint
+ * the platform form uses — so the action's server script (e.g. Resolve) runs
+ * with the in-progress edits applied. Returns the server's `operation` +
+ * optional redirect; throws when the server reports a failure.
+ *
+ * The request body uses the `{ name, value, displayValue }` serialization (same
+ * as the data-lookup endpoint) — confirmed against a live instance.
+ */
+export async function executeFormAction(
+	params: ExecuteFormActionParams,
+): Promise<ExecuteFormActionResult> {
+	const http = await getHttp();
+	const response = await http.request(
+		`/api/now/ui/ui_action/${encodeURIComponent(params.actionId)}`,
+		"POST",
+		{
+			params: {
+				sysparm_table: params.table,
+				sysparm_sys_id: params.sysId?.length ? params.sysId : "-1",
+			},
+			data: {
+				encodedRecord: params.encodedRecord ?? "",
+				fields: params.fields,
+			},
+		},
+	);
+	const body = response?.data ?? response;
+	// The endpoint wraps the outcome in a `result` envelope — verified against a
+	// live instance, where BOTH success (`operation`/`record`/`redirect`) and
+	// failure (`status: "failure"` + `error`) live inside `result`, e.g.
+	// `{"result":{"error":{"message":"Invalid value on Update"},"status":"failure"}}`.
+	// Fall back to the top level for instances that don't wrap. Reading the wrong
+	// level here would let a failed action return as success and the form would
+	// reload as if nothing went wrong.
+	const payload = body?.result ?? body;
+	if (payload?.status === "failure") {
+		const message =
+			payload?.error?.message ??
+			(typeof payload?.error === "string" ? payload.error : "UI action failed");
+		throw new Error(`[ui-components] ${message}`);
+	}
+	return (payload as ExecuteFormActionResult | undefined) ?? {};
 }
 
 /* ─── record list (GlideListLayout GraphQL) ─── */

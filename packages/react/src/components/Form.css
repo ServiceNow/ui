@@ -172,9 +172,10 @@
 	border-color: var(--ds-text-negative);
 }
 
-/* Submit row (rendered when onSubmit is provided). The button itself is the
-   <Button> primitive (ds-button--primary), so it carries its own styling. */
-.ds-form__submit-row {
+/* Actions footer (Save / Delete / Cancel, or a custom action set). Each button
+   is the <Button> primitive, so it carries its own variant styling. The
+   secondary actions (Delete, Cancel) push to the right of the primary Save. */
+.ds-form__actions {
 	display: flex;
 	align-items: center;
 	gap: var(--ds-space-3);

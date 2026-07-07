@@ -33,6 +33,7 @@ const mockForm = {
 	formMessages: [],
 	fieldMessages: [],
 	dataLookupFields: [],
+	actions: null,
 };
 
 beforeEach(() => {

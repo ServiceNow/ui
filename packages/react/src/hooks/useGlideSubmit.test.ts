@@ -3,13 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@servicenow/core-components", () => ({
 	updateRecord: vi.fn(),
+	insertRecord: vi.fn(),
 }));
 
-import { updateRecord } from "@servicenow/core-components";
+import { insertRecord, updateRecord } from "@servicenow/core-components";
 import { useGlideSubmit } from "./useGlideSubmit";
 
 beforeEach(() => {
 	vi.mocked(updateRecord).mockResolvedValue(undefined as never);
+	vi.mocked(insertRecord).mockResolvedValue({ sys_id: "new123" });
 });
 
 afterEach(() => {
@@ -76,6 +78,39 @@ describe("useGlideSubmit", () => {
 			});
 			expect(result.current.error).toBeNull();
 			expect(result.current.status).toBe("idle");
+		});
+	});
+
+	describe("create mode (new record)", () => {
+		it("inserts and returns the new sysId when sysId is empty", async () => {
+			const { result } = renderHook(() => useGlideSubmit("incident", ""));
+			let res: { sysId?: string } | undefined;
+			await act(async () => {
+				res = await result.current.submit({ short_description: "New" });
+			});
+			expect(vi.mocked(insertRecord)).toHaveBeenCalledWith("incident", {
+				short_description: "New",
+			});
+			expect(vi.mocked(updateRecord)).not.toHaveBeenCalled();
+			expect(res).toEqual({ sysId: "new123" });
+		});
+
+		it("treats the '-1' sentinel as a new record", async () => {
+			const { result } = renderHook(() => useGlideSubmit("incident", "-1"));
+			await act(async () => {
+				await result.current.submit({ short_description: "New" });
+			});
+			expect(vi.mocked(insertRecord)).toHaveBeenCalled();
+		});
+
+		it("updates (not inserts) and returns no sysId for an existing record", async () => {
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: { sysId?: string } | undefined;
+			await act(async () => {
+				res = await result.current.submit({ state: "2" });
+			});
+			expect(vi.mocked(insertRecord)).not.toHaveBeenCalled();
+			expect(res).toEqual({});
 		});
 	});
 

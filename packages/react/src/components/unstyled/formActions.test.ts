@@ -1,0 +1,106 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+	buildDefaultActions,
+	type DefaultActionOptions,
+	type FormActionContext,
+} from "./formActions";
+
+const LABELS = {
+	submitLabel: "Save",
+	deleteLabel: "Delete",
+	cancelLabel: "Cancel",
+};
+
+function opts(over: Partial<DefaultActionOptions> = {}): DefaultActionOptions {
+	return { hasSubmit: false, ...LABELS, ...over };
+}
+
+const ctx = (mode: "create" | "edit"): FormActionContext => ({
+	data: {},
+	mode,
+	reload: async () => {},
+});
+
+describe("buildDefaultActions", () => {
+	it("returns nothing when no save, delete, or cancel is wired", () => {
+		expect(buildDefaultActions(opts())).toEqual([]);
+	});
+
+	it("includes a primary submit Save only when a save is wired", () => {
+		const [save, ...rest] = buildDefaultActions(opts({ hasSubmit: true }));
+		expect(save).toMatchObject({
+			name: "save",
+			label: "Save",
+			variant: "primary",
+			submit: true,
+		});
+		expect(rest).toEqual([]);
+	});
+
+	it("orders actions save → extras → delete → cancel", () => {
+		const actions = buildDefaultActions(
+			opts({
+				hasSubmit: true,
+				extraActions: [{ name: "resolve", label: "Resolve" }],
+				onDelete: vi.fn(),
+				onCancel: vi.fn(),
+			}),
+		);
+		expect(actions.map((a) => a.name)).toEqual([
+			"save",
+			"resolve",
+			"delete",
+			"cancel",
+		]);
+	});
+
+	it("makes Delete destructive, confirmed, and hidden in create mode", () => {
+		const onDelete = vi.fn();
+		const [del] = buildDefaultActions(opts({ onDelete }));
+		expect(del).toMatchObject({ name: "delete", variant: "danger" });
+		expect(del.confirm).toBeTruthy();
+		expect(del.hidden?.(ctx("create"))).toBe(true);
+		expect(del.hidden?.(ctx("edit"))).toBe(false);
+	});
+
+	it("wires the Delete onClick to the provided handler", async () => {
+		const onDelete = vi.fn();
+		const [del] = buildDefaultActions(opts({ onDelete }));
+		const c = ctx("edit");
+		await del.onClick?.(c);
+		expect(onDelete).toHaveBeenCalledWith(c);
+	});
+
+	it("includes a secondary Cancel that calls onCancel", () => {
+		const onCancel = vi.fn();
+		const [cancel] = buildDefaultActions(opts({ onCancel }));
+		expect(cancel).toMatchObject({ name: "cancel", variant: "secondary" });
+		cancel.onClick?.(ctx("edit"));
+		expect(onCancel).toHaveBeenCalledOnce();
+	});
+
+	it("honors custom labels", () => {
+		const actions = buildDefaultActions(
+			opts({
+				hasSubmit: true,
+				onDelete: vi.fn(),
+				onCancel: vi.fn(),
+				submitLabel: "Create",
+				deleteLabel: "Remove",
+				cancelLabel: "Discard",
+			}),
+		);
+		expect(actions.map((a) => a.label)).toEqual([
+			"Create",
+			"Remove",
+			"Discard",
+		]);
+	});
+
+	it("omits extras when the list is empty", () => {
+		const actions = buildDefaultActions(
+			opts({ hasSubmit: true, extraActions: [] }),
+		);
+		expect(actions.map((a) => a.name)).toEqual(["save"]);
+	});
+});

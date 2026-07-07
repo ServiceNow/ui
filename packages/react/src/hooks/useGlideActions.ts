@@ -1,0 +1,102 @@
+/**
+ * Loads the UI actions available for a record — the condition- and ACL-filtered
+ * set the platform form renders (Save, Resolve, Delete, …) — via the
+ * `fetchFormActions` core call. Used internally by <NowSchemaForm> in `table`
+ * mode to surface table-specific actions; exposed for consumers who want to
+ * render their own action UI.
+ *
+ *     const { actions } = useGlideActions('incident', sysId, { encodedRecord })
+ *     actions?.buttons.map(a => <Button key={a.id}>{a.name}</Button>)
+ *
+ * Re-fetches whenever `encodedRecord` changes (e.g. after a save), so action
+ * conditions re-evaluate against the latest record state.
+ */
+
+import {
+	type FormActionsResult,
+	fetchFormActions,
+} from "@servicenow/core-components";
+import { useCallback, useEffect, useState } from "react";
+
+export type UseGlideActionsOptions = {
+	/** Form view whose action set + ACLs apply. */
+	view?: string;
+	/** Encoded query, for new-record condition evaluation. */
+	query?: string;
+	/** The record's encoded state (from the form layout's `encodedRecord`). */
+	encodedRecord?: string;
+	/** Skip fetching when false. Defaults to true. */
+	enabled?: boolean;
+};
+
+export type UseGlideActionsState = {
+	actions: FormActionsResult | null;
+	loading: boolean;
+	error: string | null;
+	reload: () => Promise<void>;
+};
+
+export function useGlideActions(
+	table: string,
+	sysId: string | null,
+	options?: UseGlideActionsOptions,
+): UseGlideActionsState {
+	const { view, query, encodedRecord, enabled = true } = options ?? {};
+	const [actions, setActions] = useState<FormActionsResult | null>(null);
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	const load = useCallback(async () => {
+		if (!enabled) {
+			setActions(null);
+			return;
+		}
+		setLoading(true);
+		setError(null);
+		try {
+			const result = await fetchFormActions({
+				table,
+				sysId: sysId ?? undefined,
+				view,
+				query,
+				encodedRecord,
+			});
+			setActions(result);
+		} catch (e: unknown) {
+			setError(e instanceof Error ? e.message : String(e));
+		} finally {
+			setLoading(false);
+		}
+	}, [enabled, table, sysId, view, query, encodedRecord]);
+
+	useEffect(() => {
+		let cancelled = false;
+		if (!enabled) {
+			setActions(null);
+			return;
+		}
+		setLoading(true);
+		setError(null);
+		fetchFormActions({
+			table,
+			sysId: sysId ?? undefined,
+			view,
+			query,
+			encodedRecord,
+		})
+			.then((result) => {
+				if (!cancelled) setActions(result);
+			})
+			.catch((e: unknown) => {
+				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [enabled, table, sysId, view, query, encodedRecord]);
+
+	return { actions, loading, error, reload: load };
+}

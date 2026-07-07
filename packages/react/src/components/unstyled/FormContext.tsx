@@ -20,6 +20,8 @@ export type FormContextValue = {
 	 */
 	table?: string;
 	sysId?: string;
+	/** Whether the form is creating a new record or editing an existing one. */
+	mode?: "create" | "edit";
 };
 
 export const FormContext = createContext<FormContextValue | null>(null);
