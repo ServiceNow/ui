@@ -12,8 +12,8 @@ const meta = {
 	argTypes: {
 		onRowClick: { action: "rowClicked" },
 	},
-	// `fn()` makes onRowClick a spy so play functions can assert on it (and it
-	// still logs to the Actions panel). Storybook resets it before each story.
+	// `fn()` makes onRowClick a spy so play functions can assert on it.
+	// Storybook resets it before each story.
 	args: { onRowClick: fn() },
 } satisfies Meta<typeof NowList>;
 

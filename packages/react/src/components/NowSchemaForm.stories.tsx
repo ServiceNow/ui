@@ -15,8 +15,8 @@ const meta = {
 	component: NowSchemaForm,
 	parameters: { layout: "padded" },
 	argTypes: { onSubmit: { action: "submitted" } },
-	// `fn()` makes onSubmit a spy so play functions can assert on it (and it
-	// still logs to the Actions panel). Storybook resets it before each story.
+	// `fn()` makes onSubmit a spy so play functions can assert on it.
+	// Storybook resets it before each story.
 	args: { onSubmit: fn() },
 } satisfies Meta<SchemaFormArgs>;
 
