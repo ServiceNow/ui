@@ -162,10 +162,10 @@ import { NowSchemaForm, NowSchemaField } from '@servicenow/ink-components'
 pnpm install        # one shot — workspace deps resolve via workspace:*
 pnpm build          # → packages/{core,react,ink}/dist/
 pnpm typecheck      # tsc --noEmit on each package
-pnpm test           # vitest (coverage) across packages
+pnpm test           # unit tests (coverage) + interaction tests (browser)
 pnpm lint           # Biome lint
 pnpm format         # Biome format (writes)
-pnpm ci             # full gate: build + typecheck + lint + test
+pnpm ci             # build + typecheck + lint (no test)
 ```
 
 Run an example app (requires a live ServiceNow instance and now-sdk credentials):
