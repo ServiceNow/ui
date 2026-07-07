@@ -4,7 +4,7 @@ import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDi
 const config: StorybookConfig = {
 	stories: ["../src/**/*.stories.@(ts|tsx)"],
 	addons: ["storybook-addon-code-editor"],
-	staticDirs: [...getCodeEditorStaticDirs()],
+	staticDirs: [...getCodeEditorStaticDirs(), "./static"],
 	framework: {
 		name: "@storybook/react-vite",
 		options: {},

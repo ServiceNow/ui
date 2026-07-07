@@ -1,0 +1,25 @@
+<link rel="shortcut icon" type="image/png" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+	document.querySelectorAll('link[rel*="icon"]').forEach((el) => {
+		el.href = "logo.png";
+	});
+});
+</script>
+<style>
+.sidebar-header img {
+	max-width: 28px;
+	max-height: 28px;
+}
+.sidebar-header a[title] {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.sidebar-header a[title]::after {
+	content: attr(title);
+	font-weight: 700;
+	font-size: 14px;
+}
+</style>
