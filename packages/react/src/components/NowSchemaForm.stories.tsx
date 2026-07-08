@@ -961,7 +961,7 @@ export const CustomRenderInteraction: Story = {
 			"edit first name…",
 		) as HTMLInputElement;
 		await expect(customInput).toBeInTheDocument();
-		await expect(customInput).toHaveValue("Jackie");
+		await expect(customInput).toHaveValue("John");
 
 		// ── 2. Typing updates the value through the setValue callback. ────────
 		await user.clear(customInput);

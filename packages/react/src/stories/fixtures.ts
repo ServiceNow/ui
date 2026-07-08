@@ -216,16 +216,16 @@ const sysUserUi: UISchema = {
 
 const sysUserData = {
 	calendar_integration: "1",
-	user_name: "jackie.chan",
+	user_name: "john.doe",
 	locked_out: false,
-	last_name: "Chan",
+	last_name: "Doe",
 	active: true,
 	web_service_access_only: false,
 	notification: "2",
 	internal_integration_user: false,
 	department: "9a7ed3f03710200044e0bfc8bcbe5db7",
-	first_name: "Jackie",
-	email: "jackie.chan@example.com",
+	first_name: "John",
+	email: "john.doe@example.com",
 	password_needs_reset: false,
 };
 
@@ -449,7 +449,7 @@ export const listRecords: ListRecord[] = [
 		short_description: "Email is down",
 		priority: "1 - Critical",
 		state: "In Progress",
-		assigned_to: "Jackie Chan",
+		assigned_to: "John Doe",
 	}),
 	row("a2", {
 		number: "INC0010002",
@@ -470,7 +470,7 @@ export const listRecords: ListRecord[] = [
 		short_description: "Laptop won't boot after update",
 		priority: "2 - High",
 		state: "In Progress",
-		assigned_to: "Jackie Chan",
+		assigned_to: "John Doe",
 	}),
 	row("a5", {
 		number: "INC0010005",
