@@ -4,6 +4,7 @@ import type { Preview } from "@storybook/react-vite";
 // CSS chunk (iframe.css). Without this, Vite 8 fails to extract CSS from
 // lazy-loaded story chunks, resulting in completely unstyled forms in both
 // the dev server and the static build.
+import "./preview.css";
 import "../src/tokens.css";
 import "../src/components/Accordion.css";
 import "../src/components/Avatar.css";
