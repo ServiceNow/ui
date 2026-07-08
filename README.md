@@ -146,9 +146,12 @@ import { NowSchemaForm, NowSchemaField } from '@servicenow/ink-components'
 
 ## Examples
 
+For an interactive playground, run Storybook instead:
+`pnpm --filter @servicenow/react-components storybook`. It includes a
+live code editor and (in dev mode) a proxy to a real ServiceNow instance
+
 | App | What it shows |
 |---|---|
-| [`playground-app`](./examples/playground-app/) | Interactive playground deployed as a ServiceNow UI page |
 | [`list-form-app`](./examples/list-form-app/) | `<NowList>` + `<NowSchemaForm>` side-by-side in a now-sdk app |
 | [`incident-manager-app`](./examples/incident-manager-app/) | Incident workflow using table mode forms |
 | [`user-profile-app`](./examples/user-profile-app/) | User profile editor in a now-sdk app |
@@ -172,6 +175,5 @@ Run an example app (requires a live ServiceNow instance and now-sdk credentials)
 
 ```bash
 pnpm --filter list-form-app dev        # now-sdk dev server
-pnpm --filter playground-app dev       # interactive playground UI page
 pnpm --filter user-profile-cli start   # terminal CLI
 ```

@@ -1,6 +1,0 @@
-{
-	"scope": "x_snc_nsu_play",
-	"scopeId": "bf00869c1c6647d590241fcb12f2d743",
-	"name": "NowSchemaUiPlayground",
-	"tsconfigPath": "./src/server/tsconfig.json"
-}
