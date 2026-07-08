@@ -1,6 +1,6 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDirs";
-import { getInstanceProxyConfig } from "./instance-proxy";
+import { getInstanceProxyConfig } from "./instance-proxy.ts";
 
 const config: StorybookConfig = {
 	stories: ["../src/**/*.stories.@(ts|tsx)"],
