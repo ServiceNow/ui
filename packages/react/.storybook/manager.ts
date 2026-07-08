@@ -3,9 +3,9 @@ import { create } from "storybook/theming";
 
 const theme = create({
 	base: "light",
-	brandTitle: "ServiceNow UI Components",
+	brandTitle: "UI Components",
 	brandUrl: "https://github.com/ServiceNow/ui-components",
-	// Omit brandImage to remove the default Storybook logo entirely.
+	brandImage: "logo.png",
 });
 
 addons.setConfig({
