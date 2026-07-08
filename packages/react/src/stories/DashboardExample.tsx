@@ -164,21 +164,25 @@ function priorityTone(
 // tag below rather than added to the library's tokens.css, so it only ever
 // applies while this story is mounted.
 //
-// --ds-bg-hover/-active/-selected are deliberately left alone: every
-// "highlighted row/menu item" rule (Menu.css, NavigationMenu.css,
-// Select.css, Toggle.css) pairs them with --ds-color-accent-9 for the text
-// — a near-black color that's also reused as Badge/Avatar's on-tint text.
-// Overriding the background half of that pairing without also splitting
-// accent-9 into "text on light tint" vs. "text on selected surface" would
-// leave dark near-black text sitting on a dark background. Their existing
-// pale-blue value already reads as a clear "highlight" against a dark
-// surface, so leaving them as-is is the correct fix, not a compromise.
+// --ds-bg-selected is deliberately left alone (unlike --ds-bg-hover/-active
+// below): Menu.css/NavigationMenu.css/Select.css/Toggle.css pair it with
+// --ds-color-accent-9 for the text — a near-black color also reused as
+// Badge/Avatar's on-tint text — so overriding just the background half of
+// that pairing would leave dark near-black text sitting on a dark
+// background. Its existing pale-blue value already reads as a clear
+// "selected" highlight against a dark surface. --ds-bg-hover/-active don't
+// have this conflict — every rule that uses them (NowList row hover,
+// NowListFilters' toggle/pager, Dialog's close button, Accordion, ...)
+// pairs them with --ds-text-primary/-secondary instead, which IS overridden
+// below, so they need to become dark too or that text goes light-on-light.
 const DARK_THEME_CSS = `
 [data-theme="dark"] {
 	--ds-bg-page: rgb(18, 20, 22);
 	--ds-bg-surface: rgb(28, 31, 34);
 	--ds-bg-surface-raised: rgb(36, 40, 44);
 	--ds-bg-subtle: rgb(40, 44, 48);
+	--ds-bg-hover: rgb(48, 53, 58);
+	--ds-bg-active: rgb(56, 62, 68);
 	--ds-bg-disabled: rgb(40, 44, 48);
 	--ds-bg-overlay: rgba(0, 0, 0, 0.7);
 

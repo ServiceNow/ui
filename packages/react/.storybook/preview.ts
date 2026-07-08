@@ -18,6 +18,7 @@ import "../src/components/Input.css";
 import "../src/components/Menu.css";
 import "../src/components/NavigationMenu.css";
 import "../src/components/NowList.css";
+import "../src/components/NowListFilters.css";
 import "../src/components/Overlay.css";
 import "../src/components/Popover.css";
 import "../src/components/Progress.css";
