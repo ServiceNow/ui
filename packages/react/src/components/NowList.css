@@ -57,10 +57,8 @@
 	border-bottom: 1px solid var(--ds-border-default);
 }
 
-/* Leading gutter column, present only while grouped: carries the
-   expand/collapse-all control in the header, and the per-group toggles line
-   up beneath it. Kept as narrow as its content. */
-.ds-list__gutter-th {
+/* Leading gutter column */
+.ds-list__th.ds-list__gutter-th {
 	width: 1%;
 	padding-left: var(--ds-space-2);
 	padding-right: var(--ds-space-2);
@@ -71,6 +69,14 @@
 .ds-list__gutter-cell {
 	width: 1%;
 	padding: 0;
+}
+
+/* Lays out the gutter header's controls (expand/collapse-all, filter toggle)
+   side by side when more than one is present, expand/collapse-all first. */
+.ds-list__gutter-controls {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
 }
 
 /* Expand/collapse-all toggle (icon-only) in the gutter header. */

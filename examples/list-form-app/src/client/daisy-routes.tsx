@@ -27,12 +27,6 @@ const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 		NowFormActionsProvider,
 	},
 	basePath: "/daisy",
-	titleTag: (
-		<>
-			{" "}
-			<small>(DaisyUI)</small>
-		</>
-	),
 });
 
 export default function DaisyRoutes() {

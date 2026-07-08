@@ -1020,6 +1020,9 @@ function ListView({
 	// Grouped layout adds a leading gutter column (the group toggles + the
 	// expand/collapse-all header control live there), so rows gain a leading cell.
 	const grouped = groups != null;
+	// Filtering shares that same leading gutter column with the expand/collapse-all
+	// control (when both are on) rather than adding a second one.
+	const hasGutter = grouped || filtersEnabled;
 
 	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
 	const groupKeys = groups ? groups.map((g) => g.key) : [];
@@ -1046,7 +1049,7 @@ function ListView({
 					: undefined
 			}
 		>
-			{grouped ? <td className="ds-list__gutter-cell" /> : null}
+			{hasGutter ? <td className="ds-list__gutter-cell" /> : null}
 			{cols.map((col, i) => (
 				<td
 					key={col.field || i}
@@ -1074,7 +1077,7 @@ function ListView({
 		<tr>
 			<td
 				className="ds-list__empty-cell"
-				colSpan={cols.length + (grouped ? 1 : 0)}
+				colSpan={cols.length + (hasGutter ? 1 : 0)}
 			>
 				{emptyMessage ?? "No records."}
 			</td>
@@ -1089,49 +1092,50 @@ function ListView({
 		>
 			{caption ? <div className="ds-list__caption">{caption}</div> : null}
 
-			{filtersEnabled ? (
-				<div className="ds-list__toolbar">
-					<button
-						type="button"
-						className="ds-list__filter-toggle"
-						aria-pressed={filtersVisible}
-						onClick={() => setFiltersVisible((v) => !v)}
-					>
-						<MixerHorizontalIcon />
-						<span>Filters</span>
-						{appliedFilterCount > 0 ? (
-							<span className="ds-list__filter-badge">
-								{appliedFilterCount}
-							</span>
-						) : null}
-					</button>
-				</div>
-			) : null}
-
 			{showTable ? (
 				<div className="ds-list__scroll">
 					<table className="ds-list__table">
 						<thead className="ds-list__head">
 							<tr>
-								{grouped ? (
+								{hasGutter ? (
 									<th scope="col" className="ds-list__th ds-list__gutter-th">
-										<button
-											type="button"
-											className="ds-list__expand-all"
-											onClick={toggleAllGroups}
-											aria-expanded={!allCollapsed}
-											aria-label={
-												allCollapsed
-													? "Expand all groups"
-													: "Collapse all groups"
-											}
-										>
-											{allCollapsed ? (
-												<ChevronRightIcon />
-											) : (
-												<ChevronDownIcon />
-											)}
-										</button>
+										<div className="ds-list__gutter-controls">
+											{grouped ? (
+												<button
+													type="button"
+													className="ds-list__expand-all"
+													onClick={toggleAllGroups}
+													aria-expanded={!allCollapsed}
+													aria-label={
+														allCollapsed
+															? "Expand all groups"
+															: "Collapse all groups"
+													}
+												>
+													{allCollapsed ? (
+														<ChevronRightIcon />
+													) : (
+														<ChevronDownIcon />
+													)}
+												</button>
+											) : null}
+											{filtersEnabled ? (
+												<button
+													type="button"
+													className="ds-list__filter-toggle"
+													aria-label="Filters"
+													aria-pressed={filtersVisible}
+													onClick={() => setFiltersVisible((v) => !v)}
+												>
+													<MixerHorizontalIcon />
+													{appliedFilterCount > 0 ? (
+														<span className="ds-list__filter-badge">
+															{appliedFilterCount}
+														</span>
+													) : null}
+												</button>
+											) : null}
+										</div>
 									</th>
 								) : null}
 								{cols.map((col, i) => {
@@ -1199,9 +1203,7 @@ function ListView({
 							</tr>
 							{filtersEnabled && filtersVisible ? (
 								<tr className="ds-list__filter-row">
-									{grouped ? (
-										<th className="ds-list__gutter-th ds-list__filter-gutter" />
-									) : null}
+									<th className="ds-list__gutter-th ds-list__filter-gutter" />
 									{cols.map((col, i) => (
 										<th
 											key={col.field || i}
@@ -1239,7 +1241,7 @@ function ListView({
 											<tr className="ds-list__group-row">
 												<td
 													className="ds-list__group-cell"
-													colSpan={cols.length + 1}
+													colSpan={cols.length + (hasGutter ? 1 : 0)}
 												>
 													<button
 														type="button"

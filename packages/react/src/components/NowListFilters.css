@@ -1,23 +1,15 @@
 @import "../tokens.css";
 /* ─── column filters ─── */
 
-/* Toolbar above the table — currently home to the filter show/hide toggle. */
-.ds-list__toolbar {
-	display: flex;
-	align-items: center;
-	gap: var(--ds-space-2);
-	padding: var(--ds-space-2) var(--ds-space-4);
-	border-bottom: 1px solid var(--ds-border-subtle);
-	background: var(--ds-bg-surface);
-}
-
-/* Toggle button: funnel icon + "Filters" label + applied-count badge. */
+/* Toggle button: funnel icon + applied-count badge. Lives as the leading
+   header-row cell, to the left of the column titles — icon-only, so it stays
+   narrow like the other gutter controls. */
 .ds-list__filter-toggle {
 	appearance: none;
 	background: none;
 	border: 1px solid var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
-	padding: var(--ds-space-1) var(--ds-space-3);
+	padding: var(--ds-space-1) var(--ds-space-2);
 	font: inherit;
 	font-size: var(--ds-font-size-sm);
 	color: var(--ds-text-secondary);
