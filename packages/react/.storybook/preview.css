@@ -1,0 +1,13 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: var(--ds-font-family-body, system-ui, sans-serif);
+	color: var(--ds-text-primary, #172b31);
+	line-height: var(--ds-line-height-normal, 1.45);
+	-webkit-font-smoothing: antialiased;
+}
