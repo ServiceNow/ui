@@ -78,6 +78,12 @@ const columns = [
 ];
 `.trim();
 
+// Table mode fetches live rows through the Storybook dev-server proxy (see
+// .storybook/instance-proxy.ts) — only reachable under `storybook dev`.
+// `import.meta.env.DEV` is false in the deployed static build, so Default
+// falls back to the inline sample records there.
+const useLive = import.meta.env.DEV;
+
 /* ─────────────────────────────────────────────────────────────────────────
  * Default — explicit records + columns
  * ───────────────────────────────────────────────────────────────────────── */
@@ -88,11 +94,33 @@ export const Default: Story = {
 		columns: listColumns,
 		caption: "Incidents",
 	},
+	render: (args) =>
+		useLive ? (
+			<NowList table="incident" caption="Live incidents" defaultLimit={10} />
+		) : (
+			<NowList {...args} />
+		),
 };
 
-makeLiveEditStory(Default, {
-	availableImports,
-	code: `
+// One mode is live code, ready to fiddle with; the other is a complete,
+// self-contained alternative tucked in a block comment below it — each
+// carries its own imports, so either can be lifted out wholesale.
+const liveSnippet = `
+// Table mode — fetches live rows via \`storybook dev\`'s /api proxy.
+
+import React from "react";
+import { NowList } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <NowList table="incident" caption="Live incidents" defaultLimit={10} />
+  );
+}
+`.trim();
+
+const dataSnippet = `
+// Data mode (BYO) — supply records + columns directly, no live instance required.
+
 import React from "react";
 import { NowList } from "@servicenow/react-components";
 
@@ -109,6 +137,17 @@ export default function Story() {
     />
   );
 }
+`.trim();
+
+makeLiveEditStory(Default, {
+	availableImports,
+	code: `
+${useLive ? liveSnippet : dataSnippet}
+
+
+/**
+${useLive ? dataSnippet : liveSnippet}
+*/
 `.trim(),
 });
 

@@ -44,6 +44,12 @@ const sysUserImports = {
 	"story:preset": sysUserPreset,
 };
 
+// Table mode fetches live schema + record through the Storybook dev-server
+// proxy (see .storybook/instance-proxy.ts) — only reachable under
+// `storybook dev`. `import.meta.env.DEV` is false in the deployed static
+// build, so Default falls back to the schema-mode fixture there.
+const useLive = import.meta.env.DEV;
+
 /* ─────────────────────────────────────────────────────────────────────────
  * 1. Default — sys_user full form  (table mode in POC → schema mode here)
  * ───────────────────────────────────────────────────────────────────────── */
@@ -53,7 +59,12 @@ export const Default: Story = {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
 		);
-		return (
+		return useLive ? (
+			<NowSchemaForm
+				table="sys_user"
+				sysId="62826bf03710200044e0bfc8bcbe5df1"
+			/>
+		) : (
 			<NowSchemaForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
@@ -66,9 +77,25 @@ export const Default: Story = {
 	},
 };
 
-makeLiveEditStory(Default, {
-	availableImports: sysUserImports,
-	code: `
+// One mode is live code, ready to fiddle with; the other is a complete,
+// self-contained alternative tucked in a block comment below it — each
+// carries its own imports, so either can be lifted out wholesale.
+const liveSnippet = `
+// Table mode — fetches live schema + record via \`storybook dev\`'s /api proxy.
+
+import React from "react";
+import { NowSchemaForm } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <NowSchemaForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" />
+  );
+}
+`.trim();
+
+const schemaSnippet = `
+// Schema mode (BYO) — supply schema + data directly, no live instance required.
+
 import React, { useState } from "react";
 import { NowSchemaForm } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
@@ -85,6 +112,17 @@ export default function Story() {
     />
   );
 }
+`.trim();
+
+makeLiveEditStory(Default, {
+	availableImports: sysUserImports,
+	code: `
+${useLive ? liveSnippet : schemaSnippet}
+
+
+/**
+${useLive ? schemaSnippet : liveSnippet}
+*/
 `.trim(),
 });
 
