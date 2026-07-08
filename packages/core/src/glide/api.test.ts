@@ -6,8 +6,10 @@ import {
 	fetchFormActions,
 	fetchFormData,
 	fetchFormLayout,
+	fetchListFilterChoiceOptions,
 	fetchRecordList,
 	fetchReferenceData,
+	fetchTableChoiceOptions,
 	insertRecord,
 	runDataLookup,
 	type SnHttpClient,
@@ -645,6 +647,112 @@ describe("fetchChoiceData", () => {
 	});
 });
 
+/* ─── fetchTableChoiceOptions ─── */
+
+describe("fetchTableChoiceOptions", () => {
+	it("GETs sys_choice scoped to the exact table and field, ordered by sequence", async () => {
+		const { client, calls } = fakeClient({ result: [] });
+		setHttpClient(client);
+		await fetchTableChoiceOptions({ table: "incident", field: "state" });
+		expect(calls[0].url).toBe("/api/now/table/sys_choice");
+		expect(calls[0].method).toBe("GET");
+		expect((calls[0].opts as any).params.sysparm_query).toBe(
+			"name=incident^element=state^inactive=false^ORDERBYsequence",
+		);
+	});
+
+	it("maps result rows to {value, label}", async () => {
+		const { client } = fakeClient({
+			result: [
+				{ value: "1", label: "New" },
+				{ value: "7", label: "Closed" },
+			],
+		});
+		setHttpClient(client);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+		});
+		expect(options).toEqual([
+			{ value: "1", label: "New" },
+			{ value: "7", label: "Closed" },
+		]);
+	});
+
+	it("returns an empty array when the table has no choice-list override", async () => {
+		const { client } = fakeClient({ result: [] });
+		setHttpClient(client);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "priority",
+		});
+		expect(options).toEqual([]);
+	});
+});
+
+/* ─── fetchListFilterChoiceOptions ─── */
+
+describe("fetchListFilterChoiceOptions", () => {
+	it("uses the table's own sys_choice override when it has one", async () => {
+		// incident.state: task's generic list ("7 = Closed Skipped") would be
+		// wrong here — incident overrides it ("7 = Closed"). The REST lookup
+		// must win over the GraphQL fallback.
+		const calls: { url: string; method: string }[] = [];
+		const client: SnHttpClient = {
+			request: async (url, method) => {
+				calls.push({ url, method });
+				if (url === "/api/now/table/sys_choice") {
+					return { data: { result: [{ value: "7", label: "Closed" }] } };
+				}
+				throw new Error("should not fall back to GraphQL");
+			},
+		};
+		setHttpClient(client);
+		const options = await fetchListFilterChoiceOptions({
+			table: "incident",
+			field: "state",
+		});
+		expect(options).toEqual([{ value: "7", label: "Closed" }]);
+		expect(calls).toHaveLength(1);
+	});
+
+	it("falls back to fetchChoiceData when the table has no override", async () => {
+		// incident.priority: only `task` defines it — sys_choice returns
+		// nothing for name=incident, so this must fall back to the
+		// declaring-table (GraphQL) list.
+		const calls: { url: string; method: string }[] = [];
+		const client: SnHttpClient = {
+			request: async (url, method) => {
+				calls.push({ url, method });
+				if (url === "/api/now/table/sys_choice") {
+					return { data: { result: [] } };
+				}
+				return {
+					data: {
+						data: {
+							GlideLayout_Query: {
+								choiceDataRetriever: {
+									choice: [{ value: "1", label: "1 - Critical" }],
+								},
+							},
+						},
+					},
+				};
+			},
+		};
+		setHttpClient(client);
+		const options = await fetchListFilterChoiceOptions({
+			table: "incident",
+			field: "priority",
+		});
+		expect(options).toEqual([{ value: "1", label: "1 - Critical" }]);
+		expect(calls.map((c) => c.url)).toEqual([
+			"/api/now/table/sys_choice",
+			"/api/now/graphql",
+		]);
+	});
+});
+
 /* ─── fetchReferenceData ─── */
 
 describe("fetchReferenceData", () => {
@@ -821,6 +929,35 @@ describe("fetchRecordList", () => {
 		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.query).toContain("ORDERBYnumber");
+	});
+
+	it("composes filters into the query before GROUPBY/ORDERBY", async () => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		await fetchRecordList({
+			table: "incident",
+			query: "active=true",
+			orderBy: "number",
+			filters: {
+				short_description: { operator: "contains", value: "email" },
+			},
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.query).toBe(
+			"active=true^short_descriptionLIKEemail^ORDERBYnumber",
+		);
+	});
+
+	it("ignores blank-value filters when composing the query", async () => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		setHttpClient(client);
+		await fetchRecordList({
+			table: "incident",
+			query: "active=true",
+			filters: { short_description: { operator: "contains", value: "" } },
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.query).toBe("active=true");
 	});
 
 	it("maps grouped queryRows into groups and flat records", async () => {

@@ -64,6 +64,7 @@ async function getHttp(): Promise<SnHttpClient> {
 	return _http;
 }
 
+import { buildFilterQuery, type ListFilters } from "./filters";
 import {
 	buildFormQuery,
 	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
@@ -611,6 +612,13 @@ export type RecordListVariables = {
 	 * the group's records. Surfaced as {@link RecordListResult.groups}.
 	 */
 	groupBy?: string;
+	/**
+	 * Per-column filters, keyed by field. Encoded via {@link buildFilterQuery}
+	 * and composed into the query (before any `GROUPBY`/`ORDERBY`), so filtering
+	 * runs server-side alongside sort and grouping. Blank-value filters are
+	 * ignored.
+	 */
+	filters?: ListFilters;
 };
 
 export type RecordListResult = {
@@ -666,16 +674,22 @@ export async function fetchRecordList(
 		orderBy,
 		orderDir,
 		groupBy,
+		filters,
 	} = variables;
 
-	// Server-side sort + grouping: ServiceNow encodes both in the query string,
-	// `ORDERBY{field}` / `ORDERBYDESC{field}` and `GROUPBY{field}`. Append them
-	// so they compose with anything the caller already put in `query`.
+	// Server-side filter + sort + grouping: ServiceNow encodes all three in the
+	// query string — filter conditions (see `buildFilterQuery`), `GROUPBY{field}`,
+	// and `ORDERBY{field}` / `ORDERBYDESC{field}`. Append them so they compose
+	// with anything the caller already put in `query`. Filter clauses go first
+	// (they narrow the rows the group/order then act on).
+	const filterClause = filters ? buildFilterQuery(filters) : "";
 	const orderClause = orderBy
 		? `ORDERBY${orderDir === "desc" ? "DESC" : ""}${orderBy}`
 		: "";
 	const groupClause = groupBy ? `GROUPBY${groupBy}` : "";
-	const fullQuery = [query, groupClause, orderClause].filter(Boolean).join("^");
+	const fullQuery = [query, filterClause, groupClause, orderClause]
+		.filter(Boolean)
+		.join("^");
 
 	const response = await http.request("/api/now/graphql", "POST", {
 		data: {
@@ -955,4 +969,57 @@ export async function fetchChoiceData(
 		);
 	}
 	return retriever.choice ?? [];
+}
+
+export type TableChoiceOptionsVariables = {
+	/** Table the choice list is scoped to (e.g. `incident`). */
+	table: string;
+	/** The choice field's name (e.g. `state`). */
+	field: string;
+};
+
+/**
+ * Fetch a field's choice list straight from `sys_choice`, scoped to the exact
+ * table (`name=<table>`) rather than whatever table originally declared the
+ * field. A subtable can define its own choice set for an inherited field —
+ * `state` is the standard example: `incident`, `problem`, and `change_request`
+ * each have a distinct workflow, so each defines its own `sys_choice` rows for
+ * `state` (e.g. incident's `7` is "Closed"; the base `task`'s `7` is "Closed
+ * Skipped"). `choiceDataRetriever` ({@link fetchChoiceData}) resolves against
+ * the field's *declaring* table and misses this override, so a choice-backed
+ * filter built from it can show labels that don't match what the list
+ * actually displays.
+ *
+ * Returns `[]` when the table has no override of its own (the common case,
+ * e.g. `incident.priority` — only `task` defines it) — callers should fall
+ * back to {@link fetchChoiceData} in that case; see {@link fetchListFilterChoiceOptions}.
+ */
+export async function fetchTableChoiceOptions(
+	variables: TableChoiceOptionsVariables,
+): Promise<ChoiceDataOption[]> {
+	const http = await getHttp();
+	const response = await http.request("/api/now/table/sys_choice", "GET", {
+		params: {
+			sysparm_query: `name=${variables.table}^element=${variables.field}^inactive=false^ORDERBYsequence`,
+			sysparm_fields: "value,label",
+		},
+	});
+	const body = response?.data ?? response;
+	const rows: { value?: string; label?: string }[] = body?.result ?? [];
+	return rows.map((r) => ({ value: r.value ?? "", label: r.label ?? "" }));
+}
+
+/**
+ * Choice options for a list column filter: prefers the table's own
+ * `sys_choice` override ({@link fetchTableChoiceOptions}) and falls back to
+ * the field's declaring-table list ({@link fetchChoiceData}) when the table
+ * has no override. Together these resolve the same choice list the platform
+ * actually displays, whichever table defines it.
+ */
+export async function fetchListFilterChoiceOptions(
+	variables: TableChoiceOptionsVariables,
+): Promise<ChoiceDataOption[]> {
+	const ownChoices = await fetchTableChoiceOptions(variables);
+	if (ownChoices.length > 0) return ownChoices;
+	return fetchChoiceData(variables);
 }

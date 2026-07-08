@@ -37,6 +37,13 @@
  * server-side in table mode (real per-group totals), client-side in data mode:
  *
  *        <NowList table="incident" groupBy="priority" columns={columns} />
+ *
+ * A toggleable per-column filter row (operator + value, with a remove button
+ * once applied) shows below the header by default — server-side in table mode
+ * (composed into the query), client-side in data mode. Pass `hideFilter` to
+ * drop it:
+ *
+ *        <NowList table="incident" columns={columns} hideFilter />
  */
 
 import {
@@ -46,18 +53,35 @@ import {
 	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
+	MixerHorizontalIcon,
 	StackIcon,
+	TrashIcon,
 } from "@radix-ui/react-icons";
-import type { ListGroup, ListRecord } from "@servicenow/core-components";
+import {
+	type ChoiceDataOption,
+	DEFAULT_LIST_FILTER_OPERATOR,
+	fetchListFilterChoiceOptions,
+	getListFilterOperator,
+	isListFilterActive,
+	LIST_FILTER_OPERATORS,
+	type ListFilter,
+	type ListFilterOperator,
+	type ListFilters,
+	type ListGroup,
+	type ListRecord,
+	recordMatchesFilters,
+} from "@servicenow/core-components";
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
 import { cx } from "../../lib/cx";
+import { Checkbox } from "./Checkbox";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "./DropdownMenu";
+import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import {
 	Select,
 	SelectContent,
@@ -87,10 +111,47 @@ export type NowListColumn = {
 	 * mode columns are groupable by default. Default groupable.
 	 */
 	groupable?: boolean;
+	/**
+	 * Opt a column out of the per-column filter row (see the list's `hideFilter`
+	 * prop). Default filterable — set `false` to render an empty filter cell for
+	 * this column instead of an operator/value control.
+	 */
+	filterable?: boolean;
+	/**
+	 * The column's underlying storage type (e.g. `string`, `integer`,
+	 * `reference`), as reported by the list layout in table mode. Drives
+	 * whether the filter row offers a choice dropdown (see `ColumnFilter`) —
+	 * not meant to be set directly by consumers.
+	 */
+	internalType?: string;
 };
 
 /** Sort state: a field and direction. */
 export type NowListSort = { field: string; dir: "asc" | "desc" };
+
+// The filter model — operators, query building, and record matching — lives in
+// `@servicenow/core-components` so the same semantics drive server-side (query)
+// and client-side (predicate) filtering. These aliases keep the public
+// `NowList*` names stable for consumers of the React package.
+export type NowListFilterOperator = ListFilterOperator;
+export type NowListFilter = ListFilter;
+export type NowListFilters = ListFilters;
+
+/**
+ * How long to wait after the last keystroke before committing a filter value
+ * server-side (table mode). Keeps typing from firing a fetch per character.
+ * Data mode commits immediately (filtering is local, so there's nothing to
+ * debounce).
+ */
+const FILTER_DEBOUNCE_MS = 300;
+
+/** Count the applied filters in a filter map (drives the toggle badge). */
+function activeFilterCount(filters: NowListFilters | undefined): number {
+	if (!filters) return 0;
+	let count = 0;
+	for (const key in filters) if (isListFilterActive(filters[key])) count++;
+	return count;
+}
 
 type CommonProps = {
 	columns?: NowListColumn[];
@@ -115,6 +176,16 @@ type CommonProps = {
 	 * display value.
 	 */
 	defaultGroupBy?: string;
+	/**
+	 * Hide per-column filtering. By default the list shows a filter row below the
+	 * header (toggleable via the toolbar button) where each column gets an
+	 * operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button
+	 * once applied. Filtering is server-side in table mode (composed into the
+	 * query) and client-side in data mode. Set `hideFilter` to drop the filter UI
+	 * entirely; opt individual columns out with `column.filterable: false`.
+	 * Defaults to false (filters shown).
+	 */
+	hideFilter?: boolean;
 };
 
 type TableModeProps = CommonProps & {
@@ -217,6 +288,7 @@ function GlideBackedList(props: TableModeProps) {
 	const [groupBy, setGroupBy] = React.useState<string | undefined>(
 		initialGroupBy,
 	);
+	const [filters, setFilters] = React.useState<NowListFilters>({});
 	const [pageSize, setPageSize] = React.useState(defaultLimit);
 	const [offset, setOffset] = React.useState(0);
 	// The platform pages grouped results by a fixed server-side window (≈ its
@@ -231,6 +303,19 @@ function GlideBackedList(props: TableModeProps) {
 		setOffset(0);
 		setGroupWindow(null);
 		setGroupBy(field);
+	}
+
+	// Changing a filter re-queries server-side, so reset to the first page (the
+	// current offset may no longer exist in the narrowed result set). Pass `null`
+	// to clear a column's filter.
+	function handleFilterChange(field: string, filter: NowListFilter | null) {
+		setOffset(0);
+		setFilters((prev) => {
+			const next = { ...prev };
+			if (filter === null) delete next[field];
+			else next[field] = filter;
+			return next;
+		});
 	}
 
 	// Default the fetched field set to the declared columns so the request
@@ -255,6 +340,9 @@ function GlideBackedList(props: TableModeProps) {
 		orderBy: sort?.field,
 		orderDir: sort?.dir,
 		groupBy,
+		// The loader encodes these into the query (server-side), alongside
+		// sort/group — see `buildFilterQuery` in core.
+		filters,
 	});
 
 	const grouped = !!groupBy;
@@ -297,6 +385,7 @@ function GlideBackedList(props: TableModeProps) {
 					label: col.label ?? layout.label,
 					sortable: col.sortable ?? layout.sortable,
 					groupable: col.groupable ?? layout.groupable,
+					internalType: layout.internalType,
 				};
 			})
 		: layoutColumns.length
@@ -306,6 +395,7 @@ function GlideBackedList(props: TableModeProps) {
 						label: c.label,
 						sortable: c.sortable,
 						groupable: c.groupable,
+						internalType: c.internalType,
 					}),
 				)
 			: undefined;
@@ -379,6 +469,10 @@ function GlideBackedList(props: TableModeProps) {
 			groups={groups}
 			defaultGroupBy={groupBy}
 			onGroupByChange={handleGroupBy}
+			filters={filters}
+			onFilterChange={handleFilterChange}
+			filterDebounceMs={FILTER_DEBOUNCE_MS}
+			table={table}
 			{...rest}
 		/>
 	);
@@ -392,11 +486,31 @@ function DataList(props: DataModeProps) {
 	const [groupBy, setGroupBy] = React.useState<string | undefined>(
 		initialGroupBy,
 	);
+	// Filtering is client-side here too — narrow the rows before they reach the
+	// view (so grouping/paging see the filtered set).
+	const [filters, setFilters] = React.useState<NowListFilters>({});
+	function handleFilterChange(field: string, filter: NowListFilter | null) {
+		setFilters((prev) => {
+			const next = { ...prev };
+			if (filter === null) delete next[field];
+			else next[field] = filter;
+			return next;
+		});
+	}
+	const filtered = React.useMemo(
+		() =>
+			activeFilterCount(filters) === 0
+				? records
+				: records.filter((record) => recordMatchesFilters(record, filters)),
+		[records, filters],
+	);
 	return (
 		<ListView
-			records={records}
+			records={filtered}
 			defaultGroupBy={groupBy}
 			onGroupByChange={setGroupBy}
+			filters={filters}
+			onFilterChange={handleFilterChange}
 			{...rest}
 		/>
 	);
@@ -421,6 +535,24 @@ type ListViewProps = CommonProps & {
 	 * each column header gets a menu to group by / ungroup that column.
 	 */
 	onGroupByChange?: (field: string | undefined) => void;
+	/** Active per-column filters, keyed by field (see `hideFilter`). */
+	filters?: NowListFilters;
+	/**
+	 * Change a column's filter (or clear it with `null`). Provided by the mode
+	 * components; the filter row calls it as the user edits.
+	 */
+	onFilterChange?: (field: string, filter: NowListFilter | null) => void;
+	/**
+	 * Debounce (ms) before a typed filter value is committed. Table mode passes a
+	 * non-zero delay (server-side, so avoid a fetch per keystroke); data mode
+	 * passes 0 (local, commit immediately). Defaults to 0.
+	 */
+	filterDebounceMs?: number;
+	/**
+	 * Table mode's Glide table name, passed through so the filter row can look
+	 * up choice options per column. Undefined in data mode (no table to query).
+	 */
+	table?: string;
 };
 
 /** A run of records sharing the same `groupBy` value. */
@@ -502,6 +634,319 @@ function ColumnHeaderMenu({
 	);
 }
 
+/**
+ * Choice options for a filterable column (table mode only), so the filter row
+ * can offer a dropdown of the field's actual stored values instead of a
+ * free-text box. This matters for fields whose stored value differs from its
+ * display label (e.g. incident `priority` stores `1`, displays "1 -
+ * Critical") — typing the label into a text filter builds a query against the
+ * label, which never matches the raw stored value and silently returns zero
+ * rows.
+ *
+ * Sourced via {@link fetchListFilterChoiceOptions}, which resolves the exact
+ * table's own choice list (e.g. incident's `state` values) rather than
+ * whatever table originally declared the field — a subtable can override an
+ * inherited field's choices entirely (incident/problem/change_request each
+ * define their own `state` workflow), and getting that wrong would show
+ * options that don't match what the list actually displays.
+ *
+ * Returns `null` while loading, in data mode (no `table` to query), for
+ * reference fields (a flat list of every referenced record isn't practical —
+ * left as free text), or once loaded if the field turned out to have no real
+ * choice list (e.g. free text) — callers fall back to a plain text input in
+ * every `null` case. Fetched fresh per mount rather than cached: choices can
+ * change over a long-lived session (new values added to the table).
+ */
+function useChoiceFilterOptions(
+	table: string | undefined,
+	field: string,
+	internalType: string | undefined,
+): ChoiceDataOption[] | null {
+	const [options, setOptions] = React.useState<ChoiceDataOption[] | null>(null);
+	React.useEffect(() => {
+		setOptions(null);
+		if (!table || !field || internalType === "reference") return;
+		let cancelled = false;
+		fetchListFilterChoiceOptions({ table, field })
+			.catch(() => [])
+			.then((choices) => {
+				if (cancelled) return;
+				// The platform's "-- None --" placeholder represents a blank value —
+				// the unary `is empty` / `is not empty` operators already cover that,
+				// so only real values make the dropdown meaningful.
+				const real = choices.filter((c) => c.value !== "");
+				setOptions(real.length > 0 ? real : null);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [table, field, internalType]);
+	return options;
+}
+
+/**
+ * Multi-select value control for a choice-backed filter column (see
+ * `useChoiceFilterOptions`). Comparing a choice field against one value with
+ * an operator ("is", "contains", …) doesn't map to how people actually want
+ * to filter it — they want a set of the values they care about. This renders
+ * that set as a checklist (+ select all / select none) instead of an operator
+ * and text box; the filter always applies as "value is one of the checked
+ * options" (the `in` operator — see `ColumnFilter`).
+ */
+function ChoiceMultiSelectFilter({
+	label,
+	options,
+	selected,
+	onChange,
+}: {
+	label: string;
+	options: ChoiceDataOption[];
+	selected: string[];
+	onChange: (values: string[]) => void;
+}) {
+	const toggle = (value: string) => {
+		onChange(
+			selected.includes(value)
+				? selected.filter((v) => v !== value)
+				: [...selected, value],
+		);
+	};
+	const summary =
+		selected.length === 0
+			? "Value"
+			: selected.length === 1
+				? (options.find((o) => o.value === selected[0])?.label ?? selected[0])
+				: `${selected.length} selected`;
+
+	return (
+		<Popover>
+			<PopoverTrigger asChild>
+				<button
+					type="button"
+					className="ds-select-trigger ds-list__filter-select"
+					aria-label={`Filter value for ${label}`}
+					data-placeholder={selected.length === 0 ? "" : undefined}
+				>
+					<span className="ds-list__filter-select-summary">{summary}</span>
+					<ChevronDownIcon
+						className="ds-select-trigger__icon"
+						aria-hidden="true"
+					/>
+				</button>
+			</PopoverTrigger>
+			<PopoverContent
+				className="ds-list__filter-multiselect"
+				align="start"
+				arrow={false}
+			>
+				<div className="ds-list__filter-multiselect-actions">
+					<button
+						type="button"
+						onClick={() => onChange(options.map((o) => o.value))}
+					>
+						Select all
+					</button>
+					<button type="button" onClick={() => onChange([])}>
+						Select none
+					</button>
+				</div>
+				<div className="ds-list__filter-multiselect-options">
+					{options.map((choice) => (
+						<Checkbox
+							key={choice.value}
+							label={choice.label}
+							checked={selected.includes(choice.value)}
+							onCheckedChange={() => toggle(choice.value)}
+						/>
+					))}
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
+}
+
+/**
+ * One column's cell in the filter row: an operator picker plus a value input,
+ * and — once the filter is applied — a remove button. Unary operators (`is
+ * empty` / `is not empty`) drop the value input. Editing calls `onChange` with
+ * the new filter, or `null` to clear it.
+ *
+ * The value input keeps a local draft so typing stays responsive, and commits
+ * it to `onChange` on a `debounceMs` delay — so server-side (table mode)
+ * filtering fires one fetch after a pause rather than one per keystroke. A
+ * `debounceMs` of 0 commits immediately (data mode, where filtering is local).
+ * Blur, Enter, an operator change, and remove all flush any pending value.
+ *
+ * When `table`/`field` resolve real choice options (see
+ * `useChoiceFilterOptions`), the operator picker disappears — comparing a
+ * choice value with "is"/"contains"/etc. doesn't map to how people filter a
+ * fixed set of values — and the value control becomes a multi-select
+ * checklist (`ChoiceMultiSelectFilter`); the filter always applies as `in`
+ * (value is one of the checked options).
+ */
+function ColumnFilter({
+	label,
+	filter,
+	debounceMs = 0,
+	onChange,
+	table,
+	field,
+	internalType,
+}: {
+	label: string;
+	filter: NowListFilter | undefined;
+	debounceMs?: number;
+	onChange: (filter: NowListFilter | null) => void;
+	table?: string;
+	field: string;
+	internalType?: string;
+}) {
+	const choiceOptions = useChoiceFilterOptions(table, field, internalType);
+	const isChoice = choiceOptions != null;
+	const operator = isChoice
+		? "in"
+		: (filter?.operator ?? DEFAULT_LIST_FILTER_OPERATOR);
+	const committedValue = filter?.value ?? "";
+	const unary = !isChoice && getListFilterOperator(operator)?.unary === true;
+
+	// Local draft for immediate typing feedback; the committed value (which
+	// drives the query) trails it by `debounceMs`.
+	const [draft, setDraft] = React.useState(committedValue);
+	const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	const clearTimer = () => {
+		if (timer.current) {
+			clearTimeout(timer.current);
+			timer.current = null;
+		}
+	};
+	// Sync the draft when the committed value changes from outside (operator
+	// switch clearing it, removal, etc.). During typing the committed value is
+	// unchanged, so this doesn't clobber the draft.
+	React.useEffect(() => {
+		setDraft(committedValue);
+	}, [committedValue]);
+	// Cancel a pending commit on unmount so it can't fire after teardown.
+	// (Touch the ref directly so the effect stays deps-free.)
+	React.useEffect(
+		() => () => {
+			if (timer.current) clearTimeout(timer.current);
+		},
+		[],
+	);
+
+	// The trash button tracks the draft (not just the committed value) so it
+	// appears the instant there's something to clear, ahead of the debounce.
+	const active = unary || draft.trim() !== "";
+
+	const commitValue = (next: string) => {
+		setDraft(next);
+		clearTimer();
+		if (debounceMs > 0) {
+			timer.current = setTimeout(() => {
+				timer.current = null;
+				onChange({ operator, value: next });
+			}, debounceMs);
+		} else {
+			onChange({ operator, value: next });
+		}
+	};
+	// Push the draft up now, cancelling any pending debounce.
+	const flush = () => {
+		if (!timer.current) return;
+		clearTimer();
+		onChange({ operator, value: draft });
+	};
+	// A checklist pick is discrete (not keystrokes to debounce) — commit it
+	// immediately regardless of `debounceMs`.
+	const commitChoiceSelection = (values: string[]) => {
+		clearTimer();
+		const next = values.join(",");
+		setDraft(next);
+		onChange({ operator: "in", value: next });
+	};
+	const selectedChoiceValues = draft ? draft.split(",").filter(Boolean) : [];
+	const changeOperator = (next: NowListFilterOperator) => {
+		// Switching to a unary operator drops the value (and applies immediately);
+		// otherwise carry the current draft over. Either way commit now.
+		clearTimer();
+		const nextUnary = getListFilterOperator(next)?.unary === true;
+		const nextValue = nextUnary ? "" : draft;
+		setDraft(nextValue);
+		onChange({ operator: next, value: nextValue });
+	};
+	const remove = () => {
+		clearTimer();
+		setDraft("");
+		onChange(null);
+	};
+
+	return (
+		<div className="ds-list__filter">
+			{isChoice ? null : (
+				<div className="ds-list__filter-op">
+					<span className="ds-list__filter-op-label">Operator</span>
+					<Select
+						value={operator}
+						onValueChange={(v) => changeOperator(v as NowListFilterOperator)}
+					>
+						<SelectTrigger
+							className="ds-list__filter-op-trigger"
+							aria-label={`Filter operator for ${label}`}
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent className="ds-list__filter-op-content">
+							{LIST_FILTER_OPERATORS.filter((op) => !op.hidden).map((op) => (
+								<SelectItem key={op.value} value={op.value}>
+									{op.label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				</div>
+			)}
+			<div className="ds-list__filter-control">
+				{isChoice ? (
+					<ChoiceMultiSelectFilter
+						label={label}
+						options={choiceOptions}
+						selected={selectedChoiceValues}
+						onChange={commitChoiceSelection}
+					/>
+				) : unary ? (
+					<span className="ds-list__filter-unary" aria-hidden="true" />
+				) : (
+					<input
+						type="text"
+						className="ds-list__filter-input"
+						placeholder="Value"
+						value={draft}
+						aria-label={`Filter value for ${label}`}
+						onChange={(e) => commitValue(e.target.value)}
+						onBlur={flush}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") {
+								e.preventDefault();
+								flush();
+							}
+						}}
+					/>
+				)}
+				{active ? (
+					<button
+						type="button"
+						className="ds-list__filter-remove"
+						aria-label={`Remove filter on ${label}`}
+						onClick={remove}
+					>
+						<TrashIcon />
+					</button>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
 function ListView({
 	records,
 	columns,
@@ -517,6 +962,11 @@ function ListView({
 	defaultGroupBy: groupBy,
 	groups: serverGroups,
 	onGroupByChange,
+	hideFilter,
+	filters,
+	onFilterChange,
+	filterDebounceMs,
+	table,
 }: ListViewProps) {
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
@@ -524,6 +974,14 @@ function ListView({
 		!!onSort && col.sortable !== false && !!col.field;
 	const canGroup = (col: NowListColumn) =>
 		!!onGroupByChange && !!col.field && col.groupable !== false;
+	const filtersEnabled = !hideFilter && !!onFilterChange;
+	const canFilter = (col: NowListColumn) =>
+		filtersEnabled && !!col.field && col.filterable !== false;
+
+	// The filter row's visibility is a pure UI toggle (the filter values persist
+	// regardless). Shown by default; the toolbar button hides/reveals it.
+	const appliedFilterCount = activeFilterCount(filters);
+	const [filtersVisible, setFiltersVisible] = React.useState(true);
 
 	// Tracks which groups are *expanded* — groups default to collapsed, so a
 	// freshly applied grouping starts fully collapsed.
@@ -606,6 +1064,23 @@ function ListView({
 		</tr>
 	);
 
+	const isEmpty = records.length === 0;
+	// When filtering is on, keep the header + filter row visible even with zero
+	// matches (so the user can adjust or clear the filter that emptied the list);
+	// the empty message moves into a spanning body row. Otherwise the empty state
+	// replaces the table entirely, as before.
+	const showTable = !isEmpty || filtersEnabled;
+	const emptyRow = (
+		<tr>
+			<td
+				className="ds-list__empty-cell"
+				colSpan={cols.length + (grouped ? 1 : 0)}
+			>
+				{emptyMessage ?? "No records."}
+			</td>
+		</tr>
+	);
+
 	return (
 		<div
 			className={cx("ds-list", className)}
@@ -614,9 +1089,26 @@ function ListView({
 		>
 			{caption ? <div className="ds-list__caption">{caption}</div> : null}
 
-			{records.length === 0 ? (
-				<div className="ds-list__status">{emptyMessage ?? "No records."}</div>
-			) : (
+			{filtersEnabled ? (
+				<div className="ds-list__toolbar">
+					<button
+						type="button"
+						className="ds-list__filter-toggle"
+						aria-pressed={filtersVisible}
+						onClick={() => setFiltersVisible((v) => !v)}
+					>
+						<MixerHorizontalIcon />
+						<span>Filters</span>
+						{appliedFilterCount > 0 ? (
+							<span className="ds-list__filter-badge">
+								{appliedFilterCount}
+							</span>
+						) : null}
+					</button>
+				</div>
+			) : null}
+
+			{showTable ? (
 				<div className="ds-list__scroll">
 					<table className="ds-list__table">
 						<thead className="ds-list__head">
@@ -705,8 +1197,36 @@ function ListView({
 									);
 								})}
 							</tr>
+							{filtersEnabled && filtersVisible ? (
+								<tr className="ds-list__filter-row">
+									{grouped ? (
+										<th className="ds-list__gutter-th ds-list__filter-gutter" />
+									) : null}
+									{cols.map((col, i) => (
+										<th
+											key={col.field || i}
+											className="ds-list__filter-cell"
+											data-align={col.align}
+										>
+											{canFilter(col) ? (
+												<ColumnFilter
+													label={columnLabelText(col)}
+													filter={filters?.[col.field]}
+													debounceMs={filterDebounceMs}
+													onChange={(filter) =>
+														onFilterChange?.(col.field, filter)
+													}
+													table={table}
+													field={col.field}
+													internalType={col.internalType}
+												/>
+											) : null}
+										</th>
+									))}
+								</tr>
+							) : null}
 						</thead>
-						{groups ? (
+						{groups && !isEmpty ? (
 							// Grouped: one <tbody> per group, with a collapsible header
 							// row spanning every column. `rowIndex` runs across all
 							// groups so row keys and getRowKey indices stay unique.
@@ -757,11 +1277,17 @@ function ListView({
 							})()
 						) : (
 							<tbody>
-								{records.map((record, rowIndex) => renderRow(record, rowIndex))}
+								{isEmpty
+									? emptyRow
+									: records.map((record, rowIndex) =>
+											renderRow(record, rowIndex),
+										)}
 							</tbody>
 						)}
 					</table>
 				</div>
+			) : (
+				<div className="ds-list__status">{emptyMessage ?? "No records."}</div>
 			)}
 
 			{pagination ? <Pager {...pagination} /> : null}
@@ -888,7 +1414,7 @@ function Pager({
 					>
 						<SelectValue />
 					</SelectTrigger>
-					<SelectContent>
+					<SelectContent className="ds-list__pagesize-content">
 						{sizes.map((size) => (
 							<SelectItem key={size} value={String(size)}>
 								{size}
@@ -936,6 +1462,11 @@ function cellContent(record: ListRecord, col: NowListColumn): React.ReactNode {
 	const fv = record.fields[col.field];
 	if (!fv) return "";
 	return col.raw ? fv.value : fv.displayValue || fv.value;
+}
+
+/** A string label for a column, for accessible names (falls back to the field). */
+function columnLabelText(col: NowListColumn): string {
+	return typeof col.label === "string" && col.label ? col.label : col.field;
 }
 
 /** Infer columns from the first row's fields when none were supplied (sys_id hidden). */
