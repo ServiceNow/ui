@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import React from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { listColumns, listRecords } from "../stories/fixtures";
+import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowList } from "./NowList";
 
 const meta = {
@@ -21,12 +21,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-// `default: React` is required — the classic JSX transform emits
-// React.createElement(...) calls, so React must be in scope.
-const availableImports = {
-	react: { __esModule: true, default: React },
-	"@servicenow/react-components": { NowList },
-};
+const availableImports = baseAvailableImports();
 
 const inlineRecords = `
 const records = [

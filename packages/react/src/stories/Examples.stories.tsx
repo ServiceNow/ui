@@ -16,15 +16,16 @@
  * `src`, not the published package's built `dist`), but the displayed code
  * rewrites that to the public "@servicenow/react-components" specifier
  * purely so readers see code they could actually paste into their own app;
- * `availableImports` is keyed to match that rewritten specifier.
+ * `availableImports` is keyed to match that rewritten specifier. See
+ * live-edit-imports.ts for the shared `baseAvailableImports()` every demo
+ * (here and in the per-component story files) builds on.
  */
 import type { Meta, StoryObj } from "@storybook/react";
-import React, { useState } from "react";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
-import * as ReactComponents from "../index";
 import DashboardExample from "./DashboardExample";
 import dashboardExampleSource from "./DashboardExample.tsx?raw";
 import { listColumns, listRecords, sysUserFixture } from "./fixtures";
+import { baseAvailableImports } from "./live-edit-imports";
 
 const meta = {
 	title: "Examples",
@@ -45,14 +46,7 @@ export const Dashboard: Story = {
 
 makeLiveEditStory(Dashboard, {
 	availableImports: {
-		// Spread React's own named exports onto the mock too: DashboardExample
-		// doesn't import a default `React` binding, so the live editor's
-		// evalModule auto-prepends `import * as React from "react"` — under a
-		// namespace import, `React` resolves to this object itself (not
-		// `.default`), so `.createElement` etc. need to exist at the top level,
-		// not just nested under `default`.
-		react: { ...React, __esModule: true, default: React, useState },
-		"@servicenow/react-components": { ...ReactComponents },
+		...baseAvailableImports(),
 		"./fixtures": { listColumns, listRecords, sysUserFixture },
 	},
 	code: dashboardExampleSource.replace(

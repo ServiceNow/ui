@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { JSONSchema7 } from "json-schema";
-import React, { useState } from "react";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
+import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowSchemaField } from "./NowSchemaField";
 import type { NowSchemaFormProps } from "./NowSchemaForm";
 import { NowSchemaForm } from "./NowSchemaForm";
@@ -23,13 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<SchemaFormArgs>;
 
-// `__esModule: true` stops the CJS interop shim from double-wrapping this
-// object, so `import React from "react"` in evaluated code resolves to the
-// real React namespace and React.createElement works.
-const availableImports = {
-	react: { __esModule: true, default: React, useState },
-	"@servicenow/react-components": { NowSchemaForm, NowSchemaField },
-};
+const availableImports = baseAvailableImports();
 
 // Virtual module injected into the live editor for sys_user stories.
 // Keeps the editor focused on component code — schema/data are pre-loaded.
