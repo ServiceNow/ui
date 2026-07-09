@@ -200,7 +200,7 @@ export const UiOverrides: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="user_name" placeholder="e.g. jackie.chan" />
+				<NowSchemaField name="user_name" placeholder="e.g. john.doe" />
 				<NowSchemaField
 					name="email"
 					description="Where notifications are sent"
@@ -228,7 +228,7 @@ export default function Story() {
       data={data}
       onChange={setData}
     >
-      <NowSchemaField name="user_name" placeholder="e.g. jackie.chan" />
+      <NowSchemaField name="user_name" placeholder="e.g. john.doe" />
       <NowSchemaField name="email" description="Where notifications are sent" />
       <NowSchemaField name="notification" widget="radio" />
       <NowSchemaField name="active" />
@@ -842,7 +842,7 @@ export const UiOverridesInteraction: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="user_name" placeholder="e.g. jackie.chan" />
+				<NowSchemaField name="user_name" placeholder="e.g. john.doe" />
 				<NowSchemaField
 					name="email"
 					description="Where notifications are sent"
@@ -861,10 +861,7 @@ export const UiOverridesInteraction: Story = {
 			"[data-field='user_name'] input",
 		) as HTMLInputElement;
 		await expect(userNameInput).toBeInTheDocument();
-		await expect(userNameInput).toHaveAttribute(
-			"placeholder",
-			"e.g. jackie.chan",
-		);
+		await expect(userNameInput).toHaveAttribute("placeholder", "e.g. john.doe");
 
 		// ── 2. Description override on email activates a tooltip wrapper. ────
 		// Hints render as Radix Tooltips (opened on hover, not inline text).

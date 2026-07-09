@@ -148,7 +148,7 @@ import { NowSchemaForm, NowSchemaField } from '@servicenow/ink-components'
 
 For an interactive playground, run Storybook instead:
 `pnpm --filter @servicenow/react-components storybook`. It includes a
-live code editor and (in dev mode) a proxy to a real ServiceNow instance
+live code editor and (in dev mode) a proxy to a real ServiceNow instance.
 
 | App | What it shows |
 |---|---|

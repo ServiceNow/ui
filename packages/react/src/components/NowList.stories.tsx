@@ -30,7 +30,7 @@ const records = [
     short_description: { value: "Email is down", displayValue: "Email is down" },
     priority:          { value: "1", displayValue: "1 - Critical" },
     state:             { value: "2", displayValue: "In Progress" },
-    assigned_to:       { value: "62826bf0", displayValue: "Jackie Chan" },
+    assigned_to:       { value: "62826bf0", displayValue: "John Doe" },
   }},
   { sysId: "a2", fields: {
     number:            { value: "INC0010002", displayValue: "INC0010002" },
@@ -51,7 +51,7 @@ const records = [
     short_description: { value: "Laptop won't boot after update", displayValue: "Laptop won't boot after update" },
     priority:          { value: "2", displayValue: "2 - High" },
     state:             { value: "2", displayValue: "In Progress" },
-    assigned_to:       { value: "62826bf0", displayValue: "Jackie Chan" },
+    assigned_to:       { value: "62826bf0", displayValue: "John Doe" },
   }},
   { sysId: "a5", fields: {
     number:            { value: "INC0010005", displayValue: "INC0010005" },
