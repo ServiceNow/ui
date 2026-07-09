@@ -225,6 +225,7 @@ const sysUserData = {
 	internal_integration_user: false,
 	department: "9a7ed3f03710200044e0bfc8bcbe5db7",
 	first_name: "John",
+	title: "Support Engineer",
 	email: "john.doe@example.com",
 	password_needs_reset: false,
 };

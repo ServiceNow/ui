@@ -35,6 +35,12 @@ import {
 	NowList,
 	NowSchemaField,
 	NowSchemaForm,
+	Progress,
+	Switch,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
 } from "../index";
 import { listColumns, listRecords, sysUserFixture } from "./fixtures";
 
@@ -157,6 +163,17 @@ function priorityTone(
 	return "neutral";
 }
 
+// Fields shown in the profile popup (mirrors the <NowSchemaField> children
+// below) — drives the completeness bar, so both stay in sync automatically.
+const PROFILE_FIELDS = [
+	"first_name",
+	"last_name",
+	"title",
+	"department",
+	"email",
+	"phone",
+];
+
 // Dark theme for this demo only — NOT a library feature. Every component
 // reads colors exclusively through the --ds-* tokens (never a raw value),
 // so overriding just these under `[data-theme="dark"]` re-themes the whole
@@ -215,6 +232,13 @@ export default function DashboardExample() {
 		setIncidentData(data);
 	};
 
+	const filledProfileFields = PROFILE_FIELDS.filter((field) =>
+		Boolean(profileData[field]),
+	).length;
+	const profileCompletion = Math.round(
+		(filledProfileFields / PROFILE_FIELDS.length) * 100,
+	);
+
 	// Dialog/DropdownMenu content renders through a Radix Portal straight
 	// into `document.body` — outside this component's own DOM subtree — so
 	// `data-theme` on our wrapper div alone never reaches it (CSS variable
@@ -228,219 +252,244 @@ export default function DashboardExample() {
 	}, [theme]);
 
 	return (
-		<div
-			data-theme={theme}
-			style={{
-				display: "flex",
-				flexDirection: "column",
-				gap: 28,
-				maxWidth: 720,
-				margin: "0 auto",
-				padding: 24,
-				borderRadius: 16,
-				background: "var(--ds-bg-page)",
-				color: "var(--ds-text-primary)",
-				transition: "background-color 200ms ease, color 200ms ease",
-			}}
-		>
-			<style>{DARK_THEME_CSS}</style>
-			<header
+		<TooltipProvider>
+			<div
+				data-theme={theme}
 				style={{
 					display: "flex",
-					justifyContent: "space-between",
-					alignItems: "center",
-					paddingBottom: 16,
-					borderBottom: "1px solid var(--ds-border-subtle)",
-				}}
-			>
-				<strong style={{ fontSize: 18, letterSpacing: 0.2 }}>Home</strong>
-				<DropdownMenu>
-					<DropdownMenuTrigger asChild>
-						<button
-							type="button"
-							aria-label="Open account menu"
-							style={{
-								background: "none",
-								border: "none",
-								padding: 0,
-								borderRadius: "50%",
-								cursor: "pointer",
-								lineHeight: 0,
-							}}
-						>
-							<Avatar fallback="JD" />
-						</button>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent align="end">
-						<DropdownMenuItem onSelect={() => setProfileOpen(true)}>
-							My profile
-						</DropdownMenuItem>
-						<DropdownMenuSeparator />
-						<DropdownMenuSub>
-							<DropdownMenuSubTrigger>Change theme</DropdownMenuSubTrigger>
-							<DropdownMenuSubContent>
-								<DropdownMenuRadioGroup
-									value={theme}
-									onValueChange={(value) =>
-										setTheme(value === "dark" ? "dark" : "light")
-									}
-								>
-									<DropdownMenuRadioItem value="light">
-										Light
-									</DropdownMenuRadioItem>
-									<DropdownMenuRadioItem value="dark">
-										Dark
-									</DropdownMenuRadioItem>
-								</DropdownMenuRadioGroup>
-							</DropdownMenuSubContent>
-						</DropdownMenuSub>
-					</DropdownMenuContent>
-				</DropdownMenu>
-			</header>
-
-			<h2 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>
-				Welcome, John Doe
-			</h2>
-
-			<section
-				style={{
-					padding: 20,
+					flexDirection: "column",
+					gap: 28,
+					maxWidth: 720,
+					margin: "0 auto",
+					padding: 24,
 					borderRadius: 16,
-					border: "1px solid var(--ds-border-subtle)",
-					background: "var(--ds-bg-subtle)",
+					background: "var(--ds-bg-page)",
+					color: "var(--ds-text-primary)",
+					transition: "background-color 200ms ease, color 200ms ease",
 				}}
 			>
-				<div
+				<style>{DARK_THEME_CSS}</style>
+				<header
 					style={{
 						display: "flex",
 						justifyContent: "space-between",
 						alignItems: "center",
-						marginBottom: 16,
+						paddingBottom: 16,
+						borderBottom: "1px solid var(--ds-border-subtle)",
 					}}
 				>
-					<h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-						My incidents
-					</h3>
-					{expanded ? (
-						<Button variant="ghost" onClick={() => setExpanded(false)}>
-							← Back
-						</Button>
-					) : (
-						<Button variant="secondary" onClick={() => setExpanded(true)}>
-							View all
-						</Button>
-					)}
-				</div>
+					<strong style={{ fontSize: 18, letterSpacing: 0.2 }}>Home</strong>
+					<DropdownMenu>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<DropdownMenuTrigger asChild>
+									<Button
+										variant="ghost"
+										iconOnly
+										aria-label="Open account menu"
+										style={{ borderRadius: "50%" }}
+									>
+										<Avatar fallback="JD" />
+									</Button>
+								</DropdownMenuTrigger>
+							</TooltipTrigger>
+							<TooltipContent>John Doe</TooltipContent>
+						</Tooltip>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+								My profile
+							</DropdownMenuItem>
+							<DropdownMenuSeparator />
+							<DropdownMenuSub>
+								<DropdownMenuSubTrigger>Change theme</DropdownMenuSubTrigger>
+								<DropdownMenuSubContent>
+									<DropdownMenuRadioGroup
+										value={theme}
+										onValueChange={(value) =>
+											setTheme(value === "dark" ? "dark" : "light")
+										}
+									>
+										<DropdownMenuRadioItem value="light">
+											Light
+										</DropdownMenuRadioItem>
+										<DropdownMenuRadioItem value="dark">
+											Dark
+										</DropdownMenuRadioItem>
+									</DropdownMenuRadioGroup>
+								</DropdownMenuSubContent>
+							</DropdownMenuSub>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</header>
 
-				<div style={{ overflow: "hidden" }}>
+				<h2 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>
+					Welcome, John Doe
+				</h2>
+
+				<section
+					style={{
+						padding: 20,
+						borderRadius: 16,
+						border: "1px solid var(--ds-border-subtle)",
+						background: "var(--ds-bg-subtle)",
+					}}
+				>
 					<div
 						style={{
 							display: "flex",
-							width: "200%",
-							transform: expanded ? "translateX(-50%)" : "translateX(0%)",
-							transition: "transform 300ms ease",
+							justifyContent: "space-between",
+							alignItems: "center",
+							marginBottom: 16,
 						}}
 					>
+						<h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+							My incidents
+						</h3>
+						<Switch
+							checked={expanded}
+							onCheckedChange={setExpanded}
+							label="View all"
+						/>
+					</div>
+
+					<div style={{ overflow: "hidden" }}>
 						<div
 							style={{
-								width: "50%",
-								display: "grid",
-								gridTemplateColumns: "repeat(2, 1fr)",
-								gap: 12,
+								display: "flex",
+								width: "200%",
+								transform: expanded ? "translateX(-50%)" : "translateX(0%)",
+								transition: "transform 300ms ease",
 							}}
 						>
-							{myIncidents.map((incident) => (
-								<Card
-									key={incident.sysId}
-									onClick={() =>
-										openIncident(incident.number, incidentFormData(incident))
-									}
-									style={{
-										borderRadius: 12,
-										boxShadow: "0 1px 2px rgba(16, 24, 40, 0.06)",
-										cursor: "pointer",
-									}}
-								>
-									<CardBody
-										style={{ display: "flex", flexDirection: "column", gap: 6 }}
+							<div
+								style={{
+									width: "50%",
+									display: "grid",
+									gridTemplateColumns: "repeat(2, 1fr)",
+									gap: 12,
+								}}
+							>
+								{myIncidents.map((incident) => (
+									<Card
+										key={incident.sysId}
+										onClick={() =>
+											openIncident(incident.number, incidentFormData(incident))
+										}
+										style={{
+											borderRadius: 12,
+											boxShadow: "0 1px 2px rgba(16, 24, 40, 0.06)",
+											cursor: "pointer",
+										}}
 									>
-										<div
+										<CardBody
 											style={{
 												display: "flex",
-												justifyContent: "space-between",
-												alignItems: "center",
+												flexDirection: "column",
+												gap: 6,
 											}}
 										>
-											<CardTitle style={{ fontSize: 14 }}>
-												{incident.number}
-											</CardTitle>
-											<Badge tone={priorityTone(incident.priority.value)}>
-												{incident.priority.label}
-											</Badge>
-										</div>
-										<CardSubtitle style={{ fontSize: 13 }}>
-											{incident.shortDescription}
-										</CardSubtitle>
-									</CardBody>
-								</Card>
-							))}
-						</div>
-						<div style={{ width: "50%" }}>
-							<NowList
-								records={listRecords}
-								columns={listColumns}
-								caption="All incidents"
-								onRowClick={(record) =>
-									openIncident(
-										record.fields.number?.value ?? record.sysId,
-										incidentFormDataFromRecord(record),
-									)
-								}
-							/>
+											<div
+												style={{
+													display: "flex",
+													justifyContent: "space-between",
+													alignItems: "center",
+												}}
+											>
+												<CardTitle style={{ fontSize: 14 }}>
+													{incident.number}
+												</CardTitle>
+												<Badge tone={priorityTone(incident.priority.value)}>
+													{incident.priority.label}
+												</Badge>
+											</div>
+											<CardSubtitle style={{ fontSize: 13 }}>
+												{incident.shortDescription}
+											</CardSubtitle>
+										</CardBody>
+									</Card>
+								))}
+							</div>
+							<div style={{ width: "50%" }}>
+								<NowList
+									records={listRecords}
+									columns={listColumns}
+									caption="All incidents"
+									onRowClick={(record) =>
+										openIncident(
+											record.fields.number?.value ?? record.sysId,
+											incidentFormDataFromRecord(record),
+										)
+									}
+								/>
+							</div>
 						</div>
 					</div>
-				</div>
-			</section>
+				</section>
 
-			<Dialog open={profileOpen} onOpenChange={setProfileOpen}>
-				<DialogContent>
-					<DialogTitle>My profile</DialogTitle>
-					<NowSchemaForm
-						schema={sysUserFixture.schema}
-						ui={sysUserFixture.ui}
-						data={profileData}
-						onChange={setProfileData}
-						submitLabel="Save"
-						onSubmit={() => setProfileOpen(false)}
-						selective
-					>
-						<NowSchemaField name="first_name" />
-						<NowSchemaField name="last_name" />
-						<NowSchemaField name="title" />
-						<NowSchemaField name="department" />
-						<NowSchemaField name="email" readOnly />
-						<NowSchemaField name="phone" />
-					</NowSchemaForm>
-				</DialogContent>
-			</Dialog>
+				<Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+					<DialogContent>
+						<DialogTitle>My profile</DialogTitle>
+						<div
+							style={{
+								display: "flex",
+								flexDirection: "column",
+								gap: 4,
+								marginBottom: 16,
+							}}
+						>
+							<div
+								style={{
+									display: "flex",
+									justifyContent: "space-between",
+									fontSize: 12,
+									color: "var(--ds-text-secondary)",
+								}}
+							>
+								<span>Profile completeness</span>
+								<span>{profileCompletion}%</span>
+							</div>
+							<Progress
+								value={profileCompletion}
+								tone={profileCompletion === 100 ? "positive" : "accent"}
+							/>
+						</div>
+						<NowSchemaForm
+							schema={sysUserFixture.schema}
+							ui={sysUserFixture.ui}
+							data={profileData}
+							onChange={setProfileData}
+							submitLabel="Save"
+							onSubmit={() => setProfileOpen(false)}
+							selective
+						>
+							<NowSchemaField name="first_name" />
+							<NowSchemaField name="last_name" />
+							<NowSchemaField name="title" />
+							<NowSchemaField name="department" />
+							<NowSchemaField name="email" readOnly />
+							<NowSchemaField name="phone" />
+						</NowSchemaForm>
+					</DialogContent>
+				</Dialog>
 
-			<Dialog
-				open={selectedNumber !== null}
-				onOpenChange={(open) => {
-					if (!open) setSelectedNumber(null);
-				}}
-			>
-				<DialogContent>
-					<DialogTitle>{selectedNumber}</DialogTitle>
-					<NowSchemaForm
-						schema={incidentSchema}
-						data={incidentData}
-						onChange={setIncidentData}
-						submitLabel="Save"
-						onSubmit={() => setSelectedNumber(null)}
-					/>
-				</DialogContent>
-			</Dialog>
-		</div>
+				<Dialog
+					open={selectedNumber !== null}
+					onOpenChange={(open) => {
+						if (!open) setSelectedNumber(null);
+					}}
+				>
+					<DialogContent>
+						<DialogTitle>{selectedNumber}</DialogTitle>
+						<NowSchemaForm
+							schema={incidentSchema}
+							data={incidentData}
+							onChange={setIncidentData}
+							submitLabel="Save"
+							onSubmit={() => setSelectedNumber(null)}
+						/>
+					</DialogContent>
+				</Dialog>
+			</div>
+		</TooltipProvider>
 	);
 }
