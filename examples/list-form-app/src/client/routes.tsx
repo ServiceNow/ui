@@ -41,8 +41,6 @@ export type CreateRoutePagesOptions = {
 	ui: UiKit;
 	/** URL prefix for navigation, e.g. `""` (styled) or `"/daisy"`. */
 	basePath?: string;
-	/** Extra node appended to the list-page title, e.g. `(DaisyUI)`. */
-	titleTag?: ReactNode;
 };
 
 /**
@@ -52,7 +50,6 @@ export type CreateRoutePagesOptions = {
 export function createRoutePages({
 	ui,
 	basePath = "",
-	titleTag,
 }: CreateRoutePagesOptions): RoutePages {
 	const {
 		Button,
@@ -81,16 +78,7 @@ export function createRoutePages({
 						+ New {table}
 					</Button>
 				</AppHeader>
-				<main className="lf">
-					<header className="lf__header">
-						<h1 className="lf__title">List → form{titleTag}</h1>
-						<p className="lf__subtitle">
-							Browse <code>{table}</code> with <code>&lt;NowList&gt;</code>,
-							then pick a row to edit it in a <code>&lt;NowSchemaForm&gt;</code>
-							.
-						</p>
-					</header>
-
+				<main className="lf lf--list">
 					<NowList
 						key={table}
 						table={table}
