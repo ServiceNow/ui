@@ -16,10 +16,11 @@ declare global {
                 }
                 composite: [
                     {
-                        table: 'sys_ux_lib_asset'
-                        id: '2d669c9f3a8a4d0aadf3982e6ff890df'
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '0be3e28667b147c4a7870166df743905'
                         key: {
-                            name: 'x_snc_nsu_examples/vendor-react-dom--985ed910.js.map'
+                            application_file: 'e22e77928546439bb40664be33223e0e'
+                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
                         }
                     },
                     {
@@ -28,13 +29,6 @@ declare global {
                         key: {
                             application_file: 'f3957b8b6ebf4495a7026c185dafc020'
                             source_artifact: 'e037bdebed1f4f5baed85905321880e7'
-                        }
-                    },
-                    {
-                        table: 'sys_ux_lib_asset'
-                        id: '3a812079985540618bf949c45083cd84'
-                        key: {
-                            name: 'x_snc_nsu_examples/vendor-react-dom--985ed910'
                         }
                     },
                     {
@@ -54,17 +48,24 @@ declare global {
                     },
                     {
                         table: 'sn_glider_source_artifact_m2m'
-                        id: '7be5a28871d74e66b3f58804566ff900'
+                        id: '694e753d5cc04a31a631aee57a64eb67'
                         key: {
-                            application_file: 'c07514bf93df4d96a2ebd466e2b97519'
+                            application_file: '75aa6ccdb1a34d55ac7868d066e26e9c'
                             source_artifact: 'e037bdebed1f4f5baed85905321880e7'
                         }
                     },
                     {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: '8dfc0e344aea4767b6bc150be0cee6af'
+                        table: 'sys_ux_lib_asset'
+                        id: '75aa6ccdb1a34d55ac7868d066e26e9c'
                         key: {
-                            application_file: '2d669c9f3a8a4d0aadf3982e6ff890df'
+                            name: 'x_snc_nsu_examples/vendor-react-dom--c0c01dd7'
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '7be5a28871d74e66b3f58804566ff900'
+                        key: {
+                            application_file: 'c07514bf93df4d96a2ebd466e2b97519'
                             source_artifact: 'e037bdebed1f4f5baed85905321880e7'
                         }
                     },
@@ -121,14 +122,6 @@ declare global {
                         }
                     },
                     {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: 'd1f51b20651f4a3ebb61e69f86f18d29'
-                        key: {
-                            application_file: '3a812079985540618bf949c45083cd84'
-                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
-                        }
-                    },
-                    {
                         table: 'sys_ux_lib_asset'
                         id: 'd679c5972fa44d72b59d55e9ddb29dae'
                         key: {
@@ -148,6 +141,13 @@ declare global {
                         id: 'e037bdebed1f4f5baed85905321880e7'
                         key: {
                             name: 'x_snc_nsu_examples_user_profile.do - BYOUI Files'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'e22e77928546439bb40664be33223e0e'
+                        key: {
+                            name: 'x_snc_nsu_examples/vendor-react-dom--c0c01dd7.js.map'
                         }
                     },
                     {

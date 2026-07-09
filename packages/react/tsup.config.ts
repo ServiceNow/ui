@@ -5,14 +5,6 @@ import postcss from "postcss";
 import postcssImport from "postcss-import";
 import { defineConfig } from "tsup";
 
-/** PostCSS plugin that strips all CSS comments from the output. */
-const stripComments: postcss.Plugin = {
-	postcssPlugin: "strip-comments",
-	Once(root) {
-		root.walkComments((comment) => comment.remove());
-	},
-};
-
 /** PostCSS plugin that removes --ds-* declarations not referenced by any var(). */
 const pruneUnusedTokens: postcss.Plugin = {
 	postcssPlugin: "prune-unused-tokens",
@@ -44,11 +36,7 @@ const processCss: Plugin = {
 	setup(build) {
 		const srcDir = resolve("src/components");
 		const distDir = resolve("dist");
-		const processor = postcss([
-			postcssImport(),
-			pruneUnusedTokens,
-			stripComments,
-		]);
+		const processor = postcss([postcssImport(), pruneUnusedTokens]);
 		const processed = new Set<string>();
 
 		build.onResolve({ filter: /\.css$/ }, async (args) => {
