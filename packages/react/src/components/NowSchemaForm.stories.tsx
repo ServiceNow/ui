@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { JSONSchema7 } from "json-schema";
-import React, { useState } from "react";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
+import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowSchemaField } from "./NowSchemaField";
 import type { NowSchemaFormProps } from "./NowSchemaForm";
 import { NowSchemaForm } from "./NowSchemaForm";
@@ -23,13 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<SchemaFormArgs>;
 
-// `__esModule: true` stops the CJS interop shim from double-wrapping this
-// object, so `import React from "react"` in evaluated code resolves to the
-// real React namespace and React.createElement works.
-const availableImports = {
-	react: { __esModule: true, default: React, useState },
-	"@servicenow/react-components": { NowSchemaForm, NowSchemaField },
-};
+const availableImports = baseAvailableImports();
 
 // Virtual module injected into the live editor for sys_user stories.
 // Keeps the editor focused on component code — schema/data are pre-loaded.
@@ -44,6 +39,12 @@ const sysUserImports = {
 	"story:preset": sysUserPreset,
 };
 
+// Table mode fetches live schema + record through the Storybook dev-server
+// proxy (see .storybook/instance-proxy.ts) — only reachable under
+// `storybook dev`. `import.meta.env.DEV` is false in the deployed static
+// build, so Default falls back to the schema-mode fixture there.
+const useLive = import.meta.env.DEV;
+
 /* ─────────────────────────────────────────────────────────────────────────
  * 1. Default — sys_user full form  (table mode in POC → schema mode here)
  * ───────────────────────────────────────────────────────────────────────── */
@@ -53,7 +54,12 @@ export const Default: Story = {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
 		);
-		return (
+		return useLive ? (
+			<NowSchemaForm
+				table="sys_user"
+				sysId="62826bf03710200044e0bfc8bcbe5df1"
+			/>
+		) : (
 			<NowSchemaForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
@@ -66,9 +72,25 @@ export const Default: Story = {
 	},
 };
 
-makeLiveEditStory(Default, {
-	availableImports: sysUserImports,
-	code: `
+// One mode is live code, ready to fiddle with; the other is a complete,
+// self-contained alternative tucked in a block comment below it — each
+// carries its own imports, so either can be lifted out wholesale.
+const liveSnippet = `
+// Table mode — fetches live schema + record via \`storybook dev\`'s /api proxy.
+
+import React from "react";
+import { NowSchemaForm } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <NowSchemaForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" />
+  );
+}
+`.trim();
+
+const schemaSnippet = `
+// Schema mode (BYO) — supply schema + data directly, no live instance required.
+
 import React, { useState } from "react";
 import { NowSchemaForm } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
@@ -85,6 +107,17 @@ export default function Story() {
     />
   );
 }
+`.trim();
+
+makeLiveEditStory(Default, {
+	availableImports: sysUserImports,
+	code: `
+${useLive ? liveSnippet : schemaSnippet}
+
+
+/**
+${useLive ? schemaSnippet : liveSnippet}
+*/
 `.trim(),
 });
 
@@ -167,7 +200,7 @@ export const UiOverrides: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="user_name" placeholder="e.g. jackie.chan" />
+				<NowSchemaField name="user_name" placeholder="e.g. john.doe" />
 				<NowSchemaField
 					name="email"
 					description="Where notifications are sent"
@@ -195,7 +228,7 @@ export default function Story() {
       data={data}
       onChange={setData}
     >
-      <NowSchemaField name="user_name" placeholder="e.g. jackie.chan" />
+      <NowSchemaField name="user_name" placeholder="e.g. john.doe" />
       <NowSchemaField name="email" description="Where notifications are sent" />
       <NowSchemaField name="notification" widget="radio" />
       <NowSchemaField name="active" />
@@ -809,7 +842,7 @@ export const UiOverridesInteraction: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="user_name" placeholder="e.g. jackie.chan" />
+				<NowSchemaField name="user_name" placeholder="e.g. john.doe" />
 				<NowSchemaField
 					name="email"
 					description="Where notifications are sent"
@@ -828,10 +861,7 @@ export const UiOverridesInteraction: Story = {
 			"[data-field='user_name'] input",
 		) as HTMLInputElement;
 		await expect(userNameInput).toBeInTheDocument();
-		await expect(userNameInput).toHaveAttribute(
-			"placeholder",
-			"e.g. jackie.chan",
-		);
+		await expect(userNameInput).toHaveAttribute("placeholder", "e.g. john.doe");
 
 		// ── 2. Description override on email activates a tooltip wrapper. ────
 		// Hints render as Radix Tooltips (opened on hover, not inline text).
@@ -923,7 +953,7 @@ export const CustomRenderInteraction: Story = {
 			"edit first name…",
 		) as HTMLInputElement;
 		await expect(customInput).toBeInTheDocument();
-		await expect(customInput).toHaveValue("Jackie");
+		await expect(customInput).toHaveValue("John");
 
 		// ── 2. Typing updates the value through the setValue callback. ────────
 		await user.clear(customInput);
