@@ -5,6 +5,7 @@ export default defineConfig({
 		projects: [
 			"packages/core/vitest.config.ts",
 			"packages/react/vitest.config.ts",
+			"packages/slack/vitest.config.ts",
 		],
 		coverage: {
 			provider: "istanbul",
@@ -12,6 +13,7 @@ export default defineConfig({
 			include: [
 				"packages/core/src/**/*.ts",
 				"packages/react/src/**/*.{ts,tsx}",
+				"packages/slack/src/**/*.ts",
 			],
 			exclude: [
 				/* Core */
@@ -26,6 +28,9 @@ export default defineConfig({
 				// Storybook browser project (test:interaction), not this jsdom run.
 				"packages/react/src/**/*.stories.tsx",
 				"packages/react/src/stories/**",
+				/* Slack */
+				"packages/slack/src/**/*.test.ts",
+				"packages/slack/src/index.ts",
 			],
 		},
 	},

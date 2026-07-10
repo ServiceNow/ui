@@ -1,0 +1,43 @@
+{
+	"name": "@servicenow/slack-components",
+	"version": "0.0.1",
+	"description": "Slack (Block Kit / Bolt) adapter for schema-driven ServiceNow forms.",
+	"license": "UNLICENSED",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist"
+	],
+	"sideEffects": [
+		"./src/index.ts",
+		"./dist/index.js"
+	],
+	"scripts": {
+		"build": "tsup",
+		"dev": "tsup --watch",
+		"typecheck": "tsc --noEmit",
+		"test": "FORCE_COLOR=1 vitest run",
+		"test:watch": "vitest"
+	},
+	"dependencies": {
+		"@servicenow/core-components": "workspace:*",
+		"@slack/types": "^2.14.0",
+		"@types/json-schema": "catalog:"
+	},
+	"devDependencies": {
+		"@slack/bolt": "^4.7.3",
+		"tsup": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "4.1.9"
+	},
+	"peerDependencies": {
+		"@slack/bolt": ">=3"
+	}
+}

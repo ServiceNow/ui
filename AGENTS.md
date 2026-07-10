@@ -333,6 +333,76 @@ registerWidget({
 This is the path to swap the bundled widgets for a design system (Shoelace,
 Web Awesome, your own) without forking the library.
 
+## Slack adapter
+
+`@servicenow/slack-components` renders a schema as a Slack Block Kit modal
+instead of a live component tree. Block Kit views are stateless JSON — there
+is no DOM (React) and no persistent keyboard focus loop (Ink). Every render
+is a one-shot `(state) => View JSON` call, and a value change comes back
+later as a separate `view_submission`/`block_actions` HTTP payload that a
+Bolt.js listener decodes and turns into a new render. Because of this, the
+package has no JSX/React dependency — widgets are plain `.ts` files, and
+there is no `<NowSchemaForm>`.
+
+**The `SlackWidget` contract** (`packages/slack/src/widget-types.ts`):
+
+```ts
+type SlackWidget = {
+    render: (ctx: SlackWidgetContext) => KnownBlock;
+    parseAction?: (ctx: SlackWidgetContext, raw: SlackActionValue) => unknown;
+    validate?: (ctx: SlackWidgetContext, value: unknown) => string | undefined;
+    dispatchesAction?: (ctx: SlackWidgetContext) => boolean;
+};
+```
+
+`render` builds the field's block (an `input` block when editable, a
+`section` block for read-only/display-mode/fallback fields). `parseAction`
+turns Slack's state-value/block-action payload back into a value —
+omitted for non-interactive widgets. `validate` runs during
+`view_submission`, before the form is accepted. `dispatchesAction` opts a
+widget into firing `block_actions` before final submission (for future
+dependent-field re-render); no built-in widget uses it yet.
+
+Same tester/rank convention as react/ink, current catalog:
+
+| Type | Rank | Element |
+|---|---|---|
+| `string` | 1 | `plain_text_input` |
+| `boolean` | 5 | `checkboxes` (single option) |
+| `number`/`integer` | 5 | `number_input` |
+| select (`oneOf`/`enum`) | 5 | `static_select` |
+| `ui:widget: "textarea"` or `maxLength > 255` | 20 | `plain_text_input` (`multiline: true`) |
+| fallback | — | non-interactive `section` |
+
+Deliberately deferred (not a breaking change to add later): date, datetime,
+email, url, password, radio, reference.
+
+**`private_metadata` convention.** A Bolt app is stateless between
+interaction callbacks, so `view.private_metadata` carries a `formId` — an
+indirection into an in-process form registry (`registerSlackForm`/
+`getSlackForm`), not the schema itself — plus the current field values.
+This keeps `private_metadata` small regardless of schema size, respecting
+Slack's **3000-character hard limit** (`encodePrivateMetadata` throws if
+exceeded, rather than silently truncating). Every process that can receive
+a Slack interaction payload must call `registerSlackForm` for the same
+forms deterministically at boot, before `registerNowSchemaForm(app)` — not
+per-request.
+
+```ts
+import { registerNowSchemaForm, registerSlackForm, openSchemaForm } from '@servicenow/slack-components'
+
+registerSlackForm('incident-quick-create', {
+    schema, ui, title: 'New Incident',
+    onSubmit: async ({ values }) => save(values),
+})
+registerNowSchemaForm(app) // once, after every registerSlackForm call
+
+app.command('/new-incident', async ({ ack, body, client }) => {
+    await ack()
+    await openSchemaForm(client, { triggerId: body.trigger_id, formId: 'incident-quick-create' })
+})
+```
+
 ## Packages
 
 The repo is a pnpm workspace publishing three packages on lockstep versions.
@@ -341,6 +411,8 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 |---|---|---|
 | `@servicenow/react-components` | Styled React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, all UI primitives, widget registry. CSS injected as side effects. | All React consumers who want default styles. |
 | `@servicenow/react-components/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
+| `@servicenow/ink-components` | Terminal adapter (Ink) — same schema/UI contract, rendered to the terminal. | Terminal/CLI consumers. |
+| `@servicenow/slack-components` | Slack adapter — Block Kit modals + Bolt.js listeners. See [Slack adapter](#slack-adapter) below. | Slack app consumers. |
 | `@servicenow/core-components` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
 | `@servicenow/now-schema-ui-glide` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
 

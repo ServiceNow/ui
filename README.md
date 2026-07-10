@@ -11,6 +11,7 @@ adapter, and the adapter-neutral core.
 |---|---|
 | `@servicenow/react-components` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, `<NowList>`, widget registry, Radix UI primitives |
 | `@servicenow/ink-components` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
+| `@servicenow/slack-components` | Slack adapter — schema-driven Block Kit modals + [Bolt.js](https://slack.dev/bolt-js/) listeners |
 | `@servicenow/core-components` | Adapter-neutral primitives — widget registry, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
 
 ## Use
@@ -144,6 +145,35 @@ demo that lists records, drills into a row, and saves edits back to the instance
 import { NowSchemaForm, NowSchemaField } from '@servicenow/ink-components'
 ```
 
+## Slack (Block Kit)
+
+`@servicenow/slack-components` renders a schema as an interactive Slack modal
+instead of a live component tree — Block Kit views are stateless JSON, so
+there's no `<NowSchemaForm>` here. Register a form once, wire the Bolt
+listeners once, then open the modal from a shortcut or slash command:
+
+```ts
+import { registerNowSchemaForm, registerSlackForm, openSchemaForm } from '@servicenow/slack-components'
+import { App } from '@slack/bolt'
+
+registerSlackForm('incident-quick-create', {
+    schema, ui, title: 'New Incident',
+    onSubmit: async ({ values }) => save(values),
+})
+
+const app = new App({ /* ... */ })
+registerNowSchemaForm(app) // once, after every registerSlackForm call
+
+app.command('/new-incident', async ({ ack, body, client }) => {
+    await ack()
+    await openSchemaForm(client, { triggerId: body.trigger_id, formId: 'incident-quick-create' })
+})
+```
+
+Current widget catalog: `string`, `boolean`, `number`, `select`, `textarea`.
+See `AGENTS.md` for the `SlackWidget` contract and the `private_metadata`
+round-trip convention.
+
 ## Examples
 
 For an interactive playground, run Storybook instead:
@@ -156,6 +186,7 @@ live code editor and (in dev mode) a proxy to a real ServiceNow instance.
 | [`incident-manager-app`](./examples/incident-manager-app/) | Incident workflow using table mode forms |
 | [`user-profile-app`](./examples/user-profile-app/) | User profile editor in a now-sdk app |
 | [`user-profile-cli`](./examples/user-profile-cli/) | Terminal CLI using `@servicenow/ink-components` |
+| [`slack-incident-bot`](./examples/slack-incident-bot/) | Slack bot using `@servicenow/slack-components` — list + create incidents from Slack |
 
 ## Development
 

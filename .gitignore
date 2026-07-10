@@ -13,3 +13,4 @@ packages/**/coverage/*
 storybook-static/
 packages/**/storybook-static/
 _site/
+.env
