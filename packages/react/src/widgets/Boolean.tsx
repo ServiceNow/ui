@@ -42,6 +42,7 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				onCheckedChange={readOnly ? undefined : (c) => ctx.setValue(c === true)}
 				required={showRequired || undefined}
 				aria-required={showRequired || undefined}
+				aria-invalid={!!ctx.errors?.length || undefined}
 				disabled={disabled || undefined}
 				aria-readonly={readOnly || undefined}
 				data-readonly={readOnly || undefined}

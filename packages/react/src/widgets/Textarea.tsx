@@ -32,6 +32,7 @@ export const textareaWidget: ReactWidget = (ctx) => {
 		<FieldWrapper ctx={ctx}>
 			<Textarea
 				name={ctx.name}
+				invalid={!!ctx.errors?.length}
 				rows={rows}
 				value={(ctx.value as string | undefined) ?? ""}
 				onChange={(e) => ctx.setValue(e.target.value)}

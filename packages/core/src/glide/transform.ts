@@ -57,6 +57,11 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	if (dict.fieldHint) (base as any).description = dict.fieldHint;
 	if (readOnly) (base as any).readOnly = true;
 
+	// Carry the dictionary internal type so data-type validators can be matched
+	// to the field at validation time (see dataTypeRules).
+	const internalType = dict.internalType || dict.type;
+	if (internalType) (base as any)["x-snc-internal-type"] = internalType;
+
 	// Dependent choice / reference fields: surface the controlling field so the
 	// UI can refresh this field's options when that field's value changes.
 	const dependency = dependentExtension(el);

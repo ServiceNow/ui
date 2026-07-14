@@ -33,6 +33,7 @@ export const numberWidget: ReactWidget = (ctx) => {
 			<Input
 				type="number"
 				name={ctx.name}
+				invalid={!!ctx.errors?.length}
 				value={displayValue}
 				step={step}
 				min={typeof s.minimum === "number" ? s.minimum : undefined}

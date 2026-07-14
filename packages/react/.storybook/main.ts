@@ -18,7 +18,11 @@ const config: StorybookConfig = {
 			config.base = process.env.SB_BASE;
 		}
 		// Dev-server-only: `storybook build` has no dev server to proxy through.
-		if (options.configType === "DEVELOPMENT") {
+		// `@storybook/addon-vitest`'s interaction-test runner also reports
+		// configType "DEVELOPMENT" (it reuses the same Vite config to spin up
+		// its Playwright browser), so exclude it explicitly — tests never hit
+		// a real instance and shouldn't wire up (or log) this proxy.
+		if (options.configType === "DEVELOPMENT" && !process.env.VITEST) {
 			config.server = {
 				...config.server,
 				proxy: { ...config.server?.proxy, ...getInstanceProxyConfig() },

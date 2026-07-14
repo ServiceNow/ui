@@ -16,6 +16,7 @@ export const passwordWidget: ReactWidget = (ctx) => (
 		<Input
 			type="password"
 			name={ctx.name}
+			invalid={!!ctx.errors?.length}
 			autoComplete="new-password"
 			value={(ctx.value as string | undefined) ?? ""}
 			onChange={(e) => ctx.setValue(e.target.value)}

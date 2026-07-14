@@ -79,6 +79,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					onValueChange={(v) => ctx.setValue(v)}
 					required={ctx.required || undefined}
 					aria-required={showRequired || undefined}
+					aria-invalid={!!ctx.errors?.length || undefined}
 					disabled={disabled || undefined}
 				>
 					{options

@@ -19,6 +19,7 @@ export const emailWidget: ReactWidget = (ctx) => {
 			<Input
 				type="email"
 				name={ctx.name}
+				invalid={!!ctx.errors?.length}
 				value={(ctx.value as string | undefined) ?? ""}
 				onChange={(e) => ctx.setValue(e.target.value)}
 				required={ctx.required || undefined}

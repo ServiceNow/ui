@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { JSONSchema7 } from "json-schema";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
@@ -360,12 +360,52 @@ export const InterceptSubmit: Story = {
 				data={data}
 				onChange={(next) => setData(next)}
 				submitLabel="Save (intercepted)"
-				onSubmit={async ({ data: d, preventDefault }) => {
+				onSubmit={async ({
+					data: d,
+					preventDefault,
+					validateField,
+					validateForm,
+					setFieldErrors,
+					setFormMessages,
+				}) => {
 					console.log("[story] consumer intercepted submit:", d);
-					if (!d.user_name) {
+
+					// 1. Reuse the engine to check one field, then layer a check the
+					//    schema can't express (a "reserved" user_name) on top of it.
+					const userNameErrors = await validateField("user_name");
+					if (userNameErrors.length || d.user_name === "admin") {
+						setFieldErrors({
+							user_name: userNameErrors.length
+								? userNameErrors
+								: ["That user ID is reserved"],
+						});
 						preventDefault();
-						alert("user_name is required — cancelling save.");
+						return;
 					}
+
+					// 2. Or run the whole form through the engine and layer a
+					//    cross-field business rule the schema can't express on top
+					//    of its rollup (built-in validation already passed by the
+					//    time onSubmit runs, so `result` alone is always valid here —
+					//    this is what makes combining it with your own check useful).
+					const result = await validateForm();
+					const messages = [...result.formMessages];
+					if (d.locked_out && d.active) {
+						messages.push({
+							message: "A locked-out user cannot also be marked Active",
+							level: "error",
+						});
+					}
+					if (messages.length > 0) {
+						setFormMessages(messages);
+						preventDefault();
+						return;
+					}
+
+					// Both checks passed — this is where the form's default save
+					// would normally run. Schema mode has no default save, so show
+					// something to prove the submit actually went through.
+					alert(`Saved — submitted:\n${JSON.stringify(d, null, 2)}`);
 				}}
 			/>
 		);
@@ -379,12 +419,17 @@ import React, { useState } from "react";
 import { NowSchemaForm } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
-// onSubmit receives { data, preventDefault }.
+// onSubmit receives { data, preventDefault, validateField, validateForm,
+// setFieldErrors, setFormMessages }.
 //
 //   1. Your handler runs first (awaited if async).
 //   2. The default save runs AFTER — UNLESS you call preventDefault().
 //
-// Try clearing user_name and clicking Save to see preventDefault in action.
+// validateField/validateForm let you reuse the same engine that powers the
+// form's built-in validation; setFieldErrors/setFormMessages push results
+// into the form's own error UI. Try setting user_name to "admin" (reserved),
+// or checking both Locked out and Active, and clicking Save to see each
+// path fire.
 
 export default function Story() {
   const [data, setData] = useState(initialData);
@@ -395,14 +440,52 @@ export default function Story() {
       data={data}
       onChange={setData}
       submitLabel="Save (intercepted)"
-      onSubmit={async ({ data, preventDefault }) => {
+      onSubmit={async ({
+        data,
+        preventDefault,
+        validateField,
+        validateForm,
+        setFieldErrors,
+        setFormMessages,
+      }) => {
         console.log('[story] intercepted submit:', data);
-        if (!data.user_name) {
+
+        // 1. Reuse the engine to check one field, then layer a check the
+        //    schema can't express (a "reserved" user_name) on top of it.
+        const userNameErrors = await validateField('user_name');
+        if (userNameErrors.length || data.user_name === 'admin') {
+          setFieldErrors({
+            user_name: userNameErrors.length
+              ? userNameErrors
+              : ['That user ID is reserved'],
+          });
           preventDefault();
-          alert('user_name is required — cancelling save.');
           return;
         }
-        // preventDefault()  // ← uncomment to skip the default save entirely
+
+        // 2. Or run the whole form through the engine and layer a
+        //    cross-field business rule the schema can't express on top of
+        //    its rollup (built-in validation already passed by the time
+        //    onSubmit runs, so the result alone is always valid here — this
+        //    is what makes combining it with your own check useful).
+        const result = await validateForm();
+        const messages = [...result.formMessages];
+        if (data.locked_out && data.active) {
+          messages.push({
+            message: 'A locked-out user cannot also be marked Active',
+            level: 'error',
+          });
+        }
+        if (messages.length > 0) {
+          setFormMessages(messages);
+          preventDefault();
+          return;
+        }
+
+        // Both checks passed — this is where the form's default save would
+        // normally run. Schema mode has no default save, so show something
+        // to prove the submit actually went through.
+        alert(\`Saved — submitted:\\n\${JSON.stringify(data, null, 2)}\`);
       }}
     />
   );
@@ -615,7 +698,281 @@ export default function Story() {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 8. Empty — blank schema; full schema shown in editor
+ * 8. Custom validate — one field per widget type in
+ * packages/react/src/widgets/, each driven entirely by a field-level
+ * `validate` function rather than JSON-Schema constraints. Every validator calls
+ * `preventDefault()` to own its field's error message outright. Submit with
+ * the seeded (invalid) data to see every control's custom error fire at
+ * once, then fix a field to watch it clear.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const allTypesSchema: JSONSchema7 = {
+	type: "object",
+	required: ["short_description", "state", "urgency"],
+	properties: {
+		short_description: { type: "string", title: "Short description" }, // String
+		email: { type: "string", format: "email", title: "Email" }, // Email
+		priority_count: {
+			type: "integer",
+			title: "Priority",
+			minimum: 1,
+			maximum: 5,
+		}, // Number
+		state: {
+			type: "string",
+			title: "State",
+			oneOf: [
+				{ const: "1", title: "New" },
+				{ const: "2", title: "Open" },
+			],
+		}, // Select
+		urgency: {
+			type: "string",
+			title: "Urgency",
+			oneOf: [
+				{ const: "1", title: "High" },
+				{ const: "2", title: "Low" },
+			],
+		}, // Radio
+		active: { type: "boolean", title: "Active" }, // Boolean
+		description: { type: "string", title: "Description" }, // Textarea
+		mobile_phone: { type: "string", title: "Mobile phone" }, // String (plain fallback)
+		homepage: { type: "string", format: "uri", title: "Homepage" }, // Url
+		start_date: { type: "string", format: "date", title: "Start date" }, // Date
+		reminder_at: {
+			type: "string",
+			format: "date-time",
+			title: "Reminder at",
+		}, // DateTime
+		access_code: { type: "string", title: "Access code" }, // Password
+		assigned_to: {
+			type: "string",
+			title: "Assigned to",
+			"x-snc-reference": { table: "sys_user", displayField: "name" },
+		} as JSONSchema7, // Reference
+	},
+};
+
+const allTypesUi = {
+	fields: {
+		urgency: { "ui:widget": "radio" },
+		description: { "ui:widget": "textarea" },
+		access_code: { "ui:widget": "password" },
+	},
+};
+
+// Shared shape for every validator below — each takes the field's current
+// value and calls `preventDefault()` to own the error message outright.
+type ValidateArgs = { value: unknown; preventDefault: () => void };
+
+const requiredValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	return String(value ?? "").trim() === "" ? "This field is required" : null;
+};
+
+const emailValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	if (!value) return null;
+	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value))
+		? null
+		: "Enter a valid email address";
+};
+
+const priorityValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	const n = Number(value);
+	if (Number.isNaN(n)) return "Enter a valid number";
+	return n >= 1 && n <= 5 ? null : "Must be between 1 and 5";
+};
+
+// active is a checkbox with no natural schema constraint, so this validator
+// is the only thing that can force its error state — exercising the
+// checkbox invalid path.
+const activeValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	return value === true ? null : "Must be enabled";
+};
+
+const descriptionValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	return String(value ?? "").length >= 10
+		? null
+		: "Must be at least 10 characters";
+};
+
+const mobilePhoneValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	return /^[\d\s\-+().]*$/.test(String(value ?? "")) ? null : "Invalid number";
+};
+
+const homepageValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	if (!value) return null;
+	return /^\S+:\S+/.test(String(value)) ? null : "Enter a valid URL";
+};
+
+const dateValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	if (!value) return null;
+	return /^\d{4}-\d{2}-\d{2}$/.test(String(value))
+		? null
+		: "Enter a valid date";
+};
+
+const dateTimeValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	if (!value) return null;
+	return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))
+		? null
+		: "Enter a valid date and time";
+};
+
+const accessCodeValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	return String(value ?? "").length >= 8
+		? null
+		: "Must be at least 8 characters";
+};
+
+const assignedToValidate = ({ value, preventDefault }: ValidateArgs) => {
+	preventDefault();
+	return value ? null : "Please select a record";
+};
+
+export const CustomValidate: Story = {
+	name: "Validation",
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			short_description: "", // required → mandatory
+			email: "bad", // bad email
+			priority_count: "9", // > max
+			state: "", // required select → mandatory
+			urgency: "", // required radio → mandatory
+			active: false, // forced error via field validator
+			description: "short", // < 10 chars
+			mobile_phone: "abc", // not digits/punctuation
+			homepage: "notaurl", // bad url
+			start_date: "13/45/2026", // bad date
+			reminder_at: "not-a-datetime", // bad date-time
+			access_code: "123", // < 8 chars
+			assigned_to: "", // nothing selected
+		});
+		return (
+			<NowSchemaForm
+				schema={allTypesSchema}
+				ui={allTypesUi}
+				data={data}
+				onChange={(next) => setData(next)}
+				onSubmit={async (e) => {
+					await onSubmit(e);
+					alert("All fields valid — submitted!");
+				}}
+				submitLabel="Save"
+			>
+				<NowSchemaField name="short_description" validate={requiredValidate} />
+				<NowSchemaField name="email" validate={emailValidate} />
+				<NowSchemaField name="priority_count" validate={priorityValidate} />
+				<NowSchemaField name="state" validate={requiredValidate} />
+				<NowSchemaField name="urgency" validate={requiredValidate} />
+				<NowSchemaField name="active" validate={activeValidate} />
+				<NowSchemaField name="description" validate={descriptionValidate} />
+				<NowSchemaField name="mobile_phone" validate={mobilePhoneValidate} />
+				<NowSchemaField name="homepage" validate={homepageValidate} />
+				<NowSchemaField name="start_date" validate={dateValidate} />
+				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
+				<NowSchemaField name="access_code" validate={accessCodeValidate} />
+				<NowSchemaField name="assigned_to" validate={assignedToValidate} />
+			</NowSchemaForm>
+		);
+	},
+};
+
+makeLiveEditStory(CustomValidate, {
+	availableImports,
+	code: `
+import React, { useState } from "react";
+import { NowSchemaForm, NowSchemaField } from "@servicenow/react-components";
+
+// Custom validators — each takes { value, data, preventDefault }.
+// Calling preventDefault() makes this validator's return value authoritative
+// for the field, discarding whatever the built-in JSON-Schema check found.
+const requiredValidate = ({ value, preventDefault }) => {
+  preventDefault();
+  return String(value ?? '').trim() === '' ? 'This field is required' : null;
+};
+const emailValidate = ({ value, preventDefault }) => {
+  preventDefault();
+  if (!value) return null;
+  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(value))
+    ? null
+    : 'Enter a valid email address';
+};
+const priorityValidate = ({ value, preventDefault }) => {
+  preventDefault();
+  const n = Number(value);
+  if (Number.isNaN(n)) return 'Enter a valid number';
+  return n >= 1 && n <= 5 ? null : 'Must be between 1 and 5';
+};
+// Boolean fields have no natural schema constraint — validate is the only
+// way to force an error state on a checkbox.
+const activeValidate = ({ value, preventDefault }) => {
+  preventDefault();
+  return value === true ? null : 'Must be enabled';
+};
+const dateValidate = ({ value, preventDefault }) => {
+  preventDefault();
+  if (!value) return null;
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)) ? null : 'Enter a valid date';
+};
+
+const schema = {
+  type: 'object',
+  required: ['short_description', 'state'],
+  properties: {
+    short_description: { type: 'string', title: 'Short description' },
+    email: { type: 'string', format: 'email', title: 'Email' },
+    priority_count: { type: 'integer', title: 'Priority', minimum: 1, maximum: 5 },
+    state: {
+      type: 'string', title: 'State',
+      oneOf: [{ const: '1', title: 'New' }, { const: '2', title: 'Open' }],
+    },
+    active: { type: 'boolean', title: 'Active' },
+    start_date: { type: 'string', format: 'date', title: 'Start date' },
+  },
+};
+
+export default function Story() {
+  const [data, setData] = useState({
+    short_description: '',
+    email: 'bad',
+    priority_count: '9',
+    state: '',
+    active: false,
+    start_date: '13/45/2026',
+  });
+  return (
+    <NowSchemaForm
+      schema={schema}
+      data={data}
+      onChange={setData}
+      onSubmit={({ data }) => alert('All fields valid — submitted:\\n' + JSON.stringify(data, null, 2))}
+      submitLabel="Save"
+    >
+      <NowSchemaField name="short_description" validate={requiredValidate} />
+      <NowSchemaField name="email" validate={emailValidate} />
+      <NowSchemaField name="priority_count" validate={priorityValidate} />
+      <NowSchemaField name="state" validate={requiredValidate} />
+      <NowSchemaField name="active" validate={activeValidate} />
+      <NowSchemaField name="start_date" validate={dateValidate} />
+    </NowSchemaForm>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * 9. Empty — blank schema; full schema shown in editor. Kept last so the
+ * sidebar always ends on the "start from scratch" baseline.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const Empty: Story = {
@@ -743,7 +1100,6 @@ export const DefaultInteraction: Story = {
 		const user = userEvent.setup();
 
 		// ── 1. Edit the first_name field. ────────────────────────────────────
-		// FieldWrapper marks every field's wrapper div with data-field="<name>".
 		const firstNameInput = canvasElement.querySelector(
 			"[data-field='first_name'] input",
 		) as HTMLInputElement;
@@ -967,9 +1323,14 @@ export const CustomRenderInteraction: Story = {
 };
 
 /* ── Intercept submit — interaction test ───────────────────────────────────
- * Verifies the { data, preventDefault } signature that NowSchemaForm passes
- * to every onSubmit handler, enabling consumers to cancel the default save.
- * onSubmit comes from args so the play function (and vitest) can spy on it.
+ * Mirrors InterceptSubmit's real onSubmit handler (not just the args spy),
+ * exercising the validation-engine APIs it's built on:
+ *   - validateField + setFieldErrors, layering a custom "reserved" check
+ *     on top of the engine's per-field result.
+ *   - validateForm + setFormMessages, layering a cross-field business rule
+ *     on top of the engine's aggregate rollup.
+ * onSubmit still comes from args (called first) so the play function can
+ * also assert on the plain call-count/shape contract.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const InterceptSubmitInteraction: Story = {
@@ -985,34 +1346,81 @@ export const InterceptSubmitInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
 				submitLabel="Save (intercepted)"
+				onSubmit={async (e) => {
+					await onSubmit(e);
+					const {
+						data: d,
+						preventDefault,
+						validateField,
+						validateForm,
+						setFieldErrors,
+						setFormMessages,
+					} = e;
+
+					const userNameErrors = await validateField("user_name");
+					if (userNameErrors.length || d.user_name === "admin") {
+						setFieldErrors({
+							user_name: userNameErrors.length
+								? userNameErrors
+								: ["That user ID is reserved"],
+						});
+						preventDefault();
+						return;
+					}
+
+					const result = await validateForm();
+					const messages = [...result.formMessages];
+					if (d.locked_out && d.active) {
+						messages.push({
+							message: "A locked-out user cannot also be marked Active",
+							level: "error",
+						});
+					}
+					if (messages.length > 0) {
+						setFormMessages(messages);
+						preventDefault();
+					}
+				}}
 			/>
 		);
 	},
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
 		const user = userEvent.setup();
+		const saveButton = () =>
+			canvas.getByRole("button", { name: /Save \(intercepted\)/i });
 
-		// Submitting fires args.onSubmit with { data, preventDefault }.
-		// The consumer can call preventDefault() to cancel the default save;
-		// we verify the function is supplied in the call signature.
-		//
-		// We inspect mock.calls directly rather than
-		// toHaveBeenCalledWith(objectContaining({ preventDefault: any(Function) }))
-		// because Storybook's instrumented matcher trips on `expect.any(Function)`
-		// against an arrow function (no `.prototype`) in the browser runner.
-		await user.click(
-			canvas.getByRole("button", { name: /Save \(intercepted\)/i }),
-		);
-		await expect(args.onSubmit).toHaveBeenCalledTimes(1);
-		const submitArg = (args.onSubmit as ReturnType<typeof fn>).mock
-			.calls[0][0] as {
-			data: Record<string, unknown>;
-			preventDefault: unknown;
-		};
-		await expect(submitArg.data).toBeTruthy();
-		await expect(typeof submitArg.preventDefault).toBe("function");
+		// ── 1. A reserved user_name is rejected via validateField + setFieldErrors. ──
+		const userName = canvasElement.querySelector(
+			"[data-field='user_name'] input",
+		) as HTMLInputElement;
+		await user.clear(userName);
+		await user.type(userName, "admin");
+		await user.click(saveButton());
+		await expect(
+			canvas.getByText("That user ID is reserved"),
+		).toBeInTheDocument();
+
+		// ── 2. Locked out + Active together fail the custom validateForm check. ──
+		await user.clear(userName);
+		await user.type(userName, "jane.doe");
+		await user.click(canvas.getByRole("checkbox", { name: /Locked out/i }));
+		await user.click(saveButton());
+		await expect(
+			canvas.getByText("A locked-out user cannot also be marked Active"),
+		).toBeInTheDocument();
+
+		// ── 3. Fix both checks → the consumer's onSubmit runs clean. ─────────────
+		await user.click(canvas.getByRole("checkbox", { name: /Locked out/i }));
+		await user.click(saveButton());
+		await expect(
+			canvas.queryByText("That user ID is reserved"),
+		).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText("A locked-out user cannot also be marked Active"),
+		).not.toBeInTheDocument();
+		await expect(args.onSubmit).toHaveBeenCalledTimes(3);
 	},
 };
 
@@ -1116,5 +1524,196 @@ export const EmptyInteraction: Story = {
 		await expect(canvasElement.querySelectorAll("[data-field]")).toHaveLength(
 			0,
 		);
+	},
+};
+
+/* ─── validation across every control type (interaction) ──────────────────── */
+// Reuses allTypesSchema/allTypesUi and the validate* functions defined above,
+// next to the visible "Custom validate" demo story.
+
+export const ValidationAllTypesInteraction: Story = {
+	name: "Validation — all control types (interaction)",
+	tags: ["!dev", "interaction"],
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			short_description: "", // required → mandatory
+			email: "bad", // bad email
+			priority_count: "9", // > max
+			state: "", // required select → mandatory
+			urgency: "", // required radio → mandatory
+			active: false, // forced error via field validator
+			description: "short", // < 10 chars
+			mobile_phone: "abc", // not digits/punctuation
+			homepage: "notaurl", // bad url
+			start_date: "13/45/2026", // bad date
+			reminder_at: "not-a-datetime", // bad date-time
+			access_code: "123", // < 8 chars
+			assigned_to: "", // nothing selected
+		});
+		return (
+			<NowSchemaForm
+				schema={allTypesSchema}
+				ui={allTypesUi}
+				data={data}
+				onChange={(next) => setData(next)}
+				onSubmit={onSubmit}
+				submitLabel="Save"
+			>
+				<NowSchemaField name="short_description" validate={requiredValidate} />
+				<NowSchemaField name="email" validate={emailValidate} />
+				<NowSchemaField name="priority_count" validate={priorityValidate} />
+				<NowSchemaField name="state" validate={requiredValidate} />
+				<NowSchemaField name="urgency" validate={requiredValidate} />
+				<NowSchemaField name="active" validate={activeValidate} />
+				<NowSchemaField name="description" validate={descriptionValidate} />
+				<NowSchemaField name="mobile_phone" validate={mobilePhoneValidate} />
+				<NowSchemaField name="homepage" validate={homepageValidate} />
+				<NowSchemaField name="start_date" validate={dateValidate} />
+				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
+				<NowSchemaField name="access_code" validate={accessCodeValidate} />
+				<NowSchemaField name="assigned_to" validate={assignedToValidate} />
+			</NowSchemaForm>
+		);
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+
+		await user.click(canvas.getByRole("button", { name: /save/i }));
+
+		// ── Each control's own custom validator fires its message. ───────────
+		await canvas.findByText("Enter a valid email address");
+		await expect(canvas.getAllByText("This field is required").length).toBe(3);
+		await expect(
+			canvas.getByText("Must be between 1 and 5"),
+		).toBeInTheDocument();
+		await expect(canvas.getByText("Must be enabled")).toBeInTheDocument();
+		await expect(
+			canvas.getByText("Must be at least 10 characters"),
+		).toBeInTheDocument();
+		await expect(canvas.getByText("Invalid number")).toBeInTheDocument();
+		await expect(canvas.getByText("Enter a valid URL")).toBeInTheDocument();
+		await expect(canvas.getByText("Enter a valid date")).toBeInTheDocument();
+		await expect(
+			canvas.getByText("Enter a valid date and time"),
+		).toBeInTheDocument();
+		await expect(
+			canvas.getByText("Must be at least 8 characters"),
+		).toBeInTheDocument();
+		await expect(
+			canvas.getByText("Please select a record"),
+		).toBeInTheDocument();
+
+		// ── Every control primitive reflects the invalid state. ──────────────
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="short_description"] .ds-input[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="description"] .ds-textarea[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="state"] .ds-select-trigger[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="urgency"] .ds-radio-group[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="active"] .ds-checkbox[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="start_date"] .ds-input[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="reminder_at"] .ds-input[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		await expect(
+			canvasElement.querySelector(
+				'[data-field="access_code"] .ds-input[aria-invalid="true"]',
+			),
+		).toBeInTheDocument();
+		// Reference has no live `table` in schema mode, so it renders as a
+		// static display and never sets aria-invalid — only its error text does.
+		await expect(
+			canvasElement.querySelector('[data-field-error="assigned_to"]'),
+		).toBeInTheDocument();
+
+		// ── Aggregate summary shows and submit is blocked. ───────────────────
+		await expect(
+			canvas.getByText(/mandatory fields are not filled in/i),
+		).toBeInTheDocument();
+		await expect(
+			canvas.getByText(/fields contain errors/i),
+		).toBeInTheDocument();
+		await expect(args.onSubmit).not.toHaveBeenCalled();
+	},
+};
+
+export const ValidationAllTypesPassInteraction: Story = {
+	name: "Validation — all control types, valid (interaction)",
+	tags: ["!dev", "interaction"],
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			short_description: "Printer down",
+			email: "user@example.com",
+			priority_count: "3",
+			state: "1",
+			urgency: "2",
+			active: true,
+			description: "A description that is long enough.",
+			mobile_phone: "555-1234",
+			homepage: "https://example.com",
+			start_date: "2026-07-01",
+			reminder_at: "2026-07-01T10:00",
+			access_code: "supersecret123",
+			assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
+		});
+		return (
+			<NowSchemaForm
+				schema={allTypesSchema}
+				ui={allTypesUi}
+				data={data}
+				onChange={(next) => setData(next)}
+				onSubmit={onSubmit}
+				submitLabel="Save"
+			>
+				<NowSchemaField name="short_description" validate={requiredValidate} />
+				<NowSchemaField name="email" validate={emailValidate} />
+				<NowSchemaField name="priority_count" validate={priorityValidate} />
+				<NowSchemaField name="state" validate={requiredValidate} />
+				<NowSchemaField name="urgency" validate={requiredValidate} />
+				<NowSchemaField name="active" validate={activeValidate} />
+				<NowSchemaField name="description" validate={descriptionValidate} />
+				<NowSchemaField name="mobile_phone" validate={mobilePhoneValidate} />
+				<NowSchemaField name="homepage" validate={homepageValidate} />
+				<NowSchemaField name="start_date" validate={dateValidate} />
+				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
+				<NowSchemaField name="access_code" validate={accessCodeValidate} />
+				<NowSchemaField name="assigned_to" validate={assignedToValidate} />
+			</NowSchemaForm>
+		);
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+		await user.click(canvas.getByRole("button", { name: /save/i }));
+		// Everything valid → onSubmit runs, no errors rendered.
+		await waitFor(() => expect(args.onSubmit).toHaveBeenCalled());
+		await expect(
+			canvasElement.querySelector('[aria-invalid="true"]'),
+		).not.toBeInTheDocument();
 	},
 };

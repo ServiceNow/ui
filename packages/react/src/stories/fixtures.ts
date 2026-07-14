@@ -160,8 +160,18 @@ const sysUserSchema = {
 				{ const: "yyyy-MM-dd", title: "yyyy-MM-dd" },
 			],
 		},
-		phone: { title: "Business phone", type: "string", maxLength: 40 },
-		mobile_phone: { title: "Mobile phone", type: "string", maxLength: 40 },
+		phone: {
+			title: "Business phone",
+			type: "string",
+			maxLength: 40,
+			"x-snc-internal-type": "ph_number",
+		},
+		mobile_phone: {
+			title: "Mobile phone",
+			type: "string",
+			maxLength: 40,
+			"x-snc-internal-type": "ph_number",
+		},
 		photo: { title: "Photo", type: "string", maxLength: 40 },
 	},
 } as JSONSchema7;

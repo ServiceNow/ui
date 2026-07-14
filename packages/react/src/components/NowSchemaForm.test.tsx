@@ -282,6 +282,39 @@ describe("NowSchemaForm — schema mode", () => {
 			});
 		});
 
+		it("marks fields read-only while an async submit is in flight", async () => {
+			let resolve!: () => void;
+			const onSubmit = vi.fn(
+				() =>
+					new Promise<void>((res) => {
+						resolve = res;
+					}),
+			);
+			const { container } = render(
+				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
+			);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+			await waitFor(() =>
+				expect(
+					screen.getByRole("button", { name: "Saving…" }),
+				).toBeInTheDocument(),
+			);
+			const submitCalls = vi.mocked(dispatchWidget).mock.calls;
+			const uiWhileSubmitting = submitCalls[submitCalls.length - 1][1];
+			expect(uiWhileSubmitting).toEqual(
+				expect.objectContaining({ "ui:readonly": true }),
+			);
+
+			await act(async () => {
+				resolve();
+			});
+			const callsAfterSubmit = vi.mocked(dispatchWidget).mock.calls;
+			const uiAfterSubmit = callsAfterSubmit[callsAfterSubmit.length - 1][1];
+			expect(uiAfterSubmit).not.toEqual(
+				expect.objectContaining({ "ui:readonly": true }),
+			);
+		});
+
 		it("shows an error message when onSubmit throws", async () => {
 			const onSubmit = vi.fn().mockRejectedValue(new Error("Server error"));
 			const { container } = render(
@@ -1313,5 +1346,220 @@ describe("NowSchemaForm — table mode", () => {
 				expect.objectContaining({ enabled: false }),
 			);
 		});
+	});
+});
+
+/* ─── validation ─── */
+
+describe("NowSchemaForm — validation", () => {
+	const requiredSchema = {
+		type: "object" as const,
+		required: ["name"],
+		properties: {
+			name: { type: "string" as const, title: "Name" },
+			email: { type: "string" as const, format: "email", title: "Email" },
+		},
+	};
+
+	function submit(container: HTMLElement) {
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+	}
+
+	it("blocks submit and surfaces field + summary errors for an empty required field", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "", email: "" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("This field is required")).toBeInTheDocument(),
+		);
+		expect(
+			screen.getByText(/mandatory fields are not filled in: Name/),
+		).toBeInTheDocument();
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
+	it("submits when validation passes", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+	});
+
+	it("blocks submit on a JSON-Schema constraint violation", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "Alice", email: "nope" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText("Enter a valid email address"),
+			).toBeInTheDocument(),
+		);
+		expect(
+			screen.getByText(/fields contain errors: Email/),
+		).toBeInTheDocument();
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
+	it("clears a field's error once it is edited", async () => {
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				defaultData={{ name: "", email: "" }}
+				onSubmit={vi.fn()}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("This field is required")).toBeInTheDocument(),
+		);
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Bob" },
+		});
+		await waitFor(() =>
+			expect(
+				screen.queryByText("This field is required"),
+			).not.toBeInTheDocument(),
+		);
+	});
+
+	it("lets onSubmit surface custom errors via setFieldErrors and block via preventDefault", async () => {
+		// Built-in validation passes (all filled), then onSubmit adds a custom
+		// error and stops the save.
+		const onSubmit = vi.fn(
+			(e: {
+				setFieldErrors: (x: Record<string, string[]>) => void;
+				preventDefault: () => void;
+			}) => {
+				e.setFieldErrors({ email: ["Already registered"] });
+				e.preventDefault();
+			},
+		);
+		const { container } = render(
+			<NowSchemaForm
+				schema={simpleSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("Already registered")).toBeInTheDocument(),
+		);
+		expect(onSubmit).toHaveBeenCalledOnce();
+	});
+
+	it("exposes the engine's validateField on the submit event", async () => {
+		let emailErrors: string[] | undefined;
+		const onSubmit = vi.fn(
+			async (e: { validateField: (n: string) => Promise<string[]> }) => {
+				emailErrors = await e.validateField("email");
+			},
+		);
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(emailErrors).toEqual([]); // valid email → no errors
+	});
+
+	it("runs a field-level validate from <NowSchemaField> and blocks submit", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(
+			<NowSchemaForm
+				schema={simpleSchema}
+				data={{ name: "bad", email: "" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			>
+				<NowSchemaField
+					name="name"
+					validate={({ value }) => (value === "bad" ? "Name is taken" : null)}
+				/>
+			</NowSchemaForm>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("Name is taken")).toBeInTheDocument(),
+		);
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+});
+
+/* ─── data-type validators (table mode) ─── */
+
+describe("NowSchemaForm — data-type validators", () => {
+	// A ph_number field: the built-in data-type rule validates it by internal
+	// type — no fetched scripts, no wiring.
+	const phoneSchema = {
+		type: "object" as const,
+		properties: {
+			mobile_phone: {
+				type: "string",
+				title: "Mobile phone",
+				"x-snc-internal-type": "ph_number",
+			} as any,
+		},
+	};
+
+	it("blocks submit when the built-in ph_number rule rejects the value, and passes once fixed", async () => {
+		const submit = vi.fn().mockResolvedValue({});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({
+				schema: phoneSchema,
+				data: { mobile_phone: "abc" },
+			}),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+
+		const { container } = render(
+			<NowSchemaForm table="incident" sysId="abc123" />,
+		);
+
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() =>
+			expect(screen.getByText("Invalid number")).toBeInTheDocument(),
+		);
+		expect(submit).not.toHaveBeenCalled();
+
+		// Fix the value → rule passes → default save runs.
+		fireEvent.change(screen.getByTestId("field-mobile_phone"), {
+			target: { value: "555-1234" },
+		});
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() => expect(submit).toHaveBeenCalled());
 	});
 });

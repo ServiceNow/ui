@@ -47,6 +47,12 @@ export type WidgetContext = {
 	displayValue?: string;
 	/** True if this field is required at the schema level. */
 	required?: boolean;
+	/**
+	 * Validation errors for this field (from the last submit attempt). Widgets
+	 * pass `!!errors?.length` as `invalid` to their control so it reflects the
+	 * error state; the form renders the messages beneath.
+	 */
+	errors?: string[];
 };
 
 /**

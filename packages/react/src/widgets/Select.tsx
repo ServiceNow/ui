@@ -88,7 +88,10 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				required={ctx.required || undefined}
 				disabled={isDisabled(ctx) || undefined}
 			>
-				<SelectTrigger aria-required={showRequired || undefined}>
+				<SelectTrigger
+					aria-required={showRequired || undefined}
+					aria-invalid={!!ctx.errors?.length || undefined}
+				>
 					<SelectValue placeholder={placeholderOf(ctx)} />
 				</SelectTrigger>
 				<SelectContent>

@@ -22,6 +22,7 @@ export const datetimeWidget: ReactWidget = (ctx) => {
 			<Input
 				type="datetime-local"
 				name={ctx.name}
+				invalid={!!ctx.errors?.length}
 				value={display}
 				onChange={(e) => ctx.setValue(e.target.value || undefined)}
 				required={ctx.required || undefined}

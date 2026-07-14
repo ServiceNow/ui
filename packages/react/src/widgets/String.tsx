@@ -18,6 +18,7 @@ export const stringWidget: ReactWidget = (ctx) => {
 		<FieldWrapper ctx={ctx}>
 			<Input
 				name={ctx.name}
+				invalid={!!ctx.errors?.length}
 				value={(ctx.value as string | undefined) ?? ""}
 				onChange={(e) => ctx.setValue(e.target.value)}
 				required={ctx.required || undefined}

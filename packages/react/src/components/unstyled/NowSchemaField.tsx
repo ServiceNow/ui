@@ -18,6 +18,31 @@ import type { ReactNode } from "react";
 
 export type NowSchemaFieldRenderContext = WidgetContext;
 
+/**
+ * Argument passed to a field-level {@link NowSchemaFieldProps.validate}. Like
+ * the form's submit event, calling `preventDefault()` skips the built-in
+ * (JSON-Schema) constraint check — but only for THIS field.
+ */
+export type FieldValidateEvent = {
+	/** Current value of this field. */
+	value: unknown;
+	/** All current form values (for cross-field checks). */
+	data: Record<string, unknown>;
+	/** Skip the built-in JSON-Schema constraint check for this field. */
+	preventDefault: () => void;
+};
+
+/**
+ * Per-field validator. Return one or more error messages to mark the field
+ * invalid, or `null`/`undefined`/`void` when it's valid. Runs at submit,
+ * alongside (or, via `preventDefault`, instead of) the built-in constraint
+ * check.
+ */
+export type FieldValidateHandler = (
+	event: FieldValidateEvent,
+	// biome-ignore lint/suspicious/noConfusingVoidType: a validator may return message(s) or nothing.
+) => string | string[] | null | void | Promise<string | string[] | null | void>;
+
 export type NowSchemaFieldProps = {
 	/** JSON Schema property name. */
 	name: string;
@@ -46,6 +71,11 @@ export type NowSchemaFieldProps = {
 	 * the function fully owns the field's UI.
 	 */
 	render?: (ctx: NowSchemaFieldRenderContext) => ReactNode;
+	/**
+	 * Custom validation for this field, run on submit. See
+	 * {@link FieldValidateHandler}.
+	 */
+	validate?: FieldValidateHandler;
 };
 
 /** This component never renders directly — its props are read by NowSchemaForm. */
