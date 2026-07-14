@@ -9,7 +9,11 @@
 import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "../context";
 import type { UISchema } from "../walk";
-import { DEPENDENT_KEYWORD, type DependentExtension } from "./reference";
+import {
+	DEPENDENT_KEYWORD,
+	type DependentExtension,
+	INTERNAL_TYPE_KEYWORD,
+} from "./reference";
 import type { ElementData, FieldState, FormLayout } from "./types";
 
 export type { UISchema } from "../walk";
@@ -60,7 +64,7 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	// Carry the dictionary internal type so data-type validators can be matched
 	// to the field at validation time (see dataTypeRules).
 	const internalType = dict.internalType || dict.type;
-	if (internalType) (base as any)["x-snc-internal-type"] = internalType;
+	if (internalType) (base as any)[INTERNAL_TYPE_KEYWORD] = internalType;
 
 	// Dependent choice / reference fields: surface the controlling field so the
 	// UI can refresh this field's options when that field's value changes.

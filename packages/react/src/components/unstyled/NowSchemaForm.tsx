@@ -627,14 +627,20 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			if (isControlled && !onChange) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
-			// Editing a field clears its stale error and the (now-outdated) form
-			// summary; both are recomputed on the next submit.
+			// Editing a field clears its own stale error. The summary banner stays
+			// up as long as any other field is still errored — only clear it once
+			// every field-level error has resolved, so fixing one of several
+			// invalid fields doesn't make the form look fully valid.
 			setFieldErrors((prev) => {
 				if (!prev[name]) return prev;
 				const { [name]: _removed, ...rest } = prev;
+				if (Object.keys(rest).length === 0) {
+					setFormMessages((prevMessages) =>
+						prevMessages.length ? [] : prevMessages,
+					);
+				}
 				return rest;
 			});
-			setFormMessages((prev) => (prev.length ? [] : prev));
 			onChange?.(next, { field: name, value });
 		},
 		[currentData, isControlled, onChange],

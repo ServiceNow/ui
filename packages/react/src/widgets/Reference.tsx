@@ -90,6 +90,7 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					value={display.label}
 					readOnly
 					disabled={disabled || undefined}
+					invalid={!!ctx.errors?.length}
 					aria-label={ctx.name}
 				/>
 			</FieldWrapper>

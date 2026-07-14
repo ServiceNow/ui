@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { JSONSchema7 } from "json-schema";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
@@ -1548,7 +1548,12 @@ export const ValidationAllTypesInteraction: Story = {
 			start_date: "13/45/2026", // bad date
 			reminder_at: "not-a-datetime", // bad date-time
 			access_code: "123", // < 8 chars
-			assigned_to: "", // nothing selected
+			// Valid from the start: a Reference field renders as a static,
+			// non-interactive display in schema mode (no live `table`), so a real
+			// user has no way to fix it here — its invalid-state rendering is
+			// covered separately in Reference.test.tsx. Keeping it valid lets this
+			// story's "fix everything" sequence below actually reach zero errors.
+			assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
 		});
 		return (
 			<NowSchemaForm
@@ -1600,9 +1605,6 @@ export const ValidationAllTypesInteraction: Story = {
 		await expect(
 			canvas.getByText("Must be at least 8 characters"),
 		).toBeInTheDocument();
-		await expect(
-			canvas.getByText("Please select a record"),
-		).toBeInTheDocument();
 
 		// ── Every control primitive reflects the invalid state. ──────────────
 		await expect(
@@ -1645,12 +1647,6 @@ export const ValidationAllTypesInteraction: Story = {
 				'[data-field="access_code"] .ds-input[aria-invalid="true"]',
 			),
 		).toBeInTheDocument();
-		// Reference has no live `table` in schema mode, so it renders as a
-		// static display and never sets aria-invalid — only its error text does.
-		await expect(
-			canvasElement.querySelector('[data-field-error="assigned_to"]'),
-		).toBeInTheDocument();
-
 		// ── Aggregate summary shows and submit is blocked. ───────────────────
 		await expect(
 			canvas.getByText(/mandatory fields are not filled in/i),
@@ -1659,6 +1655,124 @@ export const ValidationAllTypesInteraction: Story = {
 			canvas.getByText(/fields contain errors/i),
 		).toBeInTheDocument();
 		await expect(args.onSubmit).not.toHaveBeenCalled();
+
+		// ── Fixing just one of many invalid fields keeps the summary up — it
+		//    only clears once every field-level error has resolved. ──────────
+		const emailInput = canvasElement.querySelector(
+			"[data-field='email'] input",
+		) as HTMLInputElement;
+		await user.clear(emailInput);
+		await user.type(emailInput, "user@example.com");
+		await waitFor(() =>
+			expect(
+				canvas.queryByText("Enter a valid email address"),
+			).not.toBeInTheDocument(),
+		);
+		await expect(
+			canvas.getByText(/mandatory fields are not filled in/i),
+		).toBeInTheDocument();
+		await expect(
+			canvas.getByText(/fields contain errors/i),
+		).toBeInTheDocument();
+		await expect(args.onSubmit).not.toHaveBeenCalled();
+
+		// ── Fix every remaining invalid field — once the last one clears, the
+		//    summary should disappear entirely and the form becomes submittable. ──
+		const shortDescInput = canvasElement.querySelector(
+			"[data-field='short_description'] input",
+		) as HTMLInputElement;
+		await user.clear(shortDescInput);
+		await user.type(shortDescInput, "Printer down");
+
+		const priorityInput = canvasElement.querySelector(
+			"[data-field='priority_count'] input",
+		) as HTMLInputElement;
+		await user.clear(priorityInput);
+		await user.type(priorityInput, "3");
+
+		const stateTrigger = canvasElement.querySelector(
+			"[data-field='state'] .ds-select-trigger",
+		) as HTMLElement;
+		await user.click(stateTrigger);
+		await user.click(await screen.findByRole("option", { name: "Open" }));
+
+		await user.click(canvas.getByLabelText("Low"));
+
+		await user.click(canvas.getByLabelText(/Active/i));
+
+		const descArea = canvasElement.querySelector(
+			"[data-field='description'] textarea",
+		) as HTMLTextAreaElement;
+		await user.clear(descArea);
+		await user.type(descArea, "A description that is long enough.");
+
+		const phoneInput = canvasElement.querySelector(
+			"[data-field='mobile_phone'] input",
+		) as HTMLInputElement;
+		await user.clear(phoneInput);
+		await user.type(phoneInput, "555-1234");
+
+		const homepageInput = canvasElement.querySelector(
+			"[data-field='homepage'] input",
+		) as HTMLInputElement;
+		await user.clear(homepageInput);
+		await user.type(homepageInput, "https://example.com");
+
+		const startDateInput = canvasElement.querySelector(
+			"[data-field='start_date'] input",
+		) as HTMLInputElement;
+		await user.clear(startDateInput);
+		await user.type(startDateInput, "2026-07-01");
+
+		const reminderInput = canvasElement.querySelector(
+			"[data-field='reminder_at'] input",
+		) as HTMLInputElement;
+		await user.clear(reminderInput);
+		await user.type(reminderInput, "2026-07-01T10:00");
+
+		const accessCodeInput = canvasElement.querySelector(
+			"[data-field='access_code'] input",
+		) as HTMLInputElement;
+		await user.clear(accessCodeInput);
+		await user.type(accessCodeInput, "supersecret123");
+
+		await waitFor(() =>
+			expect(
+				canvas.queryByText("This field is required"),
+			).not.toBeInTheDocument(),
+		);
+		await expect(
+			canvas.queryByText("Must be between 1 and 5"),
+		).not.toBeInTheDocument();
+		await expect(canvas.queryByText("Must be enabled")).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText("Must be at least 10 characters"),
+		).not.toBeInTheDocument();
+		await expect(canvas.queryByText("Invalid number")).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText("Enter a valid URL"),
+		).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText("Enter a valid date"),
+		).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText("Enter a valid date and time"),
+		).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText("Must be at least 8 characters"),
+		).not.toBeInTheDocument();
+
+		// Every field is valid now — the summary banner is fully gone.
+		await expect(
+			canvas.queryByText(/mandatory fields are not filled in/i),
+		).not.toBeInTheDocument();
+		await expect(
+			canvas.queryByText(/fields contain errors/i),
+		).not.toBeInTheDocument();
+
+		// Submitting now succeeds.
+		await user.click(canvas.getByRole("button", { name: /save/i }));
+		await waitFor(() => expect(args.onSubmit).toHaveBeenCalled());
 	},
 };
 

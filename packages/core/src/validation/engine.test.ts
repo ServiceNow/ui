@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { INTERNAL_TYPE_KEYWORD } from "../glide/reference";
 import type { FieldSpec } from "../walk";
 import {
 	createValidationEngine,
@@ -183,6 +184,20 @@ describe("data-type rule (built-in, default-seeded)", () => {
 			{ notes: "anything goes" },
 		);
 		expect(result.valid).toBe(true);
+	});
+
+	it("reads the internal type via the shared INTERNAL_TYPE_KEYWORD constant (matches transform.ts's writer)", async () => {
+		const engine = createValidationEngine();
+		const result = await engine.validateForm(
+			[
+				field("phone", {
+					type: "string",
+					[INTERNAL_TYPE_KEYWORD]: "ph_number",
+				} as FieldSpec["schema"]),
+			],
+			{ phone: "abc" },
+		);
+		expect(result.fieldErrors.phone).toEqual(["Invalid number"]);
 	});
 });
 

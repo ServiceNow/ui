@@ -12,6 +12,7 @@
  */
 
 import type { JSONSchema7 } from "json-schema";
+import { INTERNAL_TYPE_KEYWORD } from "../glide/reference";
 import type { FieldSpec } from "../walk";
 import { DATA_TYPE_VALIDATORS } from "./dataTypeRules";
 import { hasValue, isEditableField, validateFieldValue } from "./validate";
@@ -90,9 +91,9 @@ export function toFieldContext(
 		value: data[field.name],
 		data,
 		required: field.required,
-		internalType: (field.schema as { "x-snc-internal-type"?: string })[
-			"x-snc-internal-type"
-		],
+		internalType: (field.schema as Record<string, unknown>)[
+			INTERNAL_TYPE_KEYWORD
+		] as string | undefined,
 		editable: isEditableField(field),
 	};
 }

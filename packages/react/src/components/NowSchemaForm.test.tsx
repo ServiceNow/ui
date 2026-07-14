@@ -1481,6 +1481,50 @@ describe("NowSchemaForm — validation", () => {
 		);
 	});
 
+	it("keeps the summary banner up until every invalid field is fixed, then clears it", async () => {
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				defaultData={{ name: "", email: "nope" }}
+				onSubmit={vi.fn()}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("This field is required")).toBeInTheDocument(),
+		);
+		expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
+
+		// Fix only `name` — its own error clears, but `email` is still invalid,
+		// so the aggregate summary must stay up (not vanish entirely).
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Bob" },
+		});
+		await waitFor(() =>
+			expect(
+				screen.queryByText("This field is required"),
+			).not.toBeInTheDocument(),
+		);
+		expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
+		expect(
+			screen.getByText(/fields contain errors: Email/),
+		).toBeInTheDocument();
+
+		// Now fix the last remaining invalid field — with fieldErrors empty,
+		// the summary banner should finally clear too.
+		fireEvent.change(screen.getByTestId("field-email"), {
+			target: { value: "bob@example.com" },
+		});
+		await waitFor(() =>
+			expect(
+				screen.queryByText("Enter a valid email address"),
+			).not.toBeInTheDocument(),
+		);
+		expect(
+			screen.queryByText(/fields contain errors: Email/),
+		).not.toBeInTheDocument();
+	});
+
 	it("does not clear a field's error when controlled without onChange (update can't apply)", async () => {
 		const { container } = render(
 			<NowSchemaForm
