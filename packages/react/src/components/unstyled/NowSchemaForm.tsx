@@ -713,7 +713,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const validateFieldByName = useCallback(
 		async (name: string): Promise<string[]> => {
 			const field = fields.find((f) => f.name === name);
-			if (!field) return [];
+			if (!field) {
+				throw new Error(`validateField: no field named "${name}" in this form`);
+			}
 			return engine.validateField(toFieldContext(field, currentData));
 		},
 		[engine, fields, currentData],
@@ -1061,12 +1063,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					    (and any consumer-supplied form messages) from the last submit
 					    attempt. */}
 					{formMessages.length > 0 && (
-						<div className="ds-form__messages">
-							{formMessages.map((m) => (
+						<div className="ds-form__messages" role="alert">
+							{formMessages.map((m, i) => (
 								<p
-									key={`${m.level}:${m.message}`}
+									key={i}
 									className={`ds-form__message ds-form__message--${m.level}`}
-									role="alert"
 								>
 									{m.message}
 								</p>
@@ -1184,9 +1185,13 @@ function FieldRenderer({
 		<div className="ds-form__field-group">
 			{content}
 			{hasErrors && (
-				<div className="ds-form__field-errors" data-field-error={field.name}>
-					{errors.map((msg) => (
-						<p key={msg} className="ds-form__field-error" role="alert">
+				<div
+					className="ds-form__field-errors"
+					data-field-error={field.name}
+					role="alert"
+				>
+					{errors.map((msg, i) => (
+						<p key={i} className="ds-form__field-error">
 							{msg}
 						</p>
 					))}
