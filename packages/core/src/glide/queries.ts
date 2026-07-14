@@ -329,6 +329,15 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
 export const SN_CHOICE_DATA_OPERATION_NAME = "nowSchemaUiChoiceData";
 
 /**
+ * Operation name for the batched form of {@link SN_CHOICE_DATA_QUERY} (see
+ * {@link fetchChoiceDataBatch}), which aliases one `choiceDataRetriever`
+ * selection per field into a single request. That query is built dynamically
+ * per call (the field list varies), so — unlike the other operations here —
+ * there's no single `SN_CHOICE_DATA_BATCH_QUERY` constant to pair it with.
+ */
+export const SN_CHOICE_DATA_BATCH_OPERATION_NAME = "nowSchemaUiChoiceDataBatch";
+
+/**
  * `choiceDataRetriever` — server-side choice list for a (table, field) pair,
  * filtered by the controlling field's value for dependent choice fields (e.g.
  * `incident.subcategory` scoped by `category`). Mirrors the operation the
@@ -517,6 +526,7 @@ export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
                         internalType
                         isSortable
                         isGroupable
+                        isChoice
                         referenceDisplayName
                         tableName
                     }
@@ -582,6 +592,7 @@ export const SN_RECORD_LIST_GROUPED_QUERY = /* GraphQL */ `
                         internalType
                         isSortable
                         isGroupable
+                        isChoice
                         referenceDisplayName
                         tableName
                     }

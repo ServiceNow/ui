@@ -60,7 +60,7 @@ import {
 import {
 	type ChoiceDataOption,
 	DEFAULT_LIST_FILTER_OPERATOR,
-	fetchListFilterChoiceOptions,
+	fetchListFilterChoiceOptionsBatch,
 	getListFilterOperator,
 	isListFilterActive,
 	LIST_FILTER_OPERATORS,
@@ -119,11 +119,19 @@ export type NowListColumn = {
 	filterable?: boolean;
 	/**
 	 * The column's underlying storage type (e.g. `string`, `integer`,
-	 * `reference`), as reported by the list layout in table mode. Drives
-	 * whether the filter row offers a choice dropdown (see `ColumnFilter`) —
-	 * not meant to be set directly by consumers.
+	 * `reference`), as reported by the list layout in table mode. Not meant to
+	 * be set directly by consumers.
 	 */
 	internalType?: string;
+	/**
+	 * Whether the list layout resolves this column against a `sys_choice` list
+	 * (table mode only). Not implied by `internalType` — e.g. incident's
+	 * `priority` and `state` report `internalType: "integer"` but are
+	 * choice-backed. Drives whether the filter row fetches choice options and
+	 * offers a dropdown (see `ColumnFilter`) — not meant to be set directly by
+	 * consumers.
+	 */
+	isChoice?: boolean;
 };
 
 /** Sort state: a field and direction. */
@@ -386,6 +394,7 @@ function GlideBackedList(props: TableModeProps) {
 					sortable: col.sortable ?? layout.sortable,
 					groupable: col.groupable ?? layout.groupable,
 					internalType: layout.internalType,
+					isChoice: layout.isChoice,
 				};
 			})
 		: layoutColumns.length
@@ -396,6 +405,7 @@ function GlideBackedList(props: TableModeProps) {
 						sortable: c.sortable,
 						groupable: c.groupable,
 						internalType: c.internalType,
+						isChoice: c.isChoice,
 					}),
 				)
 			: undefined;
@@ -635,53 +645,64 @@ function ColumnHeaderMenu({
 }
 
 /**
- * Choice options for a filterable column (table mode only), so the filter row
- * can offer a dropdown of the field's actual stored values instead of a
- * free-text box. This matters for fields whose stored value differs from its
- * display label (e.g. incident `priority` stores `1`, displays "1 -
- * Critical") — typing the label into a text filter builds a query against the
- * label, which never matches the raw stored value and silently returns zero
- * rows.
+ * Choice options for every filterable column at once (table mode only), so
+ * each column's filter row can offer a dropdown of the field's actual stored
+ * values instead of a free-text box. This matters for fields whose stored
+ * value differs from its display label (e.g. incident `priority` stores `1`,
+ * displays "1 - Critical") — typing the label into a text filter builds a
+ * query against the label, which never matches the raw stored value and
+ * silently returns zero rows.
  *
- * Sourced via {@link fetchListFilterChoiceOptions}, which resolves the exact
- * table's own choice list (e.g. incident's `state` values) rather than
+ * Sourced via {@link fetchListFilterChoiceOptionsBatch}, which resolves the
+ * exact table's own choice list (e.g. incident's `state` values) rather than
  * whatever table originally declared the field — a subtable can override an
  * inherited field's choices entirely (incident/problem/change_request each
  * define their own `state` workflow), and getting that wrong would show
  * options that don't match what the list actually displays.
  *
- * Returns `null` while loading, in data mode (no `table` to query), for
- * reference fields (a flat list of every referenced record isn't practical —
- * left as free text), or once loaded if the field turned out to have no real
- * choice list (e.g. free text) — callers fall back to a plain text input in
- * every `null` case. Fetched fresh per mount rather than cached: choices can
- * change over a long-lived session (new values added to the table).
+ * Fetches all `fields` in one round-trip (at most two, counting the
+ * per-field-declaring-table fallback) rather than one round-trip per column —
+ * a list with a dozen filterable columns would otherwise fire a dozen-plus
+ * requests just to populate filter dropdowns. Returns `{}` while loading or in
+ * data mode (no `table` to query); a field missing from the map, or mapped to
+ * `null`, means "no real choice list" (e.g. free text) — callers fall back to
+ * a plain text input in either case. Fetched fresh per mount rather than
+ * cached: choices can change over a long-lived session (new values added to
+ * the table). Reference fields are excluded by the caller (a flat list of
+ * every referenced record isn't practical — left as free text).
  */
-function useChoiceFilterOptions(
+function useChoiceFilterOptionsBatch(
 	table: string | undefined,
-	field: string,
-	internalType: string | undefined,
-): ChoiceDataOption[] | null {
-	const [options, setOptions] = React.useState<ChoiceDataOption[] | null>(null);
+	fields: string[],
+): Record<string, ChoiceDataOption[] | null> {
+	const fieldsKey = fields.join(",");
+	const [optionsByField, setOptionsByField] = React.useState<
+		Record<string, ChoiceDataOption[] | null>
+	>({});
 	React.useEffect(() => {
-		setOptions(null);
-		if (!table || !field || internalType === "reference") return;
+		setOptionsByField({});
+		if (!table || !fieldsKey) return;
+		const requestedFields = fieldsKey.split(",");
 		let cancelled = false;
-		fetchListFilterChoiceOptions({ table, field })
-			.catch(() => [])
-			.then((choices) => {
+		fetchListFilterChoiceOptionsBatch({ table, fields: requestedFields })
+			.catch(() => ({}) as Record<string, ChoiceDataOption[]>)
+			.then((byField) => {
 				if (cancelled) return;
-				// The platform's "-- None --" placeholder represents a blank value —
-				// the unary `is empty` / `is not empty` operators already cover that,
-				// so only real values make the dropdown meaningful.
-				const real = choices.filter((c) => c.value !== "");
-				setOptions(real.length > 0 ? real : null);
+				const next: Record<string, ChoiceDataOption[] | null> = {};
+				for (const field of requestedFields) {
+					// The platform's "-- None --" placeholder represents a blank
+					// value — the unary `is empty` / `is not empty` operators already
+					// cover that, so only real values make the dropdown meaningful.
+					const real = (byField[field] ?? []).filter((c) => c.value !== "");
+					next[field] = real.length > 0 ? real : null;
+				}
+				setOptionsByField(next);
 			});
 		return () => {
 			cancelled = true;
 		};
-	}, [table, field, internalType]);
-	return options;
+	}, [table, fieldsKey]);
+	return optionsByField;
 }
 
 /**
@@ -777,9 +798,9 @@ function ChoiceMultiSelectFilter({
  * `debounceMs` of 0 commits immediately (data mode, where filtering is local).
  * Blur, Enter, an operator change, and remove all flush any pending value.
  *
- * When `table`/`field` resolve real choice options (see
- * `useChoiceFilterOptions`), the operator picker disappears — comparing a
- * choice value with "is"/"contains"/etc. doesn't map to how people filter a
+ * When the column resolved real choice options (see
+ * `useChoiceFilterOptionsBatch`), the operator picker disappears — comparing
+ * a choice value with "is"/"contains"/etc. doesn't map to how people filter a
  * fixed set of values — and the value control becomes a multi-select
  * checklist (`ChoiceMultiSelectFilter`); the filter always applies as `in`
  * (value is one of the checked options).
@@ -789,19 +810,15 @@ function ColumnFilter({
 	filter,
 	debounceMs = 0,
 	onChange,
-	table,
-	field,
-	internalType,
+	choiceOptions,
 }: {
 	label: string;
 	filter: NowListFilter | undefined;
 	debounceMs?: number;
 	onChange: (filter: NowListFilter | null) => void;
-	table?: string;
-	field: string;
-	internalType?: string;
+	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
+	choiceOptions: ChoiceDataOption[] | null;
 }) {
-	const choiceOptions = useChoiceFilterOptions(table, field, internalType);
 	const isChoice = choiceOptions != null;
 	const operator = isChoice
 		? "in"
@@ -977,6 +994,24 @@ function ListView({
 	const filtersEnabled = !hideFilter && !!onFilterChange;
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
+
+	// Choice options are only worth fetching for columns the layout has already
+	// told us are choice-backed (`isChoice`, from the same list-layout response
+	// that supplied `records`/`columns` — no extra request to learn it). That
+	// skips the lookup entirely for columns that could never resolve one (free
+	// text, dates, references, …) instead of firing a request and finding out
+	// empty-handed. The survivors are still fetched together (one request, at
+	// most two counting the fallback) rather than one request per column — see
+	// `useChoiceFilterOptionsBatch`.
+	const choiceFilterFields = filtersEnabled
+		? cols
+				.filter((col) => canFilter(col) && col.isChoice)
+				.map((col) => col.field)
+		: [];
+	const choiceOptionsByField = useChoiceFilterOptionsBatch(
+		table,
+		choiceFilterFields,
+	);
 
 	// The filter row's visibility is a pure UI toggle (the filter values persist
 	// regardless). Shown by default; the toolbar button hides/reveals it.
@@ -1218,9 +1253,9 @@ function ListView({
 													onChange={(filter) =>
 														onFilterChange?.(col.field, filter)
 													}
-													table={table}
-													field={col.field}
-													internalType={col.internalType}
+													choiceOptions={
+														choiceOptionsByField[col.field] ?? null
+													}
 												/>
 											) : null}
 										</th>

@@ -10,10 +10,10 @@ vi.mock("@servicenow/core-components", async () => {
 	const actual = await vi.importActual<
 		typeof import("@servicenow/core-components")
 	>("@servicenow/core-components");
-	return { ...actual, fetchListFilterChoiceOptions: vi.fn() };
+	return { ...actual, fetchListFilterChoiceOptionsBatch: vi.fn() };
 });
 
-import { fetchListFilterChoiceOptions } from "@servicenow/core-components";
+import { fetchListFilterChoiceOptionsBatch } from "@servicenow/core-components";
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
 
@@ -46,7 +46,7 @@ beforeEach(() => {
 	vi.mocked(useGlideList).mockReturnValue(makeUseGlideListResult());
 	// Default: no real choice options, so filter cells fall back to a text
 	// input unless a test explicitly resolves a choice list.
-	vi.mocked(fetchListFilterChoiceOptions).mockResolvedValue([]);
+	vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({});
 });
 
 /* ─── data mode ─── */
@@ -1388,13 +1388,22 @@ describe("NowList — table mode filtering (choice columns)", () => {
 		makeRecord("1", { priority: { value: "1", displayValue: "1 - Critical" } }),
 	];
 
-	function renderList(internalType: string) {
+	// `isChoice` mirrors the layout's own signal (see `ListColumn.isChoice`) —
+	// independent of `internalType`, since e.g. incident's `priority` reports
+	// `internalType: "integer"` but is choice-backed.
+	function renderList(internalType: string, isChoice = true) {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({
 				records,
 				total: 1,
 				columns: [
-					{ name: "priority", label: "Priority", internalType, sortable: true },
+					{
+						name: "priority",
+						label: "Priority",
+						internalType,
+						sortable: true,
+						isChoice,
+					},
 				],
 			}),
 		);
@@ -1407,12 +1416,14 @@ describe("NowList — table mode filtering (choice columns)", () => {
 	}
 
 	function mockChoices() {
-		vi.mocked(fetchListFilterChoiceOptions).mockResolvedValue([
-			{ value: "", label: "-- None --" },
-			{ value: "1", label: "1 - Critical" },
-			{ value: "2", label: "2 - High" },
-			{ value: "3", label: "3 - Moderate" },
-		]);
+		vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({
+			priority: [
+				{ value: "", label: "-- None --" },
+				{ value: "1", label: "1 - Critical" },
+				{ value: "2", label: "2 - High" },
+				{ value: "3", label: "3 - Moderate" },
+			],
+		});
 	}
 
 	it("hides the operator picker and renders a checklist trigger once real options resolve", async () => {
@@ -1480,9 +1491,9 @@ describe("NowList — table mode filtering (choice columns)", () => {
 	});
 
 	it("falls back to a text input with the full operator menu when the field has no real choice list", async () => {
-		vi.mocked(fetchListFilterChoiceOptions).mockResolvedValue([
-			{ value: "", label: "-- None --" },
-		]);
+		vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({
+			priority: [{ value: "", label: "-- None --" }],
+		});
 		renderList("integer");
 
 		expect(
@@ -1496,11 +1507,24 @@ describe("NowList — table mode filtering (choice columns)", () => {
 	});
 
 	it("skips the choice lookup and keeps a text input for reference columns", async () => {
-		renderList("reference");
+		renderList("reference", false);
 
 		expect(
 			screen.getByRole("textbox", { name: /filter value for priority/i }),
 		).toBeInTheDocument();
-		expect(vi.mocked(fetchListFilterChoiceOptions)).not.toHaveBeenCalled();
+		expect(vi.mocked(fetchListFilterChoiceOptionsBatch)).not.toHaveBeenCalled();
+	});
+
+	it("skips the choice lookup for a non-reference column the layout marks as not choice-backed", async () => {
+		// e.g. a free-text or date column — `internalType` alone can't tell us
+		// this (a genuine choice field like incident's `priority` also reports a
+		// plain `integer` internalType), so the gate is `isChoice`, not a
+		// `!== "reference"` guess.
+		renderList("string", false);
+
+		expect(
+			screen.getByRole("textbox", { name: /filter value for priority/i }),
+		).toBeInTheDocument();
+		expect(vi.mocked(fetchListFilterChoiceOptionsBatch)).not.toHaveBeenCalled();
 	});
 });

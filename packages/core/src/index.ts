@@ -10,6 +10,7 @@
 
 export type { Tester, UIOptions, WidgetContext } from "./context";
 export {
+	type ChoiceDataBatchVariables,
 	type ChoiceDataVariables,
 	deleteRecord,
 	type ExecuteFormActionParams,
@@ -22,13 +23,16 @@ export {
 	type FormActionsVariables,
 	type FormQueryVariables,
 	fetchChoiceData,
+	fetchChoiceDataBatch,
 	fetchFormActions,
 	fetchFormData,
 	fetchFormLayout,
 	fetchListFilterChoiceOptions,
+	fetchListFilterChoiceOptionsBatch,
 	fetchRecordList,
 	fetchReferenceData,
 	fetchTableChoiceOptions,
+	fetchTableChoiceOptionsBatch,
 	insertRecord,
 	type RecordListResult,
 	type RecordListVariables,
@@ -39,6 +43,7 @@ export {
 	type SnHttpClient,
 	serializeFormFields,
 	setHttpClient,
+	type TableChoiceOptionsBatchVariables,
 	type TableChoiceOptionsVariables,
 	updateRecord,
 } from "./glide/api";
@@ -110,6 +115,7 @@ export type {
 	FieldMessage,
 	FormLayout,
 	FormMessage,
+	GraphQLChoiceDataBatchResponse,
 	GraphQLChoiceDataResponse,
 	GraphQLError,
 	GraphQLFormLayoutResponse,

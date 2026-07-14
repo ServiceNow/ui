@@ -69,6 +69,7 @@ import {
 	buildFormQuery,
 	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
 	OPTIONAL_DICTIONARY_FIELDS,
+	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_CHOICE_DATA_QUERY,
 	SN_FORM_ACTIONS_OPERATION_NAME,
@@ -87,6 +88,7 @@ import type {
 	DataLookupField,
 	DataLookupResult,
 	FormLayout,
+	GraphQLChoiceDataBatchResponse,
 	GraphQLChoiceDataResponse,
 	GraphQLFormActionsResponse,
 	GraphQLFormLayoutResponse,
@@ -828,6 +830,7 @@ function toListColumn(def: RecordListColumnDef): ListColumn {
 		referenceTable: internalType === "reference" ? data?.tableName : undefined,
 		sortable: data?.isSortable ?? true,
 		groupable: data?.isGroupable ?? true,
+		isChoice: data?.isChoice ?? false,
 	};
 }
 
@@ -1022,4 +1025,156 @@ export async function fetchListFilterChoiceOptions(
 	const ownChoices = await fetchTableChoiceOptions(variables);
 	if (ownChoices.length > 0) return ownChoices;
 	return fetchChoiceData(variables);
+}
+
+export type TableChoiceOptionsBatchVariables = {
+	/** Table the choice lists are scoped to (e.g. `incident`). */
+	table: string;
+	/** Field names to fetch choices for, e.g. every filterable list column. */
+	fields: string[];
+};
+
+/**
+ * Batched form of {@link fetchTableChoiceOptions}: one `sys_choice` REST call
+ * for every field at once (`elementIN<f1>,<f2>,...`) instead of one call per
+ * field. Returns a map keyed by field name; a field with no table override
+ * maps to `[]`, same as the single-field function.
+ */
+export async function fetchTableChoiceOptionsBatch(
+	variables: TableChoiceOptionsBatchVariables,
+): Promise<Record<string, ChoiceDataOption[]>> {
+	const result: Record<string, ChoiceDataOption[]> = {};
+	for (const field of variables.fields) result[field] = [];
+	if (variables.fields.length === 0) return result;
+
+	const http = await getHttp();
+	const response = await http.request("/api/now/table/sys_choice", "GET", {
+		params: {
+			sysparm_query: `name=${variables.table}^elementIN${variables.fields.join(",")}^inactive=false^ORDERBYelement^ORDERBYsequence`,
+			sysparm_fields: "element,value,label",
+		},
+	});
+	const body = response?.data ?? response;
+	const rows: { element?: string; value?: string; label?: string }[] =
+		body?.result ?? [];
+	for (const r of rows) {
+		if (!r.element || !(r.element in result)) continue;
+		result[r.element].push({ value: r.value ?? "", label: r.label ?? "" });
+	}
+	return result;
+}
+
+export type ChoiceDataBatchVariables = {
+	/** Table the fields belong to (e.g. `incident`). */
+	table: string;
+	/** Field names to fetch choices for. */
+	fields: string[];
+	/** Record sys_id, for dependency context. */
+	sysId?: string;
+	/** Serialized field changes — see {@link ChoiceDataVariables.serializedChanges}. */
+	serializedChanges?: string;
+};
+
+/**
+ * Batched form of {@link fetchChoiceData}: aliases one `choiceDataRetriever`
+ * selection per field into a single GraphQL POST instead of one round-trip
+ * per field. Returns a map keyed by field name.
+ */
+export async function fetchChoiceDataBatch(
+	variables: ChoiceDataBatchVariables,
+): Promise<Record<string, ChoiceDataOption[]>> {
+	const result: Record<string, ChoiceDataOption[]> = {};
+	for (const field of variables.fields) result[field] = [];
+	if (variables.fields.length === 0) return result;
+
+	const http = await getHttp();
+	const alias = (i: number) => `f${i}`;
+	const fieldArgs = variables.fields
+		.map((_, i) => `$field${i}: String!`)
+		.join("\n        ");
+	const selections = variables.fields
+		.map(
+			(_, i) => `            ${alias(i)}: choiceDataRetriever(
+                tableName: $table
+                fieldName: $field${i}
+                sysId: $sysId
+                serializedChanges: $serializedChanges
+            ) {
+                choice { value label }
+            }`,
+		)
+		.join("\n");
+	const query = `
+    query ${SN_CHOICE_DATA_BATCH_OPERATION_NAME}(
+        $table: String!
+        ${fieldArgs}
+        $sysId: String
+        $serializedChanges: String
+    ) {
+        GlideLayout_Query {
+${selections}
+        }
+    }`;
+
+	const gqlVariables: Record<string, unknown> = {
+		table: variables.table,
+		sysId: variables.sysId ?? "",
+		serializedChanges: variables.serializedChanges ?? "{}",
+	};
+	variables.fields.forEach((field, i) => {
+		gqlVariables[`field${i}`] = field;
+	});
+
+	const response = await http.request("/api/now/graphql", "POST", {
+		data: {
+			operationName: SN_CHOICE_DATA_BATCH_OPERATION_NAME,
+			query,
+			variables: gqlVariables,
+		},
+	});
+
+	const body: GraphQLChoiceDataBatchResponse = response?.data ?? response;
+	if (body.errors?.length) {
+		throw new Error(
+			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+		);
+	}
+	const layer = body.data?.GlideLayout_Query ?? {};
+	variables.fields.forEach((field, i) => {
+		result[field] = layer[alias(i)]?.choice ?? [];
+	});
+	return result;
+}
+
+/**
+ * Batched form of {@link fetchListFilterChoiceOptions}: resolves choice
+ * options for every given field in two round-trips total — one `sys_choice`
+ * REST call and one GraphQL fallback call, each covering every field at
+ * once — instead of up to two round-trips *per field*. Used by `<NowList>`'s
+ * filter row, which otherwise fires this lookup once per filterable column.
+ *
+ * The two calls run concurrently rather than the fallback waiting on the REST
+ * call's result to know which fields need it: since a field can only need one
+ * or the other (never both), firing both for the full field set and merging
+ * — preferring the table's own `sys_choice` override, falling back to the
+ * declaring-table result — halves the wall-clock cost of populating the
+ * filter row's dropdowns, at the cost of computing (and discarding) the
+ * GraphQL fallback for fields that turn out to have their own override. That
+ * waste is bounded by the caller only including real choice-backed fields in
+ * the first place (see `NowList`'s `isChoice`-gated field list), so it stays
+ * small.
+ */
+export async function fetchListFilterChoiceOptionsBatch(
+	variables: TableChoiceOptionsBatchVariables,
+): Promise<Record<string, ChoiceDataOption[]>> {
+	if (variables.fields.length === 0) return {};
+	const [own, fallback] = await Promise.all([
+		fetchTableChoiceOptionsBatch(variables),
+		fetchChoiceDataBatch({ table: variables.table, fields: variables.fields }),
+	]);
+	const merged: Record<string, ChoiceDataOption[]> = {};
+	for (const field of variables.fields) {
+		merged[field] = own[field].length > 0 ? own[field] : fallback[field];
+	}
+	return merged;
 }

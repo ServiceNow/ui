@@ -223,6 +223,8 @@ export type ListColumn = {
 	sortable: boolean;
 	/** Whether the platform allows grouping by this column. */
 	groupable?: boolean;
+	/** Whether the platform resolves this column against a `sys_choice` list. */
+	isChoice?: boolean;
 };
 
 /* ─── GlideListLayout GraphQL response shapes ─── */
@@ -315,6 +317,15 @@ export type RecordListColumnDef = {
 		internalType: string;
 		isSortable: boolean;
 		isGroupable: boolean;
+		/**
+		 * Whether the platform resolves this column against a `sys_choice` list.
+		 * Not implied by `internalType` — e.g. incident's `priority` and `state`
+		 * report `internalType: "integer"` but are choice-backed. Lets a choice
+		 * lookup (see `fetchListFilterChoiceOptionsBatch`) be skipped entirely
+		 * for columns that can never have one, instead of firing the request and
+		 * finding out empty-handed.
+		 */
+		isChoice: boolean;
 		referenceDisplayName: string;
 		tableName: string;
 	} | null;
@@ -364,6 +375,18 @@ export type GraphQLChoiceDataResponse = {
 export type ChoiceDataRetriever = {
 	/** The filtered choice list for the field (and controlling value, if any). */
 	choice: ChoiceDataOption[];
+};
+
+/**
+ * Response shape for the batched `choiceDataRetriever` query (see
+ * {@link fetchChoiceDataBatch}): one aliased `choiceDataRetriever` selection
+ * per requested field, keyed by its alias (`f0`, `f1`, ...).
+ */
+export type GraphQLChoiceDataBatchResponse = {
+	data?: {
+		GlideLayout_Query?: Record<string, ChoiceDataRetriever | null | undefined>;
+	};
+	errors?: GraphQLError[];
 };
 
 /** One choice option: the stored `value` and its human-readable `label`. */
