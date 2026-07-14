@@ -115,11 +115,14 @@ function narrowSchema(schema: JSONSchema7, ui: UISchema): JSONSchema7 {
 }
 
 /**
- * Post a confirmation back to wherever a modal was opened from, using the
- * response_url captured off the triggering interaction — no Slack client
- * handle is threaded through `onSubmit`.
+ * Post an ephemeral notice back to wherever a modal was opened from, using
+ * the response_url captured off the triggering interaction — no Slack
+ * client handle is threaded through `onSubmit`. Used for both success
+ * confirmations and error notifications (`ack()` already closed the modal
+ * by the time `onSubmit` runs — see `handleViewSubmission` — so this is the
+ * only way left to tell the user something failed).
  */
-async function postConfirmation(
+async function postNotice(
 	responseUrl: string | undefined,
 	text: string,
 ): Promise<void> {
@@ -133,6 +136,44 @@ async function postConfirmation(
 			text,
 		}),
 	});
+}
+
+/**
+ * `insertRecord`/`updateRecord` throw with a message like
+ * `HTTP 403 Forbidden for /api/now/ui/glideRecord/... — {"error":{"detail":
+ * "Operation against file 'incident' was aborted by Business Rule '...'",
+ * ...}}` (see `connect.ts`'s fetch client) — pull out just the `detail`/
+ * `message` for a user-facing notice.
+ *
+ * The JSON tail is truncated to 200 characters at the source, so it often
+ * doesn't parse as a whole — but the `detail` field itself is usually still
+ * intact (it comes before the longer `message` field, which gets cut off
+ * instead), so pull it out with a regex first and only fall back to a full
+ * `JSON.parse` (then the raw message) if that fails.
+ */
+function friendlyErrorMessage(error: unknown): string {
+	const message = error instanceof Error ? error.message : String(error);
+
+	const detailMatch = message.match(/"detail"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+	if (detailMatch) {
+		try {
+			return JSON.parse(`"${detailMatch[1]}"`);
+		} catch {
+			return detailMatch[1];
+		}
+	}
+
+	const jsonStart = message.indexOf("{");
+	if (jsonStart >= 0) {
+		try {
+			const parsed = JSON.parse(message.slice(jsonStart));
+			const detail = parsed?.error?.detail ?? parsed?.error?.message;
+			if (typeof detail === "string" && detail) return detail;
+		} catch {
+			// Truncated/invalid JSON tail — fall through to the raw message.
+		}
+	}
+	return message;
 }
 
 /**
@@ -168,19 +209,26 @@ export async function registerIncidentForms(
 		submitLabel: "Create",
 		schema,
 		onSubmit: async ({ values, meta }) => {
-			const record = await insertRecord(INCIDENT_TABLE, {
-				...values,
-				// Overrides values.caller_id, which is always empty here — the
-				// field is read-only in the modal (see narrowSchema), so nothing
-				// ever sets it there.
-				...(defaultCallerSysId ? { caller_id: defaultCallerSysId } : {}),
-			});
 			const { responseUrl } =
 				(meta as { responseUrl?: string } | undefined) ?? {};
-			await postConfirmation(
-				responseUrl,
-				`:white_check_mark: Created incident *${record.number ?? record.sys_id}* — ${values.short_description}`,
-			);
+			try {
+				const record = await insertRecord(INCIDENT_TABLE, {
+					...values,
+					// Overrides values.caller_id, which is always empty here — the
+					// field is read-only in the modal (see narrowSchema), so nothing
+					// ever sets it there.
+					...(defaultCallerSysId ? { caller_id: defaultCallerSysId } : {}),
+				});
+				await postNotice(
+					responseUrl,
+					`:white_check_mark: Created incident *${record.number ?? record.sys_id}* — ${values.short_description}`,
+				);
+			} catch (error) {
+				await postNotice(
+					responseUrl,
+					`:x: Couldn't create the incident: ${friendlyErrorMessage(error)}`,
+				);
+			}
 		},
 	});
 
@@ -196,11 +244,18 @@ export async function registerIncidentForms(
 			if (!sysId) {
 				throw new Error("edit-incident submission is missing meta.sysId");
 			}
-			await updateRecord(INCIDENT_TABLE, sysId, values);
-			await postConfirmation(
-				responseUrl,
-				`:white_check_mark: Saved incident *${number ?? sysId}*.`,
-			);
+			try {
+				await updateRecord(INCIDENT_TABLE, sysId, values);
+				await postNotice(
+					responseUrl,
+					`:white_check_mark: Saved incident *${number ?? sysId}*.`,
+				);
+			} catch (error) {
+				await postNotice(
+					responseUrl,
+					`:x: Couldn't save incident *${number ?? sysId}*: ${friendlyErrorMessage(error)}`,
+				);
+			}
 		},
 	});
 }
