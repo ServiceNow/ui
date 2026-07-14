@@ -3,13 +3,16 @@ import {
 	deleteRecord,
 	executeFormAction,
 	fetchChoiceData,
+	fetchChoiceDataBatch,
 	fetchFormActions,
 	fetchFormData,
 	fetchFormLayout,
 	fetchListFilterChoiceOptions,
+	fetchListFilterChoiceOptionsBatch,
 	fetchRecordList,
 	fetchReferenceData,
 	fetchTableChoiceOptions,
+	fetchTableChoiceOptionsBatch,
 	insertRecord,
 	runDataLookup,
 	type SnHttpClient,
@@ -750,6 +753,233 @@ describe("fetchListFilterChoiceOptions", () => {
 			"/api/now/table/sys_choice",
 			"/api/now/graphql",
 		]);
+	});
+});
+
+/* ─── fetchTableChoiceOptionsBatch ─── */
+
+describe("fetchTableChoiceOptionsBatch", () => {
+	it("GETs sys_choice once for every field via elementIN, ordered by element then sequence", async () => {
+		const { client, calls } = fakeClient({ result: [] });
+		setHttpClient(client);
+		await fetchTableChoiceOptionsBatch({
+			table: "incident",
+			fields: ["state", "priority"],
+		});
+		expect(calls).toHaveLength(1);
+		expect(calls[0].url).toBe("/api/now/table/sys_choice");
+		expect(calls[0].method).toBe("GET");
+		expect((calls[0].opts as any).params.sysparm_query).toBe(
+			"name=incident^elementINstate,priority^inactive=false^ORDERBYelement^ORDERBYsequence",
+		);
+	});
+
+	it("groups result rows by element", async () => {
+		const { client } = fakeClient({
+			result: [
+				{ element: "state", value: "1", label: "New" },
+				{ element: "state", value: "7", label: "Closed" },
+				{ element: "priority", value: "1", label: "1 - Critical" },
+			],
+		});
+		setHttpClient(client);
+		const byField = await fetchTableChoiceOptionsBatch({
+			table: "incident",
+			fields: ["state", "priority", "category"],
+		});
+		expect(byField).toEqual({
+			state: [
+				{ value: "1", label: "New" },
+				{ value: "7", label: "Closed" },
+			],
+			priority: [{ value: "1", label: "1 - Critical" }],
+			// A field with no override still gets a key, mapped to [] — same
+			// per-field contract as fetchTableChoiceOptions.
+			category: [],
+		});
+	});
+
+	it("skips the request entirely for an empty field list", async () => {
+		const { client, calls } = fakeClient({ result: [] });
+		setHttpClient(client);
+		const byField = await fetchTableChoiceOptionsBatch({
+			table: "incident",
+			fields: [],
+		});
+		expect(byField).toEqual({});
+		expect(calls).toHaveLength(0);
+	});
+});
+
+/* ─── fetchChoiceDataBatch ─── */
+
+describe("fetchChoiceDataBatch", () => {
+	it("POSTs a single GraphQL request aliasing one choiceDataRetriever per field", async () => {
+		const { client, calls } = fakeClient({
+			data: {
+				GlideLayout_Query: {
+					f0: { choice: [{ value: "software", label: "Software" }] },
+					f1: { choice: [] },
+				},
+			},
+		});
+		setHttpClient(client);
+		const byField = await fetchChoiceDataBatch({
+			table: "incident",
+			fields: ["subcategory", "category"],
+		});
+		expect(calls).toHaveLength(1);
+		const data = (calls[0].opts as any).data;
+		expect(data.variables.table).toBe("incident");
+		expect(data.variables.field0).toBe("subcategory");
+		expect(data.variables.field1).toBe("category");
+		expect(byField).toEqual({
+			subcategory: [{ value: "software", label: "Software" }],
+			category: [],
+		});
+	});
+
+	it("skips the request entirely for an empty field list", async () => {
+		const { client, calls } = fakeClient({ data: { GlideLayout_Query: {} } });
+		setHttpClient(client);
+		const byField = await fetchChoiceDataBatch({
+			table: "incident",
+			fields: [],
+		});
+		expect(byField).toEqual({});
+		expect(calls).toHaveLength(0);
+	});
+
+	it("throws on GraphQL errors", async () => {
+		const { client } = fakeClient({ errors: [{ message: "bad" }] });
+		setHttpClient(client);
+		await expect(
+			fetchChoiceDataBatch({ table: "t", fields: ["f"] }),
+		).rejects.toThrow("GraphQL error");
+	});
+});
+
+/* ─── fetchListFilterChoiceOptionsBatch ─── */
+
+describe("fetchListFilterChoiceOptionsBatch", () => {
+	it("fires the sys_choice REST call and the GraphQL fallback concurrently for the full field set", async () => {
+		// Neither branch waits on the other's result to decide what to ask for —
+		// both cover every field, so this must be exactly one REST call and one
+		// GraphQL call, not a REST call followed by a narrower GraphQL one.
+		const calls: { url: string; opts: unknown }[] = [];
+		const client: SnHttpClient = {
+			request: async (url, _method, opts) => {
+				calls.push({ url, opts });
+				if (url === "/api/now/table/sys_choice") {
+					return {
+						data: {
+							result: [{ element: "state", value: "7", label: "Closed" }],
+						},
+					};
+				}
+				return {
+					data: {
+						data: {
+							GlideLayout_Query: {
+								f0: { choice: [{ value: "1", label: "1 - Critical" }] },
+								f1: { choice: [] },
+							},
+						},
+					},
+				};
+			},
+		};
+		setHttpClient(client);
+		await fetchListFilterChoiceOptionsBatch({
+			table: "incident",
+			fields: ["priority", "state"],
+		});
+		expect(calls).toHaveLength(2);
+		const graphqlCall = calls.find((c) => c.url === "/api/now/graphql");
+		const vars = (graphqlCall?.opts as any).data.variables;
+		// The GraphQL fallback is requested for every field, including `state` —
+		// which turns out to have its own REST override — because at request
+		// time neither call has resolved yet.
+		expect(vars.field0).toBe("priority");
+		expect(vars.field1).toBe("state");
+	});
+
+	it("prefers the table's own sys_choice override over the GraphQL fallback when both resolve", async () => {
+		const client: SnHttpClient = {
+			request: async (url) => {
+				if (url === "/api/now/table/sys_choice") {
+					return {
+						data: {
+							result: [{ element: "state", value: "7", label: "Closed" }],
+						},
+					};
+				}
+				// The declaring-table fallback disagrees (task's generic list) — the
+				// REST override must win.
+				return {
+					data: {
+						data: {
+							GlideLayout_Query: {
+								f0: { choice: [{ value: "7", label: "Closed Skipped" }] },
+							},
+						},
+					},
+				};
+			},
+		};
+		setHttpClient(client);
+		const byField = await fetchListFilterChoiceOptionsBatch({
+			table: "incident",
+			fields: ["state"],
+		});
+		expect(byField).toEqual({ state: [{ value: "7", label: "Closed" }] });
+	});
+
+	it("falls back to the GraphQL result for fields with no REST override", async () => {
+		const client: SnHttpClient = {
+			request: async (url) => {
+				if (url === "/api/now/table/sys_choice") {
+					// `state` has its own override; `priority` and `impact` don't.
+					return {
+						data: {
+							result: [{ element: "state", value: "7", label: "Closed" }],
+						},
+					};
+				}
+				return {
+					data: {
+						data: {
+							GlideLayout_Query: {
+								f0: { choice: [{ value: "7", label: "Closed Skipped" }] },
+								f1: { choice: [{ value: "1", label: "1 - Critical" }] },
+								f2: { choice: [{ value: "1", label: "High" }] },
+							},
+						},
+					},
+				};
+			},
+		};
+		setHttpClient(client);
+		const byField = await fetchListFilterChoiceOptionsBatch({
+			table: "incident",
+			fields: ["state", "priority", "impact"],
+		});
+		expect(byField).toEqual({
+			state: [{ value: "7", label: "Closed" }],
+			priority: [{ value: "1", label: "1 - Critical" }],
+			impact: [{ value: "1", label: "High" }],
+		});
+	});
+
+	it("returns an empty map without any request for an empty field list", async () => {
+		const { client, calls } = fakeClient({ result: [] });
+		setHttpClient(client);
+		const byField = await fetchListFilterChoiceOptionsBatch({
+			table: "incident",
+			fields: [],
+		});
+		expect(byField).toEqual({});
+		expect(calls).toHaveLength(0);
 	});
 });
 
