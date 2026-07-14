@@ -96,6 +96,29 @@ export function optionsOf(schema: JSONSchema7): Option[] {
 	return [];
 }
 
+/**
+ * Copy of `schema` with its option list replaced by `options` (as `oneOf`).
+ * Used to validate a dependent-choice field against its current, live-fetched
+ * options instead of the load-time static list `optionsOf` would otherwise
+ * read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+ */
+export function withOptions(
+	schema: JSONSchema7,
+	options: Option[],
+): JSONSchema7 {
+	const {
+		enum: _enum,
+		enumNames: _enumNames,
+		...rest
+	} = schema as JSONSchema7 & {
+		enumNames?: string[];
+	};
+	return {
+		...rest,
+		oneOf: options.map((o) => ({ const: o.value, title: o.label })),
+	};
+}
+
 export function hasOptions(schema: JSONSchema7): boolean {
 	return (
 		(Array.isArray(schema?.enum) && schema.enum.length > 0) ||

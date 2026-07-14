@@ -1568,6 +1568,57 @@ describe("NowSchemaForm — validation", () => {
 		);
 		expect(onSubmit).not.toHaveBeenCalled();
 	});
+
+	it("validates a dependent-choice field against its live-reported options, not the schema's static list", async () => {
+		// A stable reference (not a fresh literal per effect run) — matches how
+		// useDependentChoices returns a stable `options` value in the real
+		// widgets, which is what lets setFieldOptions's dedup check stop the
+		// effect from re-firing every render.
+		const liveOptions = [{ value: "disk", label: "Disk" }];
+		// Simulates what Select.tsx/Radio.tsx do for a real dependent choice
+		// field: report a live option list via ctx.setOptions once mounted.
+		function LiveOptionsField({ ctx }: { ctx: WidgetContext }) {
+			React.useEffect(() => {
+				ctx.setOptions?.(liveOptions);
+			}, [ctx.setOptions]);
+			return (
+				<input
+					data-testid={`field-${ctx.name}`}
+					name={ctx.name}
+					value={String(ctx.value ?? "")}
+					onChange={(e) => ctx.setValue(e.target.value)}
+				/>
+			);
+		}
+		vi.mocked(dispatchWidget).mockReturnValue((ctx) => (
+			<LiveOptionsField ctx={ctx} />
+		));
+
+		const onSubmit = vi.fn();
+		const dependentSchema = {
+			type: "object" as const,
+			properties: {
+				subcategory: {
+					type: "string" as const,
+					// Static, load-time list — "disk" isn't in it. A live re-fetch
+					// (reported via ctx.setOptions) would allow it.
+					oneOf: [{ const: "lan", title: "LAN" }],
+				},
+			},
+		};
+		const { container } = render(
+			<NowSchemaForm
+				schema={dependentSchema}
+				data={{ subcategory: "disk" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		await waitFor(() => expect(screen.getByTestId("field-subcategory")));
+		submit(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(screen.queryByText("Select a valid option")).not.toBeInTheDocument();
+	});
 });
 
 /* ─── data-type validators (table mode) ─── */

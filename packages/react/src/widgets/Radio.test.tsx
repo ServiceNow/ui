@@ -1,7 +1,19 @@
-import type { WidgetContext } from "@servicenow/core-components";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@servicenow/core-components", async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import("@servicenow/core-components")>();
+	return { ...actual, fetchChoiceData: vi.fn() };
+});
+
+import {
+	fetchChoiceData,
+	type Option,
+	type WidgetContext,
+} from "@servicenow/core-components";
+import { FormContext, type FormContextValue } from "../components/FormContext";
 import { radioWidget } from "./Radio";
 
 function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
@@ -199,6 +211,80 @@ describe("radioWidget", () => {
 			expect(
 				container.querySelector("[data-field='choice']"),
 			).toBeInTheDocument();
+		});
+	});
+
+	describe("dependent choice — live option reporting", () => {
+		beforeEach(() => {
+			vi.mocked(fetchChoiceData).mockReset();
+		});
+
+		const dependentSchema = {
+			type: "string",
+			oneOf: [
+				{ const: "lan", title: "LAN" },
+				{ const: "wan", title: "WAN" },
+			],
+			"x-snc-dependent": { field: "category" },
+		} as unknown as WidgetContext["schema"];
+
+		const newChoices: Option[] = [
+			{ value: "disk", label: "Disk" },
+			{ value: "printer", label: "Printer" },
+		];
+
+		function formCtx(data: Record<string, unknown>): FormContextValue {
+			return {
+				schema: { type: "object" },
+				ui: {},
+				data,
+				displayValues: {},
+				setValue: vi.fn(),
+				table: "incident",
+				sysId: "rec1",
+			};
+		}
+
+		it("reports the live-refetched options via ctx.setOptions once the controlling field changes", async () => {
+			const setOptions = vi.fn();
+			vi.mocked(fetchChoiceData).mockResolvedValue(newChoices);
+			const ctx = makeCtx({
+				name: "subcategory",
+				schema: dependentSchema,
+				value: "lan",
+				setOptions,
+			});
+
+			const { rerender } = render(
+				<FormContext.Provider value={formCtx({ category: "network" })}>
+					{radioWidget(ctx)}
+				</FormContext.Provider>,
+			);
+			rerender(
+				<FormContext.Provider value={formCtx({ category: "hardware" })}>
+					{radioWidget(ctx)}
+				</FormContext.Provider>,
+			);
+
+			await waitFor(() =>
+				expect(setOptions).toHaveBeenLastCalledWith(newChoices),
+			);
+		});
+
+		it("never reports options for a non-dependent choice field", async () => {
+			const setOptions = vi.fn();
+			const ctx = makeCtx({ setOptions });
+
+			render(
+				<FormContext.Provider value={formCtx({})}>
+					{radioWidget(ctx)}
+				</FormContext.Provider>,
+			);
+			await waitFor(() =>
+				expect(screen.getByRole("radiogroup")).toBeInTheDocument(),
+			);
+			expect(setOptions).not.toHaveBeenCalled();
+			expect(fetchChoiceData).not.toHaveBeenCalled();
 		});
 	});
 });

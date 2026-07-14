@@ -1,7 +1,12 @@
-import type { WidgetContext } from "@servicenow/core-components";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@servicenow/core-components", async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import("@servicenow/core-components")>();
+	return { ...actual, fetchChoiceData: vi.fn() };
+});
 
 // Mock the Select component family with a test double that exposes value/onValueChange
 // through the DOM (data-value attribute) and allows firing onValueChange via buttons.
@@ -81,6 +86,12 @@ vi.mock("../components/Select", () => ({
 	),
 }));
 
+import {
+	fetchChoiceData,
+	type Option,
+	type WidgetContext,
+} from "@servicenow/core-components";
+import { FormContext, type FormContextValue } from "../components/FormContext";
 import { selectWidget } from "./Select";
 
 function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
@@ -291,6 +302,80 @@ describe("selectWidget", () => {
 			// Read-only select degrades to a plain readonly input; no trigger rendered.
 			expect(screen.queryByTestId("select-trigger")).toBeNull();
 			expect(screen.getByRole("textbox")).toBeInTheDocument();
+		});
+	});
+
+	describe("dependent choice — live option reporting", () => {
+		beforeEach(() => {
+			vi.mocked(fetchChoiceData).mockReset();
+		});
+
+		const dependentSchema = {
+			type: "string",
+			oneOf: [
+				{ const: "lan", title: "LAN" },
+				{ const: "wan", title: "WAN" },
+			],
+			"x-snc-dependent": { field: "category" },
+		} as unknown as WidgetContext["schema"];
+
+		const newChoices: Option[] = [
+			{ value: "disk", label: "Disk" },
+			{ value: "printer", label: "Printer" },
+		];
+
+		function formCtx(data: Record<string, unknown>): FormContextValue {
+			return {
+				schema: { type: "object" },
+				ui: {},
+				data,
+				displayValues: {},
+				setValue: vi.fn(),
+				table: "incident",
+				sysId: "rec1",
+			};
+		}
+
+		it("reports the live-refetched options via ctx.setOptions once the controlling field changes", async () => {
+			const setOptions = vi.fn();
+			vi.mocked(fetchChoiceData).mockResolvedValue(newChoices);
+			const ctx = makeCtx({
+				name: "subcategory",
+				schema: dependentSchema,
+				value: "lan",
+				setOptions,
+			});
+
+			const { rerender } = render(
+				<FormContext.Provider value={formCtx({ category: "network" })}>
+					{selectWidget(ctx)}
+				</FormContext.Provider>,
+			);
+			rerender(
+				<FormContext.Provider value={formCtx({ category: "hardware" })}>
+					{selectWidget(ctx)}
+				</FormContext.Provider>,
+			);
+
+			await waitFor(() =>
+				expect(setOptions).toHaveBeenLastCalledWith(newChoices),
+			);
+		});
+
+		it("never reports options for a non-dependent choice field", async () => {
+			const setOptions = vi.fn();
+			const ctx = makeCtx({ setOptions });
+
+			render(
+				<FormContext.Provider value={formCtx({})}>
+					{selectWidget(ctx)}
+				</FormContext.Provider>,
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId("select")).toBeInTheDocument(),
+			);
+			expect(setOptions).not.toHaveBeenCalled();
+			expect(fetchChoiceData).not.toHaveBeenCalled();
 		});
 	});
 });

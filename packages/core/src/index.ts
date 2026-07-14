@@ -158,6 +158,7 @@ export {
 	type Option,
 	optionsOf,
 	placeholderOf,
+	withOptions,
 } from "./schema";
 export {
 	containsOnlyChars,

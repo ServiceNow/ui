@@ -32,12 +32,14 @@ import {
 	executeFormAction,
 	type FieldSpec,
 	isDisplayMode,
+	type Option,
 	serializeFormFields,
 	toFieldContext,
 	type UISchema,
 	type ValidationFormMessage,
 	type ValidationResult,
 	walkSchema,
+	withOptions,
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import {
@@ -668,23 +670,42 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return walkSchema(schema, ui);
 	}, [schema, ui, selective, overrides]);
 
+	// Live option lists reported by dependent-choice widgets (see
+	// widgets/Select.tsx, widgets/Radio.tsx), keyed by field name — populated
+	// whenever a field's controlling value changes and it re-fetches its
+	// options. Lets validation check the current list instead of the
+	// schema's load-time static one (see validationFields below).
+	const [fieldOptions, setFieldOptionsState] = useState<
+		Record<string, Option[]>
+	>({});
+	const setFieldOptions = useCallback((name: string, options: Option[]) => {
+		setFieldOptionsState((prev) =>
+			prev[name] === options ? prev : { ...prev, [name]: options },
+		);
+	}, []);
+
 	// Fields as validation should see them: same effective ui as rendering
 	// (form-level `readOnly` + any <NowSchemaField> override), so a field
 	// that's rendered read-only is never validated as if it were editable.
 	// Deliberately excludes the transient `busy` state — that's a rendering
 	// concern, not a permanent editability one, and busy is already true by
-	// the time handleSubmit calls validateForm.
+	// the time handleSubmit calls validateForm. Also swaps in a dependent
+	// field's live options (fieldOptions) so a value the widget's refreshed
+	// list allows isn't rejected against the schema's stale one.
 	const validationFields = useMemo<FieldSpec[]>(
 		() =>
 			fields.map((f) => ({
 				...f,
+				schema: fieldOptions[f.name]
+					? withOptions(f.schema, fieldOptions[f.name])
+					: f.schema,
 				ui: applyFormDefaults(
 					mergeUi(f.ui, overrides.byName[f.name]?.props),
 					readOnly,
 					displayMode,
 				),
 			})),
-		[fields, overrides, readOnly, displayMode],
+		[fields, fieldOptions, overrides, readOnly, displayMode],
 	);
 
 	// The validation engine: default rules (mandatory + JSON-Schema + data-type)
@@ -990,6 +1011,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				formReadOnly={readOnly || busy}
 				formDisplayMode={displayMode}
 				errors={fieldErrors[name]}
+				onOptionsChange={setFieldOptions}
 			/>
 		);
 	};
@@ -1083,6 +1105,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 								formReadOnly={readOnly || busy}
 								formDisplayMode={displayMode}
 								errors={fieldErrors[field.name]}
+								onOptionsChange={setFieldOptions}
 							/>
 						))
 					)}
@@ -1160,6 +1183,7 @@ function FieldRenderer({
 	formReadOnly,
 	formDisplayMode,
 	errors,
+	onOptionsChange,
 }: {
 	field: FieldSpec;
 	override: FieldOverride | undefined;
@@ -1170,6 +1194,8 @@ function FieldRenderer({
 	formDisplayMode: "edit" | "display";
 	/** Validation errors for this field (from the last submit attempt). */
 	errors?: string[];
+	/** Reports a dependent-choice field's live, re-fetched option list. */
+	onOptionsChange?: (name: string, options: Option[]) => void;
 }) {
 	const hasErrors = !!errors && errors.length > 0;
 	const ctx = {
@@ -1187,6 +1213,7 @@ function FieldRenderer({
 		// Widgets pass this to their control as `invalid`, so it shows the
 		// error state (red border + aria-invalid).
 		errors: hasErrors ? errors : undefined,
+		setOptions: (options: Option[]) => onOptionsChange?.(field.name, options),
 	};
 
 	let content: ReactNode;

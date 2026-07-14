@@ -1,12 +1,13 @@
 import type { Tester } from "@servicenow/core-components";
 import {
+	getDependentField,
 	hasOptions,
 	hintOf,
 	isDisabled,
 	isReadOnly,
 	labelOf,
 } from "@servicenow/core-components";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import { FormContext } from "../components/FormContext";
 import { RadioGroup, RadioItem } from "../components/RadioGroup";
@@ -38,6 +39,11 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		formData: formCtx?.data,
 		onClear: () => ctx.setValue(""),
 	});
+	// Report the live, re-fetched list for dependent fields so validation
+	// checks it instead of the schema's load-time static options.
+	useEffect(() => {
+		if (getDependentField(ctx.schema)) ctx.setOptions?.(options);
+	}, [ctx.schema, ctx.setOptions, options]);
 	const readOnly = isReadOnly(ctx);
 	const disabled = isDisabled(ctx);
 	const editable = !readOnly && !disabled;
