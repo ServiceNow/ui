@@ -1443,6 +1443,25 @@ describe("NowSchemaForm — validation", () => {
 		);
 	});
 
+	it("does not clear a field's error when controlled without onChange (update can't apply)", async () => {
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "", email: "" }}
+				onSubmit={vi.fn()}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("This field is required")).toBeInTheDocument(),
+		);
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Bob" },
+		});
+		expect(screen.getByText("This field is required")).toBeInTheDocument();
+		expect(screen.getByTestId("field-name")).toHaveValue("");
+	});
+
 	it("lets onSubmit surface custom errors via setFieldErrors and block via preventDefault", async () => {
 		// Built-in validation passes (all filled), then onSubmit adds a custom
 		// error and stops the save.

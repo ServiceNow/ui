@@ -619,6 +619,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
+			// Controlled without onChange can't actually apply the update — treat
+			// it as read-only rather than clearing validation state for a value
+			// that hasn't (and can't) change.
+			if (isControlled && !onChange) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
 			// Editing a field clears its stale error and the (now-outdated) form
