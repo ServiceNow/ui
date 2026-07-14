@@ -1385,6 +1385,44 @@ describe("NowSchemaForm — validation", () => {
 		expect(onSubmit).not.toHaveBeenCalled();
 	});
 
+	it("does not block submit on an empty required field when the form is form-level readOnly", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "", email: "" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+				readOnly
+			/>,
+		);
+		submit(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(
+			screen.queryByText("This field is required"),
+		).not.toBeInTheDocument();
+	});
+
+	it("does not block submit on an empty required field with a <NowSchemaField readOnly> override", async () => {
+		const onSubmit = vi.fn();
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "", email: "" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			>
+				<NowSchemaField name="name" readOnly />
+				<NowSchemaField name="email" />
+			</NowSchemaForm>,
+		);
+		submit(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(
+			screen.queryByText("This field is required"),
+		).not.toBeInTheDocument();
+	});
+
 	it("submits when validation passes", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(

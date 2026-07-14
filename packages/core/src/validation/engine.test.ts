@@ -139,6 +139,17 @@ describe("customFieldRule", () => {
 		);
 		expect(result.valid).toBe(true);
 	});
+
+	it("skips a non-editable field, like the built-in rules", async () => {
+		const engine = createValidationEngine().use(
+			customFieldRule("name", () => "always invalid"),
+		);
+		const result = await engine.validateForm(
+			[field("name", { type: "string" }, { ui: { "ui:readonly": true } })],
+			{ name: "anything" },
+		);
+		expect(result.valid).toBe(true);
+	});
 });
 
 describe("data-type rule (built-in, default-seeded)", () => {

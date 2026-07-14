@@ -668,6 +668,25 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return walkSchema(schema, ui);
 	}, [schema, ui, selective, overrides]);
 
+	// Fields as validation should see them: same effective ui as rendering
+	// (form-level `readOnly` + any <NowSchemaField> override), so a field
+	// that's rendered read-only is never validated as if it were editable.
+	// Deliberately excludes the transient `busy` state — that's a rendering
+	// concern, not a permanent editability one, and busy is already true by
+	// the time handleSubmit calls validateForm.
+	const validationFields = useMemo<FieldSpec[]>(
+		() =>
+			fields.map((f) => ({
+				...f,
+				ui: applyFormDefaults(
+					mergeUi(f.ui, overrides.byName[f.name]?.props),
+					readOnly,
+					displayMode,
+				),
+			})),
+		[fields, overrides, readOnly, displayMode],
+	);
+
 	// The validation engine: default rules (mandatory + JSON-Schema + data-type)
 	// plus a custom rule per <NowSchemaField validate>. Swapping
 	// createValidationEngine for a shared engine is the single change point.
@@ -716,13 +735,13 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Validate one field by name through the engine (exposed on the submit event).
 	const validateFieldByName = useCallback(
 		async (name: string): Promise<string[]> => {
-			const field = fields.find((f) => f.name === name);
+			const field = validationFields.find((f) => f.name === name);
 			if (!field) {
 				throw new Error(`validateField: no field named "${name}" in this form`);
 			}
 			return engine.validateField(toFieldContext(field, currentData));
 		},
-		[engine, fields, currentData],
+		[engine, validationFields, currentData],
 	);
 
 	const handleSubmit = useCallback(
@@ -734,7 +753,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			try {
 				// Built-in validation first; block the submit (and default save) if
 				// invalid. onSubmit only runs once this passes.
-				const validation = await engine.validateForm(fields, currentData);
+				const validation = await engine.validateForm(
+					validationFields,
+					currentData,
+				);
 				setFieldErrors(validation.fieldErrors);
 				setFormMessages(validation.formMessages);
 				if (!validation.valid) return;
@@ -747,7 +769,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							defaultPrevented = true;
 						},
 						validateField: validateFieldByName,
-						validateForm: () => engine.validateForm(fields, currentData),
+						validateForm: () =>
+							engine.validateForm(validationFields, currentData),
 						setFieldErrors,
 						setFormMessages,
 					});
@@ -767,7 +790,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			defaultSave,
 			currentData,
 			engine,
-			fields,
+			validationFields,
 			validateFieldByName,
 		],
 	);

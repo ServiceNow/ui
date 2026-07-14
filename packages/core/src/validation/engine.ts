@@ -168,7 +168,7 @@ export function customFieldRule(
 	return {
 		name: `custom:${fieldName}`,
 		async validate(ctx) {
-			if (ctx.name !== fieldName) return;
+			if (ctx.name !== fieldName || !ctx.editable) return;
 			let prevented = false;
 			const result = await fn({
 				value: ctx.value,
