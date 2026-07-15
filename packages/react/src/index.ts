@@ -70,6 +70,7 @@ export {
 	NowSchemaForm,
 	type NowSchemaFormProps,
 	type SubmitEvent,
+	UnknownFieldError,
 	useFormActions,
 } from "./components/NowSchemaForm";
 export * from "./components/Popover";

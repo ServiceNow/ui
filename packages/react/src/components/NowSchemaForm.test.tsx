@@ -52,7 +52,7 @@ import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
 import { NowSchemaField } from "./NowSchemaField";
-import { NowSchemaForm } from "./NowSchemaForm";
+import { NowSchemaForm, UnknownFieldError } from "./NowSchemaForm";
 
 function makeFormResult(
 	overrides: Partial<LoadGlideFormResult> = {},
@@ -1589,6 +1589,30 @@ describe("NowSchemaForm — validation", () => {
 		submit(container);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
 		expect(emailErrors).toEqual([]); // valid email → no errors
+	});
+
+	it("throws UnknownFieldError from validateField for a name not in the form", async () => {
+		let caught: unknown;
+		const onSubmit = vi.fn(
+			async (e: { validateField: (n: string) => Promise<string[]> }) => {
+				try {
+					await e.validateField("nonexistent");
+				} catch (err) {
+					caught = err;
+				}
+			},
+		);
+		const { container } = render(
+			<NowSchemaForm
+				schema={requiredSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(caught).toBeInstanceOf(UnknownFieldError);
 	});
 
 	it("runs a field-level validate from <NowSchemaField> and blocks submit", async () => {

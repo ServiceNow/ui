@@ -150,6 +150,14 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 export type FormMessage = ValidationFormMessage;
 
 /**
+ * Thrown by `validateField(name)` for a name not in this form. Distinct from
+ * `Error` so `handleSubmit` can tell a typo'd field name (programmer error)
+ * apart from a real submit failure — it fails loud in dev instead of showing
+ * a misleading `submitError` banner to the end user.
+ */
+export class UnknownFieldError extends Error {}
+
+/**
  * Argument passed to a consumer's `onSubmit`. The built-in validation
  * (mandatory + JSON-Schema + data-type) has already passed by the time this
  * runs; the form's default save runs AFTER your handler resolves, UNLESS you
@@ -181,7 +189,11 @@ export type SubmitEvent = {
 	 * mode). No-op in schema mode (BYO — no default).
 	 */
 	preventDefault: () => void;
-	/** Run the validation engine on one field; returns its error messages. */
+	/**
+	 * Run the validation engine on one field; returns its error messages.
+	 * Throws {@link UnknownFieldError} for a name not in this form — a
+	 * programmer error, not a submit failure.
+	 */
 	validateField: (name: string) => Promise<string[]>;
 	/** Run the validation engine on the whole form. */
 	validateForm: () => Promise<ValidationResult>;
@@ -764,7 +776,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		async (name: string): Promise<string[]> => {
 			const field = validationFields.find((f) => f.name === name);
 			if (!field) {
-				throw new Error(`validateField: no field named "${name}" in this form`);
+				throw new UnknownFieldError(
+					`validateField: no field named "${name}" in this form`,
+				);
 			}
 			return engine.validateField(toFieldContext(field, currentData));
 		},
@@ -806,6 +820,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					await defaultSave(currentData);
 				}
 			} catch (err) {
+				// A typo'd validateField() name is a programmer error, not a submit
+				// failure — rethrow so it's loud in the console instead of hiding
+				// behind a generic submitError banner the end user would see.
+				if (err instanceof UnknownFieldError) throw err;
 				setSubmitError(err instanceof Error ? err.message : String(err));
 			} finally {
 				setSubmitting(false);
