@@ -1245,6 +1245,13 @@ function FieldRenderer({
 	onOptionsChange?: (name: string, options: Option[]) => void;
 }) {
 	const hasErrors = !!errors && errors.length > 0;
+	// Stable across re-renders (unlike an inline arrow in `ctx`) so the
+	// dependent-choice `useEffect` in Select/Radio that depends on it doesn't
+	// re-fire on every unrelated keystroke elsewhere in the form.
+	const setOptions = useCallback(
+		(options: Option[]) => onOptionsChange?.(field.name, options),
+		[onOptionsChange, field.name],
+	);
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
@@ -1260,7 +1267,7 @@ function FieldRenderer({
 		// Widgets pass this to their control as `invalid`, so it shows the
 		// error state (red border + aria-invalid).
 		errors: hasErrors ? errors : undefined,
-		setOptions: (options: Option[]) => onOptionsChange?.(field.name, options),
+		setOptions,
 	};
 
 	let content: ReactNode;
