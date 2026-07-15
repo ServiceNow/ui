@@ -779,6 +779,19 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
+	// Consumer-facing setters (exposed on the submit event) merge/append instead
+	// of replacing outright, so several independent checks in one `onSubmit` can
+	// each report their own errors without clobbering one another.
+	const mergeFieldErrors = useCallback((errors: Record<string, string[]>) => {
+		setFieldErrors((prev) => ({ ...prev, ...errors }));
+	}, []);
+	const appendFormMessages = useCallback(
+		(messages: ValidationFormMessage[]) => {
+			setFormMessages((prev) => [...prev, ...messages]);
+		},
+		[],
+	);
+
 	// Validate one field by name through the engine (exposed on the submit event).
 	const validateFieldByName = useCallback(
 		async (name: string): Promise<string[]> => {
@@ -820,8 +833,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						validateField: validateFieldByName,
 						validateForm: () =>
 							engine.validateForm(validationFields, currentData),
-						setFieldErrors,
-						setFormMessages,
+						setFieldErrors: mergeFieldErrors,
+						setFormMessages: appendFormMessages,
 					});
 				}
 				if (!defaultPrevented && defaultSave) {
@@ -845,6 +858,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			engine,
 			validationFields,
 			validateFieldByName,
+			mergeFieldErrors,
+			appendFormMessages,
 		],
 	);
 

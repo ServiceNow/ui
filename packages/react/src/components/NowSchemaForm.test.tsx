@@ -1665,6 +1665,60 @@ describe("NowSchemaForm — validation", () => {
 		);
 	});
 
+	it("merges independent setFieldErrors calls instead of the second clobbering the first", async () => {
+		const onSubmit = vi.fn(
+			(e: {
+				setFieldErrors: (x: Record<string, string[]>) => void;
+				preventDefault: () => void;
+			}) => {
+				e.setFieldErrors({ name: ["Name taken"] });
+				e.setFieldErrors({ email: ["Already registered"] });
+				e.preventDefault();
+			},
+		);
+		const { container } = render(
+			<NowSchemaForm
+				schema={simpleSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("Name taken")).toBeInTheDocument(),
+		);
+		expect(screen.getByText("Already registered")).toBeInTheDocument();
+	});
+
+	it("appends independent setFormMessages calls instead of the second replacing the first", async () => {
+		const onSubmit = vi.fn(
+			(e: {
+				setFormMessages: (
+					x: { message: string; level: "error" | "info" | "warning" }[],
+				) => void;
+				preventDefault: () => void;
+			}) => {
+				e.setFormMessages([{ message: "Check A failed", level: "error" }]);
+				e.setFormMessages([{ message: "Check B failed", level: "error" }]);
+				e.preventDefault();
+			},
+		);
+		const { container } = render(
+			<NowSchemaForm
+				schema={simpleSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={vi.fn()}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(screen.getByText("Check A failed")).toBeInTheDocument(),
+		);
+		expect(screen.getByText("Check B failed")).toBeInTheDocument();
+	});
+
 	it("runs a field-level validate from <NowSchemaField> and blocks submit", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
