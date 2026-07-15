@@ -3,7 +3,7 @@
  * no messages catalog. The {@link ValidationEngine} composes these into rules.
  */
 
-import { optionsOf } from "../schema";
+import { isDisabled, isDisplayMode, isReadOnly, optionsOf } from "../schema";
 import type { FieldSpec } from "../walk";
 
 /** Empty string / whitespace / null / [] count as "no value". */
@@ -16,10 +16,7 @@ export function hasValue(value: unknown): boolean {
 
 /** A field the user cannot edit shouldn't be validated (they can't fix it). */
 export function isEditableField(field: FieldSpec): boolean {
-	if (field.ui?.["ui:readonly"] || field.ui?.["ui:disabled"]) return false;
-	if (field.ui?.["ui:displaymode"] === "display") return false;
-	if ((field.schema as { readOnly?: boolean }).readOnly) return false;
-	return true;
+	return !isReadOnly(field) && !isDisabled(field) && !isDisplayMode(field);
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

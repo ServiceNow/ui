@@ -9,6 +9,15 @@
 import type { JSONSchema7 } from "json-schema";
 import type { WidgetContext } from "./context";
 
+/**
+ * The `ui`/`schema` subset of {@link WidgetContext} that the readOnly /
+ * disabled / display-mode checks below actually read. Widened from
+ * `WidgetContext` so non-widget callers (e.g. `FieldSpec` from `walk.ts`,
+ * which has no `value`/`setValue`) can reuse these checks directly instead
+ * of re-deriving them.
+ */
+type FieldLike = Pick<WidgetContext, "ui" | "schema">;
+
 export function labelOf(ctx: WidgetContext): string {
 	return (
 		(ctx.ui?.["ui:title"] as string | undefined) ?? ctx.schema.title ?? ctx.name
@@ -26,11 +35,11 @@ export function placeholderOf(ctx: WidgetContext): string | undefined {
 	return ctx.ui?.["ui:placeholder"] as string | undefined;
 }
 
-export function isReadOnly(ctx: WidgetContext): boolean {
+export function isReadOnly(ctx: FieldLike): boolean {
 	return !!ctx.ui?.["ui:readonly"] || !!(ctx.schema as any).readOnly;
 }
 
-export function isDisabled(ctx: WidgetContext): boolean {
+export function isDisabled(ctx: FieldLike): boolean {
 	return !!ctx.ui?.["ui:disabled"];
 }
 
@@ -58,7 +67,7 @@ export function isInvalid(ctx: WidgetContext): boolean {
  * True when the field should render as plain label/value text instead of an
  * interactive (or read-only) control. Driven by `ui:displaymode === "display"`.
  */
-export function isDisplayMode(ctx: WidgetContext): boolean {
+export function isDisplayMode(ctx: FieldLike): boolean {
 	return ctx.ui?.["ui:displaymode"] === "display";
 }
 
