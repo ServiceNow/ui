@@ -5,6 +5,7 @@ import {
 	DialogTitle,
 	NowSchemaField,
 	NowSchemaForm,
+	type SubmitEvent,
 	useGlideForm,
 } from "@servicenow/react-components";
 import { createIncident } from "../services/incidentApi";
@@ -45,14 +46,20 @@ export default function IncidentFormDialog({
 	const handleSubmit = async ({
 		data,
 		preventDefault,
-	}: {
-		data: Record<string, unknown>;
-		preventDefault: () => void;
-	}) => {
+		validateForm,
+		setFieldErrors,
+	}: SubmitEvent) => {
 		// We own persistence here (this dialog is in schema mode — there's no
 		// default save to chain into), so explicit preventDefault is just
 		// defensive; the form's defaultSave is undefined in schema mode anyway.
 		preventDefault();
+
+		const result = await validateForm();
+		if (!result.valid) {
+			setFieldErrors(result.fieldErrors);
+			return;
+		}
+
 		if (isEditing) {
 			await updateRecord("incident", sysId, data);
 		} else {
