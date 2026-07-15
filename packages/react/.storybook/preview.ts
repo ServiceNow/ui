@@ -1,4 +1,53 @@
 import type { Preview } from "@storybook/react-vite";
+import type * as Monaco from "monaco-editor/esm/vs/editor/editor.api";
+import { setupMonaco } from "storybook-addon-code-editor";
+
+declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
+
+// Register our own packages' types with the live-editor's Monaco instance.
+// storybook-addon-code-editor only wires up `react` types out of the box
+// (see reactTypesLoader.js), so imports of "@servicenow/react-components" /
+// "@servicenow/core-components" in the editable demos otherwise get no
+// completions. main.ts serves each package's `dist/*.d.ts` as static assets
+// and passes the file list here via __TYPE_PACKAGE_FILES__.
+setupMonaco({
+	onMonacoLoad: async (monaco) => {
+		// Editor.js (inside the addon) already called setCompilerOptions once
+		// with { jsx: Preserve } by the time this runs; setCompilerOptions
+		// replaces the options wholesale rather than merging, so jsx is
+		// re-applied here alongside the module resolution our packages' `.d.ts`
+		// output needs — their relative imports use an explicit `.js`
+		// extension (e.g. `./Accordion.js`, as tsup emits for ESM), which only
+		// Bundler/Node16/NodeNext resolution maps back to the sibling `.d.ts`.
+		// Monaco's bundled TypeScript (5.4) supports `moduleResolution:
+		// "Bundler"`, but the public ModuleResolutionKind enum Monaco exposes
+		// predates it (only Classic/NodeJs), so the numeric value is passed
+		// directly instead of importing the (missing) enum member.
+		monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+			jsx: monaco.languages.typescript.JsxEmit.Preserve,
+			module: monaco.languages.typescript.ModuleKind.ESNext,
+			moduleResolution: 100 as Monaco.languages.typescript.ModuleResolutionKind,
+			esModuleInterop: true,
+			allowSyntheticDefaultImports: true,
+		});
+
+		await Promise.all(
+			Object.entries(__TYPE_PACKAGE_FILES__).flatMap(([pkg, files]) =>
+				files.map(async (file) => {
+					// Relative (no leading slash) so it resolves against the current
+					// page's base path, same convention reactTypesLoader.js uses —
+					// matters when SB_BASE deploys the static build under a subpath.
+					const response = await fetch(`${pkg}/${file}.d.ts`);
+					if (!response.ok) return;
+					monaco.languages.typescript.typescriptDefaults.addExtraLib(
+						await response.text(),
+						`file:///node_modules/${pkg}/${file}.d.ts`,
+					);
+				}),
+			),
+		);
+	},
+});
 
 // Import all component CSS here so Vite bundles them into the initial eager
 // CSS chunk (iframe.css). Without this, Vite 8 fails to extract CSS from

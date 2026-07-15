@@ -1,11 +1,46 @@
+import { readdirSync } from "node:fs";
+import { resolve } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDirs";
 import { getInstanceProxyConfig } from "./instance-proxy.ts";
 
+/**
+ * storybook-addon-code-editor's Monaco setup only registers types for
+ * `react` (see reactTypesLoader.js) — imports of our own packages in the
+ * live-editor demos get no autocompletion. We serve each package's built
+ * `dist/*.d.ts` as static assets (below) and list them here so preview.ts
+ * can register them with Monaco via `setupMonaco`. Listed dynamically
+ * rather than hardcoded so it tracks whatever tsup currently emits
+ * (including its content-hashed shared chunks, e.g. `NowSchemaForm-*.d.ts`).
+ */
+function listDtsFiles(dir: string): string[] {
+	return readdirSync(dir, { recursive: true })
+		.filter(
+			(entry): entry is string =>
+				typeof entry === "string" && entry.endsWith(".d.ts"),
+		)
+		.map((entry) => entry.replaceAll("\\", "/").replace(/\.d\.ts$/, ""));
+}
+
+const typePackages = [
+	{
+		name: "@servicenow/react-components",
+		dir: resolve(import.meta.dirname, "../dist"),
+	},
+	{
+		name: "@servicenow/core-components",
+		dir: resolve(import.meta.dirname, "../../core/dist"),
+	},
+];
+
 const config: StorybookConfig = {
 	stories: ["../src/**/*.stories.@(ts|tsx)"],
 	addons: ["storybook-addon-code-editor"],
-	staticDirs: [...getCodeEditorStaticDirs(), "./static"],
+	staticDirs: [
+		...getCodeEditorStaticDirs(),
+		"./static",
+		...typePackages.map(({ name, dir }) => ({ from: dir, to: name })),
+	],
 	framework: {
 		name: "@storybook/react-vite",
 		options: {},
@@ -17,6 +52,14 @@ const config: StorybookConfig = {
 		if (process.env.SB_BASE) {
 			config.base = process.env.SB_BASE;
 		}
+		config.define = {
+			...config.define,
+			__TYPE_PACKAGE_FILES__: JSON.stringify(
+				Object.fromEntries(
+					typePackages.map(({ name, dir }) => [name, listDtsFiles(dir)]),
+				),
+			),
+		};
 		// Dev-server-only: `storybook build` has no dev server to proxy through.
 		// `@storybook/addon-vitest`'s interaction-test runner also reports
 		// configType "DEVELOPMENT" (it reuses the same Vite config to spin up
