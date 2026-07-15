@@ -15,6 +15,7 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	getReferenceSelection,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 	type ReferenceOption,
@@ -90,7 +91,7 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					value={display.label}
 					readOnly
 					disabled={disabled || undefined}
-					invalid={!!ctx.errors?.length}
+					invalid={isInvalid(ctx)}
 					aria-label={ctx.name}
 				/>
 			</FieldWrapper>
@@ -117,7 +118,7 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				placeholder={placeholderOf(ctx)}
 				required={ctx.required || undefined}
 				name={ctx.name}
-				invalid={!!ctx.errors?.length}
+				invalid={isInvalid(ctx)}
 				aria-label={ctx.name}
 			/>
 		</FieldWrapper>

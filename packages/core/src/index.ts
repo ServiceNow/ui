@@ -153,6 +153,7 @@ export {
 	isDisabled,
 	isDisplayMode,
 	isEditable,
+	isInvalid,
 	isReadOnly,
 	labelOf,
 	type Option,

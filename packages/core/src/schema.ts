@@ -45,6 +45,16 @@ export function isEditable(ctx: WidgetContext): boolean {
 }
 
 /**
+ * True when the field has validation errors from the last submit attempt.
+ * The single source of truth for the invalid/`aria-invalid` state; every
+ * widget routes its control's `invalid` prop through this rather than
+ * re-deriving `!!ctx.errors?.length` itself.
+ */
+export function isInvalid(ctx: WidgetContext): boolean {
+	return !!ctx.errors?.length;
+}
+
+/**
  * True when the field should render as plain label/value text instead of an
  * interactive (or read-only) control. Driven by `ui:displaymode === "display"`.
  */

@@ -4,6 +4,7 @@ import {
 	hasOptions,
 	hintOf,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	labelOf,
 } from "@servicenow/core-components";
@@ -85,7 +86,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					onValueChange={(v) => ctx.setValue(v)}
 					required={ctx.required || undefined}
 					aria-required={showRequired || undefined}
-					aria-invalid={!!ctx.errors?.length || undefined}
+					aria-invalid={isInvalid(ctx) || undefined}
 					disabled={disabled || undefined}
 				>
 					{options

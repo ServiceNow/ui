@@ -3,6 +3,7 @@ import {
 	getDependentField,
 	hasOptions,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
@@ -96,7 +97,7 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 			>
 				<SelectTrigger
 					aria-required={showRequired || undefined}
-					aria-invalid={!!ctx.errors?.length || undefined}
+					aria-invalid={isInvalid(ctx) || undefined}
 				>
 					<SelectValue placeholder={placeholderOf(ctx)} />
 				</SelectTrigger>
