@@ -44,6 +44,12 @@ export type UseDependentChoicesOptions = {
 	 * the current value is no longer one of the refreshed options.
 	 */
 	onClear?: () => void;
+	/**
+	 * Report the effective option list back to the form (`ctx.setOptions`), so
+	 * validation checks the live, re-fetched set for a dependent field instead
+	 * of the schema's load-time static one. No-op for a non-dependent field.
+	 */
+	onOptionsChange?: (options: Option[]) => void;
 };
 
 export type UseDependentChoicesResult = {
@@ -61,6 +67,7 @@ export function useDependentChoices({
 	sysId,
 	formData,
 	onClear,
+	onOptionsChange,
 }: UseDependentChoicesOptions): UseDependentChoicesResult {
 	const baseOptions = useMemo(() => optionsOf(schema), [schema]);
 	const dependentField = useMemo(() => getDependentField(schema), [schema]);
@@ -123,5 +130,14 @@ export function useDependentChoices({
 			});
 	}, [table, field, sysId, dependentField, controllingValue]);
 
-	return { options: fetched ?? baseOptions, loading };
+	const options = fetched ?? baseOptions;
+
+	// Report the live, re-fetched list for dependent fields so validation
+	// checks it instead of the schema's load-time static options. Both Select
+	// and Radio need this — it lives here once instead of copy-pasted in both.
+	useEffect(() => {
+		if (dependentField) onOptionsChange?.(options);
+	}, [dependentField, onOptionsChange, options]);
+
+	return { options, loading };
 }

@@ -1,13 +1,12 @@
 import type { Tester } from "@servicenow/core-components";
 import {
-	getDependentField,
 	hasOptions,
 	isDisabled,
 	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
-import { useContext, useEffect } from "react";
+import { useContext } from "react";
 import { FieldWrapper } from "../components/FieldWrapper";
 import { FormContext } from "../components/FormContext";
 import { ReadOnlyValue } from "../components/ReadOnlyValue";
@@ -49,12 +48,8 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		sysId: formCtx?.sysId,
 		formData: formCtx?.data,
 		onClear: () => ctx.setValue(""),
+		onOptionsChange: ctx.setOptions,
 	});
-	// Report the live, re-fetched list for dependent fields so validation
-	// checks it instead of the schema's load-time static options.
-	useEffect(() => {
-		if (getDependentField(ctx.schema)) ctx.setOptions?.(options);
-	}, [ctx.schema, ctx.setOptions, options]);
 	const matched = options.some((opt) => opt.value === currentValue);
 	const showRequired = !!ctx.required && !isReadOnly(ctx) && !isDisabled(ctx);
 
