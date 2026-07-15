@@ -224,8 +224,19 @@ class Engine implements ValidationEngine {
 		const mandatory: string[] = [];
 		const errored: string[] = [];
 
-		for (const field of fields) {
-			const errors = await this.validateField(toFieldContext(field, data));
+		// Each field's checks are independent (and a custom rule may hit the
+		// network), so run them concurrently — submit latency is the slowest
+		// field's round-trip, not the sum of every field's. `Promise.all`
+		// preserves `fields` order in the results, so the summary messages below
+		// stay deterministic regardless of resolution order.
+		const results = await Promise.all(
+			fields.map(async (field) => ({
+				field,
+				errors: await this.validateField(toFieldContext(field, data)),
+			})),
+		);
+
+		for (const { field, errors } of results) {
 			if (errors.length === 0) continue;
 			fieldErrors[field.name] = errors;
 			// An editable, empty, required field is "not filled in"; everything else
