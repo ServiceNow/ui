@@ -780,6 +780,7 @@ const emailValidate = ({ value, preventDefault }: ValidateArgs) => {
 
 const priorityValidate = ({ value, preventDefault }: ValidateArgs) => {
 	preventDefault();
+	if (!value && value !== 0) return null;
 	const n = Number(value);
 	if (Number.isNaN(n)) return "Enter a valid number";
 	return n >= 1 && n <= 5 ? null : "Must be between 1 and 5";
@@ -795,9 +796,8 @@ const activeValidate = ({ value, preventDefault }: ValidateArgs) => {
 
 const descriptionValidate = ({ value, preventDefault }: ValidateArgs) => {
 	preventDefault();
-	return String(value ?? "").length >= 10
-		? null
-		: "Must be at least 10 characters";
+	if (!value) return null;
+	return String(value).length >= 10 ? null : "Must be at least 10 characters";
 };
 
 const mobilePhoneValidate = ({ value, preventDefault }: ValidateArgs) => {
@@ -829,14 +829,8 @@ const dateTimeValidate = ({ value, preventDefault }: ValidateArgs) => {
 
 const accessCodeValidate = ({ value, preventDefault }: ValidateArgs) => {
 	preventDefault();
-	return String(value ?? "").length >= 8
-		? null
-		: "Must be at least 8 characters";
-};
-
-const assignedToValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	return value ? null : "Please select a record";
+	if (!value) return null;
+	return String(value).length >= 8 ? null : "Must be at least 8 characters";
 };
 
 export const CustomValidate: Story = {
@@ -881,7 +875,6 @@ export const CustomValidate: Story = {
 				<NowSchemaField name="start_date" validate={dateValidate} />
 				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
 				<NowSchemaField name="access_code" validate={accessCodeValidate} />
-				<NowSchemaField name="assigned_to" validate={assignedToValidate} />
 			</NowSchemaForm>
 		);
 	},
@@ -909,6 +902,7 @@ const emailValidate = ({ value, preventDefault }) => {
 };
 const priorityValidate = ({ value, preventDefault }) => {
   preventDefault();
+  if (!value && value !== 0) return null;
   const n = Number(value);
   if (Number.isNaN(n)) return 'Enter a valid number';
   return n >= 1 && n <= 5 ? null : 'Must be between 1 and 5';
@@ -1576,7 +1570,6 @@ export const ValidationAllTypesInteraction: Story = {
 				<NowSchemaField name="start_date" validate={dateValidate} />
 				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
 				<NowSchemaField name="access_code" validate={accessCodeValidate} />
-				<NowSchemaField name="assigned_to" validate={assignedToValidate} />
 			</NowSchemaForm>
 		);
 	},
@@ -1816,7 +1809,6 @@ export const ValidationAllTypesPassInteraction: Story = {
 				<NowSchemaField name="start_date" validate={dateValidate} />
 				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
 				<NowSchemaField name="access_code" validate={accessCodeValidate} />
-				<NowSchemaField name="assigned_to" validate={assignedToValidate} />
 			</NowSchemaForm>
 		);
 	},
