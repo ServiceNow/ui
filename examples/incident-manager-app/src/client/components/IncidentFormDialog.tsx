@@ -43,22 +43,13 @@ export default function IncidentFormDialog({
 	// ServiceNow loads a blank new-record form for the sentinel sys_id `-1`.
 	const { form, error } = useGlideForm("incident", sysId ?? "-1");
 
-	const handleSubmit = async ({
-		data,
-		preventDefault,
-		validateForm,
-		setFieldErrors,
-	}: SubmitEvent) => {
+	const handleSubmit = async ({ data, preventDefault }: SubmitEvent) => {
 		// We own persistence here (this dialog is in schema mode — there's no
 		// default save to chain into), so explicit preventDefault is just
 		// defensive; the form's defaultSave is undefined in schema mode anyway.
+		// NowSchemaForm already ran built-in validation and blocked the submit
+		// before onSubmit runs, so there's no need to re-check it here.
 		preventDefault();
-
-		const result = await validateForm();
-		if (!result.valid) {
-			setFieldErrors(result.fieldErrors);
-			return;
-		}
 
 		if (isEditing) {
 			await updateRecord("incident", sysId, data);
