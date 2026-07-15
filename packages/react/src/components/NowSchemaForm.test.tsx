@@ -1615,6 +1615,56 @@ describe("NowSchemaForm — validation", () => {
 		expect(caught).toBeInstanceOf(UnknownFieldError);
 	});
 
+	it("clears a standalone setFormMessages banner (no matching fieldErrors) on the next field edit", async () => {
+		const onSubmit = vi.fn(
+			(e: {
+				setFormMessages: (
+					x: { message: string; level: "error" | "info" | "warning" }[],
+				) => void;
+				preventDefault: () => void;
+			}) => {
+				e.setFormMessages([
+					{ message: "Locked-out user cannot be Active", level: "error" },
+				]);
+				e.preventDefault();
+			},
+		);
+		const onChange = vi.fn();
+		const { container, rerender } = render(
+			<NowSchemaForm
+				schema={simpleSchema}
+				data={{ name: "Alice", email: "a@b.com" }}
+				onChange={onChange}
+				onSubmit={onSubmit}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText("Locked-out user cannot be Active"),
+			).toBeInTheDocument(),
+		);
+		fireEvent.change(screen.getByDisplayValue("Alice"), {
+			target: { value: "Bob" },
+		});
+		const lastCall = onChange.mock.calls.at(-1);
+		if (!lastCall) throw new Error("onChange was not called");
+		const [nextData] = lastCall;
+		rerender(
+			<NowSchemaForm
+				schema={simpleSchema}
+				data={nextData}
+				onChange={onChange}
+				onSubmit={onSubmit}
+			/>,
+		);
+		await waitFor(() =>
+			expect(
+				screen.queryByText("Locked-out user cannot be Active"),
+			).not.toBeInTheDocument(),
+		);
+	});
+
 	it("runs a field-level validate from <NowSchemaField> and blocks submit", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(

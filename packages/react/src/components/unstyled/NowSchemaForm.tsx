@@ -197,9 +197,16 @@ export type SubmitEvent = {
 	validateField: (name: string) => Promise<string[]>;
 	/** Run the validation engine on the whole form. */
 	validateForm: () => Promise<ValidationResult>;
-	/** Push field errors into the form's inline error UI. */
+	/**
+	 * Merge field errors into the form's inline error UI — keys not present in
+	 * `errors` are left untouched, so independent checks can each report their
+	 * own field without clobbering one another.
+	 */
 	setFieldErrors: (errors: Record<string, string[]>) => void;
-	/** Push summary messages into the form's error UI. */
+	/**
+	 * Append summary messages to the form's error UI (does not replace
+	 * existing messages from this or an earlier `setFormMessages` call).
+	 */
 	setFormMessages: (messages: FormMessage[]) => void;
 };
 
@@ -640,22 +647,23 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
 			// Editing a field clears its own stale error. The summary banner stays
-			// up as long as any other field is still errored — only clear it once
-			// every field-level error has resolved, so fixing one of several
-			// invalid fields doesn't make the form look fully valid.
-			setFieldErrors((prev) => {
-				if (!prev[name]) return prev;
-				const { [name]: _removed, ...rest } = prev;
-				if (Object.keys(rest).length === 0) {
-					setFormMessages((prevMessages) =>
-						prevMessages.length ? [] : prevMessages,
-					);
-				}
-				return rest;
-			});
+			// up as long as any field error remains — once the last one resolves,
+			// clear it too. This also covers a form message with no fieldErrors
+			// entry to key off (e.g. a consumer's cross-field setFormMessages()
+			// with no matching setFieldErrors()): fieldErrors is already empty, so
+			// the very next edit clears the stale banner instead of never doing so.
+			const remaining = fieldErrors[name]
+				? Object.fromEntries(
+						Object.entries(fieldErrors).filter(([key]) => key !== name),
+					)
+				: fieldErrors;
+			if (remaining !== fieldErrors) setFieldErrors(remaining);
+			if (Object.keys(remaining).length === 0 && formMessages.length > 0) {
+				setFormMessages([]);
+			}
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange],
+		[currentData, isControlled, onChange, fieldErrors, formMessages],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
