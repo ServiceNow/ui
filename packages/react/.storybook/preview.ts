@@ -34,15 +34,21 @@ setupMonaco({
 		await Promise.all(
 			Object.entries(__TYPE_PACKAGE_FILES__).flatMap(([pkg, files]) =>
 				files.map(async (file) => {
-					// Relative (no leading slash) so it resolves against the current
-					// page's base path, same convention reactTypesLoader.js uses —
-					// matters when SB_BASE deploys the static build under a subpath.
-					const response = await fetch(`${pkg}/${file}.d.ts`);
-					if (!response.ok) return;
-					monaco.languages.typescript.typescriptDefaults.addExtraLib(
-						await response.text(),
-						`file:///node_modules/${pkg}/${file}.d.ts`,
-					);
+					// Best-effort: one failed fetch shouldn't take down every other
+					// file's types, so failures are caught per-file rather than left
+					// to reject the surrounding Promise.all.
+					try {
+						// Relative (no leading slash) so it resolves against the
+						// current page's base path, same convention
+						// reactTypesLoader.js uses — matters when SB_BASE deploys the
+						// static build under a subpath.
+						const response = await fetch(`${pkg}/${file}.d.ts`);
+						if (!response.ok) return;
+						monaco.languages.typescript.typescriptDefaults.addExtraLib(
+							await response.text(),
+							`file:///node_modules/${pkg}/${file}.d.ts`,
+						);
+					} catch {}
 				}),
 			),
 		);
