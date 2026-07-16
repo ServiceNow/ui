@@ -50,12 +50,21 @@ setupMonaco({
 						// reactTypesLoader.js uses — matters when SB_BASE deploys the
 						// static build under a subpath.
 						const response = await fetch(`${pkg}/${file}.d.ts`);
-						if (!response.ok) return;
+						if (!response.ok) {
+							console.error(
+								`[storybook] failed to load types for ${pkg}/${file}: ${response.status}`,
+							);
+							return;
+						}
 						monaco.languages.typescript.typescriptDefaults.addExtraLib(
 							await response.text(),
 							`file:///node_modules/${pkg}/${file}.d.ts`,
 						);
-					} catch {}
+					} catch (err) {
+						console.error(
+							`[storybook] failed to load types for ${pkg}/${file}: ${err instanceof Error ? err.message : err}`,
+						);
+					}
 				}),
 			),
 		);
