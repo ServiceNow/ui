@@ -1,0 +1,54 @@
+# Code review rules
+
+These rules are distilled from review comments that were actually accepted and acted on
+in past PRs (human reviewers and the Copilot PR reviewer bot). Apply them when reviewing
+or writing code in this repo.
+
+## CI / scripts
+
+- Root/package `pnpm` scripts that fan out with `-r` (e.g. `pnpm -r test`) must use
+  `--if-present` unless every workspace package is guaranteed to implement that script.
+  A missing script in any one package fails the whole run. (PR #47)
+- A "full gate" script (e.g. `nuke`, `ci`) must still run the complete build + typecheck +
+  lint + test pipeline. If CI is split into separate jobs/scripts (e.g. build/typecheck/lint
+  vs. test), update every script that claims to be the full gate so it still chains all of
+  them — don't silently drop a step. (PR #20, PR #70)
+- Don't hardcode values in workflows that are already available dynamically (e.g. repo name,
+  base paths) if a templated/context value exists and won't drift. (PR #70/#71 — judge
+  case-by-case, since an absolute vs. relative path fix here was PR-specific)
+
+## Comments and docs
+
+- Code comments that name a specific script, command, or config value (e.g.
+  `pnpm test:storybook`) must match the actual script name in `package.json` exactly. When
+  renaming a script, grep for and update every comment/doc that references the old name.
+  (PR #70 — this exact mismatch was flagged 5 separate times in one PR)
+- A comment describing current behavior (e.g. "this still logs to the Actions panel") must
+  reflect the actual current configuration, not stale prior behavior. Update or remove
+  comments that no longer match the config next to them. (PR #70)
+- Don't leave outdated limitation/TODO notes in place after the limitation is resolved.
+- README/doc prose should end sentences with terminal punctuation. (PR #74, minor but flagged)
+
+## Test/story code hygiene
+
+- Remove unused imports before merging — no dead imports even in test files. (PR #47)
+- When demo/fixture data changes (e.g. a sample user's name), update every inline
+  code snippet or copy-paste example that still references the old value, not just the
+  primary fixture source. (PR #74)
+- Don't cast a DOM query result (`querySelector(...) as HTMLInputElement`) without asserting
+  it's non-null first — a selector that stops matching should fail with a clear assertion
+  error, not a null-deref inside a later call. (PR #70)
+- Custom-rendered interactive elements in demos/stories must be accessible:
+  - Inputs need an associated `<label htmlFor=...>` or `aria-label`, not just visual styling.
+  - A `<div>`/non-semantic element used as a click target needs keyboard support
+    (role, tabIndex, key handler) — not just `onClick`. (PR #70, PR #74)
+
+## Config duplication
+
+- Before adding a new root-level config (e.g. a root `vitest.config.ts`) that overlaps with
+  existing package-level configs, check whether the duplication can be reduced (import/extend
+  rather than copy). If the tool can't share config across levels, say so explicitly in review
+  rather than leaving duplicated blocks unaddressed. (PR #62)
+- When removing a dependency/catalog entry from one place (e.g. a lockfile), check for and
+  remove matching entries elsewhere (e.g. `pnpm-workspace.yaml` catalog) so they don't
+  reappear or cause churn on the next install. (PR #74)
