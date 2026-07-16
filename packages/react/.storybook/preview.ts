@@ -4,6 +4,16 @@ import { setupMonaco } from "storybook-addon-code-editor";
 
 declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
 
+// ts.ModuleResolutionKind.Bundler, from the real `typescript` package (see
+// node_modules/typescript/lib/typescript.d.ts). Monaco's bundled TypeScript
+// (5.4, see monaco-editor/package.json) understands this value, but the
+// *public* `Monaco.languages.typescript.ModuleResolutionKind` enum Monaco
+// exposes predates it (only Classic/NodeJs) — hence the plain numeric
+// constant instead of an enum reference. If a future monaco-editor bump
+// changes what ordinal 100 means, this comment is the tripwire: re-derive
+// the value from that version's bundled `typescript.d.ts`.
+const TS_MODULE_RESOLUTION_BUNDLER = 100;
+
 // Register our own packages' types with the live-editor's Monaco instance.
 // storybook-addon-code-editor only wires up `react` types out of the box
 // (see reactTypesLoader.js), so imports of "@servicenow/react-components" /
@@ -19,14 +29,11 @@ setupMonaco({
 		// output needs — their relative imports use an explicit `.js`
 		// extension (e.g. `./Accordion.js`, as tsup emits for ESM), which only
 		// Bundler/Node16/NodeNext resolution maps back to the sibling `.d.ts`.
-		// Monaco's bundled TypeScript (5.4) supports `moduleResolution:
-		// "Bundler"`, but the public ModuleResolutionKind enum Monaco exposes
-		// predates it (only Classic/NodeJs), so the numeric value is passed
-		// directly instead of importing the (missing) enum member.
 		monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
 			jsx: monaco.languages.typescript.JsxEmit.Preserve,
 			module: monaco.languages.typescript.ModuleKind.ESNext,
-			moduleResolution: 100 as Monaco.languages.typescript.ModuleResolutionKind,
+			moduleResolution:
+				TS_MODULE_RESOLUTION_BUNDLER as Monaco.languages.typescript.ModuleResolutionKind,
 			esModuleInterop: true,
 			allowSyntheticDefaultImports: true,
 		});
