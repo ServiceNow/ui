@@ -2,6 +2,7 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
@@ -33,6 +34,7 @@ export const numberWidget: ReactWidget = (ctx) => {
 			<Input
 				type="number"
 				name={ctx.name}
+				invalid={isInvalid(ctx)}
 				value={displayValue}
 				step={step}
 				min={typeof s.minimum === "number" ? s.minimum : undefined}

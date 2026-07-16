@@ -1,6 +1,7 @@
 import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
@@ -22,6 +23,7 @@ export const datetimeWidget: ReactWidget = (ctx) => {
 			<Input
 				type="datetime-local"
 				name={ctx.name}
+				invalid={isInvalid(ctx)}
 				value={display}
 				onChange={(e) => ctx.setValue(e.target.value || undefined)}
 				required={ctx.required || undefined}

@@ -29,6 +29,10 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
+.ds-select-trigger[aria-invalid="true"] {
+	border-color: var(--ds-color-negative-7);
+}
+
 .ds-select-trigger[data-placeholder] {
 	color: var(--ds-text-tertiary);
 }

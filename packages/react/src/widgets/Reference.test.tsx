@@ -89,6 +89,19 @@ describe("referenceWidget", () => {
 				container.querySelector(".ds-form__field--reference"),
 			).toBeInTheDocument();
 		});
+
+		it("marks the static Input aria-invalid when ctx.errors is set", () => {
+			render(referenceWidget(makeCtx({ errors: ["Required"] })));
+			expect(screen.getByRole("textbox")).toHaveAttribute(
+				"aria-invalid",
+				"true",
+			);
+		});
+
+		it("omits aria-invalid on the static Input when there are no errors", () => {
+			render(referenceWidget(makeCtx()));
+			expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
+		});
 	});
 
 	describe("static mode (readOnly)", () => {
@@ -122,6 +135,21 @@ describe("referenceWidget", () => {
 			);
 			const input = screen.getByRole("textbox");
 			expect(input).toBeDisabled();
+		});
+
+		it("marks the static Input aria-invalid when read-only with a table and ctx.errors is set", () => {
+			vi.mocked(useFormContext).mockReturnValue(
+				makeFormCtx({ table: "incident" }),
+			);
+			render(
+				referenceWidget(
+					makeCtx({ ui: { "ui:readonly": true }, errors: ["Required"] }),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveAttribute(
+				"aria-invalid",
+				"true",
+			);
 		});
 	});
 

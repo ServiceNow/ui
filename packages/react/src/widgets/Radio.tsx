@@ -3,6 +3,7 @@ import {
 	hasOptions,
 	hintOf,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	labelOf,
 } from "@servicenow/core-components";
@@ -37,6 +38,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		sysId: formCtx?.sysId,
 		formData: formCtx?.data,
 		onClear: () => ctx.setValue(""),
+		onOptionsChange: ctx.setOptions,
 	});
 	const readOnly = isReadOnly(ctx);
 	const disabled = isDisabled(ctx);
@@ -79,6 +81,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					onValueChange={(v) => ctx.setValue(v)}
 					required={ctx.required || undefined}
 					aria-required={showRequired || undefined}
+					aria-invalid={isInvalid(ctx) || undefined}
 					disabled={disabled || undefined}
 				>
 					{options

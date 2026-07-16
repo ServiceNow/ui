@@ -2,6 +2,7 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	hintOf,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	labelOf,
 } from "@servicenow/core-components";
@@ -42,6 +43,7 @@ function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				onCheckedChange={readOnly ? undefined : (c) => ctx.setValue(c === true)}
 				required={showRequired || undefined}
 				aria-required={showRequired || undefined}
+				aria-invalid={isInvalid(ctx) || undefined}
 				disabled={disabled || undefined}
 				aria-readonly={readOnly || undefined}
 				data-readonly={readOnly || undefined}

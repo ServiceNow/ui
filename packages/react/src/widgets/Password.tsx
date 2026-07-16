@@ -1,6 +1,7 @@
 import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
@@ -16,6 +17,7 @@ export const passwordWidget: ReactWidget = (ctx) => (
 		<Input
 			type="password"
 			name={ctx.name}
+			invalid={isInvalid(ctx)}
 			autoComplete="new-password"
 			value={(ctx.value as string | undefined) ?? ""}
 			onChange={(e) => ctx.setValue(e.target.value)}

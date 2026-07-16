@@ -50,6 +50,11 @@
 	border-color: var(--ds-color-accent-7);
 }
 
+/* The group is marked invalid; tint each radio's border to show the error. */
+.ds-radio-group[aria-invalid="true"] .ds-radio:not([data-state="checked"]) {
+	border-color: var(--ds-color-negative-7);
+}
+
 .ds-radio[data-disabled] {
 	background: var(--ds-bg-disabled);
 	border-color: var(--ds-border-default);

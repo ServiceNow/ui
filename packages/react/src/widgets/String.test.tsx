@@ -34,6 +34,19 @@ describe("stringWidget", () => {
 			render(stringWidget(makeCtx({ name: "first_name" })));
 			expect(screen.getByRole("textbox")).toHaveAttribute("name", "first_name");
 		});
+
+		it("marks the input invalid when ctx.errors is present", () => {
+			render(stringWidget(makeCtx({ errors: ["Required"] })));
+			expect(screen.getByRole("textbox")).toHaveAttribute(
+				"aria-invalid",
+				"true",
+			);
+		});
+
+		it("is not invalid without errors", () => {
+			render(stringWidget(makeCtx()));
+			expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
+		});
 	});
 
 	describe("onChange", () => {

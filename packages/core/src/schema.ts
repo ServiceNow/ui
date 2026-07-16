@@ -9,6 +9,15 @@
 import type { JSONSchema7 } from "json-schema";
 import type { WidgetContext } from "./context";
 
+/**
+ * The `ui`/`schema` subset of {@link WidgetContext} that the readOnly /
+ * disabled / display-mode checks below actually read. Widened from
+ * `WidgetContext` so non-widget callers (e.g. `FieldSpec` from `walk.ts`,
+ * which has no `value`/`setValue`) can reuse these checks directly instead
+ * of re-deriving them.
+ */
+type FieldLike = Pick<WidgetContext, "ui" | "schema">;
+
 export function labelOf(ctx: WidgetContext): string {
 	return (
 		(ctx.ui?.["ui:title"] as string | undefined) ?? ctx.schema.title ?? ctx.name
@@ -26,11 +35,11 @@ export function placeholderOf(ctx: WidgetContext): string | undefined {
 	return ctx.ui?.["ui:placeholder"] as string | undefined;
 }
 
-export function isReadOnly(ctx: WidgetContext): boolean {
+export function isReadOnly(ctx: FieldLike): boolean {
 	return !!ctx.ui?.["ui:readonly"] || !!(ctx.schema as any).readOnly;
 }
 
-export function isDisabled(ctx: WidgetContext): boolean {
+export function isDisabled(ctx: FieldLike): boolean {
 	return !!ctx.ui?.["ui:disabled"];
 }
 
@@ -45,10 +54,20 @@ export function isEditable(ctx: WidgetContext): boolean {
 }
 
 /**
+ * True when the field has validation errors from the last submit attempt.
+ * The single source of truth for the invalid/`aria-invalid` state; every
+ * widget routes its control's `invalid` prop through this rather than
+ * re-deriving `!!ctx.errors?.length` itself.
+ */
+export function isInvalid(ctx: WidgetContext): boolean {
+	return !!ctx.errors?.length;
+}
+
+/**
  * True when the field should render as plain label/value text instead of an
  * interactive (or read-only) control. Driven by `ui:displaymode === "display"`.
  */
-export function isDisplayMode(ctx: WidgetContext): boolean {
+export function isDisplayMode(ctx: FieldLike): boolean {
 	return ctx.ui?.["ui:displaymode"] === "display";
 }
 
@@ -94,6 +113,29 @@ export function optionsOf(schema: JSONSchema7): Option[] {
 		}));
 	}
 	return [];
+}
+
+/**
+ * Copy of `schema` with its option list replaced by `options` (as `oneOf`).
+ * Used to validate a dependent-choice field against its current, live-fetched
+ * options instead of the load-time static list `optionsOf` would otherwise
+ * read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+ */
+export function withOptions(
+	schema: JSONSchema7,
+	options: Option[],
+): JSONSchema7 {
+	const {
+		enum: _enum,
+		enumNames: _enumNames,
+		...rest
+	} = schema as JSONSchema7 & {
+		enumNames?: string[];
+	};
+	return {
+		...rest,
+		oneOf: options.map((o) => ({ const: o.value, title: o.label })),
+	};
 }
 
 export function hasOptions(schema: JSONSchema7): boolean {

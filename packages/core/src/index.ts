@@ -153,12 +153,38 @@ export {
 	isDisabled,
 	isDisplayMode,
 	isEditable,
+	isInvalid,
 	isReadOnly,
 	labelOf,
 	type Option,
 	optionsOf,
 	placeholderOf,
+	withOptions,
 } from "./schema";
+export {
+	containsOnlyChars,
+	DATA_TYPE_VALIDATORS,
+	type TypeValidator,
+} from "./validation/dataTypeRules";
+export {
+	createValidationEngine,
+	customFieldRule,
+	dataTypeRule,
+	type FieldContext,
+	type FieldRule,
+	type FieldValidateFn,
+	type RuleOutcome,
+	toFieldContext,
+	type ValidationEngine,
+	type ValidationFormMessage,
+	type ValidationResult,
+	validateForm,
+} from "./validation/engine";
+export {
+	hasValue,
+	isEditableField,
+	validateFieldValue,
+} from "./validation/validate";
 export {
 	type FieldSpec,
 	type UILayout,

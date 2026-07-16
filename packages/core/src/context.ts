@@ -8,6 +8,7 @@
  */
 
 import type { JSONSchema7 } from "json-schema";
+import type { Option } from "./schema";
 
 /** Subset of a UI Schema element that applies to a single Control. */
 export type UIOptions = {
@@ -47,6 +48,19 @@ export type WidgetContext = {
 	displayValue?: string;
 	/** True if this field is required at the schema level. */
 	required?: boolean;
+	/**
+	 * Validation errors for this field (from the last submit attempt). Widgets
+	 * pass `!!errors?.length` as `invalid` to their control so it reflects the
+	 * error state; the form renders the messages beneath.
+	 */
+	errors?: string[];
+	/**
+	 * Report this field's current live option list (e.g. after a dependent
+	 * choice field re-fetches on its controlling field changing), so
+	 * validation checks the live list instead of the schema's load-time one.
+	 * Only meaningful for choice-type widgets; omitted elsewhere.
+	 */
+	setOptions?: (options: Option[]) => void;
 };
 
 /**

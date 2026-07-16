@@ -1,6 +1,7 @@
 import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
@@ -18,6 +19,7 @@ export const stringWidget: ReactWidget = (ctx) => {
 		<FieldWrapper ctx={ctx}>
 			<Input
 				name={ctx.name}
+				invalid={isInvalid(ctx)}
 				value={(ctx.value as string | undefined) ?? ""}
 				onChange={(e) => ctx.setValue(e.target.value)}
 				required={ctx.required || undefined}

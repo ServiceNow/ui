@@ -11,6 +11,7 @@ import {
 	labelOf,
 	optionsOf,
 	placeholderOf,
+	withOptions,
 } from "./schema";
 
 function ctx(overrides: Partial<WidgetContext> = {}): WidgetContext {
@@ -214,5 +215,53 @@ describe("hasOptions", () => {
 	});
 	it("returns false for a plain string schema", () => {
 		expect(hasOptions({ type: "string" })).toBe(false);
+	});
+});
+
+describe("withOptions", () => {
+	it("replaces oneOf with the given options", () => {
+		const schema = {
+			type: "string" as const,
+			oneOf: [{ const: "lan", title: "LAN" }],
+		};
+		expect(
+			withOptions(schema, [
+				{ value: "disk", label: "Disk" },
+				{ value: "printer", label: "Printer" },
+			]),
+		).toEqual({
+			type: "string",
+			oneOf: [
+				{ const: "disk", title: "Disk" },
+				{ const: "printer", title: "Printer" },
+			],
+		});
+	});
+
+	it("strips enum/enumNames so the new oneOf wins deterministically", () => {
+		const schema = {
+			type: "string" as const,
+			enum: ["a", "b"],
+			enumNames: ["Alpha", "Beta"],
+		} as any;
+		const result = withOptions(schema, [{ value: "c", label: "Gamma" }]) as any;
+		expect(result.enum).toBeUndefined();
+		expect(result.enumNames).toBeUndefined();
+		expect(optionsOf(result)).toEqual([{ value: "c", label: "Gamma" }]);
+	});
+
+	it("preserves other schema keys", () => {
+		const schema = {
+			type: "string" as const,
+			title: "Subcategory",
+			oneOf: [{ const: "lan", title: "LAN" }],
+		};
+		const result = withOptions(schema, [{ value: "disk", label: "Disk" }]);
+		expect(result.title).toBe("Subcategory");
+		expect(result.type).toBe("string");
+	});
+
+	it("produces an empty oneOf for an empty options list", () => {
+		expect(withOptions({ type: "string" }, []).oneOf).toEqual([]);
 	});
 });

@@ -26,13 +26,20 @@
 
 import type { FormActionRecord, UIOptions } from "@servicenow/core-components";
 import {
+	createValidationEngine,
+	customFieldRule,
 	displayStringOf,
 	executeFormAction,
 	type FieldSpec,
 	isDisplayMode,
+	type Option,
 	serializeFormFields,
+	toFieldContext,
 	type UISchema,
+	type ValidationFormMessage,
+	type ValidationResult,
 	walkSchema,
+	withOptions,
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import {
@@ -139,30 +146,40 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 	};
 }
 
+/** A form-level message (mandatory/error summary, or consumer-supplied). */
+export type FormMessage = ValidationFormMessage;
+
 /**
- * Argument passed to a consumer's `onSubmit`. Behaves like a synthetic
- * event: the form's default save runs AFTER your handler resolves,
- * UNLESS you call `preventDefault()`. Async handlers are awaited first,
- * so the default never races your code.
+ * Thrown by `validateField(name)` for a name not in this form. Distinct from
+ * `Error` so `handleSubmit` can tell a typo'd field name (programmer error)
+ * apart from a real submit failure — it fails loud in dev instead of showing
+ * a misleading `submitError` banner to the end user.
+ */
+export class UnknownFieldError extends Error {}
+
+/**
+ * Argument passed to a consumer's `onSubmit`. The built-in validation
+ * (mandatory + JSON-Schema + data-type) has already passed by the time this
+ * runs; the form's default save runs AFTER your handler resolves, UNLESS you
+ * call `preventDefault()`. Async handlers are awaited first, so the default
+ * never races your code.
+ *
+ * For custom form-wide validation, do it here: run your checks (optionally
+ * reusing the engine via `validateField` / `validateForm`), surface messages
+ * with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the
+ * save.
  *
  * ```tsx
- * // Validate, then let the default save run.
- * onSubmit={async ({ data }) => { await validate(data) }}
- *
- * // Stop the save.
- * onSubmit={({ preventDefault }) => preventDefault()}
- *
- * // Replace the default.
- * onSubmit={({ data, preventDefault }) => { preventDefault(); myApi.save(data) }}
+ * onSubmit={async (e) => {
+ *   const msg = await checkAvailability(e.data.username);
+ *   if (msg) { e.setFieldErrors({ username: [msg] }); e.preventDefault(); }
+ * }}
  * ```
  *
- * - Throwing from the handler counts as preventing the default; the
- *   thrown error is surfaced as `submitError` on the form.
+ * - Throwing from the handler counts as preventing the default; the thrown
+ *   error is surfaced as `submitError` on the form.
  * - `preventDefault()` is idempotent.
- * - In schema mode (BYO) there's no default save, so calling
- *   `preventDefault` has no effect.
- * - To transform `data` before saving, call `preventDefault()` and use
- *   `useGlideSubmit`'s `submit` with the transformed object.
+ * - In schema mode (BYO) there's no default save, so `preventDefault` is a no-op.
  */
 export type SubmitEvent = {
 	/** Current form values at the moment the user clicked Save. */
@@ -172,6 +189,25 @@ export type SubmitEvent = {
 	 * mode). No-op in schema mode (BYO — no default).
 	 */
 	preventDefault: () => void;
+	/**
+	 * Run the validation engine on one field; returns its error messages.
+	 * Throws {@link UnknownFieldError} for a name not in this form — a
+	 * programmer error, not a submit failure.
+	 */
+	validateField: (name: string) => Promise<string[]>;
+	/** Run the validation engine on the whole form. */
+	validateForm: () => Promise<ValidationResult>;
+	/**
+	 * Merge field errors into the form's inline error UI — keys not present in
+	 * `errors` are left untouched, so independent checks can each report their
+	 * own field without clobbering one another.
+	 */
+	setFieldErrors: (errors: Record<string, string[]>) => void;
+	/**
+	 * Append summary messages to the form's error UI (does not replace
+	 * existing messages from this or an earlier `setFormMessages` call).
+	 */
+	setFormMessages: (messages: FormMessage[]) => void;
 };
 
 type SubmitHandler = (event: SubmitEvent) => void | Promise<void>;
@@ -597,13 +633,37 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 	const currentData = isControlled ? data : internalData;
 
+	// Validation results from the last submit attempt. Field errors render
+	// beneath each field; form messages render as a summary above the footer.
+	const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+	const [formMessages, setFormMessages] = useState<ValidationFormMessage[]>([]);
+
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
+			// Controlled without onChange can't actually apply the update — treat
+			// it as read-only rather than clearing validation state for a value
+			// that hasn't (and can't) change.
+			if (isControlled && !onChange) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
+			// Editing a field clears its own stale error. The summary banner stays
+			// up as long as any field error remains — once the last one resolves,
+			// clear it too. This also covers a form message with no fieldErrors
+			// entry to key off (e.g. a consumer's cross-field setFormMessages()
+			// with no matching setFieldErrors()): fieldErrors is already empty, so
+			// the very next edit clears the stale banner instead of never doing so.
+			const remaining = fieldErrors[name]
+				? Object.fromEntries(
+						Object.entries(fieldErrors).filter(([key]) => key !== name),
+					)
+				: fieldErrors;
+			if (remaining !== fieldErrors) setFieldErrors(remaining);
+			if (Object.keys(remaining).length === 0 && formMessages.length > 0) {
+				setFormMessages([]);
+			}
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange],
+		[currentData, isControlled, onChange, fieldErrors, formMessages],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -635,6 +695,56 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		}
 		return walkSchema(schema, ui);
 	}, [schema, ui, selective, overrides]);
+
+	// Live option lists reported by dependent-choice widgets (see
+	// widgets/Select.tsx, widgets/Radio.tsx), keyed by field name — populated
+	// whenever a field's controlling value changes and it re-fetches its
+	// options. Lets validation check the current list instead of the
+	// schema's load-time static one (see validationFields below).
+	const [fieldOptions, setFieldOptionsState] = useState<
+		Record<string, Option[]>
+	>({});
+	const setFieldOptions = useCallback((name: string, options: Option[]) => {
+		setFieldOptionsState((prev) =>
+			prev[name] === options ? prev : { ...prev, [name]: options },
+		);
+	}, []);
+
+	// Fields as validation should see them: same effective ui as rendering
+	// (form-level `readOnly` + any <NowSchemaField> override), so a field
+	// that's rendered read-only is never validated as if it were editable.
+	// Deliberately excludes the transient `busy` state — that's a rendering
+	// concern, not a permanent editability one, and busy is already true by
+	// the time handleSubmit calls validateForm. Also swaps in a dependent
+	// field's live options (fieldOptions) so a value the widget's refreshed
+	// list allows isn't rejected against the schema's stale one.
+	const validationFields = useMemo<FieldSpec[]>(
+		() =>
+			fields.map((f) => ({
+				...f,
+				schema: fieldOptions[f.name]
+					? withOptions(f.schema, fieldOptions[f.name])
+					: f.schema,
+				ui: applyFormDefaults(
+					mergeUi(f.ui, overrides.byName[f.name]?.props),
+					readOnly,
+					displayMode,
+				),
+			})),
+		[fields, fieldOptions, overrides, readOnly, displayMode],
+	);
+
+	// The validation engine: default rules (mandatory + JSON-Schema + data-type)
+	// plus a custom rule per <NowSchemaField validate>. Swapping
+	// createValidationEngine for a shared engine is the single change point.
+	const engine = useMemo(() => {
+		const e = createValidationEngine();
+		for (const [name, override] of Object.entries(overrides.byName)) {
+			if (override.props.validate)
+				e.use(customFieldRule(name, override.props.validate));
+		}
+		return e;
+	}, [overrides]);
 
 	const ctxValue = useMemo(
 		() => ({
@@ -668,6 +778,34 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const hasSubmit = !!onSubmit || !!defaultSave;
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+
+	// Consumer-facing setters (exposed on the submit event) merge/append instead
+	// of replacing outright, so several independent checks in one `onSubmit` can
+	// each report their own errors without clobbering one another.
+	const mergeFieldErrors = useCallback((errors: Record<string, string[]>) => {
+		setFieldErrors((prev) => ({ ...prev, ...errors }));
+	}, []);
+	const appendFormMessages = useCallback(
+		(messages: ValidationFormMessage[]) => {
+			setFormMessages((prev) => [...prev, ...messages]);
+		},
+		[],
+	);
+
+	// Validate one field by name through the engine (exposed on the submit event).
+	const validateFieldByName = useCallback(
+		async (name: string): Promise<string[]> => {
+			const field = validationFields.find((f) => f.name === name);
+			if (!field) {
+				throw new UnknownFieldError(
+					`validateField: no field named "${name}" in this form`,
+				);
+			}
+			return engine.validateField(toFieldContext(field, currentData));
+		},
+		[engine, validationFields, currentData],
+	);
+
 	const handleSubmit = useCallback(
 		async (e: FormEvent) => {
 			e.preventDefault();
@@ -675,6 +813,16 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			setSubmitting(true);
 			setSubmitError(null);
 			try {
+				// Built-in validation first; block the submit (and default save) if
+				// invalid. onSubmit only runs once this passes.
+				const validation = await engine.validateForm(
+					validationFields,
+					currentData,
+				);
+				setFieldErrors(validation.fieldErrors);
+				setFormMessages(validation.formMessages);
+				if (!validation.valid) return;
+
 				let defaultPrevented = false;
 				if (onSubmit) {
 					await onSubmit({
@@ -682,18 +830,37 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						preventDefault: () => {
 							defaultPrevented = true;
 						},
+						validateField: validateFieldByName,
+						validateForm: () =>
+							engine.validateForm(validationFields, currentData),
+						setFieldErrors: mergeFieldErrors,
+						setFormMessages: appendFormMessages,
 					});
 				}
 				if (!defaultPrevented && defaultSave) {
 					await defaultSave(currentData);
 				}
 			} catch (err) {
+				// A typo'd validateField() name is a programmer error, not a submit
+				// failure — rethrow so it's loud in the console instead of hiding
+				// behind a generic submitError banner the end user would see.
+				if (err instanceof UnknownFieldError) throw err;
 				setSubmitError(err instanceof Error ? err.message : String(err));
 			} finally {
 				setSubmitting(false);
 			}
 		},
-		[hasSubmit, onSubmit, defaultSave, currentData],
+		[
+			hasSubmit,
+			onSubmit,
+			defaultSave,
+			currentData,
+			engine,
+			validationFields,
+			validateFieldByName,
+			mergeFieldErrors,
+			appendFormMessages,
+		],
 	);
 
 	// Delete flow — mirrors submit: await the consumer intercept (if any), then
@@ -888,8 +1055,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				value={currentData[name]}
 				displayValue={displayValues[name]}
 				setValue={setValue}
-				formReadOnly={readOnly}
+				formReadOnly={readOnly || busy}
 				formDisplayMode={displayMode}
+				errors={fieldErrors[name]}
+				onOptionsChange={setFieldOptions}
 			/>
 		);
 	};
@@ -980,10 +1149,27 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 								value={currentData[field.name]}
 								displayValue={displayValues[field.name]}
 								setValue={setValue}
-								formReadOnly={readOnly}
+								formReadOnly={readOnly || busy}
 								formDisplayMode={displayMode}
+								errors={fieldErrors[field.name]}
+								onOptionsChange={setFieldOptions}
 							/>
 						))
+					)}
+					{/* Validation summary — the aggregate mandatory/error messages
+					    (and any consumer-supplied form messages) from the last submit
+					    attempt. */}
+					{formMessages.length > 0 && (
+						<div className="ds-form__messages" role="alert">
+							{formMessages.map((m, i) => (
+								<p
+									key={i}
+									className={`ds-form__message ds-form__message--${m.level}`}
+								>
+									{m.message}
+								</p>
+							))}
+						</div>
 					)}
 					{/* Footer bar — reads the same context as any external
 					    <NowFormActions>. `hideActions` suppresses it while still
@@ -1043,6 +1229,8 @@ function FieldRenderer({
 	setValue,
 	formReadOnly,
 	formDisplayMode,
+	errors,
+	onOptionsChange,
 }: {
 	field: FieldSpec;
 	override: FieldOverride | undefined;
@@ -1051,7 +1239,19 @@ function FieldRenderer({
 	setValue: (name: string, value: unknown) => void;
 	formReadOnly: boolean;
 	formDisplayMode: "edit" | "display";
+	/** Validation errors for this field (from the last submit attempt). */
+	errors?: string[];
+	/** Reports a dependent-choice field's live, re-fetched option list. */
+	onOptionsChange?: (name: string, options: Option[]) => void;
 }) {
+	const hasErrors = !!errors && errors.length > 0;
+	// Stable across re-renders (unlike an inline arrow in `ctx`) so the
+	// dependent-choice `useEffect` in Select/Radio that depends on it doesn't
+	// re-fire on every unrelated keystroke elsewhere in the form.
+	const setOptions = useCallback(
+		(options: Option[]) => onOptionsChange?.(field.name, options),
+		[onOptionsChange, field.name],
+	);
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
@@ -1064,24 +1264,49 @@ function FieldRenderer({
 		setValue: (next: unknown) => setValue(field.name, next),
 		displayValue,
 		required: field.required,
+		// Widgets pass this to their control as `invalid`, so it shows the
+		// error state (red border + aria-invalid).
+		errors: hasErrors ? errors : undefined,
+		setOptions,
 	};
 
+	let content: ReactNode;
 	if (override?.props.render) {
-		return <>{override.props.render(ctx)}</>;
-	}
-
-	// Display mode short-circuits every widget to a flat label/value view, so
-	// the rendering is uniform across field types (text, choice, boolean, …).
-	if (isDisplayMode(ctx)) {
-		return (
+		content = override.props.render(ctx);
+	} else if (isDisplayMode(ctx)) {
+		// Display mode short-circuits every widget to a flat label/value view, so
+		// the rendering is uniform across field types (text, choice, boolean, …).
+		content = (
 			<FieldWrapper ctx={ctx}>
 				<ReadOnlyValue value={displayStringOf(ctx)} name={ctx.name} />
 			</FieldWrapper>
 		);
+	} else {
+		content = dispatchWidget(ctx.schema, ctx.ui)(ctx);
 	}
 
-	const widget = dispatchWidget(ctx.schema, ctx.ui);
-	return <>{widget(ctx)}</>;
+	// Group the control and its messages so the form's inter-field gap sits
+	// around the pair, not between them — the errors read as part of the field.
+	// The messages live outside the widget's own wrapper so they surface for
+	// every widget uniformly (including those that render their own wrapper).
+	return (
+		<div className="ds-form__field-group">
+			{content}
+			{hasErrors && (
+				<div
+					className="ds-form__field-errors"
+					data-field-error={field.name}
+					role="alert"
+				>
+					{errors.map((msg, i) => (
+						<p key={i} className="ds-form__field-error">
+							{msg}
+						</p>
+					))}
+				</div>
+			)}
+		</div>
+	);
 }
 
 /* ─── helpers ─── */

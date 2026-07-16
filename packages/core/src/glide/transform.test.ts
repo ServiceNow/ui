@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import formLayoutFixture from "../__fixtures__/form-layout.json";
+import { INTERNAL_TYPE_KEYWORD } from "./reference";
 import { formLayoutToJsonSchema, formLayoutToUiSchema } from "./transform";
 import type { FormLayout } from "./types";
 
@@ -182,6 +183,12 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 			formLayoutToJsonSchema(layoutWithInternalType("url", { maxLength: 256 }))
 				.properties?.field,
 		).toMatchObject({ type: "string", format: "uri", maxLength: 256 });
+	});
+
+	it("attaches INTERNAL_TYPE_KEYWORD so the validation engine can match a data-type validator", () => {
+		const prop = formLayoutToJsonSchema(layoutWithInternalType("phone"))
+			.properties?.field as any;
+		expect(prop[INTERNAL_TYPE_KEYWORD]).toBe("phone");
 	});
 });
 

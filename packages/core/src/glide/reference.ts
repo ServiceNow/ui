@@ -22,6 +22,13 @@ import type { ReferenceDataRecord } from "./types";
 export const REFERENCE_KEYWORD = "x-snc-reference";
 
 /**
+ * Extension keyword marking a field's dictionary internal type (e.g.
+ * `ph_number`), read by the validation engine's `dataTypeRule`. Written by
+ * `transform.ts`.
+ */
+export const INTERNAL_TYPE_KEYWORD = "x-snc-internal-type";
+
+/**
  * Extension keyword marking a field whose options depend on another field —
  * a dependent choice list or a reference field with a field-driven reference
  * qualifier. Written by `transform.ts` onto both kinds.

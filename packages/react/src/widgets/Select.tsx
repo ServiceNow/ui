@@ -2,6 +2,7 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	isDisabled,
+	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
@@ -47,6 +48,7 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		sysId: formCtx?.sysId,
 		formData: formCtx?.data,
 		onClear: () => ctx.setValue(""),
+		onOptionsChange: ctx.setOptions,
 	});
 	const matched = options.some((opt) => opt.value === currentValue);
 	const showRequired = !!ctx.required && !isReadOnly(ctx) && !isDisabled(ctx);
@@ -88,7 +90,10 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				required={ctx.required || undefined}
 				disabled={isDisabled(ctx) || undefined}
 			>
-				<SelectTrigger aria-required={showRequired || undefined}>
+				<SelectTrigger
+					aria-required={showRequired || undefined}
+					aria-invalid={isInvalid(ctx) || undefined}
+				>
 					<SelectValue placeholder={placeholderOf(ctx)} />
 				</SelectTrigger>
 				<SelectContent>
