@@ -150,6 +150,121 @@ type NowSchemaFieldRenderContext = {
 Editable widgets call `setValue` on user input — that propagates back into
 the form's data and out via `onChange`.
 
+### `<NowList>`
+
+Renders a Glide record list as a table (sortable headers, per-column filter
+row, optional grouping + pagination). Like `<NowSchemaForm>`, props split into
+two mutually-exclusive modes.
+
+**Table mode** — the list fetches its own rows from Glide.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `table` | `string` | yes | Glide table name. The list fetches rows itself. |
+| `query` | `string` | no | Encoded query (`sysparm_query`), e.g. `active=true`. |
+| `columns` | `NowListColumn[]` | no | Order + overrides. Labels/types are inherited from the list layout when omitted. |
+| `fields` | `string[]` | no | Restrict fetched fields. Defaults to the `columns` fields (+ `sys_id`). |
+| `defaultSort` | `NowListSort` | no | Initial server-side sort; header clicks change it. Omit to follow the table's default order. |
+| `defaultLimit` | `number` | no | Initial page size. Defaults to `50`. |
+| `paginated` | `boolean` | no | Show the pager footer. Defaults to `true`. |
+| `pageSizeOptions` | `number[]` | no | "Records per page" options. Defaults to `[10, 20, 50, 100]`. |
+
+**Data mode** — BYO rows (already fetched / in memory). No Glide call.
+
+| Prop | Type | Required | Notes |
+|---|---|---|---|
+| `records` | `ListRecord[]` | yes | Pre-fetched rows in `ListRecord` shape (below). |
+| `columns` | `NowListColumn[]` | no | Omit to infer columns from the first row's `fields` (label = field name). |
+
+**Common** (either mode):
+
+| Prop | Type | Notes |
+|---|---|---|
+| `caption` | `React.ReactNode` | Accessible list title, shown above the table. |
+| `onRowClick` | `(record: ListRecord) => void` | Makes rows interactive (click + keyboard). |
+| `getRowKey` | `(record, index) => string` | Row key. Defaults to the record's `sysId` (falling back to index). |
+| `emptyMessage` | `React.ReactNode` | Shown when there are zero rows. Defaults to `"No records."`. |
+| `defaultGroupBy` | `string` | Group rows by a field into collapsible sections. Server-side in table mode, client-side in data mode. |
+| `hideFilter` | `boolean` | Drop the per-column filter row (shown by default). Opt out one column with `column.filterable: false`. |
+| `className` | `string` | Extra class on the root. |
+
+#### Record shape (data mode)
+
+```ts
+type ListRecord = {
+    sysId: string
+    fields: Record<string, { value: string; displayValue: string; link?: string }>
+    displayValue?: string   // the record's display field
+}
+```
+
+**A column's `field` is a key into `record.fields`, not a top-level property.**
+Flat records are the most common mistake:
+
+```tsx
+// ✗ WRONG — cells render blank / the list throws
+const records = [{ sysId: '1', number: 'INC0001', short_description: 'VPN down' }]
+
+// ✓ RIGHT
+const records = [{
+    sysId: '1',
+    fields: {
+        number: { value: 'INC0001', displayValue: 'INC0001' },
+        short_description: { value: 'VPN down', displayValue: 'VPN down' },
+    },
+}]
+```
+
+Cells show `displayValue` by default; set `column.raw` to show the stored
+`value` instead.
+
+#### `NowListColumn`
+
+```ts
+type NowListColumn = {
+    field: string                                  // key into record.fields
+    label?: React.ReactNode                        // defaults to the field name
+    raw?: boolean                                  // show value instead of displayValue
+    render?: (record: ListRecord) => React.ReactNode  // fully custom cell
+    width?: number | string
+    align?: 'start' | 'center' | 'end'             // defaults to 'start'
+    sortable?: boolean                             // table mode; default sortable
+    groupable?: boolean
+    filterable?: boolean
+}
+```
+
+#### Examples
+
+```tsx
+// Data mode — supply rows + columns
+<NowList
+    records={records}
+    columns={[
+        { field: 'number', label: 'Number', width: 140 },
+        { field: 'short_description', label: 'Short description' },
+    ]}
+    onRowClick={(r) => open(r.sysId)}
+/>
+
+// Table mode — the list fetches, sorts, filters, and pages itself
+<NowList
+    table="incident"
+    query="active=true"
+    columns={[
+        { field: 'number', label: 'Number' },
+        { field: 'short_description', label: 'Short description' },
+        { field: 'priority', label: 'Priority' },
+    ]}
+    defaultSort={{ field: 'number', dir: 'desc' }}
+    defaultGroupBy="priority"
+/>
+```
+
+Need a non-table layout (cards, custom markup)? Skip `<NowList>` and call the
+`useGlideList(table, { query, columns, groupBy, … })` hook directly — it returns
+`{ records, columns, total, loading, error, … }` and lets you render your own.
+
 ## Precedence (highest wins)
 
 For a single field's resolved widget choice + UI hints:
