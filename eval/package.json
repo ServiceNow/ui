@@ -1,0 +1,10 @@
+{
+	"name": "@servicenow/react-components-eval",
+	"private": true,
+	"type": "module",
+	"description": "Skill/agent eval harness for @servicenow/react-components — resolves the un-published local package via a Vite alias.",
+	"scripts": {
+		"eval": "node cli.js run",
+		"eval:dry": "node cli.js run --dry-run"
+	}
+}
