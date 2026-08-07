@@ -30,7 +30,15 @@ export const ContextMenuContent = React.forwardRef<
 
 export interface ContextMenuItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixContext.Item> {
+	/**
+	 * Keyboard hint shown right-aligned in the row (e.g. `⌘C`). Display only —
+	 * binding the key is up to you.
+	 */
 	shortcut?: React.ReactNode;
+	/**
+	 * `"danger"` styles the row as destructive.
+	 * @default "default"
+	 */
 	variant?: "default" | "danger";
 }
 

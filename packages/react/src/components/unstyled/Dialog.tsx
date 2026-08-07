@@ -9,6 +9,11 @@ export const DialogClose = RadixDialog.Close;
 
 export interface DialogContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDialog.Content> {
+	/**
+	 * Render the built-in "✕" close button in the corner. Turn off only when the
+	 * dialog offers another way out — Escape and the overlay click still work.
+	 * @default true
+	 */
 	showCloseButton?: boolean;
 }
 

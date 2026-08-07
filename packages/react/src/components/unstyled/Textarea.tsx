@@ -3,6 +3,11 @@ import { cx } from "../../lib/cx";
 
 export interface TextareaProps
 	extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+	/**
+	 * Mark the field as failing validation — sets `aria-invalid` and the error
+	 * styling.
+	 * @default false
+	 */
 	invalid?: boolean;
 }
 

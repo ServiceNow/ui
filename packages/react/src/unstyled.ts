@@ -60,14 +60,20 @@ export {
 	NowFormActions,
 	type NowFormActionsProps,
 	NowFormActionsProvider,
+	type NowFormCommonProps,
 	type NowFormProps,
+	type NowFormSchemaProps,
+	type NowFormTableProps,
 	useFormActions,
 } from "./components/unstyled/NowForm";
 export {
 	NowList,
 	type NowListColumn,
+	type NowListCommonProps,
+	type NowListDataProps,
 	type NowListProps,
 	type NowListSort,
+	type NowListTableProps,
 } from "./components/unstyled/NowList";
 export * from "./components/unstyled/Popover";
 export * from "./components/unstyled/Progress";

@@ -1,3 +1,7 @@
+/**
+ * Anything `cx` accepts: a class string, a number, a nested array, or a falsy
+ * value to skip — which is what makes `cond && "class"` work inline.
+ */
 export type ClassValue =
 	| string
 	| number
@@ -19,6 +23,15 @@ function collect(values: ClassValue[], out: string[]): void {
 	}
 }
 
+/**
+ * Join class names, dropping falsy values and flattening nested arrays.
+ *
+ *     cx("ds-button", size && `ds-button--${size}`, className)
+ *
+ * Whitespace inside a value is normalized, so passing a multi-class string is
+ * safe. No deduplication and no conditional-object syntax — this is the
+ * hundred-byte subset of `clsx` the components actually need.
+ */
 export function cx(...values: ClassValue[]): string {
 	const tokens: string[] = [];
 	collect(values, tokens);

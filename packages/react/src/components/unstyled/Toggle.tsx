@@ -3,6 +3,11 @@ import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
 import React from "react";
 import { cx } from "../../lib/cx";
 
+/**
+ * A standalone two-state button (bold, mute, …). Controlled via `pressed` /
+ * `onPressedChange`. For one-of-many or multi-select sets use
+ * {@link ToggleGroup} instead.
+ */
 export interface ToggleProps
 	extends React.ComponentPropsWithoutRef<typeof RadixToggle.Root> {}
 
@@ -18,6 +23,11 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
 	},
 );
 
+/**
+ * A segmented set of {@link ToggleGroupItem}s. `type="single"` behaves like a
+ * radio group (`value` is a string); `type="multiple"` allows any combination
+ * (`value` is a string array).
+ */
 export type ToggleGroupProps = React.ComponentPropsWithoutRef<
 	typeof RadixToggleGroup.Root
 >;
@@ -37,6 +47,7 @@ export const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
 	},
 );
 
+/** One segment of a {@link ToggleGroup}, identified by its `value`. */
 export interface ToggleGroupItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixToggleGroup.Item> {}
 

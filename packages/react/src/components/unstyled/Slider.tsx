@@ -2,6 +2,10 @@ import * as RadixSlider from "@radix-ui/react-slider";
 import React from "react";
 import { cx } from "../../lib/cx";
 
+/**
+ * `value` / `defaultValue` are arrays — one entry per thumb, so a two-element
+ * array renders a range slider. Falls back to `[50]` when neither is given.
+ */
 export interface SliderProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSlider.Root> {}
 

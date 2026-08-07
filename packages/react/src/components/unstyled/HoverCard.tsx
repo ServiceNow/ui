@@ -7,6 +7,10 @@ export const HoverCardTrigger = RadixHoverCard.Trigger;
 
 export interface HoverCardContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixHoverCard.Content> {
+	/**
+	 * Draw the arrow pointing back at the trigger.
+	 * @default true
+	 */
 	arrow?: boolean;
 }
 
