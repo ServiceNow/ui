@@ -68,6 +68,15 @@ export type FormActionsValue = {
 	 * (e.g. in a header) associates via `form={formId}` so it still submits.
 	 */
 	formId: string;
+	/**
+	 * Whether any field differs from the record as loaded (table mode) or as
+	 * last successfully submitted (schema mode). Read this to gate navigation
+	 * — e.g. confirm before running a router transition, or before calling a
+	 * consumer's own `onCancel`.
+	 */
+	isDirty: boolean;
+	/** Names of the fields that differ from the baseline. */
+	dirtyFields: string[];
 };
 
 /** Current form action state for descendant/registered action bars. */

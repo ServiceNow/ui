@@ -53,7 +53,21 @@ import { useGlideForm } from "../hooks/useGlideForm";
 import { type SubmitResult, useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
 import { NowField } from "./NowField";
-import { NowForm, UnknownFieldError } from "./NowForm";
+import {
+	NowForm,
+	NowFormActionsProvider,
+	UnknownFieldError,
+	useFormActions,
+} from "./NowForm";
+
+function DirtyProbe() {
+	const actions = useFormActions();
+	return (
+		<div data-testid="dirty-probe">
+			{String(actions?.isDirty)}:{(actions?.dirtyFields ?? []).join(",")}
+		</div>
+	);
+}
 
 /**
  * What `useGlideSubmit`'s `submit` really resolves with. The form reads
@@ -965,6 +979,93 @@ describe("NowForm — schema mode", () => {
 			expect(container.querySelector("legend")).toHaveTextContent("Details");
 		});
 	});
+
+	describe("dirty check", () => {
+		it("reports not dirty until a field is edited, then reports the changed field", () => {
+			render(
+				<NowFormActionsProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "", email: "" }}
+					/>
+				</NowFormActionsProvider>,
+			);
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+		});
+
+		it("clears once the edit is undone back to the baseline value", () => {
+			render(
+				<NowFormActionsProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "Alice", email: "" }}
+					/>
+				</NowFormActionsProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Bob" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:");
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+		});
+
+		it("resets to clean after a successful submit", async () => {
+			const onSubmit = vi.fn().mockResolvedValue(undefined);
+			render(
+				<NowFormActionsProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "", email: "" }}
+						onSubmit={onSubmit}
+					/>
+				</NowFormActionsProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:");
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:"),
+			);
+			// The just-saved value is the new baseline — editing back toward the
+			// old value is dirty again, not "still clean".
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+		});
+
+		it("stays dirty when submit fails", async () => {
+			const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
+			render(
+				<NowFormActionsProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "", email: "" }}
+						onSubmit={onSubmit}
+					/>
+				</NowFormActionsProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() => expect(screen.getByText("boom")).toBeInTheDocument());
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:");
+		});
+	});
 });
 
 /* ─── table mode ─── */
@@ -1718,6 +1819,52 @@ describe("NowForm — table mode", () => {
 			expect(onCreated).toHaveBeenCalledWith("new99");
 			// Still no reload — the draft form is thrown away, not re-read.
 			expect(reload).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("dirty check", () => {
+		it("is dirty after an edit and clean again once save reloads the record", async () => {
+			const submit = vi.fn().mockResolvedValue(undefined);
+			const reload = vi.fn().mockResolvedValue(undefined);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Alice", email: "" } }),
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideSubmit).mockReturnValue({
+				submit,
+				status: "idle",
+				error: null,
+			});
+			const { rerender } = render(
+				<NowFormActionsProvider>
+					<DirtyProbe />
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormActionsProvider>,
+			);
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Bob" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() => expect(submit).toHaveBeenCalled());
+			// The Glide reload returns the saved value as the new baseline.
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Bob", email: "" } }),
+				error: null,
+				reload,
+			});
+			rerender(
+				<NowFormActionsProvider>
+					<DirtyProbe />
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormActionsProvider>,
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:"),
+			);
 		});
 	});
 

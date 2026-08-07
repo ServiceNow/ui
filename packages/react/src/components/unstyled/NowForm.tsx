@@ -58,7 +58,9 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
+import { useDirtyCheck } from "../../hooks/useDirtyCheck";
 import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
@@ -512,6 +514,13 @@ function GlideBackedForm(props: NowFormTableProps) {
 	const [displayValues, setDisplayValues] = useState<Record<string, string>>(
 		{},
 	);
+	// Dirty-check baseline. Reseeded in lockstep with `data` below, so it
+	// reflects "the record as loaded" on first load and "as last saved" after
+	// a post-save reload — anything the user typed since either point counts
+	// as dirty.
+	const [dirtyBaseline, setDirtyBaseline] = useState<Record<string, unknown>>(
+		{},
+	);
 
 	// Recompute derived fields (e.g. priority from impact/urgency) as the user
 	// edits, via the table's data-lookup definitions.
@@ -528,6 +537,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		if (form) {
 			setData(form.data);
 			setDisplayValues(form.displayValues);
+			setDirtyBaseline(form.data);
 		}
 	}, [form]);
 
@@ -655,6 +665,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
+			initialData={dirtyBaseline}
 			onSubmit={onSubmit}
 			defaultSave={saveAndRefresh}
 			onDelete={onDelete}
@@ -725,6 +736,13 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	 * reload does.
 	 */
 	serverMessages?: ValidationFormMessage[];
+	/**
+	 * Dirty-check baseline from table mode — the record as loaded, reseeded
+	 * after a post-save reload. Schema mode has no such external signal, so it
+	 * tracks its own baseline (seeded at mount, reset after a successful
+	 * submit) instead.
+	 */
+	initialData?: Record<string, unknown>;
 };
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -758,6 +776,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		defaultDelete,
 		reload,
 		serverMessages = [],
+		initialData,
 		children,
 	} = props;
 
@@ -771,6 +790,16 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		defaultData ?? {},
 	);
 	const currentData = isControlled ? data : internalData;
+
+	// Dirty-check baseline for schema mode: captured once at mount (matching
+	// whatever `currentData` starts as) and reset after a successful submit.
+	// Table mode overrides this via `initialData`, reseeded externally on
+	// load/reload — see GlideBackedForm.
+	const [localBaseline, setLocalBaseline] =
+		useState<Record<string, unknown>>(currentData);
+	const dirtyBaseline = initialData ?? localBaseline;
+	const { isDirty, dirtyFields } = useDirtyCheck(dirtyBaseline, currentData);
+	useBeforeUnload(isDirty);
 
 	// Validation results from the last submit attempt. Field errors render
 	// beneath each field; form messages render as a summary above the footer.
@@ -996,6 +1025,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						}
 					}
 				}
+				// A resolved onSubmit/defaultSave means the save succeeded (a throw
+				// would have skipped straight to the catch below) — clear dirty
+				// state. No-op in table mode: its baseline comes from `initialData`,
+				// reseeded by GlideBackedForm once the post-save reload lands.
+				setLocalBaseline(currentData);
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
 				// failure — rethrow so it's loud in the console instead of hiding
@@ -1151,6 +1185,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				: {}),
 			actionError,
 			formId,
+			isDirty,
+			dirtyFields,
 		}),
 		[
 			visibleActions,
@@ -1163,6 +1199,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			showServerDetail,
 			actionError,
 			formId,
+			isDirty,
+			dirtyFields,
 		],
 	);
 

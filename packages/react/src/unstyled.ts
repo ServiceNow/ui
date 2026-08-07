@@ -89,6 +89,7 @@ export * from "./components/unstyled/Textarea";
 export * from "./components/unstyled/Toggle";
 export * from "./components/unstyled/Tooltip";
 export * from "./components/unstyled/Typeahead";
+export { useBeforeUnload } from "./hooks/useBeforeUnload";
 export {
 	type DataLookupUpdates,
 	type UseDataLookupOptions,
@@ -100,6 +101,7 @@ export {
 	type UseDependentChoicesResult,
 	useDependentChoices,
 } from "./hooks/useDependentChoices";
+export { type DirtyCheckResult, useDirtyCheck } from "./hooks/useDirtyCheck";
 export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
 export { type UseGlideListState, useGlideList } from "./hooks/useGlideList";
 export {

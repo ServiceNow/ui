@@ -100,6 +100,7 @@ export {
 	type FormActionContext,
 	type FormMode,
 } from "./components/unstyled/formActions";
+export { useBeforeUnload } from "./hooks/useBeforeUnload";
 export {
 	type DataLookupUpdates,
 	type UseDataLookupOptions,
@@ -111,6 +112,7 @@ export {
 	type UseDependentChoicesResult,
 	useDependentChoices,
 } from "./hooks/useDependentChoices";
+export { type DirtyCheckResult, useDirtyCheck } from "./hooks/useDirtyCheck";
 export {
 	type UseGlideActionsOptions,
 	type UseGlideActionsState,
