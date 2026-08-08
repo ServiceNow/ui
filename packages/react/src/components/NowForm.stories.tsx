@@ -5,15 +5,15 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
-import { NowSchemaField } from "./NowSchemaField";
-import type { NowSchemaFormProps } from "./NowSchemaForm";
-import { NowSchemaForm } from "./NowSchemaForm";
+import { NowField } from "./NowField";
+import type { NowFormProps } from "./NowForm";
+import { NowForm } from "./NowForm";
 
-type SchemaFormArgs = Extract<NowSchemaFormProps, { schema: JSONSchema7 }>;
+type SchemaFormArgs = Extract<NowFormProps, { schema: JSONSchema7 }>;
 
 const meta = {
-	title: "NowSchemaForm",
-	component: NowSchemaForm,
+	title: "NowForm",
+	component: NowForm,
 	parameters: { layout: "padded" },
 	argTypes: { onSubmit: { action: "submitted" } },
 	// `fn()` makes onSubmit a spy so play functions can assert on it.
@@ -55,12 +55,9 @@ export const Default: Story = {
 			sysUserFixture.data,
 		);
 		return useLive ? (
-			<NowSchemaForm
-				table="sys_user"
-				sysId="62826bf03710200044e0bfc8bcbe5df1"
-			/>
+			<NowForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" />
 		) : (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -79,11 +76,11 @@ const liveSnippet = `
 // Table mode — fetches live schema + record via \`storybook dev\`'s /api proxy.
 
 import React from "react";
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 
 export default function Story() {
   return (
-    <NowSchemaForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" />
+    <NowForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" />
   );
 }
 `.trim();
@@ -92,13 +89,13 @@ const schemaSnippet = `
 // Schema mode (BYO) — supply schema + data directly, no live instance required.
 
 import React, { useState } from "react";
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
 export default function Story() {
   const [data, setData] = useState(initialData);
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
@@ -122,7 +119,7 @@ ${useLive ? schemaSnippet : liveSnippet}
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 2. Schema filtered — selective render with NowSchemaField children
+ * 2. Schema filtered — selective render with NowField children
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const SchemaFiltered: Story = {
@@ -132,7 +129,7 @@ export const SchemaFiltered: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -141,13 +138,13 @@ export const SchemaFiltered: Story = {
 				submitLabel="Save"
 				selective
 			>
-				<NowSchemaField name="user_name" readOnly />
-				<NowSchemaField name="first_name" />
-				<NowSchemaField name="last_name" />
-				<NowSchemaField name="email" />
-				<NowSchemaField name="title" />
-				<NowSchemaField name="department" />
-			</NowSchemaForm>
+				<NowField name="user_name" readOnly />
+				<NowField name="first_name" />
+				<NowField name="last_name" />
+				<NowField name="email" />
+				<NowField name="title" />
+				<NowField name="department" />
+			</NowForm>
 		);
 	},
 };
@@ -156,26 +153,26 @@ makeLiveEditStory(SchemaFiltered, {
 	availableImports: sysUserImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm, NowSchemaField } from "@servicenow/react-components";
+import { NowForm, NowField } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
 export default function Story() {
   const [data, setData] = useState(initialData);
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
       onChange={setData}
       selective
     >
-      <NowSchemaField name="user_name" readOnly />
-      <NowSchemaField name="first_name" />
-      <NowSchemaField name="last_name" />
-      <NowSchemaField name="email" />
-      <NowSchemaField name="title" />
-      <NowSchemaField name="department" />
-    </NowSchemaForm>
+      <NowField name="user_name" readOnly />
+      <NowField name="first_name" />
+      <NowField name="last_name" />
+      <NowField name="email" />
+      <NowField name="title" />
+      <NowField name="department" />
+    </NowForm>
   );
 }
 `.trim(),
@@ -192,7 +189,7 @@ export const UiOverrides: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -200,14 +197,11 @@ export const UiOverrides: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="user_name" placeholder="e.g. john.doe" />
-				<NowSchemaField
-					name="email"
-					description="Where notifications are sent"
-				/>
-				<NowSchemaField name="notification" widget="radio" />
-				<NowSchemaField name="active" />
-			</NowSchemaForm>
+				<NowField name="user_name" placeholder="e.g. john.doe" />
+				<NowField name="email" description="Where notifications are sent" />
+				<NowField name="notification" widget="radio" />
+				<NowField name="active" />
+			</NowForm>
 		);
 	},
 };
@@ -216,30 +210,30 @@ makeLiveEditStory(UiOverrides, {
 	availableImports: sysUserImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm, NowSchemaField } from "@servicenow/react-components";
+import { NowForm, NowField } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
 export default function Story() {
   const [data, setData] = useState(initialData);
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
       onChange={setData}
     >
-      <NowSchemaField name="user_name" placeholder="e.g. john.doe" />
-      <NowSchemaField name="email" description="Where notifications are sent" />
-      <NowSchemaField name="notification" widget="radio" />
-      <NowSchemaField name="active" />
-    </NowSchemaForm>
+      <NowField name="user_name" placeholder="e.g. john.doe" />
+      <NowField name="email" description="Where notifications are sent" />
+      <NowField name="notification" widget="radio" />
+      <NowField name="active" />
+    </NowForm>
   );
 }
 `.trim(),
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 4. Custom render — NowSchemaField render escape hatch
+ * 4. Custom render — NowField render escape hatch
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const CustomRender: Story = {
@@ -249,7 +243,7 @@ export const CustomRender: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -257,7 +251,7 @@ export const CustomRender: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField
+				<NowField
 					name="first_name"
 					render={({ value, setValue }) => (
 						<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -291,7 +285,7 @@ export const CustomRender: Story = {
 						</div>
 					)}
 				/>
-			</NowSchemaForm>
+			</NowForm>
 		);
 	},
 };
@@ -300,19 +294,19 @@ makeLiveEditStory(CustomRender, {
 	availableImports: sysUserImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm, NowSchemaField } from "@servicenow/react-components";
+import { NowForm, NowField } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
 export default function Story() {
   const [data, setData] = useState(initialData);
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
       onChange={setData}
     >
-      <NowSchemaField
+      <NowField
         name="first_name"
         render={({ value, setValue }) => (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -337,7 +331,7 @@ export default function Story() {
           </div>
         )}
       />
-    </NowSchemaForm>
+    </NowForm>
   );
 }
 `.trim(),
@@ -354,7 +348,7 @@ export const InterceptSubmit: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -416,7 +410,7 @@ makeLiveEditStory(InterceptSubmit, {
 	availableImports: sysUserImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
 // onSubmit receives { data, preventDefault, validateField, validateForm,
@@ -434,7 +428,7 @@ import { schema, ui, initialData } from "story:preset";
 export default function Story() {
   const [data, setData] = useState(initialData);
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
@@ -504,7 +498,7 @@ export const BYOSchema: Story = {
 			formFixtures.byoSchema.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={formFixtures.byoSchema.schema}
 				ui={formFixtures.byoSchema.ui}
 				data={data}
@@ -520,7 +514,7 @@ makeLiveEditStory(BYOSchema, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 
 const schema = {
   type: "object",
@@ -555,7 +549,7 @@ export default function Story() {
     published: true,
   });
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
@@ -578,7 +572,7 @@ export const KitchenSink: Story = {
 			formFixtures.kitchenSink.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={formFixtures.kitchenSink.schema}
 				ui={formFixtures.kitchenSink.ui}
 				data={data}
@@ -594,7 +588,7 @@ makeLiveEditStory(KitchenSink, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 
 const schema = {
   type: "object",
@@ -685,7 +679,7 @@ export default function Story() {
     unknown_type: "(binary data)",
   });
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
@@ -852,7 +846,7 @@ export const CustomValidate: Story = {
 			assigned_to: "", // nothing selected
 		});
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={allTypesSchema}
 				ui={allTypesUi}
 				data={data}
@@ -863,19 +857,19 @@ export const CustomValidate: Story = {
 				}}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="short_description" validate={requiredValidate} />
-				<NowSchemaField name="email" validate={emailValidate} />
-				<NowSchemaField name="priority_count" validate={priorityValidate} />
-				<NowSchemaField name="state" validate={requiredValidate} />
-				<NowSchemaField name="urgency" validate={requiredValidate} />
-				<NowSchemaField name="active" validate={activeValidate} />
-				<NowSchemaField name="description" validate={descriptionValidate} />
-				<NowSchemaField name="mobile_phone" validate={mobilePhoneValidate} />
-				<NowSchemaField name="homepage" validate={homepageValidate} />
-				<NowSchemaField name="start_date" validate={dateValidate} />
-				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
-				<NowSchemaField name="access_code" validate={accessCodeValidate} />
-			</NowSchemaForm>
+				<NowField name="short_description" validate={requiredValidate} />
+				<NowField name="email" validate={emailValidate} />
+				<NowField name="priority_count" validate={priorityValidate} />
+				<NowField name="state" validate={requiredValidate} />
+				<NowField name="urgency" validate={requiredValidate} />
+				<NowField name="active" validate={activeValidate} />
+				<NowField name="description" validate={descriptionValidate} />
+				<NowField name="mobile_phone" validate={mobilePhoneValidate} />
+				<NowField name="homepage" validate={homepageValidate} />
+				<NowField name="start_date" validate={dateValidate} />
+				<NowField name="reminder_at" validate={dateTimeValidate} />
+				<NowField name="access_code" validate={accessCodeValidate} />
+			</NowForm>
 		);
 	},
 };
@@ -884,7 +878,7 @@ makeLiveEditStory(CustomValidate, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm, NowSchemaField } from "@servicenow/react-components";
+import { NowForm, NowField } from "@servicenow/react-components";
 
 // Custom validators — each takes { value, data, preventDefault }.
 // Calling preventDefault() makes this validator's return value authoritative
@@ -945,20 +939,20 @@ export default function Story() {
     start_date: '13/45/2026',
   });
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       data={data}
       onChange={setData}
       onSubmit={({ data }) => alert('All fields valid — submitted:\\n' + JSON.stringify(data, null, 2))}
       submitLabel="Save"
     >
-      <NowSchemaField name="short_description" validate={requiredValidate} />
-      <NowSchemaField name="email" validate={emailValidate} />
-      <NowSchemaField name="priority_count" validate={priorityValidate} />
-      <NowSchemaField name="state" validate={requiredValidate} />
-      <NowSchemaField name="active" validate={activeValidate} />
-      <NowSchemaField name="start_date" validate={dateValidate} />
-    </NowSchemaForm>
+      <NowField name="short_description" validate={requiredValidate} />
+      <NowField name="email" validate={emailValidate} />
+      <NowField name="priority_count" validate={priorityValidate} />
+      <NowField name="state" validate={requiredValidate} />
+      <NowField name="active" validate={activeValidate} />
+      <NowField name="start_date" validate={dateValidate} />
+    </NowForm>
   );
 }
 `.trim(),
@@ -974,7 +968,7 @@ export const Empty: Story = {
 	render: () => {
 		const [data, setData] = useState<Record<string, unknown>>({});
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={formFixtures.empty.schema}
 				ui={formFixtures.empty.ui}
 				data={data}
@@ -988,7 +982,7 @@ makeLiveEditStory(Empty, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 
 const schema = { type: "object", properties: {} };
 const ui = { fields: {} };
@@ -996,7 +990,7 @@ const ui = { fields: {} };
 export default function Story() {
   const [data, setData] = useState({});
   return (
-    <NowSchemaForm
+    <NowForm
       schema={schema}
       ui={ui}
       data={data}
@@ -1024,7 +1018,7 @@ export const FillAndSubmit: Story = {
 			formFixtures.byoSchema.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={formFixtures.byoSchema.schema}
 				ui={formFixtures.byoSchema.ui}
 				data={data}
@@ -1079,7 +1073,7 @@ export const DefaultInteraction: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -1121,7 +1115,7 @@ export const SchemaFilteredInteraction: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -1130,13 +1124,13 @@ export const SchemaFilteredInteraction: Story = {
 				submitLabel="Save"
 				selective
 			>
-				<NowSchemaField name="user_name" readOnly />
-				<NowSchemaField name="first_name" />
-				<NowSchemaField name="last_name" />
-				<NowSchemaField name="email" />
-				<NowSchemaField name="title" />
-				<NowSchemaField name="department" />
-			</NowSchemaForm>
+				<NowField name="user_name" readOnly />
+				<NowField name="first_name" />
+				<NowField name="last_name" />
+				<NowField name="email" />
+				<NowField name="title" />
+				<NowField name="department" />
+			</NowForm>
 		);
 	},
 	play: async ({ canvasElement, args }) => {
@@ -1184,7 +1178,7 @@ export const UiOverridesInteraction: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -1192,14 +1186,11 @@ export const UiOverridesInteraction: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="user_name" placeholder="e.g. john.doe" />
-				<NowSchemaField
-					name="email"
-					description="Where notifications are sent"
-				/>
-				<NowSchemaField name="notification" widget="radio" />
-				<NowSchemaField name="active" />
-			</NowSchemaForm>
+				<NowField name="user_name" placeholder="e.g. john.doe" />
+				<NowField name="email" description="Where notifications are sent" />
+				<NowField name="notification" widget="radio" />
+				<NowField name="active" />
+			</NowForm>
 		);
 	},
 	play: async ({ canvasElement, args }) => {
@@ -1236,7 +1227,7 @@ export const UiOverridesInteraction: Story = {
 };
 
 /* ── Custom render — interaction test ──────────────────────────────────────
- * Mirrors CustomRender: a NowSchemaField render escape hatch replaces the
+ * Mirrors CustomRender: a NowField render escape hatch replaces the
  * default string widget for first_name with a custom <input>. Typing into
  * it updates the value via setValue.
  * ───────────────────────────────────────────────────────────────────────── */
@@ -1249,7 +1240,7 @@ export const CustomRenderInteraction: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -1257,7 +1248,7 @@ export const CustomRenderInteraction: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField
+				<NowField
 					name="first_name"
 					render={({ value, setValue }) => (
 						<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1291,7 +1282,7 @@ export const CustomRenderInteraction: Story = {
 						</div>
 					)}
 				/>
-			</NowSchemaForm>
+			</NowForm>
 		);
 	},
 	play: async ({ canvasElement, args }) => {
@@ -1335,7 +1326,7 @@ export const InterceptSubmitInteraction: Story = {
 			sysUserFixture.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
 				data={data}
@@ -1431,7 +1422,7 @@ export const KitchenSinkInteraction: Story = {
 			formFixtures.kitchenSink.data,
 		);
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={formFixtures.kitchenSink.schema}
 				ui={formFixtures.kitchenSink.ui}
 				data={data}
@@ -1504,7 +1495,7 @@ export const EmptyInteraction: Story = {
 	render: () => {
 		const [data, setData] = useState<Record<string, unknown>>({});
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={formFixtures.empty.schema}
 				ui={formFixtures.empty.ui}
 				data={data}
@@ -1550,7 +1541,7 @@ export const ValidationAllTypesInteraction: Story = {
 			assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
 		});
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={allTypesSchema}
 				ui={allTypesUi}
 				data={data}
@@ -1558,19 +1549,19 @@ export const ValidationAllTypesInteraction: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="short_description" validate={requiredValidate} />
-				<NowSchemaField name="email" validate={emailValidate} />
-				<NowSchemaField name="priority_count" validate={priorityValidate} />
-				<NowSchemaField name="state" validate={requiredValidate} />
-				<NowSchemaField name="urgency" validate={requiredValidate} />
-				<NowSchemaField name="active" validate={activeValidate} />
-				<NowSchemaField name="description" validate={descriptionValidate} />
-				<NowSchemaField name="mobile_phone" validate={mobilePhoneValidate} />
-				<NowSchemaField name="homepage" validate={homepageValidate} />
-				<NowSchemaField name="start_date" validate={dateValidate} />
-				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
-				<NowSchemaField name="access_code" validate={accessCodeValidate} />
-			</NowSchemaForm>
+				<NowField name="short_description" validate={requiredValidate} />
+				<NowField name="email" validate={emailValidate} />
+				<NowField name="priority_count" validate={priorityValidate} />
+				<NowField name="state" validate={requiredValidate} />
+				<NowField name="urgency" validate={requiredValidate} />
+				<NowField name="active" validate={activeValidate} />
+				<NowField name="description" validate={descriptionValidate} />
+				<NowField name="mobile_phone" validate={mobilePhoneValidate} />
+				<NowField name="homepage" validate={homepageValidate} />
+				<NowField name="start_date" validate={dateValidate} />
+				<NowField name="reminder_at" validate={dateTimeValidate} />
+				<NowField name="access_code" validate={accessCodeValidate} />
+			</NowForm>
 		);
 	},
 	play: async ({ canvasElement, args }) => {
@@ -1789,7 +1780,7 @@ export const ValidationAllTypesPassInteraction: Story = {
 			assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
 		});
 		return (
-			<NowSchemaForm
+			<NowForm
 				schema={allTypesSchema}
 				ui={allTypesUi}
 				data={data}
@@ -1797,19 +1788,19 @@ export const ValidationAllTypesPassInteraction: Story = {
 				onSubmit={onSubmit}
 				submitLabel="Save"
 			>
-				<NowSchemaField name="short_description" validate={requiredValidate} />
-				<NowSchemaField name="email" validate={emailValidate} />
-				<NowSchemaField name="priority_count" validate={priorityValidate} />
-				<NowSchemaField name="state" validate={requiredValidate} />
-				<NowSchemaField name="urgency" validate={requiredValidate} />
-				<NowSchemaField name="active" validate={activeValidate} />
-				<NowSchemaField name="description" validate={descriptionValidate} />
-				<NowSchemaField name="mobile_phone" validate={mobilePhoneValidate} />
-				<NowSchemaField name="homepage" validate={homepageValidate} />
-				<NowSchemaField name="start_date" validate={dateValidate} />
-				<NowSchemaField name="reminder_at" validate={dateTimeValidate} />
-				<NowSchemaField name="access_code" validate={accessCodeValidate} />
-			</NowSchemaForm>
+				<NowField name="short_description" validate={requiredValidate} />
+				<NowField name="email" validate={emailValidate} />
+				<NowField name="priority_count" validate={priorityValidate} />
+				<NowField name="state" validate={requiredValidate} />
+				<NowField name="urgency" validate={requiredValidate} />
+				<NowField name="active" validate={activeValidate} />
+				<NowField name="description" validate={descriptionValidate} />
+				<NowField name="mobile_phone" validate={mobilePhoneValidate} />
+				<NowField name="homepage" validate={homepageValidate} />
+				<NowField name="start_date" validate={dateValidate} />
+				<NowField name="reminder_at" validate={dateTimeValidate} />
+				<NowField name="access_code" validate={accessCodeValidate} />
+			</NowForm>
 		);
 	},
 	play: async ({ canvasElement, args }) => {

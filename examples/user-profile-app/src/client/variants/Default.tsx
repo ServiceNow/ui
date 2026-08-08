@@ -1,4 +1,4 @@
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 
 /**
  * Variant 1 — table mode.
@@ -7,5 +7,5 @@ import { NowSchemaForm } from "@servicenow/react-components";
  * No children, no manual data wiring. The shortest possible consumer.
  */
 export default function Default({ sysId }: { sysId: string }) {
-	return <NowSchemaForm table="sys_user" sysId={sysId} />;
+	return <NowForm table="sys_user" sysId={sysId} />;
 }

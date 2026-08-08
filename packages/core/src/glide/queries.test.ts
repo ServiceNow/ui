@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildFormQuery,
-	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+	NOW_UI_FORM_OPERATION_NAME,
 	OPTIONAL_DICTIONARY_FIELDS,
 } from "./queries";
 
 describe("buildFormQuery", () => {
 	it("includes the operation name", () => {
-		expect(buildFormQuery()).toContain(
-			`query ${NOW_SCHEMA_UI_FORM_OPERATION_NAME}`,
-		);
+		expect(buildFormQuery()).toContain(`query ${NOW_UI_FORM_OPERATION_NAME}`);
 	});
 
 	it("includes all OPTIONAL_DICTIONARY_FIELDS by default", () => {
@@ -45,7 +43,7 @@ describe("buildFormQuery", () => {
 	it("produces a stable snapshot", () => {
 		expect(buildFormQuery()).toMatchInlineSnapshot(`
 			"
-			    query nowSchemaUiForm(
+			    query nowUiForm(
 			        $table: String!
 			        $view: String
 			        $layoutSysId: String

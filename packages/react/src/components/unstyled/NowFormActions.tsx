@@ -2,7 +2,7 @@
  * <NowFormActions> — the form's action bar, rendered anywhere.
  *
  * Renders the Save / platform / Delete / Cancel buttons for the nearest bound
- * form. <NowSchemaForm> renders this internally as its footer; you can also
+ * form. <NowForm> renders this internally as its footer; you can also
  * render it yourself — inside the form's `children`, or outside the form
  * entirely (e.g. an app header) as long as it's under the same
  * <NowFormActionsProvider>. Every instance shares one run state, so pressing a
@@ -10,7 +10,7 @@
  *
  *     <NowFormActionsProvider>
  *       <header className="toolbar"><NowFormActions /></header>
- *       <NowSchemaForm table="incident" hideActions />
+ *       <NowForm table="incident" hideActions />
  *     </NowFormActionsProvider>
  *
  * Renders nothing when no form is bound or the form has no visible actions.

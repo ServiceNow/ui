@@ -1,6 +1,6 @@
 /**
  * Returns a `remove` handler that deletes a record via the Glide record API.
- * Used internally by <NowSchemaForm> in `table` mode to wire the default
+ * Used internally by <NowForm> in `table` mode to wire the default
  * Delete action; exposed for consumers who want to drive delete manually.
  *
  *     const { remove, status, error } = useGlideDelete('sys_user', sysId)

@@ -4,9 +4,9 @@
 			"id": 1,
 			"name": "byo-schema-form",
 			"difficulty": "simple",
-			"text": "Build a React component that renders a form for editing an incident. Use NowSchemaForm from @servicenow/react-components in schema (BYO) mode with an inline JSON Schema that has a required string field `short_description` and a string field `description`. Seed initial values with defaultData. Wire an onSubmit handler so the Save button renders. Export the component as the default export. Do not fetch from a Glide table.",
+			"text": "Build a React component that renders a form for editing an incident. Use NowForm from @servicenow/react-components in schema (BYO) mode with an inline JSON Schema that has a required string field `short_description` and a string field `description`. Seed initial values with defaultData. Wire an onSubmit handler so the Save button renders. Export the component as the default export. Do not fetch from a Glide table.",
 			"assertions": [
-				"Imports NowSchemaForm from \"@servicenow/react-components\"",
+				"Imports NowForm from \"@servicenow/react-components\"",
 				"Passes a JSON Schema object via the `schema` prop (schema/BYO mode), not `table`/`sysId`",
 				"Provides initial values via `defaultData` (uncontrolled) or `data`+`onChange` (controlled)",
 				"Wires an onSubmit handler (in schema/BYO mode the Save button only renders when a save is wired)",
@@ -33,9 +33,9 @@
 			"id": 3,
 			"name": "form-ui-override",
 			"difficulty": "medium",
-			"text": "Build a React component using NowSchemaForm in schema (BYO) mode. The schema has fields `priority` (string) and `assigned_to` (string). Use a UI schema to render `priority` as a select with the options Low, Medium, High. Provide a custom submitLabel of \"Update incident\" and wire an onSubmit handler so the button renders. Export the component as the default export.",
+			"text": "Build a React component using NowForm in schema (BYO) mode. The schema has fields `priority` (string) and `assigned_to` (string). Use a UI schema to render `priority` as a select with the options Low, Medium, High. Provide a custom submitLabel of \"Update incident\" and wire an onSubmit handler so the button renders. Export the component as the default export.",
 			"assertions": [
-				"Imports NowSchemaForm from \"@servicenow/react-components\"",
+				"Imports NowForm from \"@servicenow/react-components\"",
 				"Uses schema (BYO) mode with a `schema` prop",
 				"Supplies a `ui` schema that targets the `priority` field (e.g. fields.priority with a ui:widget/select hint)",
 				"Sets submitLabel to \"Update incident\" and wires onSubmit so the submit button renders",

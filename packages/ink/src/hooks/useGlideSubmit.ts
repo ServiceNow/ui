@@ -1,6 +1,6 @@
 /**
  * Returns an `onSubmit` handler that persists the form's data via the Glide
- * record API. Used internally by <NowSchemaForm> in `table` mode; exposed
+ * record API. Used internally by <NowForm> in `table` mode; exposed
  * for consumers who want to drive submit manually. Mirrors the React
  * adapter's hook.
  */

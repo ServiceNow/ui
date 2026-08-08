@@ -1,4 +1,4 @@
-import { NowSchemaField, NowSchemaForm } from "@servicenow/react-components";
+import { NowField, NowForm } from "@servicenow/react-components";
 
 /**
  * Variant 5 — custom render functions.
@@ -9,8 +9,8 @@ import { NowSchemaField, NowSchemaForm } from "@servicenow/react-components";
  */
 export default function CustomRender({ sysId }: { sysId: string }) {
 	return (
-		<NowSchemaForm table="sys_user" sysId={sysId}>
-			<NowSchemaField
+		<NowForm table="sys_user" sysId={sysId}>
+			<NowField
 				name="first_name"
 				render={({ value, setValue }) => (
 					<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -42,6 +42,6 @@ export default function CustomRender({ sysId }: { sysId: string }) {
 					</div>
 				)}
 			/>
-		</NowSchemaForm>
+		</NowForm>
 	);
 }

@@ -5,7 +5,7 @@ system prompt, asks a model to build a component from a realistic prompt, then
 grades the generated code on four axes and composites a score.
 
 The whole point of the design: **generated code that does
-`import { NowSchemaForm } from "@servicenow/react-components"` is graded against
+`import { NowForm } from "@servicenow/react-components"` is graded against
 the real, un-published workspace package — no `npm publish`, no registry, no
 `pnpm link`.** Resolution happens through a Vite alias to `packages/react/src`
 (the same mechanism Storybook and the interaction tests already rely on).

@@ -3,7 +3,7 @@
  *
  * Side-effect on import: registers the default widget catalog (the Ink
  * equivalent of the React adapter's catalog). Import this package once
- * before rendering a <NowSchemaForm>.
+ * before rendering a <NowForm>.
  */
 
 import { registerDefaultWidgets } from "./widgets/index";
@@ -44,19 +44,19 @@ export {
 	useFormContext,
 } from "./components/FormContext";
 export {
+	NowField,
+	type NowFieldProps,
+	type NowFieldRenderContext,
+} from "./components/NowField";
+export {
+	NowForm,
+	type NowFormProps,
+} from "./components/NowForm";
+export {
 	NowList,
 	type NowListColumn,
 	type NowListProps,
 } from "./components/NowList";
-export {
-	NowSchemaField,
-	type NowSchemaFieldProps,
-	type NowSchemaFieldRenderContext,
-} from "./components/NowSchemaField";
-export {
-	NowSchemaForm,
-	type NowSchemaFormProps,
-} from "./components/NowSchemaForm";
 /* ─── glide hooks (auto-wired by table mode; exported for manual use) ─── */
 export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
 export {

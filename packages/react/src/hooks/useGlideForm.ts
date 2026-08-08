@@ -2,13 +2,13 @@
  * Loads schema + record + layout for a (table, sysId) pair via the
  * `loadGlideForm` core loader and exposes them as React state.
  *
- * Used internally by <NowSchemaForm> when the `table` prop is given.
+ * Used internally by <NowForm> when the `table` prop is given.
  * Also exported so consumers can drive things manually — useful when they
  * need to transform the schema before passing it on.
  *
  *     const { form, error } = useGlideForm('sys_user', sysId)
  *     const filtered = useMemo(() => trimFields(form?.schema), [form])
- *     <NowSchemaForm schema={filtered} ... />
+ *     <NowForm schema={filtered} ... />
  *
  * Optional `options` mirror the loader's variables — `view`, `query`,
  * `parentTable`, etc. — so consumers can target a specific form view or

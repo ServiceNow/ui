@@ -1,6 +1,6 @@
 /**
  * Vite dev-server proxy so `storybook dev` can talk to a real ServiceNow
- * instance. NowSchemaForm/NowList call relative `/api/now/...` endpoints
+ * instance. NowForm/NowList call relative `/api/now/...` endpoints
  * (see packages/core/src/glide/api.ts) expecting same-origin auth
  * (`window.g_ck` + session cookie), which doesn't exist in the Storybook
  * iframe — those calls 404 unless something stands in for the instance

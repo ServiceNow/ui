@@ -2,7 +2,7 @@
  * HTTP client for the ServiceNow instance.
  *
  * Two operations:
- *   - `fetchFormLayout` — POST /api/now/graphql with the nowSchemaUiForm
+ *   - `fetchFormLayout` — POST /api/now/graphql with the nowUiForm
  *     operation. Returns combined layout + metadata + record values.
  *   - `updateRecord`    — PUT /api/now/ui/glideRecord/{table}/{sys_id} for
  *     save (still REST; no GraphQL mutation in use yet).
@@ -67,7 +67,7 @@ async function getHttp(): Promise<SnHttpClient> {
 import { buildFilterQuery, type ListFilters } from "./filters";
 import {
 	buildFormQuery,
-	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+	NOW_UI_FORM_OPERATION_NAME,
 	OPTIONAL_DICTIONARY_FIELDS,
 	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
@@ -165,7 +165,7 @@ export async function fetchFormData(
 	const post = async (query: string): Promise<GraphQLFormLayoutResponse> => {
 		const response = await http.request("/api/now/graphql", "POST", {
 			data: {
-				operationName: NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+				operationName: NOW_UI_FORM_OPERATION_NAME,
 				query,
 				variables: requestVariables,
 			},

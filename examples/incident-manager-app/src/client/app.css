@@ -1,7 +1,7 @@
 /*
  * Shell layout for the Incident Response Manager. All colors / spacing / type
  * read from the library's `--ds-*` design tokens (delivered by the package at
- * runtime), so the chrome re-themes together with the NowList / NowSchemaForm
+ * runtime), so the chrome re-themes together with the NowList / NowForm
  * primitives — off the host `--now-*` vars inside ServiceNow, or the token
  * fallbacks standalone.
  */

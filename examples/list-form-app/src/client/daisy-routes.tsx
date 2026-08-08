@@ -8,12 +8,12 @@
  */
 
 import { Button } from "@servicenow/react-components/unstyled/Button";
-import { NowList } from "@servicenow/react-components/unstyled/NowList";
 import {
+	NowForm,
 	NowFormActions,
 	NowFormActionsProvider,
-	NowSchemaForm,
-} from "@servicenow/react-components/unstyled/NowSchemaForm";
+} from "@servicenow/react-components/unstyled/NowForm";
+import { NowList } from "@servicenow/react-components/unstyled/NowList";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { createRoutePages } from "./routes";
 import { DaisyThemeProvider } from "./use-daisy-theme";
@@ -22,7 +22,7 @@ const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 	ui: {
 		Button,
 		NowList,
-		NowSchemaForm,
+		NowForm,
 		NowFormActions,
 		NowFormActionsProvider,
 	},

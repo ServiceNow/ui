@@ -2,7 +2,7 @@
 
 Terminal demo of [`@servicenow/ink-components`](../../packages/ink) — the
 Ink front end for schema-driven ServiceNow forms. Browse a table with
-`<NowList>`, open a row, and edit it in `<NowSchemaForm>`.
+`<NowList>`, open a row, and edit it in `<NowForm>`.
 
 ## Run
 
@@ -68,6 +68,6 @@ In `--offline` mode they render read-only.
 The browser gets auth for free (session cookie + `window.g_ck`); a Node CLI
 doesn't, so [`src/connect.ts`](./src/connect.ts) reads now-sdk's stored
 credentials, logs in for a cookie jar + `X-UserToken`, and installs a `fetch`
-client on core via `setHttpClient`. From there `<NowSchemaForm table sysId>`
+client on core via `setHttpClient`. From there `<NowForm table sysId>`
 works exactly as in the browser. `--offline` feeds a bundled sample instead
 (see [`src/sample.ts`](./src/sample.ts)).

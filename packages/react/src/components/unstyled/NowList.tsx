@@ -2,7 +2,7 @@
  * <NowList> — a record list styled like the ServiceNow Workspace list.
  *
  * Two input shapes, mutually exclusive at the type level (mirrors
- * <NowSchemaForm>):
+ * <NowForm>):
  *
  *   1. Table mode (Glide-backed) — the list fetches its own rows via the
  *      `loadGlideList` core loader (the `GlideListLayout` GraphQL backend),

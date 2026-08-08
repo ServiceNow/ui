@@ -162,8 +162,8 @@ export default defineConfig([
 			index: "src/index.ts",
 			...styledEntries,
 			FieldWrapper: "src/components/FieldWrapper.tsx",
-			NowSchemaForm: "src/components/NowSchemaForm.tsx",
-			NowSchemaField: "src/components/NowSchemaField.tsx",
+			NowForm: "src/components/NowForm.tsx",
+			NowField: "src/components/NowField.tsx",
 			NowList: "src/components/NowList.tsx",
 
 			// Hooks
@@ -190,8 +190,8 @@ export default defineConfig([
 			unstyled: "src/unstyled.ts",
 			...unstyledEntries,
 			"unstyled/FieldWrapper": "src/components/unstyled/FieldWrapper.tsx",
-			"unstyled/NowSchemaForm": "src/components/unstyled/NowSchemaForm.tsx",
-			"unstyled/NowSchemaField": "src/components/unstyled/NowSchemaField.tsx",
+			"unstyled/NowForm": "src/components/unstyled/NowForm.tsx",
+			"unstyled/NowField": "src/components/unstyled/NowField.tsx",
 			"unstyled/NowList": "src/components/unstyled/NowList.tsx",
 		},
 		clean: false,

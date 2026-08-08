@@ -1,6 +1,6 @@
 @import "../tokens.css";
 /**
- * Default styles for the React `<NowSchemaForm>` component.
+ * Default styles for the React `<NowForm>` component.
  *
  * Themed off the `--ds-*` design tokens (see tokens.css) so the form chrome
  * re-themes with the primitives — labels, borders, the submit button, and

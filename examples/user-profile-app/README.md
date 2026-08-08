@@ -1,6 +1,6 @@
 # `user-profile-app`
 
-A minimal now-sdk app rendering `<NowSchemaForm>` against `sys_user`. Each
+A minimal now-sdk app rendering `<NowForm>` against `sys_user`. Each
 file under [`src/client/variants/`](./src/client/variants) is a self-contained
 pattern you can read and copy. `app.tsx` is just a sys_id input + a radio
 picker to switch between variants; everything else is now-sdk scaffolding.

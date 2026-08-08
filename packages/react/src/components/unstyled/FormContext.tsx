@@ -1,6 +1,6 @@
 /**
  * Read-only context exposing the form's current state to descendants. v1
- * doesn't expose this publicly (NowSchemaForm + NowSchemaField are the API);
+ * doesn't expose this publicly (NowForm + NowField are the API);
  * it exists to keep the internal wiring tidy.
  */
 
@@ -30,7 +30,7 @@ export function useFormContext(): FormContextValue {
 	const ctx = useContext(FormContext);
 	if (!ctx) {
 		throw new Error(
-			"[ui-components] useFormContext must be used inside <NowSchemaForm>.",
+			"[ui-components] useFormContext must be used inside <NowForm>.",
 		);
 	}
 	return ctx;

@@ -12,7 +12,7 @@ import { useState } from "react";
 import ByoSchema from "./variants/ByoSchema";
 import CustomRender from "./variants/CustomRender";
 import Default from "./variants/Default";
-import SchemaFiltered from "./variants/SchemaFiltered";
+import Selective from "./variants/Selective";
 import UiOverrides from "./variants/UiOverrides";
 
 /**
@@ -29,7 +29,7 @@ import UiOverrides from "./variants/UiOverrides";
  */
 type VariantId =
 	| "default"
-	| "schema-filtered"
+	| "selective"
 	| "ui-overrides"
 	| "custom-render"
 	| "byo-schema";
@@ -41,14 +41,14 @@ const VARIANTS: { id: VariantId; label: string; blurb: string }[] = [
 		blurb: "Glide schema + record, rendered as-is.",
 	},
 	{
-		id: "schema-filtered",
+		id: "selective",
 		label: "Selective markup",
-		blurb: "Render only the fields listed in <NowSchemaField> children.",
+		blurb: "Render only the fields listed in <NowField> children.",
 	},
 	{
 		id: "ui-overrides",
 		label: "UI overrides",
-		blurb: "Default mode + per-field <NowSchemaField> tweaks.",
+		blurb: "Default mode + per-field <NowField> tweaks.",
 	},
 	{
 		id: "custom-render",
@@ -73,7 +73,7 @@ export default function App() {
 					<div>
 						<CardTitle>User profile</CardTitle>
 						<p className="example__blurb">
-							Powered by <code>&lt;NowSchemaForm&gt;</code> from{" "}
+							Powered by <code>&lt;NowForm&gt;</code> from{" "}
 							<code>@servicenow/react-components</code>. Enter a user sys_id and
 							pick a variant.
 						</p>
@@ -121,9 +121,7 @@ export default function App() {
 						) : sysId ? (
 							<>
 								{variant === "default" && <Default sysId={sysId} />}
-								{variant === "schema-filtered" && (
-									<SchemaFiltered sysId={sysId} />
-								)}
+								{variant === "selective" && <Selective sysId={sysId} />}
 								{variant === "ui-overrides" && <UiOverrides sysId={sysId} />}
 								{variant === "custom-render" && <CustomRender sysId={sysId} />}
 							</>

@@ -1,4 +1,4 @@
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 import type { JSONSchema7 } from "json-schema";
 
 const schema: JSONSchema7 = {
@@ -12,7 +12,7 @@ const schema: JSONSchema7 = {
 
 export default function IncidentForm() {
 	return (
-		<NowSchemaForm
+		<NowForm
 			schema={schema}
 			defaultData={{ short_description: "VPN down", description: "" }}
 			submitLabel="Save"

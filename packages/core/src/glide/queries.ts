@@ -44,7 +44,7 @@
  * (rare), re-extract from the source file linked above.
  */
 
-export const NOW_SCHEMA_UI_FORM_OPERATION_NAME = "nowSchemaUiForm";
+export const NOW_UI_FORM_OPERATION_NAME = "nowUiForm";
 
 /**
  * Dictionary fields newer than the oldest instance schema we support. These
@@ -66,7 +66,7 @@ export function buildFormQuery(omitFields: readonly string[] = []): string {
 		.map((f) => `                        ${f}`)
 		.join("\n");
 
-	return NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE.replace(
+	return NOW_UI_FORM_QUERY_TEMPLATE.replace(
 		"__OPTIONAL_DICTIONARY_FIELDS__",
 		optionalDictionarySelection,
 	);
@@ -114,8 +114,8 @@ const UI_ACTIONS_ROOT_SELECTION = /* GraphQL */ `
             }
         }`;
 
-const NOW_SCHEMA_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
-    query nowSchemaUiForm(
+const NOW_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
+    query nowUiForm(
         $table: String!
         $view: String
         $layoutSysId: String
@@ -246,7 +246,7 @@ ${UI_ACTIONS_ROOT_SELECTION}
  * The default query string, with all optional dictionary fields included.
  * Prefer {@link buildFormQuery} when you need to omit fields for a fallback.
  */
-export const NOW_SCHEMA_UI_FORM_QUERY = buildFormQuery();
+export const NOW_UI_FORM_QUERY = buildFormQuery();
 
 /* ─── reference field typeahead ─── */
 
@@ -326,7 +326,7 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
 
 /* ─── dependent choice list ─── */
 
-export const SN_CHOICE_DATA_OPERATION_NAME = "nowSchemaUiChoiceData";
+export const SN_CHOICE_DATA_OPERATION_NAME = "nowUiChoiceData";
 
 /**
  * Operation name for the batched form of {@link SN_CHOICE_DATA_QUERY} (see
@@ -335,7 +335,7 @@ export const SN_CHOICE_DATA_OPERATION_NAME = "nowSchemaUiChoiceData";
  * per call (the field list varies), so — unlike the other operations here —
  * there's no single `SN_CHOICE_DATA_BATCH_QUERY` constant to pair it with.
  */
-export const SN_CHOICE_DATA_BATCH_OPERATION_NAME = "nowSchemaUiChoiceDataBatch";
+export const SN_CHOICE_DATA_BATCH_OPERATION_NAME = "nowUiChoiceDataBatch";
 
 /**
  * `choiceDataRetriever` — server-side choice list for a (table, field) pair,
@@ -350,7 +350,7 @@ export const SN_CHOICE_DATA_BATCH_OPERATION_NAME = "nowSchemaUiChoiceDataBatch";
  * saved record. Returns the filtered `choice` list ({@link ChoiceDataOption}).
  */
 export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
-    query nowSchemaUiChoiceData(
+    query nowUiChoiceData(
         $table: String!
         $field: String!
         $sysId: String
@@ -374,8 +374,8 @@ export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
 
 /* ─── form UI actions ─── */
 
-export const SN_FORM_ACTIONS_OPERATION_NAME = "nowSchemaUiFormActions";
-export const SN_FORM_TRIGGERS_OPERATION_NAME = "nowSchemaUiFormTriggers";
+export const SN_FORM_ACTIONS_OPERATION_NAME = "nowUiFormActions";
+export const SN_FORM_TRIGGERS_OPERATION_NAME = "nowUiFormTriggers";
 
 /**
  * Standalone `uiActions` query — the same action root the combined form query
@@ -383,7 +383,7 @@ export const SN_FORM_TRIGGERS_OPERATION_NAME = "nowSchemaUiFormTriggers";
  * callers that fetch actions on their own (e.g. `useGlideActions`).
  */
 export const SN_FORM_ACTIONS_QUERY = /* GraphQL */ `
-    query nowSchemaUiFormActions(
+    query nowUiFormActions(
         $table: String!
         $view: String
         $sysId: String
@@ -415,7 +415,7 @@ const LIT_ACTION_FIELDS = /* GraphQL */ `
  * `relatedLinks`.
  */
 export const SN_FORM_TRIGGERS_QUERY = /* GraphQL */ `
-    query nowSchemaUiFormTriggers(
+    query nowUiFormTriggers(
         $table: String!
         $view: String
         $sysId: String
@@ -443,9 +443,8 @@ export const SN_FORM_TRIGGERS_QUERY = /* GraphQL */ `
 
 /* ─── record list (GlideListLayout) ─── */
 
-export const SN_RECORD_LIST_OPERATION_NAME = "nowSchemaUiRecordList";
-export const SN_RECORD_LIST_GROUPED_OPERATION_NAME =
-	"nowSchemaUiRecordListGrouped";
+export const SN_RECORD_LIST_OPERATION_NAME = "nowUiRecordList";
+export const SN_RECORD_LIST_GROUPED_OPERATION_NAME = "nowUiRecordListGrouped";
 
 /**
  * GraphQL type name of the *grouped* row in the `queryRows` union. When the
@@ -494,7 +493,7 @@ const LEAF_ROW_SELECTION = /* GraphQL */ `
  * `count` is the total match count, `uniqueId` is each row's sys_id.
  */
 export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
-    query nowSchemaUiRecordList(
+    query nowUiRecordList(
         $table: String!
         $columns: String
         $query: String
@@ -555,7 +554,7 @@ export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
  * mixed/ungrouped response still parses.
  */
 export const SN_RECORD_LIST_GROUPED_QUERY = /* GraphQL */ `
-    query nowSchemaUiRecordListGrouped(
+    query nowUiRecordListGrouped(
         $table: String!
         $columns: String
         $query: String

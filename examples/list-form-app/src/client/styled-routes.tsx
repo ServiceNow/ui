@@ -10,19 +10,19 @@
  */
 
 import { Button } from "@servicenow/react-components/Button";
-import { NowList } from "@servicenow/react-components/NowList";
 import {
+	NowForm,
 	NowFormActions,
 	NowFormActionsProvider,
-	NowSchemaForm,
-} from "@servicenow/react-components/NowSchemaForm";
+} from "@servicenow/react-components/NowForm";
+import { NowList } from "@servicenow/react-components/NowList";
 import { createRoutePages } from "./routes";
 
 export const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 	ui: {
 		Button,
 		NowList,
-		NowSchemaForm,
+		NowForm,
 		NowFormActions,
 		NowFormActionsProvider,
 	},

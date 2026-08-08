@@ -1,5 +1,5 @@
 /**
- * Marker component. Renders nothing on its own — `<NowSchemaForm>` collects
+ * Marker component. Renders nothing on its own — `<NowForm>` collects
  * these from `children`, builds an override map keyed by `name`, then
  * dispatches the appropriate widget.
  *
@@ -16,10 +16,10 @@
 import type { UIOptions, WidgetContext } from "@servicenow/core-components";
 import type { ReactNode } from "react";
 
-export type NowSchemaFieldRenderContext = WidgetContext;
+export type NowFieldRenderContext = WidgetContext;
 
 /**
- * Argument passed to a field-level {@link NowSchemaFieldProps.validate}.
+ * Argument passed to a field-level {@link NowFieldProps.validate}.
  * Calling `preventDefault()` makes this validator's result authoritative for
  * THIS field — it discards any errors from the built-in rules (mandatory,
  * JSON-Schema, data-type), not just the JSON-Schema constraint check.
@@ -43,7 +43,7 @@ export type FieldValidateHandler = (
 	// biome-ignore lint/suspicious/noConfusingVoidType: a validator may return message(s) or nothing.
 ) => string | string[] | null | void | Promise<string | string[] | null | void>;
 
-export type NowSchemaFieldProps = {
+export type NowFieldProps = {
 	/** JSON Schema property name. */
 	name: string;
 	/** Force a specific widget (`'textarea'`, `'radio'`, `'password'`, custom names). */
@@ -70,7 +70,7 @@ export type NowSchemaFieldProps = {
 	 * Custom render. When provided, everything except `name` is ignored and
 	 * the function fully owns the field's UI.
 	 */
-	render?: (ctx: NowSchemaFieldRenderContext) => ReactNode;
+	render?: (ctx: NowFieldRenderContext) => ReactNode;
 	/**
 	 * Custom validation for this field, run on submit. See
 	 * {@link FieldValidateHandler}.
@@ -78,7 +78,7 @@ export type NowSchemaFieldProps = {
 	validate?: FieldValidateHandler;
 };
 
-/** This component never renders directly — its props are read by NowSchemaForm. */
-export function NowSchemaField(_props: NowSchemaFieldProps): ReactNode {
+/** This component never renders directly — its props are read by NowForm. */
+export function NowField(_props: NowFieldProps): ReactNode {
 	return null;
 }

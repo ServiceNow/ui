@@ -1,7 +1,7 @@
 /**
  * Form action model.
  *
- * A `<NowSchemaForm>` renders a footer of actions — Save/Update, Delete,
+ * A `<NowForm>` renders a footer of actions — Save/Update, Delete,
  * Cancel by default. The defaults are mode-aware (Delete only shows when
  * editing an existing record) and route through the form's existing submit
  * pipeline for save. Consumers can override the whole set via the `actions`

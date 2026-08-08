@@ -1,7 +1,7 @@
 {
 	"name": "ui-components",
 	"version": "0.0.2",
-	"description": "Schema-driven components for ServiceNow UI.",
+	"description": "Components for ServiceNow UI.",
 	"license": "UNLICENSED",
 	"private": true,
 	"type": "module",

@@ -10,11 +10,11 @@
 
 import type { ListRecord } from "@servicenow/core-components";
 import type { ButtonProps } from "@servicenow/react-components/unstyled/Button";
-import type { NowListProps } from "@servicenow/react-components/unstyled/NowList";
 import type {
 	NowFormActionsProps,
-	NowSchemaFormProps,
-} from "@servicenow/react-components/unstyled/NowSchemaForm";
+	NowFormProps,
+} from "@servicenow/react-components/unstyled/NowForm";
+import type { NowListProps } from "@servicenow/react-components/unstyled/NowList";
 import type { ComponentType, ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AppHeader } from "./app-header";
@@ -25,7 +25,7 @@ const DEFAULT_TABLE = "incident";
 export type UiKit = {
 	Button: ComponentType<ButtonProps>;
 	NowList: ComponentType<NowListProps>;
-	NowSchemaForm: ComponentType<NowSchemaFormProps>;
+	NowForm: ComponentType<NowFormProps>;
 	NowFormActions: ComponentType<NowFormActionsProps>;
 	NowFormActionsProvider: ComponentType<{ children: ReactNode }>;
 };
@@ -51,13 +51,8 @@ export function createRoutePages({
 	ui,
 	basePath = "",
 }: CreateRoutePagesOptions): RoutePages {
-	const {
-		Button,
-		NowList,
-		NowSchemaForm,
-		NowFormActions,
-		NowFormActionsProvider,
-	} = ui;
+	const { Button, NowList, NowForm, NowFormActions, NowFormActionsProvider } =
+		ui;
 	const path = (p: string) => `${basePath}${p}`;
 
 	/** `#/` and `#/list/:table` — browse a table and drill into a row. */
@@ -104,12 +99,12 @@ export function createRoutePages({
 
 		return (
 			// Provider scopes the header + form so <NowFormActions> in the header
-			// binds to the <NowSchemaForm> below.
+			// binds to the <NowForm> below.
 			<NowFormActionsProvider>
 				<AppHeader>
 					{/* Everything from Back → breadcrumb → form action buttons lives in
 					    the sticky header; the form body scrolls beneath it. The built-in
-					    Delete confirms via an AlertDialog (see NowSchemaForm). */}
+					    Delete confirms via an AlertDialog (see NowForm). */}
 					<Button variant="secondary" onClick={backToList}>
 						← Back to list
 					</Button>
@@ -121,7 +116,7 @@ export function createRoutePages({
 				<main className="lf">
 					<div className="form-container">
 						{/* hideActions → the footer bar is suppressed; the header owns it. */}
-						<NowSchemaForm
+						<NowForm
 							table={table}
 							sysId={sysId}
 							onDeleted={backToList}
@@ -154,7 +149,7 @@ export function createRoutePages({
 				<main className="lf">
 					<div className="form-container">
 						{/* No sysId → create mode: loads defaults, Save inserts. */}
-						<NowSchemaForm
+						<NowForm
 							table={table}
 							onCancel={backToList}
 							onCreated={(newSysId) =>

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it, vi } from "vitest";
+import { NowForm } from "./NowForm";
 import { NowFormActions, NowFormActionsProvider } from "./NowFormActions";
-import { NowSchemaForm } from "./NowSchemaForm";
 
 const schema: JSONSchema7 = {
 	type: "object",
@@ -11,12 +11,12 @@ const schema: JSONSchema7 = {
 
 describe("NowFormActions — placement", () => {
 	it("renders the footer bar inside the form by default", () => {
-		render(<NowSchemaForm schema={schema} onSubmit={() => {}} />);
+		render(<NowForm schema={schema} onSubmit={() => {}} />);
 		expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 	});
 
 	it("hideActions suppresses the footer bar", () => {
-		render(<NowSchemaForm schema={schema} onSubmit={() => {}} hideActions />);
+		render(<NowForm schema={schema} onSubmit={() => {}} hideActions />);
 		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 	});
 
@@ -26,7 +26,7 @@ describe("NowFormActions — placement", () => {
 				<header>
 					<NowFormActions />
 				</header>
-				<NowSchemaForm schema={schema} onSubmit={() => {}} hideActions />
+				<NowForm schema={schema} onSubmit={() => {}} hideActions />
 			</NowFormActionsProvider>,
 		);
 		// The only Save button is the external (header) one.
@@ -45,7 +45,7 @@ describe("NowFormActions — cross-tree wiring", () => {
 		render(
 			<NowFormActionsProvider>
 				<NowFormActions />
-				<NowSchemaForm
+				<NowForm
 					schema={schema}
 					hideActions
 					actions={[{ name: "ping", label: "Ping", onClick: ping }]}
@@ -64,7 +64,7 @@ describe("NowFormActions — cross-tree wiring", () => {
 		const { container } = render(
 			<NowFormActionsProvider>
 				<NowFormActions />
-				<NowSchemaForm schema={schema} onSubmit={() => {}} hideActions />
+				<NowForm schema={schema} onSubmit={() => {}} hideActions />
 			</NowFormActionsProvider>,
 		);
 		const form = container.querySelector("form") as HTMLFormElement;
@@ -79,7 +79,7 @@ describe("NowFormActions — cross-tree wiring", () => {
 		render(
 			<NowFormActionsProvider>
 				<NowFormActions />
-				<NowSchemaForm schema={schema} onSubmit={() => {}} />
+				<NowForm schema={schema} onSubmit={() => {}} />
 			</NowFormActionsProvider>,
 		);
 		// One from the external header bar, one from the built-in footer.

@@ -11,7 +11,7 @@ import { getInstanceProxyConfig } from "./instance-proxy.ts";
  * `dist/*.d.ts` as static assets (below) and list them here so preview.ts
  * can register them with Monaco via `setupMonaco`. Listed dynamically
  * rather than hardcoded so it tracks whatever tsup currently emits
- * (including its content-hashed shared chunks, e.g. `NowSchemaForm-*.d.ts`).
+ * (including its content-hashed shared chunks, e.g. `NowForm-*.d.ts`).
  *
  * `dist/` is gitignored build output and `storybook`/`build-storybook` don't
  * depend on `build` first, so a fresh checkout can run this before the

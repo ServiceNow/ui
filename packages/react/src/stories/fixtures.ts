@@ -11,7 +11,7 @@ import type { JSONSchema7 } from "json-schema";
 import type { NowListColumn } from "../components/NowList";
 
 /* ─────────────────────────────────────────────────────────────────────────
- * NowSchemaForm — schema-mode fixtures
+ * NowForm — schema-mode fixtures
  * ───────────────────────────────────────────────────────────────────────── */
 
 export type FormFixture = {
