@@ -11,11 +11,12 @@
 import type { ListRecord } from "@servicenow/core-components";
 import type { ButtonProps } from "@servicenow/react-components/unstyled/Button";
 import type {
+	FormActionsValue,
 	NowFormActionsProps,
 	NowFormProps,
 } from "@servicenow/react-components/unstyled/NowForm";
 import type { NowListProps } from "@servicenow/react-components/unstyled/NowList";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, type ReactNode, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AppHeader } from "./app-header";
 
@@ -28,7 +29,77 @@ export type UiKit = {
 	NowForm: ComponentType<NowFormProps>;
 	NowFormActions: ComponentType<NowFormActionsProps>;
 	NowFormActionsProvider: ComponentType<{ children: ReactNode }>;
+	// Radix's AlertDialog part types aren't individually exported by name;
+	// precise typing isn't worth it for a demo's confirm dialog.
+	AlertDialog: ComponentType<any>;
+	AlertDialogContent: ComponentType<any>;
+	AlertDialogTitle: ComponentType<any>;
+	AlertDialogDescription: ComponentType<any>;
+	AlertDialogFooter: ComponentType<any>;
+	AlertDialogCancel: ComponentType<any>;
+	AlertDialogAction: ComponentType<any>;
+	/** Reads the nearest <NowForm>'s live state, including isDirty. */
+	useFormActions: () => FormActionsValue | null;
 };
+
+/**
+ * "← Back to list" that goes straight through when the form is clean, or
+ * confirms via an AlertDialog when `useFormActions().isDirty` is true — the
+ * dirty check <NowForm> exposes for exactly this kind of navigation
+ * guard. Must render inside the same <NowFormActionsProvider> as the form
+ * it's guarding (both RecordPage and NewRecordPage already provide one).
+ */
+function BackToListButton({
+	ui,
+	onConfirm,
+}: {
+	ui: UiKit;
+	onConfirm: () => void;
+}) {
+	const {
+		Button,
+		AlertDialog,
+		AlertDialogContent,
+		AlertDialogTitle,
+		AlertDialogDescription,
+		AlertDialogFooter,
+		AlertDialogCancel,
+		AlertDialogAction,
+		useFormActions,
+	} = ui;
+	const { isDirty } = useFormActions() ?? {};
+	const [confirming, setConfirming] = useState(false);
+
+	return (
+		<>
+			<Button
+				variant="secondary"
+				onClick={() => (isDirty ? setConfirming(true) : onConfirm())}
+			>
+				← Back to list
+			</Button>
+			<AlertDialog open={confirming} onOpenChange={setConfirming}>
+				<AlertDialogContent>
+					<AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+					<AlertDialogDescription>
+						This record has edits that haven't been saved. Leaving now will
+						discard them.
+					</AlertDialogDescription>
+					<AlertDialogFooter>
+						<AlertDialogCancel asChild>
+							<Button variant="secondary">Keep editing</Button>
+						</AlertDialogCancel>
+						<AlertDialogAction asChild>
+							<Button variant="danger" onClick={onConfirm}>
+								Discard changes
+							</Button>
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+		</>
+	);
+}
 
 export type RoutePages = {
 	ListPage: ComponentType;
@@ -104,10 +175,9 @@ export function createRoutePages({
 				<AppHeader>
 					{/* Everything from Back → breadcrumb → form action buttons lives in
 					    the sticky header; the form body scrolls beneath it. The built-in
-					    Delete confirms via an AlertDialog (see NowForm). */}
-					<Button variant="secondary" onClick={backToList}>
-						← Back to list
-					</Button>
+					    Delete confirms via an AlertDialog (see NowForm), and so
+					    does Back when the form is dirty (see BackToListButton above). */}
+					<BackToListButton ui={ui} onConfirm={backToList} />
 					<span className="lf__crumb">
 						<code>{table}</code> · <code>{sysId}</code>
 					</span>
@@ -138,9 +208,7 @@ export function createRoutePages({
 		return (
 			<NowFormActionsProvider>
 				<AppHeader>
-					<Button variant="secondary" onClick={backToList}>
-						← Back to list
-					</Button>
+					<BackToListButton ui={ui} onConfirm={backToList} />
 					<span className="lf__crumb">
 						<code>{table}</code> · new
 					</span>

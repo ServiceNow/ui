@@ -7,11 +7,21 @@
  * component set + the `/daisy` URL prefix.
  */
 
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+} from "@servicenow/react-components/unstyled/AlertDialog";
 import { Button } from "@servicenow/react-components/unstyled/Button";
 import {
 	NowForm,
 	NowFormActions,
 	NowFormActionsProvider,
+	useFormActions,
 } from "@servicenow/react-components/unstyled/NowForm";
 import { NowList } from "@servicenow/react-components/unstyled/NowList";
 import { Navigate, Route, Routes } from "react-router-dom";
@@ -25,6 +35,14 @@ const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 		NowForm,
 		NowFormActions,
 		NowFormActionsProvider,
+		AlertDialog,
+		AlertDialogContent,
+		AlertDialogTitle,
+		AlertDialogDescription,
+		AlertDialogFooter,
+		AlertDialogCancel,
+		AlertDialogAction,
+		useFormActions,
 	},
 	basePath: "/daisy",
 });
