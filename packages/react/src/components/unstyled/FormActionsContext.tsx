@@ -20,6 +20,11 @@
  *     own descendants, so an in-form bar works with no provider at all.
  *   - {@link FormActionsRegistryContext} carries the `register` callback the
  *     form calls to publish its value up to the nearest provider.
+ *
+ * A form's dirty state uses the identical shape but is entirely separate —
+ * see `./FormDirtyContext` for `<NowFormDirtyProvider>` and `useFormDirty()`.
+ * Wrap with both providers to get both an external action bar and an
+ * external dirty-state reader (e.g. a header "Back" button) for one form.
  */
 
 import type { GlideWriteError } from "@servicenow/core-components";
@@ -68,15 +73,6 @@ export type FormActionsValue = {
 	 * (e.g. in a header) associates via `form={formId}` so it still submits.
 	 */
 	formId: string;
-	/**
-	 * Whether any field differs from the record as loaded (table mode) or as
-	 * last successfully submitted (schema mode). Read this to gate navigation
-	 * — e.g. confirm before running a router transition, or before calling a
-	 * consumer's own `onCancel`.
-	 */
-	isDirty: boolean;
-	/** Names of the fields that differ from the baseline. */
-	dirtyFields: string[];
 };
 
 /** Current form action state for descendant/registered action bars. */

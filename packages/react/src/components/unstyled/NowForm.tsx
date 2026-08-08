@@ -85,6 +85,11 @@ import {
 } from "./FormActionsContext";
 import { FormContext } from "./FormContext";
 import {
+	FormDirtyContext,
+	type FormDirtyValue,
+	useFormDirtyRegistry,
+} from "./FormDirtyContext";
+import {
 	buildDefaultActions,
 	type FormAction,
 	type FormActionConfirm,
@@ -96,6 +101,11 @@ import { NowFormActions } from "./NowFormActions";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
+export {
+	type FormDirtyValue,
+	NowFormDirtyProvider,
+	useFormDirty,
+} from "./FormDirtyContext";
 // Re-exported from the form's own entry so the action bar and its provider are
 // bundled with <NowForm> — they share one React context only when they
 // live in the same entry (the build ships standalone, un-split entries).
@@ -1223,8 +1233,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				: {}),
 			actionError,
 			formId,
-			isDirty,
-			dirtyFields,
 		}),
 		[
 			visibleActions,
@@ -1237,8 +1245,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			showServerDetail,
 			actionError,
 			formId,
-			isDirty,
-			dirtyFields,
 		],
 	);
 
@@ -1249,6 +1255,19 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		actionsRegistry?.register(formActionsValue);
 	}, [actionsRegistry, formActionsValue]);
 	useEffect(() => () => actionsRegistry?.register(null), [actionsRegistry]);
+
+	// Dirty state, published the same way as actions above but through its own
+	// context/registry (see FormDirtyContext) so a consumer that only wants
+	// isDirty isn't pulled into the action-bar API.
+	const formDirtyValue = useMemo<FormDirtyValue>(
+		() => ({ isDirty, dirtyFields }),
+		[isDirty, dirtyFields],
+	);
+	const dirtyRegistry = useFormDirtyRegistry();
+	useEffect(() => {
+		dirtyRegistry?.register(formDirtyValue);
+	}, [dirtyRegistry, formDirtyValue]);
+	useEffect(() => () => dirtyRegistry?.register(null), [dirtyRegistry]);
 
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
@@ -1330,162 +1349,164 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	return (
 		<FormContext.Provider value={ctxValue}>
-			<FormActionsContext.Provider value={formActionsValue}>
-				<form
-					id={formId}
-					className={`ds-form${className ? ` ${className}` : ""}`}
-					onSubmit={handleSubmit}
-					noValidate
-				>
-					{sections ? (
-						<>
-							{primarySections.map((section, sIdx) => (
-								<fieldset
-									key={section.sysId || sIdx}
-									className="ds-form__section"
-								>
-									{renderSectionRows(section)}
-								</fieldset>
-							))}
-							{tabSections.length === 1 && (
-								<fieldset
-									key={tabSections[0].sysId || "section-1"}
-									className="ds-form__section"
-								>
-									<legend className="ds-form__section-caption">
-										{tabSections[0].captionDisplay}
-									</legend>
-									{renderSectionRows(tabSections[0])}
-								</fieldset>
-							)}
-							{tabSections.length > 1 && (
-								<Tabs defaultValue={tabValue(tabSections[0], 0)}>
-									<TabsList>
+			<FormDirtyContext.Provider value={formDirtyValue}>
+				<FormActionsContext.Provider value={formActionsValue}>
+					<form
+						id={formId}
+						className={`ds-form${className ? ` ${className}` : ""}`}
+						onSubmit={handleSubmit}
+						noValidate
+					>
+						{sections ? (
+							<>
+								{primarySections.map((section, sIdx) => (
+									<fieldset
+										key={section.sysId || sIdx}
+										className="ds-form__section"
+									>
+										{renderSectionRows(section)}
+									</fieldset>
+								))}
+								{tabSections.length === 1 && (
+									<fieldset
+										key={tabSections[0].sysId || "section-1"}
+										className="ds-form__section"
+									>
+										<legend className="ds-form__section-caption">
+											{tabSections[0].captionDisplay}
+										</legend>
+										{renderSectionRows(tabSections[0])}
+									</fieldset>
+								)}
+								{tabSections.length > 1 && (
+									<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+										<TabsList>
+											{tabSections.map((section, tIdx) => (
+												<TabsTrigger
+													key={section.sysId || tIdx}
+													value={tabValue(section, tIdx)}
+												>
+													{section.captionDisplay}
+												</TabsTrigger>
+											))}
+										</TabsList>
 										{tabSections.map((section, tIdx) => (
-											<TabsTrigger
+											<TabsContent
 												key={section.sysId || tIdx}
 												value={tabValue(section, tIdx)}
 											>
-												{section.captionDisplay}
-											</TabsTrigger>
+												{renderSectionRows(section)}
+											</TabsContent>
 										))}
-									</TabsList>
-									{tabSections.map((section, tIdx) => (
-										<TabsContent
-											key={section.sysId || tIdx}
-											value={tabValue(section, tIdx)}
-										>
-											{renderSectionRows(section)}
-										</TabsContent>
-									))}
-								</Tabs>
-							)}
-						</>
-					) : (
-						fields.map((field) => (
-							<FieldRenderer
-								key={field.name}
-								field={field}
-								override={overrides.byName[field.name]}
-								value={currentData[field.name]}
-								displayValue={displayValues[field.name]}
-								setValue={setValue}
-								formReadOnly={readOnly || busy}
-								formDisplayMode={displayMode}
-								errors={fieldErrors[field.name]}
-								onOptionsChange={setFieldOptions}
-							/>
-						))
-					)}
-					{/* Messages the server sent with the record (scope conflicts, its
-					    last error). Kept in their own block, above the validation
-					    summary: they're server state about the record rather than a
-					    verdict on the user's current input, and they persist until the
-					    form reloads. */}
-					{serverMessages.length > 0 && (
-						<div
-							className="ds-form__messages ds-form__messages--server"
-							// An error here is a read failure or an ACL denial — the same
-							// severity the submit banner announces assertively, so it
-							// shouldn't wait for a gap in speech. Anything else is context
-							// about the record and stays polite.
-							role={
-								serverMessages.some((m) => m.level === "error")
-									? "alert"
-									: "status"
-							}
-						>
-							{serverMessages.map((m, i) => (
-								<p
-									key={i}
-									className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
-								>
-									{m.message}
-								</p>
-							))}
-						</div>
-					)}
-					{/* Validation summary — the aggregate mandatory/error messages
-					    (and any consumer-supplied form messages) from the last submit
-					    attempt. */}
-					{formMessages.length > 0 && (
-						<div className="ds-form__messages" role="alert">
-							{formMessages.map((m, i) => (
-								<p
-									key={i}
-									className={`ds-form__message ds-form__message--${m.level}`}
-								>
-									{m.message}
-								</p>
-							))}
-						</div>
-					)}
-					{/* Footer bar — reads the same context as any external
-					    <NowFormActions>. `hideActions` suppresses it while still
-					    publishing the actions for a header/toolbar to render. */}
-					{!hideActions && <NowFormActions />}
-				</form>
-				{/* Confirmation for any action with `confirm` (e.g. the built-in
-				    Delete) — a real dialog rather than window.confirm. Portaled, so
-				    it works even when the triggering button is an external
-				    <NowFormActions> in a header. */}
-				<AlertDialog
-					open={confirming !== null}
-					onOpenChange={(open) => {
-						if (!open) setConfirming(null);
-					}}
-				>
-					{confirmPrompt && (
-						<AlertDialogContent>
-							<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
-							{confirmPrompt.description && (
-								<AlertDialogDescription>
-									{confirmPrompt.description}
-								</AlertDialogDescription>
-							)}
-							<AlertDialogFooter>
-								<AlertDialogCancel asChild>
-									<Button variant="secondary">
-										{confirmPrompt.cancelLabel}
-									</Button>
-								</AlertDialogCancel>
-								<AlertDialogAction asChild>
-									<Button
-										variant={confirmPrompt.confirmVariant}
-										onClick={() => {
-											const action = confirming;
-											setConfirming(null);
-											if (action) void executeAction(action);
-										}}
+									</Tabs>
+								)}
+							</>
+						) : (
+							fields.map((field) => (
+								<FieldRenderer
+									key={field.name}
+									field={field}
+									override={overrides.byName[field.name]}
+									value={currentData[field.name]}
+									displayValue={displayValues[field.name]}
+									setValue={setValue}
+									formReadOnly={readOnly || busy}
+									formDisplayMode={displayMode}
+									errors={fieldErrors[field.name]}
+									onOptionsChange={setFieldOptions}
+								/>
+							))
+						)}
+						{/* Messages the server sent with the record (scope conflicts, its
+						    last error). Kept in their own block, above the validation
+						    summary: they're server state about the record rather than a
+						    verdict on the user's current input, and they persist until the
+						    form reloads. */}
+						{serverMessages.length > 0 && (
+							<div
+								className="ds-form__messages ds-form__messages--server"
+								// An error here is a read failure or an ACL denial — the same
+								// severity the submit banner announces assertively, so it
+								// shouldn't wait for a gap in speech. Anything else is context
+								// about the record and stays polite.
+								role={
+									serverMessages.some((m) => m.level === "error")
+										? "alert"
+										: "status"
+								}
+							>
+								{serverMessages.map((m, i) => (
+									<p
+										key={i}
+										className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
 									>
-										{confirmPrompt.confirmLabel}
-									</Button>
-								</AlertDialogAction>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					)}
-				</AlertDialog>
-			</FormActionsContext.Provider>
+										{m.message}
+									</p>
+								))}
+							</div>
+						)}
+						{/* Validation summary — the aggregate mandatory/error messages
+						    (and any consumer-supplied form messages) from the last submit
+						    attempt. */}
+						{formMessages.length > 0 && (
+							<div className="ds-form__messages" role="alert">
+								{formMessages.map((m, i) => (
+									<p
+										key={i}
+										className={`ds-form__message ds-form__message--${m.level}`}
+									>
+										{m.message}
+									</p>
+								))}
+							</div>
+						)}
+						{/* Footer bar — reads the same context as any external
+						    <NowFormActions>. `hideActions` suppresses it while still
+						    publishing the actions for a header/toolbar to render. */}
+						{!hideActions && <NowFormActions />}
+					</form>
+					{/* Confirmation for any action with `confirm` (e.g. the built-in
+					    Delete) — a real dialog rather than window.confirm. Portaled, so
+					    it works even when the triggering button is an external
+					    <NowFormActions> in a header. */}
+					<AlertDialog
+						open={confirming !== null}
+						onOpenChange={(open) => {
+							if (!open) setConfirming(null);
+						}}
+					>
+						{confirmPrompt && (
+							<AlertDialogContent>
+								<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
+								{confirmPrompt.description && (
+									<AlertDialogDescription>
+										{confirmPrompt.description}
+									</AlertDialogDescription>
+								)}
+								<AlertDialogFooter>
+									<AlertDialogCancel asChild>
+										<Button variant="secondary">
+											{confirmPrompt.cancelLabel}
+										</Button>
+									</AlertDialogCancel>
+									<AlertDialogAction asChild>
+										<Button
+											variant={confirmPrompt.confirmVariant}
+											onClick={() => {
+												const action = confirming;
+												setConfirming(null);
+												if (action) void executeAction(action);
+											}}
+										>
+											{confirmPrompt.confirmLabel}
+										</Button>
+									</AlertDialogAction>
+								</AlertDialogFooter>
+							</AlertDialogContent>
+						)}
+					</AlertDialog>
+				</FormActionsContext.Provider>
+			</FormDirtyContext.Provider>
 		</FormContext.Provider>
 	);
 }

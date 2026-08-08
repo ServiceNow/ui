@@ -399,28 +399,31 @@ Lower-level primitives also exported from `@servicenow/core-components`:
 
 `<NowForm>` tracks whether the current values differ from a baseline —
 the record as loaded (table mode) or as last successfully submitted (schema
-mode) — and publishes it to the same place the action bar reads from:
+mode) — and publishes it via its own hook, separate from the action bar:
 
 ```tsx
-import { useFormActions } from '@servicenow/react-components'
+import { useFormDirty } from '@servicenow/react-components'
 
 function CancelButton() {
-    const { isDirty, dirtyFields } = useFormActions() ?? {}
+    const { isDirty, dirtyFields } = useFormDirty() ?? {}
     // gate a router transition, a custom Cancel confirm, etc.
 }
 ```
 
-`useFormActions()` must be called from inside `<NowForm>` (or under a
-`<NowFormActionsProvider>` wrapping it) — it returns `null` otherwise.
-`isDirty` resets automatically after a successful save; it stays `true` if the
-submit handler throws.
+`useFormDirty()` must be called from inside `<NowForm>` (or under a
+`<NowFormDirtyProvider>` wrapping it — a separate provider from
+`<NowFormActionsProvider>`, since dirty state and the action bar are
+independent; wrap with both to get an external action bar and an external
+dirty-state reader for the same form) — it returns `null` otherwise.
+`isDirty` resets automatically after a successful save; it stays `true` if
+the submit handler throws.
 
 This library has no router dependency, so gating in-app navigation (e.g. a
 route change) is left to the consumer — combine `isDirty` with your router's
 own blocker:
 
 ```tsx
-const { isDirty } = useFormActions() ?? {}
+const { isDirty } = useFormDirty() ?? {}
 const blocker = useBlocker(isDirty ?? false) // react-router
 ```
 

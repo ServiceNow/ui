@@ -21,7 +21,8 @@ import {
 	NowForm,
 	NowFormActions,
 	NowFormActionsProvider,
-	useFormActions,
+	NowFormDirtyProvider,
+	useFormDirty,
 } from "@servicenow/react-components/unstyled/NowForm";
 import { NowList } from "@servicenow/react-components/unstyled/NowList";
 import { Navigate, Route, Routes } from "react-router-dom";
@@ -35,6 +36,7 @@ const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 		NowForm,
 		NowFormActions,
 		NowFormActionsProvider,
+		NowFormDirtyProvider,
 		AlertDialog,
 		AlertDialogContent,
 		AlertDialogTitle,
@@ -42,7 +44,7 @@ const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 		AlertDialogFooter,
 		AlertDialogCancel,
 		AlertDialogAction,
-		useFormActions,
+		useFormDirty,
 	},
 	basePath: "/daisy",
 });

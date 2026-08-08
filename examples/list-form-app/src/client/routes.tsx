@@ -11,7 +11,7 @@
 import type { ListRecord } from "@servicenow/core-components";
 import type { ButtonProps } from "@servicenow/react-components/unstyled/Button";
 import type {
-	FormActionsValue,
+	FormDirtyValue,
 	NowFormActionsProps,
 	NowFormProps,
 } from "@servicenow/react-components/unstyled/NowForm";
@@ -29,6 +29,7 @@ export type UiKit = {
 	NowForm: ComponentType<NowFormProps>;
 	NowFormActions: ComponentType<NowFormActionsProps>;
 	NowFormActionsProvider: ComponentType<{ children: ReactNode }>;
+	NowFormDirtyProvider: ComponentType<{ children: ReactNode }>;
 	// Radix's AlertDialog part types aren't individually exported by name;
 	// precise typing isn't worth it for a demo's confirm dialog.
 	AlertDialog: ComponentType<any>;
@@ -38,16 +39,17 @@ export type UiKit = {
 	AlertDialogFooter: ComponentType<any>;
 	AlertDialogCancel: ComponentType<any>;
 	AlertDialogAction: ComponentType<any>;
-	/** Reads the nearest <NowForm>'s live state, including isDirty. */
-	useFormActions: () => FormActionsValue | null;
+	/** Reads the nearest <NowForm>'s dirty state. */
+	useFormDirty: () => FormDirtyValue | null;
 };
 
 /**
  * "← Back to list" that goes straight through when the form is clean, or
- * confirms via an AlertDialog when `useFormActions().isDirty` is true — the
+ * confirms via an AlertDialog when `useFormDirty().isDirty` is true — the
  * dirty check <NowForm> exposes for exactly this kind of navigation
- * guard. Must render inside the same <NowFormActionsProvider> as the form
- * it's guarding (both RecordPage and NewRecordPage already provide one).
+ * guard. Must render inside a <NowFormDirtyProvider> wrapping the form it's
+ * guarding (both RecordPage and NewRecordPage already provide one, alongside
+ * the <NowFormActionsProvider> the header's action bar needs).
  */
 function BackToListButton({
 	ui,
@@ -65,9 +67,9 @@ function BackToListButton({
 		AlertDialogFooter,
 		AlertDialogCancel,
 		AlertDialogAction,
-		useFormActions,
+		useFormDirty,
 	} = ui;
-	const { isDirty } = useFormActions() ?? {};
+	const { isDirty } = useFormDirty() ?? {};
 	const [confirming, setConfirming] = useState(false);
 
 	return (
@@ -122,8 +124,14 @@ export function createRoutePages({
 	ui,
 	basePath = "",
 }: CreateRoutePagesOptions): RoutePages {
-	const { Button, NowList, NowForm, NowFormActions, NowFormActionsProvider } =
-		ui;
+	const {
+		Button,
+		NowList,
+		NowForm,
+		NowFormActions,
+		NowFormActionsProvider,
+		NowFormDirtyProvider,
+	} = ui;
 	const path = (p: string) => `${basePath}${p}`;
 
 	/** `#/` and `#/list/:table` — browse a table and drill into a row. */
@@ -169,31 +177,34 @@ export function createRoutePages({
 			navigate(path(`/list/${encodeURIComponent(table)}`));
 
 		return (
-			// Provider scopes the header + form so <NowFormActions> in the header
-			// binds to the <NowForm> below.
+			// Two independent providers scope the header to the form below: one
+			// for <NowFormActions> (the action bar), one for `useFormDirty()`
+			// (BackToListButton). Neither needs the other's provider.
 			<NowFormActionsProvider>
-				<AppHeader>
-					{/* Everything from Back → breadcrumb → form action buttons lives in
-					    the sticky header; the form body scrolls beneath it. The built-in
-					    Delete confirms via an AlertDialog (see NowForm), and so
-					    does Back when the form is dirty (see BackToListButton above). */}
-					<BackToListButton ui={ui} onConfirm={backToList} />
-					<span className="lf__crumb">
-						<code>{table}</code> · <code>{sysId}</code>
-					</span>
-					<NowFormActions className="lf__header-actions" />
-				</AppHeader>
-				<main className="lf">
-					<div className="form-container">
-						{/* hideActions → the footer bar is suppressed; the header owns it. */}
-						<NowForm
-							table={table}
-							sysId={sysId}
-							onDeleted={backToList}
-							hideActions
-						/>
-					</div>
-				</main>
+				<NowFormDirtyProvider>
+					<AppHeader>
+						{/* Everything from Back → breadcrumb → form action buttons lives in
+						    the sticky header; the form body scrolls beneath it. The built-in
+						    Delete confirms via an AlertDialog (see NowForm), and so
+						    does Back when the form is dirty (see BackToListButton above). */}
+						<BackToListButton ui={ui} onConfirm={backToList} />
+						<span className="lf__crumb">
+							<code>{table}</code> · <code>{sysId}</code>
+						</span>
+						<NowFormActions className="lf__header-actions" />
+					</AppHeader>
+					<main className="lf">
+						<div className="form-container">
+							{/* hideActions → the footer bar is suppressed; the header owns it. */}
+							<NowForm
+								table={table}
+								sysId={sysId}
+								onDeleted={backToList}
+								hideActions
+							/>
+						</div>
+					</main>
+				</NowFormDirtyProvider>
 			</NowFormActionsProvider>
 		);
 	}
@@ -207,28 +218,30 @@ export function createRoutePages({
 
 		return (
 			<NowFormActionsProvider>
-				<AppHeader>
-					<BackToListButton ui={ui} onConfirm={backToList} />
-					<span className="lf__crumb">
-						<code>{table}</code> · new
-					</span>
-					<NowFormActions className="lf__header-actions" />
-				</AppHeader>
-				<main className="lf">
-					<div className="form-container">
-						{/* No sysId → create mode: loads defaults, Save inserts. */}
-						<NowForm
-							table={table}
-							onCancel={backToList}
-							onCreated={(newSysId) =>
-								navigate(
-									path(`/record/${encodeURIComponent(table)}/${newSysId}`),
-								)
-							}
-							hideActions
-						/>
-					</div>
-				</main>
+				<NowFormDirtyProvider>
+					<AppHeader>
+						<BackToListButton ui={ui} onConfirm={backToList} />
+						<span className="lf__crumb">
+							<code>{table}</code> · new
+						</span>
+						<NowFormActions className="lf__header-actions" />
+					</AppHeader>
+					<main className="lf">
+						<div className="form-container">
+							{/* No sysId → create mode: loads defaults, Save inserts. */}
+							<NowForm
+								table={table}
+								onCancel={backToList}
+								onCreated={(newSysId) =>
+									navigate(
+										path(`/record/${encodeURIComponent(table)}/${newSysId}`),
+									)
+								}
+								hideActions
+							/>
+						</div>
+					</main>
+				</NowFormDirtyProvider>
 			</NowFormActionsProvider>
 		);
 	}

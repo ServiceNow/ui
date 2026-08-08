@@ -14,7 +14,7 @@ A now-sdk app that pairs the two data components from
 4. **Back to list** clears the selection and returns to the list — unless the
    form has unsaved edits, in which case it confirms first. This is a live
    demo of the form's dirty check: `BackToListButton` in
-   [`routes.tsx`](./src/client/routes.tsx) reads `useFormActions().isDirty`
+   [`routes.tsx`](./src/client/routes.tsx) reads `useFormDirty().isDirty`
    and only shows the confirm dialog when it's `true`. A hard refresh or tab
    close is guarded automatically with no extra code — `<NowForm>`
    wires that up internally.
