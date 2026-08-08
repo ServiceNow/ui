@@ -424,8 +424,10 @@ const { isDirty } = useFormActions() ?? {}
 const blocker = useBlocker(isDirty ?? false) // react-router
 ```
 
-Two standalone hooks back this and are exported for BYO (schema mode) forms
-that manage their own data outside `<NowForm>`:
+Two standalone hooks are exported for BYO (schema mode) forms that manage
+their own data outside `<NowForm>` (internally, `<NowForm>` tracks
+dirty fields incrementally at its own single point of edit rather than by
+calling `useDirtyCheck`, to avoid a whole-form diff on every keystroke):
 
 - `useDirtyCheck(baseline, current)` — returns `{ isDirty, dirtyFields }` by
   comparing two data objects per field (JSON-compared, so array/object values

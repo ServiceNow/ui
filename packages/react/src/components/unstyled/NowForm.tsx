@@ -60,7 +60,7 @@ import {
 } from "react";
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
-import { useDirtyCheck } from "../../hooks/useDirtyCheck";
+import { fieldsEqual } from "../../hooks/useDirtyCheck";
 import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
@@ -798,8 +798,27 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const [localBaseline, setLocalBaseline] =
 		useState<Record<string, unknown>>(currentData);
 	const dirtyBaseline = initialData ?? localBaseline;
-	const { isDirty, dirtyFields } = useDirtyCheck(dirtyBaseline, currentData);
+
+	// Which fields currently differ from the baseline, tracked incrementally
+	// in setValue below (the single place every edit flows through) rather
+	// than diffed field-by-field from scratch on every render — an edit to
+	// one field only ever needs to re-check that one field against the
+	// baseline, not the whole form. Reset to empty whenever the baseline
+	// itself resets (below), since the baseline is always set equal to the
+	// current values at that moment.
+	const [dirtyFieldSet, setDirtyFieldSet] = useState<Record<string, true>>({});
+	const dirtyFields = useMemo(
+		() => Object.keys(dirtyFieldSet),
+		[dirtyFieldSet],
+	);
+	const isDirty = dirtyFields.length > 0;
 	useBeforeUnload(isDirty);
+
+	// Table mode reseeds `initialData` on load/reload — the baseline becomes
+	// whatever's currently rendered, so nothing is dirty anymore.
+	useEffect(() => {
+		if (initialData !== undefined) setDirtyFieldSet({});
+	}, [initialData]);
 
 	// Validation results from the last submit attempt. Field errors render
 	// beneath each field; form messages render as a summary above the footer.
@@ -814,6 +833,16 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			if (isControlled && !onChange) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
+			// Re-check only the field that just changed against the baseline —
+			// see the dirtyFieldSet declaration above for why this is incremental
+			// rather than a full-form diff.
+			setDirtyFieldSet((prev) => {
+				const dirty = !fieldsEqual(dirtyBaseline[name], value);
+				if (dirty === name in prev) return prev;
+				if (dirty) return { ...prev, [name]: true };
+				const { [name]: _omit, ...rest } = prev;
+				return rest;
+			});
 			// Editing a field clears its own stale error. The summary banner stays
 			// up as long as any field error remains — once the last one resolves,
 			// clear it too. This also covers a form message with no fieldErrors
@@ -831,7 +860,14 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			}
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange, fieldErrors, formMessages],
+		[
+			currentData,
+			isControlled,
+			onChange,
+			fieldErrors,
+			formMessages,
+			dirtyBaseline,
+		],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -1027,9 +1063,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				}
 				// A resolved onSubmit/defaultSave means the save succeeded (a throw
 				// would have skipped straight to the catch below) — clear dirty
-				// state. No-op in table mode: its baseline comes from `initialData`,
-				// reseeded by GlideBackedForm once the post-save reload lands.
+				// state. In table mode this is redundant with (but harmless
+				// alongside) the `initialData`-driven reset once GlideBackedForm's
+				// post-save reload lands.
 				setLocalBaseline(currentData);
+				setDirtyFieldSet({});
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
 				// failure — rethrow so it's loud in the console instead of hiding
