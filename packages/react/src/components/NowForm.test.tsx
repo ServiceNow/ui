@@ -55,7 +55,7 @@ import { dispatchWidget } from "../registry";
 import { NowField } from "./NowField";
 import {
 	NowForm,
-	NowFormDirtyProvider,
+	NowFormProvider,
 	UnknownFieldError,
 	useFormDirty,
 } from "./NowForm";
@@ -983,13 +983,13 @@ describe("NowForm — schema mode", () => {
 	describe("dirty check", () => {
 		it("reports not dirty until a field is edited, then reports the changed field", () => {
 			render(
-				<NowFormDirtyProvider>
+				<NowFormProvider>
 					<DirtyProbe />
 					<NowForm
 						schema={simpleSchema}
 						defaultData={{ name: "", email: "" }}
 					/>
-				</NowFormDirtyProvider>,
+				</NowFormProvider>,
 			);
 			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
 			fireEvent.change(screen.getByTestId("field-name"), {
@@ -1000,13 +1000,13 @@ describe("NowForm — schema mode", () => {
 
 		it("clears once the edit is undone back to the baseline value", () => {
 			render(
-				<NowFormDirtyProvider>
+				<NowFormProvider>
 					<DirtyProbe />
 					<NowForm
 						schema={simpleSchema}
 						defaultData={{ name: "Alice", email: "" }}
 					/>
-				</NowFormDirtyProvider>,
+				</NowFormProvider>,
 			);
 			fireEvent.change(screen.getByTestId("field-name"), {
 				target: { value: "Bob" },
@@ -1021,14 +1021,14 @@ describe("NowForm — schema mode", () => {
 		it("resets to clean after a successful submit", async () => {
 			const onSubmit = vi.fn().mockResolvedValue(undefined);
 			render(
-				<NowFormDirtyProvider>
+				<NowFormProvider>
 					<DirtyProbe />
 					<NowForm
 						schema={simpleSchema}
 						defaultData={{ name: "", email: "" }}
 						onSubmit={onSubmit}
 					/>
-				</NowFormDirtyProvider>,
+				</NowFormProvider>,
 			);
 			fireEvent.change(screen.getByTestId("field-name"), {
 				target: { value: "Alice" },
@@ -1049,14 +1049,14 @@ describe("NowForm — schema mode", () => {
 		it("stays dirty when submit fails", async () => {
 			const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
 			render(
-				<NowFormDirtyProvider>
+				<NowFormProvider>
 					<DirtyProbe />
 					<NowForm
 						schema={simpleSchema}
 						defaultData={{ name: "", email: "" }}
 						onSubmit={onSubmit}
 					/>
-				</NowFormDirtyProvider>,
+				</NowFormProvider>,
 			);
 			fireEvent.change(screen.getByTestId("field-name"), {
 				target: { value: "Alice" },
@@ -1837,10 +1837,10 @@ describe("NowForm — table mode", () => {
 				error: null,
 			});
 			const { rerender } = render(
-				<NowFormDirtyProvider>
+				<NowFormProvider>
 					<DirtyProbe />
 					<NowForm table="incident" sysId="abc123" />
-				</NowFormDirtyProvider>,
+				</NowFormProvider>,
 			);
 			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
 			fireEvent.change(screen.getByTestId("field-name"), {
@@ -1857,10 +1857,10 @@ describe("NowForm — table mode", () => {
 				reload,
 			});
 			rerender(
-				<NowFormDirtyProvider>
+				<NowFormProvider>
 					<DirtyProbe />
 					<NowForm table="incident" sysId="abc123" />
-				</NowFormDirtyProvider>,
+				</NowFormProvider>,
 			);
 			await waitFor(() =>
 				expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:"),

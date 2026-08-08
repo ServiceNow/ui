@@ -101,11 +101,7 @@ import { NowFormActions } from "./NowFormActions";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
-export {
-	type FormDirtyValue,
-	NowFormDirtyProvider,
-	useFormDirty,
-} from "./FormDirtyContext";
+export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
 // Re-exported from the form's own entry so the action bar and its provider are
 // bundled with <NowForm> — they share one React context only when they
 // live in the same entry (the build ships standalone, un-split entries).
@@ -113,9 +109,9 @@ export {
 	type FormActionsValue,
 	NowFormActions,
 	type NowFormActionsProps,
-	NowFormActionsProvider,
 	useFormActions,
 } from "./NowFormActions";
+export { NowFormProvider } from "./NowFormProvider";
 
 registerDefaultWidgets();
 
@@ -289,7 +285,7 @@ export type NowFormCommonProps = {
 	actions?: FormAction[];
 	/**
 	 * Suppress the built-in footer action bar. The actions are still computed
-	 * and published to the nearest {@link NowFormActionsProvider}, so you can
+	 * and published to the nearest {@link NowFormProvider}, so you can
 	 * render them elsewhere (e.g. a header) with `<NowFormActions>`.
 	 *
 	 * @default false
@@ -1215,7 +1211,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	// The single source of truth shared by the footer bar and any external
 	// <NowFormActions>. Provided to descendants below and — when a
-	// <NowFormActionsProvider> wraps this form — published up to it so bars
+	// <NowFormProvider> wraps this form — published up to it so bars
 	// rendered outside the form can bind to it.
 	const formActionsValue = useMemo<FormActionsValue>(
 		() => ({

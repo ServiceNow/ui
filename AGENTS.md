@@ -411,10 +411,9 @@ function CancelButton() {
 ```
 
 `useFormDirty()` must be called from inside `<NowForm>` (or under a
-`<NowFormDirtyProvider>` wrapping it — a separate provider from
-`<NowFormActionsProvider>`, since dirty state and the action bar are
-independent; wrap with both to get an external action bar and an external
-dirty-state reader for the same form) — it returns `null` otherwise.
+`<NowFormProvider>` wrapping it — the same provider `<NowFormActions>` binds
+to for an external action bar; dirty state and the action bar are
+independent APIs, but share one wrapper) — it returns `null` otherwise.
 `isDirty` resets automatically after a successful save; it stays `true` if
 the submit handler throws.
 

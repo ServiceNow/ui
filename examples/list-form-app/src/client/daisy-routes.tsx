@@ -20,8 +20,7 @@ import { Button } from "@servicenow/react-components/unstyled/Button";
 import {
 	NowForm,
 	NowFormActions,
-	NowFormActionsProvider,
-	NowFormDirtyProvider,
+	NowFormProvider,
 	useFormDirty,
 } from "@servicenow/react-components/unstyled/NowForm";
 import { NowList } from "@servicenow/react-components/unstyled/NowList";
@@ -35,8 +34,7 @@ const { ListPage, RecordPage, NewRecordPage } = createRoutePages({
 		NowList,
 		NowForm,
 		NowFormActions,
-		NowFormActionsProvider,
-		NowFormDirtyProvider,
+		NowFormProvider,
 		AlertDialog,
 		AlertDialogContent,
 		AlertDialogTitle,

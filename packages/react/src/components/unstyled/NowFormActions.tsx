@@ -5,13 +5,13 @@
  * form. <NowForm> renders this internally as its footer; you can also
  * render it yourself — inside the form's `children`, or outside the form
  * entirely (e.g. an app header) as long as it's under the same
- * <NowFormActionsProvider>. Every instance shares one run state, so pressing a
+ * <NowFormProvider>. Every instance shares one run state, so pressing a
  * button in one bar disables the others and shows the same errors.
  *
- *     <NowFormActionsProvider>
+ *     <NowFormProvider>
  *       <header className="toolbar"><NowFormActions /></header>
  *       <NowForm table="incident" hideActions />
- *     </NowFormActionsProvider>
+ *     </NowFormProvider>
  *
  * Renders nothing when no form is bound or the form has no visible actions.
  */
@@ -20,11 +20,7 @@ import { cx } from "../../lib/cx";
 import { Button } from "./Button";
 import { useFormActions } from "./FormActionsContext";
 
-export {
-	type FormActionsValue,
-	NowFormActionsProvider,
-	useFormActions,
-} from "./FormActionsContext";
+export { type FormActionsValue, useFormActions } from "./FormActionsContext";
 
 export type NowFormActionsProps = {
 	/** Extra class on the action bar container. */

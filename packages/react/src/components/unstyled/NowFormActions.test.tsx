@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it, vi } from "vitest";
 import { NowForm } from "./NowForm";
-import { NowFormActions, NowFormActionsProvider } from "./NowFormActions";
+import { NowFormActions } from "./NowFormActions";
+import { NowFormProvider } from "./NowFormProvider";
 
 const schema: JSONSchema7 = {
 	type: "object",
@@ -22,12 +23,12 @@ describe("NowFormActions — placement", () => {
 
 	it("renders the nearest form's actions in an external bar under a provider", () => {
 		render(
-			<NowFormActionsProvider>
+			<NowFormProvider>
 				<header>
 					<NowFormActions />
 				</header>
 				<NowForm schema={schema} onSubmit={() => {}} hideActions />
-			</NowFormActionsProvider>,
+			</NowFormProvider>,
 		);
 		// The only Save button is the external (header) one.
 		expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
@@ -43,14 +44,14 @@ describe("NowFormActions — cross-tree wiring", () => {
 	it("runs a non-submit action clicked from the external bar", async () => {
 		const ping = vi.fn();
 		render(
-			<NowFormActionsProvider>
+			<NowFormProvider>
 				<NowFormActions />
 				<NowForm
 					schema={schema}
 					hideActions
 					actions={[{ name: "ping", label: "Ping", onClick: ping }]}
 				/>
-			</NowFormActionsProvider>,
+			</NowFormProvider>,
 		);
 		// The handler runs via an async executeAction that flips busy state in a
 		// trailing microtask; await inside act() so that update is covered.
@@ -62,10 +63,10 @@ describe("NowFormActions — cross-tree wiring", () => {
 
 	it("associates the external submit button with the form via the form attribute", () => {
 		const { container } = render(
-			<NowFormActionsProvider>
+			<NowFormProvider>
 				<NowFormActions />
 				<NowForm schema={schema} onSubmit={() => {}} hideActions />
-			</NowFormActionsProvider>,
+			</NowFormProvider>,
 		);
 		const form = container.querySelector("form") as HTMLFormElement;
 		const save = screen.getByRole("button", { name: "Save" });
@@ -77,10 +78,10 @@ describe("NowFormActions — cross-tree wiring", () => {
 
 	it("shows the same set in a header and footer when the footer is not hidden", () => {
 		render(
-			<NowFormActionsProvider>
+			<NowFormProvider>
 				<NowFormActions />
 				<NowForm schema={schema} onSubmit={() => {}} />
-			</NowFormActionsProvider>,
+			</NowFormProvider>,
 		);
 		// One from the external header bar, one from the built-in footer.
 		expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(2);

@@ -8,32 +8,21 @@
  * provider" shape for the same reason: a consumer of `useFormDirty()` is
  * often a sibling of <NowForm> (e.g. in an app header), not a
  * descendant, so it can't read descendant context directly. Wrap the region
- * (header + form) in a <NowFormDirtyProvider> — separate from
- * <NowFormActionsProvider>, since a consumer that only wants dirty state
- * shouldn't have to pull in the action-bar provider to get it:
+ * (header + form) in a <NowFormProvider> — see `./NowFormProvider`, which
+ * sets up this pair alongside the action-bar one, so one wrapper covers both:
  *
- *     <NowFormDirtyProvider>
+ *     <NowFormProvider>
  *       <header><BackButton /></header>
  *       <NowForm table="incident" hideActions />
- *     </NowFormDirtyProvider>
+ *     </NowFormProvider>
  *
  *     function BackButton() {
  *       const { isDirty } = useFormDirty() ?? {}
  *       // ...
  *     }
- *
- * Wrap with both <NowFormActionsProvider> and <NowFormDirtyProvider> (either
- * nesting order) to get an external action bar and an external dirty-state
- * reader for the same form.
  */
 
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useMemo,
-	useState,
-} from "react";
+import { createContext, useContext } from "react";
 
 /** Whether the nearest form's values differ from its baseline. */
 export type FormDirtyValue = {
@@ -51,7 +40,7 @@ export type FormDirtyValue = {
 /** Current form dirty state for descendant/registered consumers. */
 export const FormDirtyContext = createContext<FormDirtyValue | null>(null);
 
-type FormDirtyRegistry = {
+export type FormDirtyRegistry = {
 	register: (value: FormDirtyValue | null) => void;
 };
 
@@ -71,32 +60,4 @@ export function useFormDirty(): FormDirtyValue | null {
 /** Internal: the register callback for the nearest provider (used by the form). */
 export function useFormDirtyRegistry(): FormDirtyRegistry | null {
 	return useContext(FormDirtyRegistryContext);
-}
-
-/**
- * Scopes a form and any external dirty-state readers that target it. Wrap
- * the region (e.g. header + form). The <NowForm> inside registers its
- * dirty state here; `useFormDirty()` inside reads it. "Nearest form" = the
- * form registered with the nearest provider, so nested providers pair
- * naturally.
- */
-export function NowFormDirtyProvider({
-	children,
-}: {
-	children: React.ReactNode;
-}) {
-	const [value, setValue] = useState<FormDirtyValue | null>(null);
-	const register = useCallback(
-		(next: FormDirtyValue | null) => setValue(next),
-		[],
-	);
-	const registry = useMemo<FormDirtyRegistry>(() => ({ register }), [register]);
-
-	return (
-		<FormDirtyRegistryContext.Provider value={registry}>
-			<FormDirtyContext.Provider value={value}>
-				{children}
-			</FormDirtyContext.Provider>
-		</FormDirtyRegistryContext.Provider>
-	);
 }

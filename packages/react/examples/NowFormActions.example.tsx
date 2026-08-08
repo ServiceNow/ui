@@ -1,7 +1,7 @@
 import {
 	NowForm,
 	NowFormActions,
-	NowFormActionsProvider,
+	NowFormProvider,
 } from "@servicenow/react-components/NowForm";
 
 export default function Example() {
@@ -9,7 +9,7 @@ export default function Example() {
 		// The provider scopes the region. The form publishes its live actions into
 		// it; the bar in the header renders them and shares their run state, so
 		// pressing Save up there disables the rest and shows the same errors.
-		<NowFormActionsProvider>
+		<NowFormProvider>
 			<header
 				style={{
 					display: "flex",
@@ -24,6 +24,6 @@ export default function Example() {
 
 			{/* `hideActions` drops the footer bar; the actions still publish. */}
 			<NowForm table="incident" sysId="a9e9c33d" hideActions />
-		</NowFormActionsProvider>
+		</NowFormProvider>
 	);
 }
