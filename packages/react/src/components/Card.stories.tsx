@@ -1,0 +1,187 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import { fn } from "storybook/test";
+import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { baseAvailableImports } from "../stories/live-edit-imports";
+import { Button } from "./Button";
+import {
+	Card,
+	CardBody,
+	CardFooter,
+	CardHeader,
+	CardSubtitle,
+	CardTitle,
+} from "./Card";
+
+const meta = {
+	title: "Card",
+	component: Card,
+	parameters: { layout: "padded" },
+} satisfies Meta<typeof Card>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const availableImports = baseAvailableImports();
+
+export const Default: Story = {
+	render: () => (
+		<Card style={{ maxWidth: 360 }}>
+			<CardHeader>
+				<CardTitle>Incident INC0010001</CardTitle>
+				<CardSubtitle>Email is down</CardSubtitle>
+			</CardHeader>
+			<CardBody>
+				<p>
+					Users are unable to send or receive email. Investigating the mail
+					relay service.
+				</p>
+			</CardBody>
+			<CardFooter>
+				<Button size="sm" variant="secondary" onClick={fn()}>
+					Dismiss
+				</Button>
+				<Button size="sm" onClick={fn()}>
+					View details
+				</Button>
+			</CardFooter>
+		</Card>
+	),
+};
+
+makeLiveEditStory(Default, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardSubtitle,
+  CardBody,
+  CardFooter,
+  Button,
+} from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Card style={{ maxWidth: 360 }}>
+      <CardHeader>
+        <CardTitle>Incident INC0010001</CardTitle>
+        <CardSubtitle>Email is down</CardSubtitle>
+      </CardHeader>
+      <CardBody>
+        <p>
+          Users are unable to send or receive email. Investigating the mail
+          relay service.
+        </p>
+      </CardBody>
+      <CardFooter>
+        <Button size="sm" variant="secondary">Dismiss</Button>
+        <Button size="sm">View details</Button>
+      </CardFooter>
+    </Card>
+  );
+}
+`.trim(),
+});
+
+export const Raised: Story = {
+	render: () => (
+		<Card raised style={{ maxWidth: 360 }}>
+			<CardHeader>
+				<CardTitle>Raised card</CardTitle>
+				<CardSubtitle>Uses the raised prop for extra elevation</CardSubtitle>
+			</CardHeader>
+			<CardBody>
+				<p>Raised cards stand out from the page background.</p>
+			</CardBody>
+		</Card>
+	),
+};
+
+makeLiveEditStory(Raised, {
+	availableImports,
+	code: `
+import React from "react";
+import { Card, CardHeader, CardTitle, CardSubtitle, CardBody } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Card raised style={{ maxWidth: 360 }}>
+      <CardHeader>
+        <CardTitle>Raised card</CardTitle>
+        <CardSubtitle>Uses the raised prop for extra elevation</CardSubtitle>
+      </CardHeader>
+      <CardBody>
+        <p>Raised cards stand out from the page background.</p>
+      </CardBody>
+    </Card>
+  );
+}
+`.trim(),
+});
+
+export const TitleOnly: Story = {
+	render: () => (
+		<Card style={{ maxWidth: 360 }}>
+			<CardHeader>
+				<CardTitle>No subtitle needed</CardTitle>
+			</CardHeader>
+			<CardBody>
+				<p>CardHeader only requires a CardTitle — CardSubtitle is optional.</p>
+			</CardBody>
+		</Card>
+	),
+};
+
+makeLiveEditStory(TitleOnly, {
+	availableImports,
+	code: `
+import React from "react";
+import { Card, CardHeader, CardTitle, CardBody } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Card style={{ maxWidth: 360 }}>
+      <CardHeader>
+        <CardTitle>No subtitle needed</CardTitle>
+      </CardHeader>
+      <CardBody>
+        <p>CardHeader only requires a CardTitle — CardSubtitle is optional.</p>
+      </CardBody>
+    </Card>
+  );
+}
+`.trim(),
+});
+
+export const Minimal: Story = {
+	render: () => (
+		<Card style={{ maxWidth: 360 }}>
+			<CardBody>
+				<p>
+					A card can be used with just a body — header and footer are optional.
+				</p>
+			</CardBody>
+		</Card>
+	),
+};
+
+makeLiveEditStory(Minimal, {
+	availableImports,
+	code: `
+import React from "react";
+import { Card, CardBody } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Card style={{ maxWidth: 360 }}>
+      <CardBody>
+        <p>A card can be used with just a body — header and footer are optional.</p>
+      </CardBody>
+    </Card>
+  );
+}
+`.trim(),
+});

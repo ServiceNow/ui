@@ -1,0 +1,147 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { baseAvailableImports } from "../stories/live-edit-imports";
+import { Button } from "./Button";
+import {
+	Popover,
+	PopoverClose,
+	PopoverContent,
+	PopoverTrigger,
+} from "./Popover";
+
+const meta = {
+	title: "Popover",
+	parameters: { layout: "centered" },
+} satisfies Meta<typeof Popover>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const availableImports = baseAvailableImports();
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Default — click to open, simple text content
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Default: Story = {
+	render: () => (
+		<Popover>
+			<PopoverTrigger asChild>
+				<Button variant="secondary">Open popover</Button>
+			</PopoverTrigger>
+			<PopoverContent>Simple popover content.</PopoverContent>
+		</Popover>
+	),
+};
+
+makeLiveEditStory(Default, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="secondary">Open popover</Button>
+      </PopoverTrigger>
+      <PopoverContent>Simple popover content.</PopoverContent>
+    </Popover>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * WithCloseButton — richer content with an explicit close trigger
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const WithCloseButton: Story = {
+	render: () => (
+		<Popover>
+			<PopoverTrigger asChild>
+				<Button variant="secondary">Edit settings</Button>
+			</PopoverTrigger>
+			<PopoverContent style={{ width: 240 }}>
+				<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+					<strong>Settings</strong>
+					<p style={{ margin: 0 }}>Adjust your preferences here.</p>
+					<PopoverClose asChild>
+						<Button variant="tertiary" size="sm">
+							Close
+						</Button>
+					</PopoverClose>
+				</div>
+			</PopoverContent>
+		</Popover>
+	),
+};
+
+makeLiveEditStory(WithCloseButton, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="secondary">Edit settings</Button>
+      </PopoverTrigger>
+      <PopoverContent style={{ width: 240 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <strong>Settings</strong>
+          <p style={{ margin: 0 }}>Adjust your preferences here.</p>
+          <PopoverClose asChild>
+            <Button variant="tertiary" size="sm">
+              Close
+            </Button>
+          </PopoverClose>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Positioned — content placed on a specific side without an arrow
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Positioned: Story = {
+	render: () => (
+		<Popover>
+			<PopoverTrigger asChild>
+				<Button variant="secondary">Open to the right</Button>
+			</PopoverTrigger>
+			<PopoverContent side="right" align="start" arrow={false}>
+				Positioned to the right, no arrow.
+			</PopoverContent>
+		</Popover>
+	),
+};
+
+makeLiveEditStory(Positioned, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="secondary">Open to the right</Button>
+      </PopoverTrigger>
+      <PopoverContent side="right" align="start" arrow={false}>
+        Positioned to the right, no arrow.
+      </PopoverContent>
+    </Popover>
+  );
+}
+`.trim(),
+});
