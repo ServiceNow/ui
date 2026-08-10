@@ -161,3 +161,84 @@ export default function Story() {
 }
 `.trim(),
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * WithoutSharedViewport — each Content panel positions itself directly
+ * below its own trigger, rather than a single shared panel below the whole
+ * bar. Omit <NavigationMenuViewport /> entirely for this pattern.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const WithoutSharedViewport: Story = {
+	render: () => (
+		<NavigationMenu>
+			<NavigationMenuList>
+				<NavigationMenuItem>
+					<NavigationMenuLink href="#home">Home</NavigationMenuLink>
+				</NavigationMenuItem>
+				<NavigationMenuItem>
+					<NavigationMenuTrigger>Items</NavigationMenuTrigger>
+					<NavigationMenuContent>
+						<NavigationMenuLink href="#all">All · 142</NavigationMenuLink>
+						<NavigationMenuLink href="#urgent">Urgent · 4</NavigationMenuLink>
+					</NavigationMenuContent>
+				</NavigationMenuItem>
+				<NavigationMenuItem>
+					<NavigationMenuTrigger>People</NavigationMenuTrigger>
+					<NavigationMenuContent>
+						<NavigationMenuLink href="#directory">Directory</NavigationMenuLink>
+						<NavigationMenuLink href="#teams">Teams</NavigationMenuLink>
+					</NavigationMenuContent>
+				</NavigationMenuItem>
+				<NavigationMenuItem>
+					<NavigationMenuLink href="#profile">Profile</NavigationMenuLink>
+				</NavigationMenuItem>
+			</NavigationMenuList>
+		</NavigationMenu>
+	),
+};
+
+makeLiveEditStory(WithoutSharedViewport, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  NavigationMenu,
+  NavigationMenuList,
+  NavigationMenuItem,
+  NavigationMenuTrigger,
+  NavigationMenuContent,
+  NavigationMenuLink,
+} from "@servicenow/react-components";
+
+// No <NavigationMenuViewport /> — each Content panel positions itself
+// below its own trigger instead of sharing one animated panel.
+export default function Story() {
+  return (
+    <NavigationMenu>
+      <NavigationMenuList>
+        <NavigationMenuItem>
+          <NavigationMenuLink href="#home">Home</NavigationMenuLink>
+        </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuTrigger>Items</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink href="#all">All · 142</NavigationMenuLink>
+            <NavigationMenuLink href="#urgent">Urgent · 4</NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuTrigger>People</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink href="#directory">Directory</NavigationMenuLink>
+            <NavigationMenuLink href="#teams">Teams</NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+        <NavigationMenuItem>
+          <NavigationMenuLink href="#profile">Profile</NavigationMenuLink>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+    </NavigationMenu>
+  );
+}
+`.trim(),
+});
