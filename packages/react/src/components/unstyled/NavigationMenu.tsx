@@ -29,7 +29,18 @@ export const NavigationMenuList = React.forwardRef<
 	);
 });
 
-export const NavigationMenuItem = RadixNav.Item;
+export const NavigationMenuItem = React.forwardRef<
+	HTMLLIElement,
+	React.ComponentPropsWithoutRef<typeof RadixNav.Item>
+>(function NavigationMenuItem({ className, ...rest }, ref) {
+	return (
+		<RadixNav.Item
+			ref={ref}
+			className={cx("ds-nav-item", className)}
+			{...rest}
+		/>
+	);
+});
 
 export const NavigationMenuTrigger = React.forwardRef<
 	HTMLButtonElement,
