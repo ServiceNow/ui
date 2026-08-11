@@ -2,8 +2,8 @@
 	"description": "Cross-cutting quality assertions applied to every react-components prompt, judged pass/fail by the LLM. Mirrors karuna's shared assertionsFile.",
 	"assertions": [
 		"api: All components imported from bare package specifiers use \"@servicenow/react-components\" (or \"@servicenow/core-components\") — never a relative path into dist/src, never a versioned npm package",
-		"api: No component is hand-rolled when an equivalent exists in @servicenow/react-components (e.g. uses NowSchemaForm/NowList rather than a bespoke <form>/<table>)",
-		"correctness: NowSchemaForm is used in exactly one mode — either table mode (table+sysId) or schema/BYO mode (schema) — never both prop groups at once",
+		"api: No component is hand-rolled when an equivalent exists in @servicenow/react-components (e.g. uses NowForm/NowList rather than a bespoke <form>/<table>)",
+		"correctness: NowForm is used in exactly one mode — either table mode (table+sysId) or schema/BYO mode (schema) — never both prop groups at once",
 		"correctness: Controlled data is paired with onChange; uncontrolled data uses defaultData — the two are not mixed on one form",
 		"a11y: Custom interactive elements added around the library components have accessible names (label/aria-label), and non-button click targets have keyboard handlers",
 		"hygiene: No unused imports; no casting a querySelector result without a non-null assertion first",

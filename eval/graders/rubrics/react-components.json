@@ -30,7 +30,7 @@
 				{
 					"id": "right_component",
 					"tier": "scored",
-					"description": "The task is solved with the intended library primitive (NowSchemaForm / NowList / NowSchemaField) rather than a hand-rolled equivalent",
+					"description": "The task is solved with the intended library primitive (NowForm / NowList / NowField) rather than a hand-rolled equivalent",
 					"points": 5
 				},
 				{
@@ -49,7 +49,7 @@
 				{
 					"id": "single_mode",
 					"tier": "scored",
-					"description": "NowSchemaForm is used in a single coherent mode (table XOR schema); controlled vs uncontrolled data handling is consistent",
+					"description": "NowForm is used in a single coherent mode (table XOR schema); controlled vs uncontrolled data handling is consistent",
 					"points": 5
 				},
 				{

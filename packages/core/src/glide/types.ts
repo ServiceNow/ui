@@ -1,5 +1,5 @@
 /**
- * Response shapes returned by the `nowSchemaUiForm` GraphQL operation
+ * Response shapes returned by the `nowUiForm` GraphQL operation
  * (see `queries.ts`). Loose typing on optional fields — server may omit
  * them depending on field type / permissions / view config.
  */
@@ -361,7 +361,7 @@ export type RecordListQueryRow = {
 	}[];
 };
 
-/* ─── dependent choice list (nowSchemaUiChoiceData) ─── */
+/* ─── dependent choice list (nowUiChoiceData) ─── */
 
 export type GraphQLChoiceDataResponse = {
 	data?: {

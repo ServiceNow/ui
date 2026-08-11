@@ -8,7 +8,7 @@ A now-sdk app that pairs the two data components from
    table's records — via the core Table-API loader (`loadGlideList`) — and
    renders them as a Workspace-style list.
 3. Click a row to drill into it: the list is replaced by a
-   [`<NowSchemaForm>`](../../packages/react/src/components/NowSchemaForm.tsx)
+   [`<NowForm>`](../../packages/react/src/components/NowForm.tsx)
    for that `table` + `sysId`, which loads the record's schema + values and
    saves back to the instance on submit.
 4. **Back to list** clears the selection and returns to the list.
@@ -17,7 +17,7 @@ The shell (table/columns inputs, back button) is built from the library's own
 `Field` / `Input` / `Button` primitives, so it themes off the same `--ds-*`
 tokens as the list and form.
 
-Both data components require a live instance: `NowList` and `NowSchemaForm`
+Both data components require a live instance: `NowList` and `NowForm`
 make GraphQL / Table-API calls to the page's origin using `window.g_ck`, so run
 the app inside ServiceNow.
 

@@ -1,7 +1,7 @@
 /**
  * Loads the UI actions available for a record — the condition- and ACL-filtered
  * set the platform form renders (Save, Resolve, Delete, …) — via the
- * `fetchFormActions` core call. Used internally by <NowSchemaForm> in `table`
+ * `fetchFormActions` core call. Used internally by <NowForm> in `table`
  * mode to surface table-specific actions; exposed for consumers who want to
  * render their own action UI.
  *

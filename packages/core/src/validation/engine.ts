@@ -158,7 +158,7 @@ export type FieldValidateFn = (input: {
 }) => FieldValidateReturn | Promise<FieldValidateReturn>;
 
 /**
- * A consumer's per-field validator (e.g. from `<NowSchemaField validate>`).
+ * A consumer's per-field validator (e.g. from `<NowField validate>`).
  * Calling `preventDefault()` marks the outcome authoritative — it discards the
  * built-in rules' errors for that field.
  */

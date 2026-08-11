@@ -21,7 +21,7 @@ import {
 	updateRecord,
 } from "./api";
 import {
-	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+	NOW_UI_FORM_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
 	SN_RECORD_LIST_OPERATION_NAME,
@@ -92,7 +92,7 @@ describe("fetchFormData — request building", () => {
 		setHttpClient(client);
 		await fetchFormData({ table: "incident" });
 		expect((calls[0].opts as any).data.operationName).toBe(
-			NOW_SCHEMA_UI_FORM_OPERATION_NAME,
+			NOW_UI_FORM_OPERATION_NAME,
 		);
 	});
 

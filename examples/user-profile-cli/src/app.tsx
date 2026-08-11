@@ -6,7 +6,7 @@ import LiveTable from "./variants/LiveTable";
 
 /**
  * Shell for the terminal demo: browse a table's records with <NowList>, then
- * drill into a row to edit it in a <NowSchemaForm>. The Ink mirror of the
+ * drill into a row to edit it in a <NowForm>. The Ink mirror of the
  * web `list-form-app`.
  *
  *   - List view  — the table's records. ↑/↓ move, ←/→ page, Enter opens a row.
@@ -57,7 +57,7 @@ export default function App({
 		<Box flexDirection="column">
 			<Text bold>User profile — ui-components (Ink)</Text>
 			<Text dimColor>
-				Powered by &lt;NowList&gt; + &lt;NowSchemaForm&gt; from
+				Powered by &lt;NowList&gt; + &lt;NowForm&gt; from
 				@servicenow/ink-components
 			</Text>
 			{connection ? (

@@ -5,7 +5,7 @@
  * (`dl_definition`) — the classic case is incident `priority`, set from
  * `impact` + `urgency`. When a triggering field changes, the platform POSTs the
  * serialized form to `/api/now/ui/datalookup/{definitionSysId}` and writes the
- * recomputed values back. This hook mirrors that for <NowSchemaForm>.
+ * recomputed values back. This hook mirrors that for <NowForm>.
  *
  *     const { recompute } = useDataLookup({ table, sysId, fields, encodedRecord })
  *     const updates = await recompute("impact", nextData, displayValues)

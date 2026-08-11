@@ -51,8 +51,8 @@ import { useGlideDelete } from "../hooks/useGlideDelete";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
-import { NowSchemaField } from "./NowSchemaField";
-import { NowSchemaForm, UnknownFieldError } from "./NowSchemaForm";
+import { NowField } from "./NowField";
+import { NowForm, UnknownFieldError } from "./NowForm";
 
 function makeFormResult(
 	overrides: Partial<LoadGlideFormResult> = {},
@@ -129,17 +129,17 @@ afterEach(() => {
 
 /* ─── schema mode ─── */
 
-describe("NowSchemaForm — schema mode", () => {
+describe("NowForm — schema mode", () => {
 	describe("field rendering", () => {
 		it("renders fields derived from the schema via walkSchema", () => {
-			render(<NowSchemaForm schema={simpleSchema} />);
+			render(<NowForm schema={simpleSchema} />);
 			expect(screen.getByTestId("field-name")).toBeInTheDocument();
 			expect(screen.getByTestId("field-email")).toBeInTheDocument();
 		});
 
 		it("passes the current value to each widget", () => {
 			render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					data={{ name: "Alice", email: "alice@example.com" }}
 				/>,
@@ -151,7 +151,7 @@ describe("NowSchemaForm — schema mode", () => {
 		});
 
 		it("calls dispatchWidget for each field", () => {
-			render(<NowSchemaForm schema={simpleSchema} />);
+			render(<NowForm schema={simpleSchema} />);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledTimes(2);
 		});
 	});
@@ -160,7 +160,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("calls onChange with the updated data when a field changes", () => {
 			const onChange = vi.fn();
 			render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					data={{ name: "", email: "" }}
 					onChange={onChange}
@@ -179,18 +179,13 @@ describe("NowSchemaForm — schema mode", () => {
 	describe("uncontrolled mode", () => {
 		it("renders with defaultData as the initial value", () => {
 			render(
-				<NowSchemaForm
-					schema={simpleSchema}
-					defaultData={{ name: "Charlie" }}
-				/>,
+				<NowForm schema={simpleSchema} defaultData={{ name: "Charlie" }} />,
 			);
 			expect(screen.getByTestId("field-name")).toHaveValue("Charlie");
 		});
 
 		it("updates internally without an onChange prop", () => {
-			render(
-				<NowSchemaForm schema={simpleSchema} defaultData={{ name: "" }} />,
-			);
+			render(<NowForm schema={simpleSchema} defaultData={{ name: "" }} />);
 			fireEvent.change(screen.getByTestId("field-name"), {
 				target: { value: "Dave" },
 			});
@@ -200,37 +195,37 @@ describe("NowSchemaForm — schema mode", () => {
 
 	describe("form element", () => {
 		it("renders a <form> element with class ds-form", () => {
-			const { container } = render(<NowSchemaForm schema={simpleSchema} />);
+			const { container } = render(<NowForm schema={simpleSchema} />);
 			expect(container.querySelector("form.ds-form")).toBeInTheDocument();
 		});
 
 		it("merges a custom className onto the form", () => {
 			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} className="my-form" />,
+				<NowForm schema={simpleSchema} className="my-form" />,
 			);
 			expect(container.querySelector("form.my-form")).toBeInTheDocument();
 		});
 
 		it("sets noValidate on the form", () => {
-			const { container } = render(<NowSchemaForm schema={simpleSchema} />);
+			const { container } = render(<NowForm schema={simpleSchema} />);
 			expect(container.querySelector("form")).toHaveAttribute("novalidate");
 		});
 	});
 
 	describe("submit button", () => {
 		it("does not render a submit button when no onSubmit is provided", () => {
-			render(<NowSchemaForm schema={simpleSchema} />);
+			render(<NowForm schema={simpleSchema} />);
 			expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
 		});
 
 		it("renders a Save button when onSubmit is provided", () => {
-			render(<NowSchemaForm schema={simpleSchema} onSubmit={vi.fn()} />);
+			render(<NowForm schema={simpleSchema} onSubmit={vi.fn()} />);
 			expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
 		});
 
 		it("uses submitLabel for the button text", () => {
 			render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					onSubmit={vi.fn()}
 					submitLabel="Update"
@@ -244,7 +239,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("calls onSubmit with the current data when the form is submitted", async () => {
 			const onSubmit = vi.fn();
 			const { container } = render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					data={{ name: "Alice", email: "a@b.com" }}
 					onSubmit={onSubmit}
@@ -269,7 +264,7 @@ describe("NowSchemaForm — schema mode", () => {
 					}),
 			);
 			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -291,7 +286,7 @@ describe("NowSchemaForm — schema mode", () => {
 					}),
 			);
 			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -318,7 +313,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("shows an error message when onSubmit throws", async () => {
 			const onSubmit = vi.fn().mockRejectedValue(new Error("Server error"));
 			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -329,7 +324,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("coerces non-Error submission failures to a string message", async () => {
 			const onSubmit = vi.fn().mockRejectedValue("plain string error");
 			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -341,7 +336,7 @@ describe("NowSchemaForm — schema mode", () => {
 	describe("actions footer", () => {
 		it("renders a Cancel button when onCancel is provided and calls it", async () => {
 			const onCancel = vi.fn();
-			render(<NowSchemaForm schema={simpleSchema} onCancel={onCancel} />);
+			render(<NowForm schema={simpleSchema} onCancel={onCancel} />);
 			const cancel = screen.getByRole("button", { name: "Cancel" });
 			await act(async () => {
 				fireEvent.click(cancel);
@@ -350,7 +345,7 @@ describe("NowSchemaForm — schema mode", () => {
 		});
 
 		it("does not render Delete in schema mode without onDelete", () => {
-			render(<NowSchemaForm schema={simpleSchema} onSubmit={vi.fn()} />);
+			render(<NowForm schema={simpleSchema} onSubmit={vi.fn()} />);
 			expect(
 				screen.queryByRole("button", { name: "Delete" }),
 			).not.toBeInTheDocument();
@@ -359,7 +354,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("renders Delete in schema mode when onDelete is provided and runs it after AlertDialog confirm", async () => {
 			const onDelete = vi.fn();
 			render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					data={{ name: "Bob", email: "" }}
 					onChange={vi.fn()}
@@ -386,7 +381,7 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("does not run a confirmed action when the user cancels the dialog", async () => {
 			const onDelete = vi.fn();
-			render(<NowSchemaForm schema={simpleSchema} onDelete={onDelete} />);
+			render(<NowForm schema={simpleSchema} onDelete={onDelete} />);
 			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 			const dialog = await screen.findByRole("alertdialog");
 			fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -395,11 +390,7 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("hides Delete in create mode", () => {
 			render(
-				<NowSchemaForm
-					schema={simpleSchema}
-					mode="create"
-					onDelete={vi.fn()}
-				/>,
+				<NowForm schema={simpleSchema} mode="create" onDelete={vi.fn()} />,
 			);
 			expect(
 				screen.queryByRole("button", { name: "Delete" }),
@@ -409,7 +400,7 @@ describe("NowSchemaForm — schema mode", () => {
 		it("renders a fully custom action set via the actions prop", async () => {
 			const onClick = vi.fn();
 			render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					actions={[{ name: "ping", label: "Ping", onClick }]}
 				/>,
@@ -427,7 +418,7 @@ describe("NowSchemaForm — schema mode", () => {
 			const onCancel = vi.fn(() => {
 				throw new Error("cancel failed");
 			});
-			render(<NowSchemaForm schema={simpleSchema} onCancel={onCancel} />);
+			render(<NowForm schema={simpleSchema} onCancel={onCancel} />);
 			fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 			await waitFor(() =>
 				expect(screen.getByText("cancel failed")).toBeInTheDocument(),
@@ -440,9 +431,9 @@ describe("NowSchemaForm — schema mode", () => {
 			// Covers `schema.properties ?? {}` right-side branch (line 277).
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(
-				<NowSchemaForm schema={{ type: "object" }} selective>
-					<NowSchemaField name="missing" />
-				</NowSchemaForm>,
+				<NowForm schema={{ type: "object" }} selective>
+					<NowField name="missing" />
+				</NowForm>,
 			);
 			expect(warn).toHaveBeenCalledWith(expect.stringContaining("missing"));
 			warn.mockRestore();
@@ -459,10 +450,10 @@ describe("NowSchemaForm — schema mode", () => {
 				},
 			};
 			render(
-				<NowSchemaForm schema={schema} selective>
-					<NowSchemaField name="name" />
-					<NowSchemaField name="email" />
-				</NowSchemaForm>,
+				<NowForm schema={schema} selective>
+					<NowField name="name" />
+					<NowField name="email" />
+				</NowForm>,
 			);
 			expect(screen.getByTestId("field-name")).toBeInTheDocument();
 			expect(screen.getByTestId("field-email")).toBeInTheDocument();
@@ -470,12 +461,12 @@ describe("NowSchemaForm — schema mode", () => {
 	});
 
 	describe("selective mode — missing field warning", () => {
-		it("warns and skips a NowSchemaField that has no matching schema property", () => {
+		it("warns and skips a NowField that has no matching schema property", () => {
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="nonexistent" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="nonexistent" />
+				</NowForm>,
 			);
 			expect(warn).toHaveBeenCalledWith(expect.stringContaining("nonexistent"));
 			warn.mockRestore();
@@ -483,11 +474,11 @@ describe("NowSchemaForm — schema mode", () => {
 	});
 
 	describe("selective mode", () => {
-		it("only renders fields listed in NowSchemaField children", () => {
+		it("only renders fields listed in NowField children", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" />
+				</NowForm>,
 			);
 			expect(screen.getByTestId("field-name")).toBeInTheDocument();
 			expect(screen.queryByTestId("field-email")).toBeNull();
@@ -495,10 +486,10 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("renders fields in the order they appear in children", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="email" />
-					<NowSchemaField name="name" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="email" />
+					<NowField name="name" />
+				</NowForm>,
 			);
 			const inputs = screen.getAllByRole("textbox");
 			expect(inputs[0]).toHaveAttribute("name", "email");
@@ -506,15 +497,15 @@ describe("NowSchemaForm — schema mode", () => {
 		});
 	});
 
-	describe("NowSchemaField render override", () => {
+	describe("NowField render override", () => {
 		it("calls the render prop with the widget context when provided", () => {
 			const renderFn = vi
 				.fn()
 				.mockReturnValue(<div data-testid="custom-name" />);
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" render={renderFn} />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" render={renderFn} />
+				</NowForm>,
 			);
 			expect(renderFn).toHaveBeenCalledWith(
 				expect.objectContaining({ name: "name" }),
@@ -523,12 +514,12 @@ describe("NowSchemaForm — schema mode", () => {
 		});
 	});
 
-	describe("NowSchemaField prop overrides", () => {
+	describe("NowField prop overrides", () => {
 		it("applies label override via ui:title", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" label="Full Name" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" label="Full Name" />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -538,9 +529,9 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("applies readOnly override via ui:readonly", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" readOnly />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" readOnly />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -550,9 +541,9 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("applies rows override into ui:options.rows", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" rows={8} />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" rows={8} />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -564,12 +555,12 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("merges uiOptions nested ui:options with the schema ui:options", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField
+				<NowForm schema={simpleSchema} selective>
+					<NowField
 						name="name"
 						uiOptions={{ "ui:options": { custom: true } }}
 					/>
-				</NowSchemaForm>,
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -581,9 +572,9 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("applies disabled override via ui:disabled", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" disabled />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" disabled />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -593,9 +584,9 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("applies description override via ui:description", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" description="Help text" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" description="Help text" />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -605,9 +596,9 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("applies placeholder override via ui:placeholder", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" placeholder="Enter name" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" placeholder="Enter name" />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -615,12 +606,12 @@ describe("NowSchemaForm — schema mode", () => {
 			);
 		});
 
-		it("merges base ui:options from ui.fields with NowSchemaField rows override", () => {
+		it("merges base ui:options from ui.fields with NowField rows override", () => {
 			const ui = { fields: { name: { "ui:options": { maxLength: 100 } } } };
 			render(
-				<NowSchemaForm schema={simpleSchema} ui={ui} selective>
-					<NowSchemaField name="name" rows={4} />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} ui={ui} selective>
+					<NowField name="name" rows={4} />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -632,9 +623,9 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("applies widget override via ui:widget", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" widget="textarea" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" widget="textarea" />
+				</NowForm>,
 			);
 			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
@@ -645,7 +636,7 @@ describe("NowSchemaForm — schema mode", () => {
 
 	describe("form-level readOnly", () => {
 		it("defaults every field to ui:readonly when readOnly is set", () => {
-			render(<NowSchemaForm schema={simpleSchema} readOnly />);
+			render(<NowForm schema={simpleSchema} readOnly />);
 			for (const call of vi.mocked(dispatchWidget).mock.calls) {
 				expect(call[1]).toEqual(
 					expect.objectContaining({ "ui:readonly": true }),
@@ -655,7 +646,7 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("lets a per-field ui:readonly:false override the form-level default", () => {
 			render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					ui={{ fields: { name: { "ui:readonly": false } } }}
 					readOnly
@@ -675,7 +666,7 @@ describe("NowSchemaForm — schema mode", () => {
 	describe("form-level displayMode", () => {
 		it("renders every field as plain read-only text when displayMode is 'display'", () => {
 			const { container } = render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					data={{ name: "Alice", email: "alice@example.com" }}
 					displayMode="display"
@@ -692,7 +683,7 @@ describe("NowSchemaForm — schema mode", () => {
 
 		it("renders an em dash for an empty field in display mode", () => {
 			const { container } = render(
-				<NowSchemaForm
+				<NowForm
 					schema={simpleSchema}
 					data={{ name: "", email: "" }}
 					displayMode="display"
@@ -710,52 +701,52 @@ describe("NowSchemaForm — schema mode", () => {
 
 	describe("submit without a handler", () => {
 		it("does nothing when the form is submitted but no onSubmit handler is configured", () => {
-			const { container } = render(<NowSchemaForm schema={simpleSchema} />);
+			const { container } = render(<NowForm schema={simpleSchema} />);
 			// fireEvent.submit bypasses the missing button; handleSubmit should return early
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			expect(screen.queryByRole("button", { name: /save/i })).toBeNull();
 		});
 	});
 
-	describe("NowSchemaField — extractOverrides edge cases", () => {
-		it("ignores plain string children (non-elements) passed alongside NowSchemaField", () => {
+	describe("NowField — extractOverrides edge cases", () => {
+		it("ignores plain string children (non-elements) passed alongside NowField", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
+				<NowForm schema={simpleSchema} selective>
 					{"just a string"}
-					<NowSchemaField name="name" />
-				</NowSchemaForm>,
+					<NowField name="name" />
+				</NowForm>,
 			);
 			expect(screen.getByTestId("field-name")).toBeInTheDocument();
 		});
 
-		it("ignores non-NowSchemaField React elements passed alongside NowSchemaField", () => {
+		it("ignores non-NowField React elements passed alongside NowField", () => {
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
+				<NowForm schema={simpleSchema} selective>
 					<div />
-					<NowSchemaField name="name" />
-				</NowSchemaForm>,
+					<NowField name="name" />
+				</NowForm>,
 			);
 			expect(screen.getByTestId("field-name")).toBeInTheDocument();
 		});
 
-		it("warns and ignores a NowSchemaField with no name prop", () => {
+		it("warns and ignores a NowField with no name prop", () => {
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					{React.createElement(NowSchemaField as React.ComponentType<any>, {})}
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					{React.createElement(NowField as React.ComponentType<any>, {})}
+				</NowForm>,
 			);
 			expect(warn).toHaveBeenCalledWith(expect.stringContaining('"name" prop'));
 			warn.mockRestore();
 		});
 
-		it("warns and ignores the second of two NowSchemaField elements with the same name", () => {
+		it("warns and ignores the second of two NowField elements with the same name", () => {
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(
-				<NowSchemaForm schema={simpleSchema} selective>
-					<NowSchemaField name="name" />
-					<NowSchemaField name="name" />
-				</NowSchemaForm>,
+				<NowForm schema={simpleSchema} selective>
+					<NowField name="name" />
+					<NowField name="name" />
+				</NowForm>,
 			);
 			expect(warn).toHaveBeenCalledWith(expect.stringContaining("Duplicate"));
 			warn.mockRestore();
@@ -785,7 +776,7 @@ describe("NowSchemaForm — schema mode", () => {
 				},
 			};
 			const { container } = render(
-				<NowSchemaForm schema={schemaWithLayout} ui={ui} />,
+				<NowForm schema={schemaWithLayout} ui={ui} />,
 			);
 			expect(container.querySelector(".ds-form__section")).toBeInTheDocument();
 		});
@@ -809,7 +800,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			render(<NowSchemaForm schema={schemaWithLayout} ui={ui} />);
+			render(<NowForm schema={schemaWithLayout} ui={ui} />);
 			expect(screen.getByRole("tablist")).toBeInTheDocument();
 			expect(screen.getByRole("tab", { name: "Details" })).toBeInTheDocument();
 			expect(screen.getByRole("tab", { name: "Contact" })).toBeInTheDocument();
@@ -829,7 +820,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			render(<NowSchemaForm schema={simpleSchema} ui={ui} />);
+			render(<NowForm schema={simpleSchema} ui={ui} />);
 			expect(warn).toHaveBeenCalledWith(expect.stringContaining("nonexistent"));
 			warn.mockRestore();
 		});
@@ -849,7 +840,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			render(<NowSchemaForm schema={{ type: "object" }} ui={ui} />);
+			render(<NowForm schema={{ type: "object" }} ui={ui} />);
 			expect(warn).toHaveBeenCalledWith(expect.stringContaining("name"));
 			warn.mockRestore();
 		});
@@ -876,7 +867,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			render(<NowSchemaForm schema={schemaWithRequired} ui={ui} />);
+			render(<NowForm schema={schemaWithRequired} ui={ui} />);
 			expect(screen.getByTestId("field-name")).toBeInTheDocument();
 			expect(screen.getByTestId("field-email")).toBeInTheDocument();
 		});
@@ -894,9 +885,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} ui={ui} />,
-			);
+			const { container } = render(<NowForm schema={simpleSchema} ui={ui} />);
 			expect(container.querySelector(".ds-form__section")).toBeInTheDocument();
 		});
 
@@ -913,9 +902,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			const { container } = render(
-				<NowSchemaForm schema={simpleSchema} ui={ui} />,
-			);
+			const { container } = render(<NowForm schema={simpleSchema} ui={ui} />);
 			expect(container.querySelector("legend")).toHaveTextContent("Details");
 		});
 
@@ -938,7 +925,7 @@ describe("NowSchemaForm — schema mode", () => {
 					],
 				},
 			};
-			render(<NowSchemaForm schema={simpleSchema} ui={ui} />);
+			render(<NowForm schema={simpleSchema} ui={ui} />);
 			expect(screen.getByRole("tablist")).toBeInTheDocument();
 			expect(screen.getByRole("tab", { name: "Details" })).toBeInTheDocument();
 		});
@@ -957,7 +944,7 @@ describe("NowSchemaForm — schema mode", () => {
 				},
 			};
 			const { container } = render(
-				<NowSchemaForm schema={schemaWithLayout} ui={ui} />,
+				<NowForm schema={schemaWithLayout} ui={ui} />,
 			);
 			expect(container.querySelector("legend")).toHaveTextContent("Details");
 		});
@@ -966,14 +953,14 @@ describe("NowSchemaForm — schema mode", () => {
 
 /* ─── table mode ─── */
 
-describe("NowSchemaForm — table mode", () => {
+describe("NowForm — table mode", () => {
 	it("shows a loading indicator while form is null", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: null,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		expect(screen.getByText(/loading/i)).toBeInTheDocument();
 	});
 
@@ -983,7 +970,7 @@ describe("NowSchemaForm — table mode", () => {
 			error: "Not found",
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		expect(screen.getByText(/Not found/)).toBeInTheDocument();
 	});
 
@@ -993,12 +980,12 @@ describe("NowSchemaForm — table mode", () => {
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		expect(screen.getByTestId("field-name")).toHaveValue("Loaded Name");
 	});
 
 	it("calls useGlideForm with the given table and sysId", () => {
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		expect(vi.mocked(useGlideForm)).toHaveBeenCalledWith(
 			"incident",
 			"abc123",
@@ -1007,7 +994,7 @@ describe("NowSchemaForm — table mode", () => {
 	});
 
 	it("passes the view option to useGlideForm when the view prop is set", () => {
-		render(<NowSchemaForm table="incident" sysId="abc123" view="mobile" />);
+		render(<NowForm table="incident" sysId="abc123" view="mobile" />);
 		expect(vi.mocked(useGlideForm)).toHaveBeenCalledWith("incident", "abc123", {
 			view: "mobile",
 		});
@@ -1019,7 +1006,7 @@ describe("NowSchemaForm — table mode", () => {
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
 	});
 
@@ -1029,7 +1016,7 @@ describe("NowSchemaForm — table mode", () => {
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		fireEvent.change(screen.getByTestId("field-name"), {
 			target: { value: "Alice" },
 		});
@@ -1049,9 +1036,7 @@ describe("NowSchemaForm — table mode", () => {
 			status: "idle",
 			error: null,
 		});
-		const { container } = render(
-			<NowSchemaForm table="incident" sysId="abc123" />,
-		);
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => {
 			expect(submit).toHaveBeenCalledWith({ name: "", email: "" });
@@ -1074,7 +1059,7 @@ describe("NowSchemaForm — table mode", () => {
 		});
 		const onSubmit = vi.fn(); // does not call preventDefault
 		const { container } = render(
-			<NowSchemaForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
+			<NowForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
 		);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => {
@@ -1101,7 +1086,7 @@ describe("NowSchemaForm — table mode", () => {
 			},
 		);
 		const { container } = render(
-			<NowSchemaForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
+			<NowForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
 		);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
@@ -1114,7 +1099,7 @@ describe("NowSchemaForm — table mode", () => {
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" />);
+		render(<NowForm table="incident" sysId="abc123" />);
 		expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
 	});
 
@@ -1124,7 +1109,7 @@ describe("NowSchemaForm — table mode", () => {
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="abc123" deletable={false} />);
+		render(<NowForm table="incident" sysId="abc123" deletable={false} />);
 		expect(
 			screen.queryByRole("button", { name: "Delete" }),
 		).not.toBeInTheDocument();
@@ -1143,9 +1128,7 @@ describe("NowSchemaForm — table mode", () => {
 			status: "idle",
 			error: null,
 		});
-		render(
-			<NowSchemaForm table="incident" sysId="abc123" onDeleted={onDeleted} />,
-		);
+		render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 		const dialog = await screen.findByRole("alertdialog");
 		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -1172,9 +1155,7 @@ describe("NowSchemaForm — table mode", () => {
 				preventDefault();
 			},
 		);
-		render(
-			<NowSchemaForm table="incident" sysId="abc123" onDelete={onDelete} />,
-		);
+		render(<NowForm table="incident" sysId="abc123" onDelete={onDelete} />);
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 		const dialog = await screen.findByRole("alertdialog");
 		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -1188,7 +1169,7 @@ describe("NowSchemaForm — table mode", () => {
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowSchemaForm table="incident" sysId="-1" />);
+		render(<NowForm table="incident" sysId="-1" />);
 		expect(
 			screen.queryByRole("button", { name: "Delete" }),
 		).not.toBeInTheDocument();
@@ -1201,7 +1182,7 @@ describe("NowSchemaForm — table mode", () => {
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
-			render(<NowSchemaForm table="incident" />);
+			render(<NowForm table="incident" />);
 			expect(
 				screen.getByRole("button", { name: "Create" }),
 			).toBeInTheDocument();
@@ -1214,7 +1195,7 @@ describe("NowSchemaForm — table mode", () => {
 		});
 
 		it("loads the create layout via the '-1' sentinel", () => {
-			render(<NowSchemaForm table="incident" />);
+			render(<NowForm table="incident" />);
 			expect(vi.mocked(useGlideForm)).toHaveBeenCalledWith(
 				"incident",
 				"-1",
@@ -1237,7 +1218,7 @@ describe("NowSchemaForm — table mode", () => {
 				error: null,
 			});
 			const { container } = render(
-				<NowSchemaForm table="incident" onCreated={onCreated} />,
+				<NowForm table="incident" onCreated={onCreated} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() => {
@@ -1282,7 +1263,7 @@ describe("NowSchemaForm — table mode", () => {
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
-			render(<NowSchemaForm table="incident" sysId="abc123" />);
+			render(<NowForm table="incident" sysId="abc123" />);
 			expect(
 				screen.getByRole("button", { name: "Resolve" }),
 			).toBeInTheDocument();
@@ -1312,7 +1293,7 @@ describe("NowSchemaForm — table mode", () => {
 				error: null,
 				reload: reloadActions,
 			});
-			render(<NowSchemaForm table="incident" sysId="abc123" />);
+			render(<NowForm table="incident" sysId="abc123" />);
 			fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
 			await waitFor(() => {
 				expect(vi.mocked(executeFormAction)).toHaveBeenCalledWith(
@@ -1334,11 +1315,7 @@ describe("NowSchemaForm — table mode", () => {
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
 			render(
-				<NowSchemaForm
-					table="incident"
-					sysId="abc123"
-					platformActions={false}
-				/>,
+				<NowForm table="incident" sysId="abc123" platformActions={false} />,
 			);
 			expect(vi.mocked(useGlideActions)).toHaveBeenCalledWith(
 				"incident",
@@ -1351,7 +1328,7 @@ describe("NowSchemaForm — table mode", () => {
 
 /* ─── validation ─── */
 
-describe("NowSchemaForm — validation", () => {
+describe("NowForm — validation", () => {
 	const requiredSchema = {
 		type: "object" as const,
 		required: ["name"],
@@ -1368,7 +1345,7 @@ describe("NowSchemaForm — validation", () => {
 	it("blocks submit and surfaces field + summary errors for an empty required field", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
@@ -1388,7 +1365,7 @@ describe("NowSchemaForm — validation", () => {
 	it("does not block submit on an empty required field when the form is form-level readOnly", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
@@ -1403,18 +1380,18 @@ describe("NowSchemaForm — validation", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("does not block submit on an empty required field with a <NowSchemaField readOnly> override", async () => {
+	it("does not block submit on an empty required field with a <NowField readOnly> override", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
 				onSubmit={onSubmit}
 			>
-				<NowSchemaField name="name" readOnly />
-				<NowSchemaField name="email" />
-			</NowSchemaForm>,
+				<NowField name="name" readOnly />
+				<NowField name="email" />
+			</NowForm>,
 		);
 		submit(container);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
@@ -1426,7 +1403,7 @@ describe("NowSchemaForm — validation", () => {
 	it("submits when validation passes", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
@@ -1440,7 +1417,7 @@ describe("NowSchemaForm — validation", () => {
 	it("blocks submit on a JSON-Schema constraint violation", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "nope" }}
 				onChange={vi.fn()}
@@ -1461,7 +1438,7 @@ describe("NowSchemaForm — validation", () => {
 
 	it("clears a field's error once it is edited", async () => {
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				defaultData={{ name: "", email: "" }}
 				onSubmit={vi.fn()}
@@ -1483,7 +1460,7 @@ describe("NowSchemaForm — validation", () => {
 
 	it("keeps the summary banner up until every invalid field is fixed, then clears it", async () => {
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				defaultData={{ name: "", email: "nope" }}
 				onSubmit={vi.fn()}
@@ -1527,7 +1504,7 @@ describe("NowSchemaForm — validation", () => {
 
 	it("does not clear a field's error when controlled without onChange (update can't apply)", async () => {
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onSubmit={vi.fn()}
@@ -1557,7 +1534,7 @@ describe("NowSchemaForm — validation", () => {
 			},
 		);
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
@@ -1579,7 +1556,7 @@ describe("NowSchemaForm — validation", () => {
 			},
 		);
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
@@ -1603,7 +1580,7 @@ describe("NowSchemaForm — validation", () => {
 			},
 		);
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
@@ -1631,7 +1608,7 @@ describe("NowSchemaForm — validation", () => {
 		);
 		const onChange = vi.fn();
 		const { container, rerender } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={onChange}
@@ -1651,7 +1628,7 @@ describe("NowSchemaForm — validation", () => {
 		if (!lastCall) throw new Error("onChange was not called");
 		const [nextData] = lastCall;
 		rerender(
-			<NowSchemaForm
+			<NowForm
 				schema={simpleSchema}
 				data={nextData}
 				onChange={onChange}
@@ -1677,7 +1654,7 @@ describe("NowSchemaForm — validation", () => {
 			},
 		);
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
@@ -1705,7 +1682,7 @@ describe("NowSchemaForm — validation", () => {
 			},
 		);
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
@@ -1719,20 +1696,20 @@ describe("NowSchemaForm — validation", () => {
 		expect(screen.getByText("Check B failed")).toBeInTheDocument();
 	});
 
-	it("runs a field-level validate from <NowSchemaField> and blocks submit", async () => {
+	it("runs a field-level validate from <NowField> and blocks submit", async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={simpleSchema}
 				data={{ name: "bad", email: "" }}
 				onChange={vi.fn()}
 				onSubmit={onSubmit}
 			>
-				<NowSchemaField
+				<NowField
 					name="name"
 					validate={({ value }) => (value === "bad" ? "Name is taken" : null)}
 				/>
-			</NowSchemaForm>,
+			</NowForm>,
 		);
 		submit(container);
 		await waitFor(() =>
@@ -1779,7 +1756,7 @@ describe("NowSchemaForm — validation", () => {
 			},
 		};
 		const { container } = render(
-			<NowSchemaForm
+			<NowForm
 				schema={dependentSchema}
 				data={{ subcategory: "disk" }}
 				onChange={vi.fn()}
@@ -1795,7 +1772,7 @@ describe("NowSchemaForm — validation", () => {
 
 /* ─── data-type validators (table mode) ─── */
 
-describe("NowSchemaForm — data-type validators", () => {
+describe("NowForm — data-type validators", () => {
 	// A ph_number field: the built-in data-type rule validates it by internal
 	// type — no fetched scripts, no wiring.
 	const phoneSchema = {
@@ -1825,9 +1802,7 @@ describe("NowSchemaForm — data-type validators", () => {
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
 
-		const { container } = render(
-			<NowSchemaForm table="incident" sysId="abc123" />,
-		);
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
 
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() =>

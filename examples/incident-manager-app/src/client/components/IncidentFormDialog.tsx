@@ -3,8 +3,8 @@ import {
 	Dialog,
 	DialogContent,
 	DialogTitle,
-	NowSchemaField,
-	NowSchemaForm,
+	NowField,
+	NowForm,
 	type SubmitEvent,
 	useGlideForm,
 } from "@servicenow/react-components";
@@ -13,15 +13,15 @@ import { createIncident } from "../services/incidentApi";
 /**
  * Create / edit an incident in a modal, mirroring the original hand-rolled
  * form: the same four fields (short description, description, state, impact)
- * and the same create-vs-edit behavior — just rendered by <NowSchemaForm>.
+ * and the same create-vs-edit behavior — just rendered by <NowForm>.
  *
  * `useGlideForm(table, sysId)` loads the table's schema + UI (and, when a
  * sys_id is given, the record's current values). `selective` plus the
- * <NowSchemaField> children below restrict the form to those four fields, in
+ * <NowField> children below restrict the form to those four fields, in
  * markup order.
  *
  * Save path: edit goes through the library's `updateRecord` (the same
- * GlideRecord save <NowSchemaForm> wires automatically in table mode); create
+ * GlideRecord save <NowForm> wires automatically in table mode); create
  * has no library equivalent, so it posts to the Table API (see services).
  */
 
@@ -47,7 +47,7 @@ export default function IncidentFormDialog({
 		// We own persistence here (this dialog is in schema mode — there's no
 		// default save to chain into), so explicit preventDefault is just
 		// defensive; the form's defaultSave is undefined in schema mode anyway.
-		// NowSchemaForm already ran built-in validation and blocked the submit
+		// NowForm already ran built-in validation and blocked the submit
 		// before onSubmit runs, so there's no need to re-check it here.
 		preventDefault();
 
@@ -78,7 +78,7 @@ export default function IncidentFormDialog({
 				{!error && !form && <p className="im-dialog__loading">Loading…</p>}
 
 				{form && (
-					<NowSchemaForm
+					<NowForm
 						schema={form.schema}
 						ui={form.ui}
 						defaultData={form.data}
@@ -87,11 +87,11 @@ export default function IncidentFormDialog({
 						onSubmit={handleSubmit}
 						submitLabel={isEditing ? "Update" : "Create"}
 					>
-						<NowSchemaField name="short_description" />
-						<NowSchemaField name="description" />
-						<NowSchemaField name="state" />
-						<NowSchemaField name="impact" />
-					</NowSchemaForm>
+						<NowField name="short_description" />
+						<NowField name="description" />
+						<NowField name="state" />
+						<NowField name="impact" />
+					</NowForm>
 				)}
 			</DialogContent>
 		</Dialog>

@@ -1,4 +1,4 @@
-import { NowSchemaForm, type UISchema } from "@servicenow/react-components";
+import { NowForm, type UISchema } from "@servicenow/react-components";
 import { useState } from "react";
 
 /**
@@ -43,11 +43,6 @@ export default function ByoSchema(_props: { sysId: string }) {
 	});
 
 	return (
-		<NowSchemaForm
-			schema={schema as any}
-			ui={ui}
-			data={data}
-			onChange={setData}
-		/>
+		<NowForm schema={schema as any} ui={ui} data={data} onChange={setData} />
 	);
 }

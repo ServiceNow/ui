@@ -1,6 +1,6 @@
 # UI Components
 
-Schema-driven components for ServiceNow UI — React widgets, a terminal (Ink)
+Components for ServiceNow UI — React widgets, a terminal (Ink)
 adapter, and the adapter-neutral core.
 
 > Agent reference: [`AGENTS.md`](./AGENTS.md)
@@ -9,14 +9,14 @@ adapter, and the adapter-neutral core.
 
 | Package | Description |
 |---|---|
-| `@servicenow/react-components` | React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, `<NowList>`, widget registry, Radix UI primitives |
+| `@servicenow/react-components` | React adapter — `<NowForm>`, `<NowField>`, `<NowList>`, widget registry, Radix UI primitives |
 | `@servicenow/ink-components` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
 | `@servicenow/core-components` | Adapter-neutral primitives — widget registry, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
 
 ## Use
 
 ```ts
-import { NowSchemaForm, NowSchemaField } from '@servicenow/react-components'
+import { NowForm, NowField } from '@servicenow/react-components'
 ```
 
 Styles inject automatically on import. For bundler-based consumers (Vite /
@@ -33,36 +33,36 @@ The shortest path: the form fetches schema + record, manages data state,
 and saves on submit.
 
 ```tsx
-<NowSchemaForm table="sys_user" sysId={sysId} />
+<NowForm table="sys_user" sysId={sysId} />
 ```
 
-Add `<NowSchemaField>` children for selective rendering or per-field overrides:
+Add `<NowField>` children for selective rendering or per-field overrides:
 
 ```tsx
-<NowSchemaForm table="sys_user" sysId={sysId} selective>
-    <NowSchemaField name="user_name" readOnly />
-    <NowSchemaField name="email" placeholder="me@example.com" />
-</NowSchemaForm>
+<NowForm table="sys_user" sysId={sysId} selective>
+    <NowField name="user_name" readOnly />
+    <NowField name="email" placeholder="me@example.com" />
+</NowForm>
 ```
 
 ```tsx
-<NowSchemaForm table="sys_user" sysId={sysId}>
-    <NowSchemaField name="priority" widget="radio" />
-    <NowSchemaField
+<NowForm table="sys_user" sysId={sysId}>
+    <NowField name="priority" widget="radio" />
+    <NowField
         name="status"
         render={({ value, setValue }) => <MyBadge value={value} onChange={setValue} />}
     />
-</NowSchemaForm>
+</NowForm>
 ```
 
 ### Read-only & display mode
 
 Make the whole form read-only with `readOnly` (a per-field `ui:readonly` or
-`<NowSchemaField readOnly>` still wins, so individual fields can opt back into
+`<NowField readOnly>` still wins, so individual fields can opt back into
 editing):
 
 ```tsx
-<NowSchemaForm table="sys_user" sysId={sysId} readOnly />
+<NowForm table="sys_user" sysId={sysId} readOnly />
 ```
 
 Read-only fields keep their field shape but can't be edited: text inputs stay
@@ -73,18 +73,18 @@ A genuinely `disabled` field (`ui:disabled`) stays inert and greyed.
 For a flat label/value view (no input chrome at all), use `displayMode`:
 
 ```tsx
-<NowSchemaForm table="sys_user" sysId={sysId} displayMode="display" />
+<NowForm table="sys_user" sysId={sysId} displayMode="display" />
 ```
 
 Both can be set per field too — `ui:readonly` / `ui:displaymode` in the UI
-schema, or `<NowSchemaField readOnly>`.
+schema, or `<NowField readOnly>`.
 
 ### Schema-driven (BYO)
 
 Skip table mode and supply schema + data directly. Submit wiring is yours.
 
 ```tsx
-<NowSchemaForm
+<NowForm
     schema={schema}
     ui={ui}
     data={data}
@@ -135,13 +135,13 @@ import {
 
 ## Terminal (Ink)
 
-`@servicenow/ink-components` exposes the same `<NowSchemaForm>`, `<NowSchemaField>`,
+`@servicenow/ink-components` exposes the same `<NowForm>`, `<NowField>`,
 `<NowList>`, and Glide hooks as the React package, rendered for the terminal.
 See [`examples/user-profile-cli`](./examples/user-profile-cli/) for a runnable
 demo that lists records, drills into a row, and saves edits back to the instance.
 
 ```ts
-import { NowSchemaForm, NowSchemaField } from '@servicenow/ink-components'
+import { NowForm, NowField } from '@servicenow/ink-components'
 ```
 
 ## Examples
@@ -152,7 +152,7 @@ live code editor and (in dev mode) a proxy to a real ServiceNow instance.
 
 | App | What it shows |
 |---|---|
-| [`list-form-app`](./examples/list-form-app/) | `<NowList>` + `<NowSchemaForm>` side-by-side in a now-sdk app |
+| [`list-form-app`](./examples/list-form-app/) | `<NowList>` + `<NowForm>` side-by-side in a now-sdk app |
 | [`incident-manager-app`](./examples/incident-manager-app/) | Incident workflow using table mode forms |
 | [`user-profile-app`](./examples/user-profile-app/) | User profile editor in a now-sdk app |
 | [`user-profile-cli`](./examples/user-profile-cli/) | Terminal CLI using `@servicenow/ink-components` |

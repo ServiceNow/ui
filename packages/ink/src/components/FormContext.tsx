@@ -25,7 +25,7 @@ export function useFormContext(): FormContextValue {
 	const ctx = useContext(FormContext);
 	if (!ctx) {
 		throw new Error(
-			"[ui-components] useFormContext must be used inside <NowSchemaForm>.",
+			"[ui-components] useFormContext must be used inside <NowForm>.",
 		);
 	}
 	return ctx;

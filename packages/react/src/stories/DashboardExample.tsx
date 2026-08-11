@@ -32,9 +32,9 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
+	NowField,
+	NowForm,
 	NowList,
-	NowSchemaField,
-	NowSchemaForm,
 	Progress,
 	Switch,
 	Tooltip,
@@ -163,7 +163,7 @@ function priorityTone(
 	return "neutral";
 }
 
-// Fields shown in the profile popup (mirrors the <NowSchemaField> children
+// Fields shown in the profile popup (mirrors the <NowField> children
 // below) — drives the completeness bar, so both stay in sync automatically.
 const PROFILE_FIELDS = [
 	"first_name",
@@ -453,7 +453,7 @@ export default function DashboardExample() {
 								tone={profileCompletion === 100 ? "positive" : "accent"}
 							/>
 						</div>
-						<NowSchemaForm
+						<NowForm
 							schema={sysUserFixture.schema}
 							ui={sysUserFixture.ui}
 							data={profileData}
@@ -462,13 +462,13 @@ export default function DashboardExample() {
 							onSubmit={() => setProfileOpen(false)}
 							selective
 						>
-							<NowSchemaField name="first_name" />
-							<NowSchemaField name="last_name" />
-							<NowSchemaField name="title" />
-							<NowSchemaField name="department" />
-							<NowSchemaField name="email" readOnly />
-							<NowSchemaField name="phone" />
-						</NowSchemaForm>
+							<NowField name="first_name" />
+							<NowField name="last_name" />
+							<NowField name="title" />
+							<NowField name="department" />
+							<NowField name="email" readOnly />
+							<NowField name="phone" />
+						</NowForm>
 					</DialogContent>
 				</Dialog>
 
@@ -480,7 +480,7 @@ export default function DashboardExample() {
 				>
 					<DialogContent>
 						<DialogTitle>{selectedNumber}</DialogTitle>
-						<NowSchemaForm
+						<NowForm
 							schema={incidentSchema}
 							data={incidentData}
 							onChange={setIncidentData}

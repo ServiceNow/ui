@@ -1,20 +1,20 @@
 /**
- * <NowSchemaForm> — schema-driven React form.
+ * <NowForm> — schema-driven React form.
  *
  * Two input shapes, mutually exclusive at the type level:
  *
  *   1. Table mode (Glide-backed) — form fetches schema + record itself and
  *      saves via the Glide record API on submit.
  *
- *        <NowSchemaForm table="sys_user" sysId={sysId} />
+ *        <NowForm table="sys_user" sysId={sysId} />
  *
  *   2. Schema mode (BYO) — consumer supplies the schema + data, owns
  *      submit wiring.
  *
- *        <NowSchemaForm schema={schema} ui={ui} data={data} onChange={setData} />
+ *        <NowForm schema={schema} ui={ui} data={data} onChange={setData} />
  *
  * In schema mode `data` is optional (controlled vs uncontrolled).
- * In either mode children can be `<NowSchemaField>` markers to drive
+ * In either mode children can be `<NowField>` markers to drive
  * selective rendering or per-field overrides.
  *
  * Submit:
@@ -85,13 +85,13 @@ import {
 	type FormActionContext,
 	type FormMode,
 } from "./formActions";
+import { NowField, type NowFieldProps } from "./NowField";
 import { NowFormActions } from "./NowFormActions";
-import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
 // Re-exported from the form's own entry so the action bar and its provider are
-// bundled with <NowSchemaForm> — they share one React context only when they
+// bundled with <NowForm> — they share one React context only when they
 // live in the same entry (the build ships standalone, un-split entries).
 export {
 	type FormActionsValue,
@@ -229,7 +229,7 @@ export type DeleteEvent = {
 type DeleteHandler = (event: DeleteEvent) => void | Promise<void>;
 
 type CommonProps = {
-	/** Show only the fields listed in <NowSchemaField> children, in markup order. */
+	/** Show only the fields listed in <NowField> children, in markup order. */
 	selective?: boolean;
 	className?: string;
 	/**
@@ -283,7 +283,7 @@ type CommonProps = {
 	cancelLabel?: string;
 	/**
 	 * Render every field read-only. A per-field `ui:readonly` (or
-	 * `<NowSchemaField readOnly>`) still wins, so individual fields can opt back
+	 * `<NowField readOnly>`) still wins, so individual fields can opt back
 	 * into editing. Useful for record-view screens.
 	 */
 	readOnly?: boolean;
@@ -312,7 +312,7 @@ type TableModeProps = CommonProps & {
 	onCreated?: (sysId: string) => void;
 	/**
 	 * Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to
-	 * the GraphQL `view` variable on `nowSchemaUiForm`. Falls back to the
+	 * the GraphQL `view` variable on `nowUiForm`. Falls back to the
 	 * platform default when omitted.
 	 */
 	view?: string;
@@ -348,13 +348,13 @@ type SchemaModeProps = CommonProps & {
 	displayValues?: Record<string, string>;
 };
 
-export type NowSchemaFormProps = TableModeProps | SchemaModeProps;
+export type NowFormProps = TableModeProps | SchemaModeProps;
 
 type FieldOverride = {
-	props: NowSchemaFieldProps;
+	props: NowFieldProps;
 };
 
-export function NowSchemaForm(props: NowSchemaFormProps) {
+export function NowForm(props: NowFormProps) {
 	return "table" in props && typeof props.table === "string" ? (
 		<GlideBackedForm {...(props as TableModeProps)} />
 	) : (
@@ -680,7 +680,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					const prop = props[name];
 					if (!prop) {
 						console.warn(
-							`[ui-components] <NowSchemaField name="${name}"> doesn't match any property on the JSON Schema. Skipping.`,
+							`[ui-components] <NowField name="${name}"> doesn't match any property on the JSON Schema. Skipping.`,
 						);
 						return null;
 					}
@@ -711,7 +711,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	}, []);
 
 	// Fields as validation should see them: same effective ui as rendering
-	// (form-level `readOnly` + any <NowSchemaField> override), so a field
+	// (form-level `readOnly` + any <NowField> override), so a field
 	// that's rendered read-only is never validated as if it were editable.
 	// Deliberately excludes the transient `busy` state — that's a rendering
 	// concern, not a permanent editability one, and busy is already true by
@@ -735,7 +735,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 
 	// The validation engine: default rules (mandatory + JSON-Schema + data-type)
-	// plus a custom rule per <NowSchemaField validate>. Swapping
+	// plus a custom rule per <NowField validate>. Swapping
 	// createValidationEngine for a shared engine is the single change point.
 	const engine = useMemo(() => {
 		const e = createValidationEngine();
@@ -1319,17 +1319,15 @@ function extractOverrides(children: ReactNode): {
 	const byName: Record<string, FieldOverride> = {};
 	Children.forEach(children, (child) => {
 		if (!isValidElement(child)) return;
-		if ((child as ReactElement).type !== NowSchemaField) return;
-		const props = child.props as NowSchemaFieldProps;
+		if ((child as ReactElement).type !== NowField) return;
+		const props = child.props as NowFieldProps;
 		if (!props.name) {
-			console.warn(
-				'[ui-components] <NowSchemaField> needs a "name" prop. Ignoring.',
-			);
+			console.warn('[ui-components] <NowField> needs a "name" prop. Ignoring.');
 			return;
 		}
 		if (props.name in byName) {
 			console.warn(
-				`[ui-components] Duplicate <NowSchemaField name="${props.name}">. Keeping the first.`,
+				`[ui-components] Duplicate <NowField name="${props.name}">. Keeping the first.`,
 			);
 			return;
 		}
@@ -1344,12 +1342,12 @@ function extractOverrides(children: ReactNode): {
  *
  * Lower → higher precedence:
  *   (a) UI Schema `ui.fields[name]`
- *   (b) `uiOptions` prop on <NowSchemaField>
- *   (c) typed props on <NowSchemaField> (widget / label / placeholder / ...)
+ *   (b) `uiOptions` prop on <NowField>
+ *   (c) typed props on <NowField> (widget / label / placeholder / ...)
  */
 function mergeUi(
 	baseUi: UIOptions | undefined,
-	overrideProps: NowSchemaFieldProps | undefined,
+	overrideProps: NowFieldProps | undefined,
 ): UIOptions | undefined {
 	if (!overrideProps) return baseUi;
 	const { "ui:options": baseNestedOpts, ...baseRest } = baseUi ?? {};
@@ -1386,7 +1384,7 @@ function mergeUi(
  * Layer form-level `readOnly` / `displayMode` underneath a field's own UI
  * options: they set a default only when the field hasn't already specified
  * `ui:readonly` / `ui:displaymode`, so per-field settings (and
- * `<NowSchemaField>` overrides) always win.
+ * `<NowField>` overrides) always win.
  */
 function applyFormDefaults(
 	ui: UIOptions | undefined,

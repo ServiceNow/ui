@@ -1,8 +1,8 @@
 /**
- * Marker component. Renders nothing on its own — `<NowSchemaForm>` collects
+ * Marker component. Renders nothing on its own — `<NowForm>` collects
  * these from `children`, builds an override map keyed by `name`, then
  * dispatches the appropriate widget. Identical contract to the React
- * adapter's <NowSchemaField>.
+ * adapter's <NowField>.
  *
  * Precedence (highest wins) for a single field:
  *   1. `render` prop (if set, everything else except `name` is ignored)
@@ -14,12 +14,12 @@
 import type { UIOptions, WidgetContext } from "@servicenow/core-components";
 import type { ReactNode } from "react";
 
-export type NowSchemaFieldRenderContext = WidgetContext & {
+export type NowFieldRenderContext = WidgetContext & {
 	/** True while this field holds keyboard focus. */
 	focused: boolean;
 };
 
-export type NowSchemaFieldProps = {
+export type NowFieldProps = {
 	/** JSON Schema property name. */
 	name: string;
 	/** Force a specific widget (`'textarea'`, `'radio'`, `'password'`, custom names). */
@@ -39,10 +39,10 @@ export type NowSchemaFieldProps = {
 	/** Escape hatch for less-common UI Schema keys. */
 	uiOptions?: UIOptions;
 	/** Custom render. When set, everything except `name` is ignored. */
-	render?: (ctx: NowSchemaFieldRenderContext) => ReactNode;
+	render?: (ctx: NowFieldRenderContext) => ReactNode;
 };
 
-/** Never renders directly — its props are read by NowSchemaForm. */
-export function NowSchemaField(_props: NowSchemaFieldProps): ReactNode {
+/** Never renders directly — its props are read by NowForm. */
+export function NowField(_props: NowFieldProps): ReactNode {
 	return null;
 }

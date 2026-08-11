@@ -76,8 +76,8 @@ export {
 } from "./glide/load";
 export {
 	buildFormQuery,
-	NOW_SCHEMA_UI_FORM_OPERATION_NAME,
-	NOW_SCHEMA_UI_FORM_QUERY,
+	NOW_UI_FORM_OPERATION_NAME,
+	NOW_UI_FORM_QUERY,
 	OPTIONAL_DICTIONARY_FIELDS,
 } from "./glide/queries";
 export {

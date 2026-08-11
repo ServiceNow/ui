@@ -1,16 +1,16 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NowSchemaField } from "./NowSchemaField";
+import { NowField } from "./NowField";
 
-describe("NowSchemaField", () => {
+describe("NowField", () => {
 	it("renders nothing", () => {
-		const { container } = render(<NowSchemaField name="username" />);
+		const { container } = render(<NowField name="username" />);
 		expect(container).toBeEmptyDOMElement();
 	});
 
 	it("renders nothing with all props set", () => {
 		const { container } = render(
-			<NowSchemaField
+			<NowField
 				name="email"
 				label="Email"
 				description="Your email address"

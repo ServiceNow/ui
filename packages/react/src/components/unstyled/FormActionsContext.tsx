@@ -1,6 +1,6 @@
 /**
  * Context plumbing that lets a form's action bar be rendered *outside* the
- * <NowSchemaForm> subtree — e.g. in an app header/toolbar.
+ * <NowForm> subtree — e.g. in an app header/toolbar.
  *
  * The problem: a header is a sibling/ancestor of the form, so it can't read the
  * form's descendant context, and the HTML `form=` attribute only helps submit
@@ -11,12 +11,12 @@
  *
  *     <NowFormActionsProvider>
  *       <header><NowFormActions /></header>
- *       <NowSchemaForm table="incident" hideActions />
+ *       <NowForm table="incident" hideActions />
  *     </NowFormActionsProvider>
  *
  * Two contexts:
  *   - {@link FormActionsContext} carries the current {@link FormActionsValue}
- *     (what <NowFormActions> reads). <NowSchemaForm> also provides this to its
+ *     (what <NowFormActions> reads). <NowForm> also provides this to its
  *     own descendants, so an in-form bar works with no provider at all.
  *   - {@link FormActionsRegistryContext} carries the `register` callback the
  *     form calls to publish its value up to the nearest provider.
@@ -85,7 +85,7 @@ export function useFormActionsRegistry(): FormActionsRegistry | null {
 
 /**
  * Scopes a form and any external action bars that target it. Wrap the region
- * (e.g. header + form). The <NowSchemaForm> inside registers its actions here;
+ * (e.g. header + form). The <NowForm> inside registers its actions here;
  * <NowFormActions> inside reads them. "Nearest form" = the form registered with
  * the nearest provider, so nested providers pair naturally.
  */

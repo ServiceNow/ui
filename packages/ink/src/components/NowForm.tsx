@@ -1,14 +1,14 @@
 /**
- * <NowSchemaForm> — schema-driven form for the terminal (Ink).
+ * <NowForm> — schema-driven form for the terminal (Ink).
  *
  * Same two-mode API as the React adapter:
  *
  *   1. Table mode (Glide-backed) — fetches schema + record, saves on submit.
- *        <NowSchemaForm table="sys_user" sysId={sysId} />
+ *        <NowForm table="sys_user" sysId={sysId} />
  *      (Needs a ServiceNow runtime for `sn-http-request`; on-platform only.)
  *
  *   2. Schema mode (BYO) — consumer supplies schema + data.
- *        <NowSchemaForm schema={schema} ui={ui} data={data} onChange={setData} />
+ *        <NowForm schema={schema} ui={ui} data={data} onChange={setData} />
  *
  * Layout — sections become a primary (inline) block plus extra captioned
  * sections below it: one as a labelled block, two or more as a tab group.
@@ -51,7 +51,7 @@ import { useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
 import type { InkWidget, InkWidgetContext } from "../widget-types";
 import { FormContext } from "./FormContext";
-import { NowSchemaField, type NowSchemaFieldProps } from "./NowSchemaField";
+import { NowField, type NowFieldProps } from "./NowField";
 
 /**
  * Argument passed to a consumer's `onSubmit`. Same contract as the React
@@ -87,7 +87,7 @@ export type SubmitEvent = {
 type SubmitHandler = (event: SubmitEvent) => void | Promise<void>;
 
 type CommonProps = {
-	/** Show only the fields listed in <NowSchemaField> children, in markup order. */
+	/** Show only the fields listed in <NowField> children, in markup order. */
 	selective?: boolean;
 	/**
 	 * Submit handler. Receives `{ data, preventDefault }`. The auto-wired
@@ -141,9 +141,9 @@ type SchemaModeProps = CommonProps & {
 	displayValues?: Record<string, string>;
 };
 
-export type NowSchemaFormProps = TableModeProps | SchemaModeProps;
+export type NowFormProps = TableModeProps | SchemaModeProps;
 
-type FieldOverride = { props: NowSchemaFieldProps };
+type FieldOverride = { props: NowFieldProps };
 
 /** A field resolved to its schema + merged UI + dispatched widget. */
 type ResolvedField = {
@@ -234,7 +234,7 @@ function ShadowButton({
 	);
 }
 
-export function NowSchemaForm(props: NowSchemaFormProps) {
+export function NowForm(props: NowFormProps) {
 	return "table" in props && typeof props.table === "string" ? (
 		<GlideBackedForm {...(props as TableModeProps)} />
 	) : (
@@ -1083,8 +1083,8 @@ function extractOverrides(children: ReactNode): {
 	const byName: Record<string, FieldOverride> = {};
 	Children.forEach(children, (child) => {
 		if (!isValidElement(child)) return;
-		if ((child as ReactElement).type !== NowSchemaField) return;
-		const props = child.props as NowSchemaFieldProps;
+		if ((child as ReactElement).type !== NowField) return;
+		const props = child.props as NowFieldProps;
 		if (!props.name || props.name in byName) return;
 		order.push(props.name);
 		byName[props.name] = { props };
@@ -1094,7 +1094,7 @@ function extractOverrides(children: ReactNode): {
 
 function mergeUi(
 	baseUi: UIOptions | undefined,
-	overrideProps: NowSchemaFieldProps | undefined,
+	overrideProps: NowFieldProps | undefined,
 ): UIOptions | undefined {
 	if (!overrideProps) return baseUi;
 	const { "ui:options": baseNestedOpts, ...baseRest } = baseUi ?? {};

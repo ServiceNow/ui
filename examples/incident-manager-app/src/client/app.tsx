@@ -16,7 +16,7 @@ import "./app.css";
  *
  * The list is driven by <NowList> (table mode — it fetches its own `incident`
  * rows). Clicking a row opens an edit modal; the header button opens a create
- * modal. Both modals render a <NowSchemaForm> restricted to the same handful
+ * modal. Both modals render a <NowForm> restricted to the same handful
  * of fields the original hand-rolled form showed. On save the modal closes and
  * the list re-mounts (via `refreshKey`) to pick up the change.
  *

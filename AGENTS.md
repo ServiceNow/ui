@@ -15,9 +15,9 @@ levels of escape hatch.
                   └──────────────┬───────────────┘
                                  │ props
                                  ▼
-                       <NowSchemaForm>
+                       <NowForm>
                                  │
-                  optional <NowSchemaField> children
+                  optional <NowField> children
                                  │
                   per field: dispatch widget (tester rank)
                                  │
@@ -27,7 +27,7 @@ levels of escape hatch.
 
 ## API
 
-### `<NowSchemaForm>`
+### `<NowForm>`
 
 Props split into two mutually-exclusive modes:
 
@@ -39,9 +39,9 @@ Props split into two mutually-exclusive modes:
 | `sysId` | `string` | yes | Record sys_id. |
 | `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Runs **before** the default Glide save. Default fires after your handler resolves unless you call `preventDefault()`. See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. Defaults to `"Save"`. |
-| `selective` | `boolean` | no | Render only listed `<NowSchemaField>` children. |
+| `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |
-| `children` | `<NowSchemaField>` × N | no | Per-field overrides. |
+| `children` | `<NowField>` × N | no | Per-field overrides. |
 
 **Schema mode** — BYO schema + data.
 
@@ -55,9 +55,9 @@ Props split into two mutually-exclusive modes:
 | `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Wired to the default Save button. `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. |
 | `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
-| `selective` | `boolean` | no | Render only listed `<NowSchemaField>` children. |
+| `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |
-| `children` | `<NowSchemaField>` × N | no | Overrides or field list. |
+| `children` | `<NowField>` × N | no | Overrides or field list. |
 
 Mixing the two (e.g. `table` and `schema` both set) is a TS error.
 
@@ -115,9 +115,9 @@ strings, inject audit fields), call `preventDefault()` and invoke
 path doesn't expose a way to mutate `data` in flight on purpose, to
 keep the contract above simple.
 
-### `<NowSchemaField>`
+### `<NowField>`
 
-Marker component — never renders itself. Read by `<NowSchemaForm>` for
+Marker component — never renders itself. Read by `<NowForm>` for
 selective mode or per-field overrides.
 
 | Prop | Type | Effect |
@@ -136,7 +136,7 @@ selective mode or per-field overrides.
 ### `render` context shape
 
 ```ts
-type NowSchemaFieldRenderContext = {
+type NowFieldRenderContext = {
     name: string
     schema: JSONSchema7
     ui?: UIOptions
@@ -153,7 +153,7 @@ the form's data and out via `onChange`.
 ### `<NowList>`
 
 Renders a Glide record list as a table (sortable headers, per-column filter
-row, optional grouping + pagination). Like `<NowSchemaForm>`, props split into
+row, optional grouping + pagination). Like `<NowForm>`, props split into
 two mutually-exclusive modes.
 
 **Table mode** — the list fetches its own rows from Glide.
@@ -269,9 +269,9 @@ Need a non-table layout (cards, custom markup)? Skip `<NowList>` and call the
 
 For a single field's resolved widget choice + UI hints:
 
-1. `<NowSchemaField render={...}>` — owns the entire field, bypasses widgets
-2. Typed `<NowSchemaField>` props (`widget`, `placeholder`, `readOnly`, …)
-3. `<NowSchemaField uiOptions={...}>` (escape hatch for raw UI Schema keys)
+1. `<NowField render={...}>` — owns the entire field, bypasses widgets
+2. Typed `<NowField>` props (`widget`, `placeholder`, `readOnly`, …)
+3. `<NowField uiOptions={...}>` (escape hatch for raw UI Schema keys)
 4. `ui.fields[name]` from the UI Schema prop
 5. JSON Schema defaults (`type`, `format`, `oneOf`, `readOnly`, …)
 
@@ -279,14 +279,14 @@ For a single field's resolved widget choice + UI hints:
 
 ### Default — schema-driven with optional overrides
 
-Every property in the schema renders. `<NowSchemaField>` children layer
+Every property in the schema renders. `<NowField>` children layer
 per-field tweaks on top:
 
 ```tsx
-<NowSchemaForm schema={schema} data={data} onChange={setData}>
-    <NowSchemaField name="priority" widget="radio" />
-    <NowSchemaField name="description" widget="textarea" rows={6} />
-</NowSchemaForm>
+<NowForm schema={schema} data={data} onChange={setData}>
+    <NowField name="priority" widget="radio" />
+    <NowField name="description" widget="textarea" rows={6} />
+</NowForm>
 ```
 
 ### Layout — sectioned multi-column rendering
@@ -312,7 +312,7 @@ const ui = {
     },
 }
 
-<NowSchemaForm schema={schema} ui={ui} data={data} onChange={setData} />
+<NowForm schema={schema} ui={ui} data={data} onChange={setData} />
 ```
 
 The Glide loader (`loadGlideForm` in table mode) populates this field
@@ -333,10 +333,10 @@ order is the layout there.
 Only the listed fields render, in the order given:
 
 ```tsx
-<NowSchemaForm schema={schema} data={data} onChange={setData} selective>
-    <NowSchemaField name="user_name" readOnly />
-    <NowSchemaField name="email" placeholder="me@example.com" />
-</NowSchemaForm>
+<NowForm schema={schema} data={data} onChange={setData} selective>
+    <NowField name="user_name" readOnly />
+    <NowField name="email" placeholder="me@example.com" />
+</NowForm>
 ```
 
 The schema is still required — it tells the form each listed field's type so
@@ -345,14 +345,14 @@ the right widget gets picked. `ui.layout` is ignored (the markup IS the layout).
 ### Custom render — bypass widgets entirely
 
 ```tsx
-<NowSchemaForm schema={schema} data={data} onChange={setData}>
-    <NowSchemaField
+<NowForm schema={schema} data={data} onChange={setData}>
+    <NowField
         name="status"
         render={({ value, setValue }) => (
             <MyChip value={value} onChange={setValue} />
         )}
     />
-</NowSchemaForm>
+</NowForm>
 ```
 
 ## Glide loaders + hooks
@@ -363,19 +363,20 @@ two hooks are exported from the React package:
 ```tsx
 import { useGlideForm, useGlideSubmit } from '@servicenow/react-components'
 
-const { schema, record, error } = useGlideForm('incident', sysId)
+const { form, error, reload } = useGlideForm('incident', sysId)
+// form.schema, form.ui, form.data, form.displayValues, form.meta, ...
 const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
 ```
 
 For loaders without React (Vue/Angular adapters, raw scripts):
 
 ```ts
-import { loadGlideSchema, loadGlideRecord, updateRecord } from '@servicenow/core-components'
+import { loadGlideForm, insertRecord, updateRecord } from '@servicenow/core-components'
 ```
 
 Lower-level primitives also exported from `@servicenow/core-components`:
-`fetchTableMeta`, `fetchRecord`, `glideMetaToJsonSchema`, `glideMetaToUiSchema`,
-`recordToData`, `recordToDisplayValues`.
+`fetchFormLayout`, `fetchFormData`, `formLayoutToJsonSchema`, `formLayoutToUiSchema`,
+`recordValuesToData`, `recordValuesToDisplayValues`.
 
 ### Extension keyword
 
@@ -454,10 +455,10 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 
 | Package / entry | What it is | When to depend on it |
 |---|---|---|
-| `@servicenow/react-components` | Styled React adapter — `<NowSchemaForm>`, `<NowSchemaField>`, all UI primitives, widget registry. CSS injected as side effects. | All React consumers who want default styles. |
+| `@servicenow/react-components` | Styled React adapter — `<NowForm>`, `<NowField>`, all UI primitives, widget registry. CSS injected as side effects. | All React consumers who want default styles. |
 | `@servicenow/react-components/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
-| `@servicenow/core-components` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, … | Authors of new adapters (Vue, Angular, etc.) |
-| `@servicenow/now-schema-ui-glide` | `loadGlideSchema`, `loadGlideRecord`, transforms, coerce | Glide-backed apps |
+| `@servicenow/core-components` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
+| `@servicenow/ink-components` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. | Terminal/CLI consumers. |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't
 depend on it directly unless you're writing a new adapter.
@@ -543,14 +544,14 @@ stylesheet for multi-column layouts.
 - ❌ Don't mutate `schema` or `ui` in place — assign new objects so React picks up the change.
 - ❌ Don't put data fetching inside a widget. Fetch outside, pass `data` in.
 - ❌ Don't pass both `data` and `defaultData` — pick controlled or uncontrolled.
-- ❌ Don't rely on field order for selective mode in non-deterministic children — use explicit `<NowSchemaField>` siblings, not mapped lists.
+- ❌ Don't rely on field order for selective mode in non-deterministic children — use explicit `<NowField>` siblings, not mapped lists.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | Form renders unstyled | Using unstyled entry point without custom styles, or styled package not built. | Import from `@servicenow/react-components` (styled) or supply your own CSS. |
-| `<NowSchemaField>` ignored | Not a direct child of `<NowSchemaForm>`. | Move it up — only top-level children are scanned. |
+| `<NowField>` ignored | Not a direct child of `<NowForm>`. | Move it up — only top-level children are scanned. |
 | Edits don't show up | Controlled but no `onChange`. | Either add `onChange`, or switch to `defaultData`. |
-| Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideRecord`. |
+| Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideForm`. |
 | Build error: `Could not load .../dist/...` | Library hasn't been built. | `pnpm build` at the workspace root. |

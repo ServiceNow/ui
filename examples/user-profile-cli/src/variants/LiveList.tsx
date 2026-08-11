@@ -12,7 +12,7 @@ import type { Connection } from "../connect";
  * <NowList> fetches the table's records over the GlideListLayout GraphQL
  * backend (through the fetch client `connect()` installed on core) and renders
  * them as a navigable, paged list. Picking a row hands its sys_id up to the
- * shell, which opens the record in a <NowSchemaForm>. If the startup
+ * shell, which opens the record in a <NowForm>. If the startup
  * connection failed, we show why instead.
  */
 export default function LiveList({

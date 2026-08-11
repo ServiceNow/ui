@@ -6,7 +6,7 @@ UiPage({
 	$id: Now.ID["list-form-page"],
 	endpoint: "x_snc_nsu_lf_now.do",
 	description:
-		"Browse any table with <NowList>, drill into a row with <NowSchemaForm>.",
+		"Browse any table with <NowList>, drill into a row with <NowForm>.",
 	category: "general",
 	html: listFormPage,
 	direct: true,

@@ -6,7 +6,7 @@
  * `evalModule.js` in storybook-addon-code-editor): `import { X } from "mod"`
  * really destructures `X` off whatever object a story passes as
  * `availableImports["mod"]` — not real module resolution. A hand-picked
- * subset (e.g. `{ NowSchemaForm, NowSchemaField }`) leaves any OTHER import
+ * subset (e.g. `{ NowForm, NowField }`) leaves any OTHER import
  * silently resolving to `undefined` (a missing object key, not a
  * module-resolution error) and React throws "Element type is invalid" with
  * no indication why. Spreading each package's full export surface instead

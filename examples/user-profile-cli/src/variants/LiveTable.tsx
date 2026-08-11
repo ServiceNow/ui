@@ -1,11 +1,11 @@
-import { NowSchemaForm } from "@servicenow/ink-components";
+import { NowForm } from "@servicenow/ink-components";
 import { Box, Text } from "ink";
 import type { Connection } from "../connect";
 
 /**
  * Record editor — one record of a live table, in the form.
  *
- *     <NowSchemaForm table="sys_user" sysId={sysId} />
+ *     <NowForm table="sys_user" sysId={sysId} />
  *
  * The form fetches schema + record over GraphQL and saves via the Glide
  * record API on submit — all through the fetch client `connect()` installed
@@ -42,11 +42,6 @@ export default function LiveTable({
 	}
 
 	return (
-		<NowSchemaForm
-			table={table}
-			sysId={sysId}
-			submitLabel="Update"
-			onExit={onExit}
-		/>
+		<NowForm table={table} sysId={sysId} submitLabel="Update" onExit={onExit} />
 	);
 }

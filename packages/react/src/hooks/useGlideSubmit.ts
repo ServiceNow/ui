@@ -1,10 +1,10 @@
 /**
  * Returns an `onSubmit` handler that persists the form's data via the Glide
- * record API. Used internally by <NowSchemaForm> in `table` mode; exposed
+ * record API. Used internally by <NowForm> in `table` mode; exposed
  * for consumers who want to drive submit manually.
  *
  *     const { submit, status, error } = useGlideSubmit('sys_user', sysId)
- *     <NowSchemaForm schema={...} data={...} onChange={...} onSubmit={submit} />
+ *     <NowForm schema={...} data={...} onChange={...} onSubmit={submit} />
  *
  * When `sysId` is a new-record sentinel (empty or `"-1"`), `submit` inserts a
  * new record and resolves with its `sysId`; otherwise it updates in place and

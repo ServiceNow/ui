@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
  * Writes the generated component to a scratch file and runs a real `vite build`
  * over it. The key move: `@servicenow/react-components` is aliased to the local
  * package `src/index.ts`, so generated code that does
- *   import { NowSchemaForm } from "@servicenow/react-components"
+ *   import { NowForm } from "@servicenow/react-components"
  * resolves against the un-published workspace package — no `npm publish`, no
  * registry, no `pnpm link`. React / Radix / other workspace packages stay
  * external (resolved from the react package's own node_modules) to keep the
