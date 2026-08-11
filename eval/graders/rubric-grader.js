@@ -92,7 +92,7 @@ function buildJudgePrompt(code, rubric, mode, context = {}) {
 				`Expected: the model should recommend \`${context.expected}\`, or correctly state that no existing component matches.`,
 			);
 		const contextHeader = contextLines.length
-			? contextLines.join("\n") + "\n\n"
+			? `${contextLines.join("\n")}\n\n`
 			: "";
 		codeSection = `${contextHeader}## Model Response\n${typeof code === "string" ? code : ""}`;
 	} else {

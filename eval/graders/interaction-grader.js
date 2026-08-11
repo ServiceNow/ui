@@ -140,8 +140,7 @@ function summarizeFailure(json) {
 		.filter((a) => a.status === "failed");
 	if (!failing.length) return "interaction test failed (no assertion detail)";
 
-	const raw =
-		(failing[0].failureMessages && failing[0].failureMessages[0]) || "";
+	const raw = failing[0].failureMessages?.[0] || "";
 	const lines = stripAnsi(raw)
 		.split("\n")
 		.map((l) => l.trim());

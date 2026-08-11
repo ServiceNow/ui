@@ -73,11 +73,11 @@ export function extractLabeledBlocks(llmResponse) {
 		const FILE_RE = "(\\.[\\.\\w-]+|[\\w\\[\\]-]+(?:[./][\\w\\[\\]-]+)+)";
 
 		const backtick = ctx.match(
-			new RegExp("\\*{0,2}`" + FILE_RE + "`\\*{0,2}\\s*$"),
+			new RegExp(`\\*{0,2}\`${FILE_RE}\`\\*{0,2}\\s*$`),
 		);
 		if (backtick) return { filename: backtick[1], code: b.code };
 
-		const heading = ctx.match(new RegExp("#{1,4}\\s+" + FILE_RE + "\\s*$"));
+		const heading = ctx.match(new RegExp(`#{1,4}\\s+${FILE_RE}\\s*$`));
 		if (heading) return { filename: heading[1], code: b.code };
 
 		if (b.tag && !KNOWN_LANGS.has(b.tag) && /[./]/.test(b.tag)) {
@@ -86,7 +86,7 @@ export function extractLabeledBlocks(llmResponse) {
 
 		const firstLine = b.code.split("\n")[0].trim();
 		const inline = firstLine.match(
-			new RegExp("^(?:\\/\\/|#)\\s*" + FILE_RE + "\\s*$"),
+			new RegExp(`^(?:\\/\\/|#)\\s*${FILE_RE}\\s*$`),
 		);
 		if (inline) {
 			const code = b.code.slice(b.code.indexOf("\n") + 1).trim();
