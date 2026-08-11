@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDirs";
@@ -28,6 +28,30 @@ function listDtsFiles(dir: string): string[] {
 		.map((entry) => entry.replaceAll("\\", "/").replace(/\.d\.ts$/, ""));
 }
 
+/**
+ * @storybook/addon-vitest's interaction-test runner (`pnpm test:interaction`)
+ * schedules one browser context per matched story *file*, even for files
+ * with zero "interaction"-tagged stories — it only learns a file's tags
+ * after loading it, so every file pays the full per-file browser overhead
+ * regardless. On CI that overhead compounds into real cost and flakiness
+ * (see vitest-dev/vitest#9437). Under Vitest, narrow `stories` up front to
+ * just the files that actually declare an `"interaction"`-tagged story, by
+ * scanning file contents — no manual list to keep in sync as tests are
+ * added, renamed, or removed.
+ */
+function listInteractionTestStories(dir: string): string[] {
+	const taggedInteraction = /tags:\s*\[[^\]]*\binteraction\b[^\]]*\]/;
+	return readdirSync(dir, { recursive: true })
+		.filter(
+			(entry): entry is string =>
+				typeof entry === "string" && entry.endsWith(".stories.tsx"),
+		)
+		.filter((entry) =>
+			taggedInteraction.test(readFileSync(resolve(dir, entry), "utf8")),
+		)
+		.map((entry) => `../src/${entry.replaceAll("\\", "/")}`);
+}
+
 const typePackages = [
 	{
 		name: "@servicenow/react-components",
@@ -40,7 +64,9 @@ const typePackages = [
 ];
 
 const config: StorybookConfig = {
-	stories: ["../src/**/*.stories.@(ts|tsx)"],
+	stories: process.env.VITEST
+		? listInteractionTestStories(resolve(import.meta.dirname, "../src"))
+		: ["../src/**/*.stories.@(ts|tsx)"],
 	addons: ["storybook-addon-code-editor"],
 	staticDirs: [
 		...getCodeEditorStaticDirs(),
