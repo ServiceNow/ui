@@ -426,10 +426,14 @@ const { isDirty } = useFormDirty() ?? {}
 const blocker = useBlocker(isDirty ?? false) // react-router
 ```
 
+`dirtyFields` covers values the form itself derived, not just the ones the
+user typed into: a field recomputed by a data lookup (incident `priority`,
+say) is reported dirty too, since it no longer matches the loaded record.
+
 Two standalone hooks are exported for BYO (schema mode) forms that manage
-their own data outside `<NowForm>` (internally, `<NowForm>` tracks
-dirty fields incrementally at its own single point of edit rather than by
-calling `useDirtyCheck`, to avoid a whole-form diff on every keystroke):
+their own data outside `<NowForm>` (internally, `<NowForm>` marks
+dirty fields incrementally as each change lands rather than by calling
+`useDirtyCheck`, to avoid a whole-form diff on every keystroke):
 
 - `useDirtyCheck(baseline, current)` — returns `{ isDirty, dirtyFields }` by
   comparing two data objects per field (JSON-compared, so array/object values

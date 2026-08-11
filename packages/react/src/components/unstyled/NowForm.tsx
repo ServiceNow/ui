@@ -60,7 +60,7 @@ import {
 } from "react";
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
-import { fieldsEqual } from "../../hooks/useDirtyCheck";
+import { type DirtyFields, useDirtyFields } from "../../hooks/useDirtyFields";
 import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
@@ -520,13 +520,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 	const [displayValues, setDisplayValues] = useState<Record<string, string>>(
 		{},
 	);
-	// Dirty-check baseline. Reseeded in lockstep with `data` below, so it
-	// reflects "the record as loaded" on first load and "as last saved" after
-	// a post-save reload — anything the user typed since either point counts
-	// as dirty.
-	const [dirtyBaseline, setDirtyBaseline] = useState<Record<string, unknown>>(
-		{},
-	);
+	// Dirty tracking lives here rather than in SchemaDrivenForm because table
+	// mode is where both ends of it are: the baseline (the record as loaded) and
+	// the data-lookup recompute below, whose derived values bypass the form's
+	// own setValue. SchemaDrivenForm reads and publishes it.
+	const dirty = useDirtyFields();
+	const { markChanged: markDirty, rebase: rebaseDirty } = dirty;
 
 	// Recompute derived fields (e.g. priority from impact/urgency) as the user
 	// edits, via the table's data-lookup definitions.
@@ -543,9 +542,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 		if (form) {
 			setData(form.data);
 			setDisplayValues(form.displayValues);
-			setDirtyBaseline(form.data);
+			// The record as loaded is the dirty-check baseline — "as last saved"
+			// after a post-save reload, so anything typed since either point counts
+			// as dirty and nothing else does.
+			rebaseDirty(form.data);
 		}
-	}, [form]);
+	}, [form, rebaseDirty]);
 
 	// Apply a field edit, then run any data lookups it triggers and merge the
 	// recomputed values + labels back in.
@@ -556,9 +558,14 @@ function GlideBackedForm(props: NowFormTableProps) {
 				if (!updates) return;
 				setData((d) => ({ ...d, ...updates.values }));
 				setDisplayValues((dv) => ({ ...dv, ...updates.displayValues }));
+				// These land in `data` directly, without passing through the form's
+				// setValue, so mark them dirty here — otherwise a field the lookup
+				// recomputed (incident priority, say) would be missing from
+				// `dirtyFields` even though it no longer matches the loaded record.
+				markDirty(updates.values);
 			});
 		},
-		[recompute, displayValues],
+		[recompute, displayValues, markDirty],
 	);
 
 	// Save, then re-fetch so the form reflects whatever the server changed
@@ -671,7 +678,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
-			initialData={dirtyBaseline}
+			dirty={dirty}
 			onSubmit={onSubmit}
 			defaultSave={saveAndRefresh}
 			onDelete={onDelete}
@@ -743,12 +750,11 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	 */
 	serverMessages?: ValidationFormMessage[];
 	/**
-	 * Dirty-check baseline from table mode — the record as loaded, reseeded
-	 * after a post-save reload. Schema mode has no such external signal, so it
-	 * tracks its own baseline (seeded at mount, reset after a successful
-	 * submit) instead.
+	 * Dirty tracker owned by table mode, which rebases it on every load/reload
+	 * and feeds it the values its data lookups derive. Schema mode has no such
+	 * external signal, so it tracks its own instead (see `ownDirty` below).
 	 */
-	initialData?: Record<string, unknown>;
+	dirty?: DirtyFields;
 };
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -782,7 +788,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		defaultDelete,
 		reload,
 		serverMessages = [],
-		initialData,
+		dirty: dirtyProp,
 		children,
 	} = props;
 
@@ -797,34 +803,21 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 	const currentData = isControlled ? data : internalData;
 
-	// Dirty-check baseline for schema mode: captured once at mount (matching
-	// whatever `currentData` starts as) and reset after a successful submit.
-	// Table mode overrides this via `initialData`, reseeded externally on
-	// load/reload — see GlideBackedForm.
-	const [localBaseline, setLocalBaseline] =
-		useState<Record<string, unknown>>(currentData);
-	const dirtyBaseline = initialData ?? localBaseline;
-
-	// Which fields currently differ from the baseline, tracked incrementally
-	// in setValue below (the single place every edit flows through) rather
-	// than diffed field-by-field from scratch on every render — an edit to
-	// one field only ever needs to re-check that one field against the
-	// baseline, not the whole form. Reset to empty whenever the baseline
-	// itself resets (below), since the baseline is always set equal to the
-	// current values at that moment.
-	const [dirtyFieldSet, setDirtyFieldSet] = useState<Record<string, true>>({});
-	const dirtyFields = useMemo(
-		() => Object.keys(dirtyFieldSet),
-		[dirtyFieldSet],
-	);
-	const isDirty = dirtyFields.length > 0;
+	// Which fields differ from the baseline, tracked incrementally as changes
+	// land (see useDirtyFields) rather than diffed field-by-field on every
+	// render. Table mode passes its own tracker in — its baseline is the loaded
+	// record, and it has derived values of its own to report; schema mode owns
+	// one whose baseline starts as whatever `currentData` is at mount and is
+	// rebased after a successful submit. Same controlled/uncontrolled split as
+	// `data` above, so `ownDirty` goes unused in table mode.
+	const ownDirty = useDirtyFields(currentData);
+	const {
+		isDirty,
+		dirtyFields,
+		markChanged: markDirty,
+		rebase: rebaseDirty,
+	} = dirtyProp ?? ownDirty;
 	useBeforeUnload(isDirty);
-
-	// Table mode reseeds `initialData` on load/reload — the baseline becomes
-	// whatever's currently rendered, so nothing is dirty anymore.
-	useEffect(() => {
-		if (initialData !== undefined) setDirtyFieldSet({});
-	}, [initialData]);
 
 	// Validation results from the last submit attempt. Field errors render
 	// beneath each field; form messages render as a summary above the footer.
@@ -840,15 +833,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
 			// Re-check only the field that just changed against the baseline —
-			// see the dirtyFieldSet declaration above for why this is incremental
-			// rather than a full-form diff.
-			setDirtyFieldSet((prev) => {
-				const dirty = !fieldsEqual(dirtyBaseline[name], value);
-				if (dirty === name in prev) return prev;
-				if (dirty) return { ...prev, [name]: true };
-				const { [name]: _omit, ...rest } = prev;
-				return rest;
-			});
+			// see useDirtyFields for why this is incremental rather than a
+			// full-form diff.
+			markDirty({ [name]: value });
 			// Editing a field clears its own stale error. The summary banner stays
 			// up as long as any field error remains — once the last one resolves,
 			// clear it too. This also covers a form message with no fieldErrors
@@ -866,14 +853,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			}
 			onChange?.(next, { field: name, value });
 		},
-		[
-			currentData,
-			isControlled,
-			onChange,
-			fieldErrors,
-			formMessages,
-			dirtyBaseline,
-		],
+		[currentData, isControlled, onChange, fieldErrors, formMessages, markDirty],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -1068,12 +1048,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					}
 				}
 				// A resolved onSubmit/defaultSave means the save succeeded (a throw
-				// would have skipped straight to the catch below) — clear dirty
-				// state. In table mode this is redundant with (but harmless
-				// alongside) the `initialData`-driven reset once GlideBackedForm's
+				// would have skipped straight to the catch below) — what was just
+				// saved is the new baseline. In table mode this is redundant with
+				// (but harmless alongside) the rebase GlideBackedForm does once its
 				// post-save reload lands.
-				setLocalBaseline(currentData);
-				setDirtyFieldSet({});
+				rebaseDirty(currentData);
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
 				// failure — rethrow so it's loud in the console instead of hiding
@@ -1097,6 +1076,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			validateFieldByName,
 			mergeFieldErrors,
 			appendFormMessages,
+			rebaseDirty,
 		],
 	);
 
