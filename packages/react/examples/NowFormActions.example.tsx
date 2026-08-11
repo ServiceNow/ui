@@ -1,8 +1,8 @@
 import {
+	NowForm,
 	NowFormActions,
 	NowFormActionsProvider,
-	NowSchemaForm,
-} from "@servicenow/react-components/NowSchemaForm";
+} from "@servicenow/react-components/NowForm";
 
 export default function Example() {
 	return (
@@ -23,7 +23,7 @@ export default function Example() {
 			</header>
 
 			{/* `hideActions` drops the footer bar; the actions still publish. */}
-			<NowSchemaForm table="incident" sysId="a9e9c33d" hideActions />
+			<NowForm table="incident" sysId="a9e9c33d" hideActions />
 		</NowFormActionsProvider>
 	);
 }

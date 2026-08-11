@@ -13,7 +13,7 @@ function useGlideSubmit(table: string, sysId: string): UseGlideSubmitResult;
 
 ## When to use
 
-- To drive submit yourself from a schema-mode [NowSchemaForm](./NowSchemaForm.md).
+- To drive submit yourself from a schema-mode [NowForm](./NowForm.md).
 - To save from a hand-built form without reimplementing the insert/update split.
 
 Table mode wires this automatically, so you only need it when the form doesn't
@@ -25,7 +25,7 @@ know its own table.
 <!-- The below code snippet is automatically added from ../examples/useGlideSubmit.example.tsx -->
 ```tsx
 import { useGlideSubmit } from "@servicenow/react-components/hooks/useGlideSubmit";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useState } from "react";
 
@@ -46,7 +46,7 @@ export default function Example() {
 
 	return (
 		<>
-			<NowSchemaForm
+			<NowForm
 				schema={schema}
 				data={data}
 				onChange={setData}
@@ -110,7 +110,7 @@ if (sysId) navigate(`/incident/${sysId}`);
 holds the message.
 
 `submit` **rethrows** after recording the error, so a caller that awaits it must
-handle the rejection — including inside `NowSchemaForm`'s `onSubmit`, where a throw
+handle the rejection — including inside `NowForm`'s `onSubmit`, where a throw
 is treated as preventing the default save and surfaces as the form's `submitError`.
 That's usually the behaviour you want; catch it only if you're handling the failure
 some other way.

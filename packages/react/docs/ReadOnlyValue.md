@@ -11,7 +11,7 @@ import { ReadOnlyValue } from "@servicenow/react-components/ReadOnlyValue";
 - To show a field the user may look at but not change, while keeping the form's
   alignment and rhythm intact.
 
-This is what [NowSchemaForm](./NowSchemaForm.md) renders for a read-only field, so
+This is what [NowForm](./NowForm.md) renders for a read-only field, so
 you rarely reach for it directly — the cases are hand-built forms that need to
 match a schema-driven one, and custom widgets that render their own read-only
 state.

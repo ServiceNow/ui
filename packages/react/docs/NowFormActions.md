@@ -7,7 +7,7 @@ import {
 	NowFormActions,
 	NowFormActionsProvider,
 	useFormActions,
-} from "@servicenow/react-components/NowSchemaForm";
+} from "@servicenow/react-components/NowForm";
 ```
 
 Note the import path: these live on the form's own entry so the bar and the form
@@ -20,7 +20,7 @@ contexts and a bar that never binds.
   footer.
 - To render the same actions in two places at once, sharing one run state.
 
-[NowSchemaForm](./NowSchemaForm.md) renders this internally as its footer, so you
+[NowForm](./NowForm.md) renders this internally as its footer, so you
 only reach for it directly when the bar belongs somewhere else.
 
 ## Basic usage
@@ -29,10 +29,10 @@ only reach for it directly when the bar belongs somewhere else.
 <!-- The below code snippet is automatically added from ../examples/NowFormActions.example.tsx -->
 ```tsx
 import {
+	NowForm,
 	NowFormActions,
 	NowFormActionsProvider,
-	NowSchemaForm,
-} from "@servicenow/react-components/NowSchemaForm";
+} from "@servicenow/react-components/NowForm";
 
 export default function Example() {
 	return (
@@ -53,7 +53,7 @@ export default function Example() {
 			</header>
 
 			{/* `hideActions` drops the footer bar; the actions still publish. */}
-			<NowSchemaForm table="incident" sysId="a9e9c33d" hideActions />
+			<NowForm table="incident" sysId="a9e9c33d" hideActions />
 		</NowFormActionsProvider>
 	);
 }
@@ -179,7 +179,7 @@ running.
 The buttons come from the form, not from this component — so change them on the
 form. `actions` replaces the default set entirely, and `buildDefaultActions` is
 available if you'd rather extend it than start over. See
-[NowSchemaForm](./NowSchemaForm.md).
+[NowForm](./NowForm.md).
 
 ## Accessibility
 

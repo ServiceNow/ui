@@ -9,8 +9,8 @@ to reach for something else.
 The reason the package exists — point them at a ServiceNow table and they fetch,
 render, and save.
 
-- [NowSchemaForm](./NowSchemaForm.md) — a record form, from a table or from a JSON Schema.
-- [NowSchemaField](./NowSchemaField.md) — per-field overrides, custom rendering, and field-level validation.
+- [NowForm](./NowForm.md) — a record form, from a table or from a JSON Schema.
+- [NowField](./NowField.md) — per-field overrides, custom rendering, and field-level validation.
 - [NowList](./NowList.md) — a record list with server-side sorting, filtering, grouping, and paging.
 - [NowFormActions](./NowFormActions.md) — a form's action bar, rendered anywhere on the page.
 - [FieldWrapper](./FieldWrapper.md) — the label-and-layout wrapper every widget renders inside.

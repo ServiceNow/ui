@@ -1,11 +1,11 @@
-import { NowSchemaField } from "@servicenow/react-components/NowSchemaField";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowField } from "@servicenow/react-components/NowField";
+import { NowForm } from "@servicenow/react-components/NowForm";
 
 export default function Example() {
 	return (
 		// Table mode: the form fetches the schema, the UI layout, and the record,
 		// then saves through the Glide record API on submit. Nothing else to wire.
-		<NowSchemaForm
+		<NowForm
 			table="incident"
 			sysId="a9e9c33dc61122760072455df62663d2"
 			submitLabel="Update"
@@ -21,8 +21,8 @@ export default function Example() {
 			onDeleted={() => console.log("navigate back to the list")}
 		>
 			{/* Children layer overrides on top of the platform layout. */}
-			<NowSchemaField name="short_description" label="Summary" />
-			<NowSchemaField name="description" widget="textarea" rows={5} />
-		</NowSchemaForm>
+			<NowField name="short_description" label="Summary" />
+			<NowField name="description" widget="textarea" rows={5} />
+		</NowForm>
 	);
 }

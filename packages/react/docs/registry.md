@@ -18,7 +18,7 @@ import { registerDefaultWidgets } from "@servicenow/react-components/widgets";
 - To replace a built-in widget across every form in the app.
 
 For a one-off override on a single field, use
-[`NowSchemaField`](./NowSchemaField.md)'s `render` prop instead — registering a
+[`NowField`](./NowField.md)'s `render` prop instead — registering a
 widget changes every form.
 
 ## Basic usage

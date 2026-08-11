@@ -15,7 +15,7 @@ import { NowList } from "@servicenow/react-components/NowList";
   filtering, and grouping applied client-side over what you passed.
 
 The two are mutually exclusive at the type level: `table` and `records` can't both
-be passed. This mirrors [NowSchemaForm](./NowSchemaForm.md)'s two modes.
+be passed. This mirrors [NowForm](./NowForm.md)'s two modes.
 
 ## Basic usage
 

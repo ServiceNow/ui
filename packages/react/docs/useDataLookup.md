@@ -19,7 +19,7 @@ The classic case is incident `priority`, computed from `impact` + `urgency`. Wit
 this, a hand-built form leaves the derived field stale until the record is saved and
 the server fixes it — which looks like a bug to the person filling it in.
 
-[NowSchemaForm](./NowSchemaForm.md) wires this itself, so a schema-driven form
+[NowForm](./NowForm.md) wires this itself, so a schema-driven form
 already behaves correctly.
 
 ## Basic usage
@@ -29,7 +29,7 @@ already behaves correctly.
 ```tsx
 import { useDataLookup } from "@servicenow/react-components/hooks/useDataLookup";
 import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 import { useState } from "react";
 
 /**
@@ -54,7 +54,7 @@ export default function Example({ sysId }: { sysId: string }) {
 	if (!form) return <p>Loading…</p>;
 
 	return (
-		<NowSchemaForm
+		<NowForm
 			schema={form.schema}
 			ui={form.ui}
 			data={data}

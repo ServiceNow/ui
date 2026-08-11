@@ -109,6 +109,6 @@ lives elsewhere — then wire it up yourself:
   bare control. A styled box with no label announces as "checkbox" alone.
 - The control renders as a `<button role="checkbox">`, not an `<input>`. It
   submits nothing with a native form post — read the value from state, which is
-  what [NowSchemaForm](./NowSchemaForm.md) does.
+  what [NowForm](./NowForm.md) does.
 - A group of related checkboxes belongs in a `<fieldset>` with a `<legend>` so the
   group's purpose is announced once instead of implied per box.

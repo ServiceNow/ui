@@ -1,9 +1,9 @@
-# NowSchemaForm
+# NowForm
 
 A form built from a JSON Schema — or, in table mode, from a ServiceNow table.
 
 ```ts
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 ```
 
 ## When to use
@@ -20,17 +20,17 @@ be passed.
 
 ## Basic usage
 
-<!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowSchemaForm.example.tsx) -->
-<!-- The below code snippet is automatically added from ../examples/NowSchemaForm.example.tsx -->
+<!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowForm.example.tsx) -->
+<!-- The below code snippet is automatically added from ../examples/NowForm.example.tsx -->
 ```tsx
-import { NowSchemaField } from "@servicenow/react-components/NowSchemaField";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowField } from "@servicenow/react-components/NowField";
+import { NowForm } from "@servicenow/react-components/NowForm";
 
 export default function Example() {
 	return (
 		// Table mode: the form fetches the schema, the UI layout, and the record,
 		// then saves through the Glide record API on submit. Nothing else to wire.
-		<NowSchemaForm
+		<NowForm
 			table="incident"
 			sysId="a9e9c33dc61122760072455df62663d2"
 			submitLabel="Update"
@@ -46,9 +46,9 @@ export default function Example() {
 			onDeleted={() => console.log("navigate back to the list")}
 		>
 			{/* Children layer overrides on top of the platform layout. */}
-			<NowSchemaField name="short_description" label="Summary" />
-			<NowSchemaField name="description" widget="textarea" rows={5} />
-		</NowSchemaForm>
+			<NowField name="short_description" label="Summary" />
+			<NowField name="description" widget="textarea" rows={5} />
+		</NowForm>
 	);
 }
 ```
@@ -57,7 +57,7 @@ export default function Example() {
 Schema mode, for comparison:
 
 ```tsx
-<NowSchemaForm
+<NowForm
 	schema={schema}
 	ui={ui}
 	data={data}
@@ -70,19 +70,19 @@ Schema mode, for comparison:
 
 ## Props
 
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowSchemaForm.props.generated.md) -->
-<!-- The below content is automatically added from ./generated/NowSchemaForm.props.generated.md -->
-### `NowSchemaForm`
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowForm.props.generated.md) -->
+<!-- The below content is automatically added from ./generated/NowForm.props.generated.md -->
+### `NowForm`
 
-One of `NowSchemaFormTableProps` or `NowSchemaFormSchemaProps`, documented below — the two are mutually exclusive.
+One of `NowFormTableProps` or `NowFormSchemaProps`, documented below — the two are mutually exclusive.
 
-### `NowSchemaFormCommonProps`
+### `NowFormCommonProps`
 
 Props accepted in both modes.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `selective` | `boolean` | No | `false` | Show only the fields listed in <NowSchemaField> children, in markup order. |
+| `selective` | `boolean` | No | `false` | Show only the fields listed in <NowField> children, in markup order. |
 | `className` | `string` | No | - | Extra class on the form element. |
 | `onSubmit` | `SubmitHandler` | No | - | Submit handler. Receives `{ data, preventDefault }`. The auto-wired default save (Glide, table mode) runs after this resolves UNLESS the consumer calls `preventDefault()`. Omit this prop to run the default with no intercept. |
 | `onDelete` | `DeleteHandler` | No | - | Delete handler. Receives `{ data, preventDefault }`. In table mode the auto-wired Glide delete runs after this resolves unless you call `preventDefault()`. Providing this (or running in table mode) surfaces a Delete action in the footer — but only when editing an existing record. |
@@ -95,27 +95,27 @@ Props accepted in both modes.
 | `submitLabel` | `string` | No | `"Save"` | Label for the default Save button. |
 | `deleteLabel` | `string` | No | `"Delete"` | Label for the default Delete button. |
 | `cancelLabel` | `string` | No | `"Cancel"` | Label for the default Cancel button. |
-| `readOnly` | `boolean` | No | - | Render every field read-only. A per-field `ui:readonly` (or `<NowSchemaField readOnly>`) still wins, so individual fields can opt back into editing. Useful for record-view screens. |
+| `readOnly` | `boolean` | No | - | Render every field read-only. A per-field `ui:readonly` (or `<NowField readOnly>`) still wins, so individual fields can opt back into editing. Useful for record-view screens. |
 | `displayMode` | `'edit' \| 'display'` | No | `"edit"` | `"display"` renders every field as plain label/value text (no input chrome) — a flat read-only view. `"edit"` renders controls. A per-field `ui:displaymode` overrides this. |
-| `children` | `React.ReactNode` | No | - | `<NowSchemaField>` markers, plus any other content to render in the form. |
+| `children` | `React.ReactNode` | No | - | `<NowField>` markers, plus any other content to render in the form. |
 
-### `NowSchemaFormTableProps`
+### `NowFormTableProps`
 
 Table-mode props: the form fetches its own schema, UI, and record for `table` / `sysId` and saves via the Glide record API.
 
-Accepts every prop of `NowSchemaFormCommonProps`.
+Accepts every prop of `NowFormCommonProps`.
 
-### `NowSchemaFormSchemaProps`
+### `NowFormSchemaProps`
 
 Schema-mode props: the consumer supplies the JSON Schema and data, and owns the submit wiring.
 
-Accepts every prop of `NowSchemaFormCommonProps`.
+Accepts every prop of `NowFormCommonProps`.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
 
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowSchemaForm.types.generated.md) -->
-<!-- The below content is automatically added from ./generated/NowSchemaForm.types.generated.md -->
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowForm.types.generated.md) -->
+<!-- The below content is automatically added from ./generated/NowForm.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
 | `FormMessage` | `ValidationFormMessage` | A form-level message (mandatory/error summary, or consumer-supplied). |
@@ -188,14 +188,14 @@ if you pass `onDelete`.
 
 ## Fields and overrides
 
-`children` are [`NowSchemaField`](./NowSchemaField.md) markers. They render nothing
+`children` are [`NowField`](./NowField.md) markers. They render nothing
 themselves — the form reads their props and layers them over what the schema says:
 
 ```tsx
-<NowSchemaForm table="incident" sysId={sysId}>
-	<NowSchemaField name="short_description" label="Summary" />
-	<NowSchemaField name="description" widget="textarea" rows={6} />
-</NowSchemaForm>
+<NowForm table="incident" sysId={sysId}>
+	<NowField name="short_description" label="Summary" />
+	<NowField name="description" widget="textarea" rows={6} />
+</NowForm>
 ```
 
 With `selective`, the markers become the whole field list, in markup order.

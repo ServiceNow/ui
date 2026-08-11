@@ -19,7 +19,7 @@ function useGlideActions(
 
 - To render platform actions (Resolve, Assign to me, …) in your own UI.
 
-[NowSchemaForm](./NowSchemaForm.md) in table mode fetches these itself and weaves
+[NowForm](./NowForm.md) in table mode fetches these itself and weaves
 them into the footer between Save and Delete, so you only need the hook for a
 bespoke action surface.
 
@@ -119,7 +119,7 @@ Without it you get the actions for the record as last saved.
 ## Filtering out the save verbs
 
 The platform's set includes save/update/insert/delete verbs — including the
-workspace `sysverb_ws_*` variants. `NowSchemaForm` filters those out, because it
+workspace `sysverb_ws_*` variants. `NowForm` filters those out, because it
 owns Save and Delete itself and would otherwise render duplicate buttons. If you're
 building your own bar alongside a form, filter them too:
 

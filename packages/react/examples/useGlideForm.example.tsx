@@ -1,5 +1,5 @@
 import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 
@@ -29,7 +29,7 @@ export default function Example({ sysId }: { sysId: string }) {
 	if (!schema) return <p>Loading…</p>;
 
 	return (
-		<NowSchemaForm
+		<NowForm
 			schema={schema}
 			ui={form?.ui}
 			defaultData={form?.data}

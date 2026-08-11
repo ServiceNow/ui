@@ -25,7 +25,7 @@ alert dialog can't be dismissed by clicking the overlay and has no close button,
 so the user has to choose. That's right for "delete this record?" and wrong for
 "add a work note".
 
-If you're confirming a [NowSchemaForm](./NowSchemaForm.md) action, you don't need
+If you're confirming a [NowForm](./NowForm.md) action, you don't need
 this component — set `confirm` on the action and the form renders the dialog for
 you.
 

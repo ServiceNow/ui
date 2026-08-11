@@ -1,5 +1,5 @@
 import { useGlideSubmit } from "@servicenow/react-components/hooks/useGlideSubmit";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useState } from "react";
 
@@ -20,7 +20,7 @@ export default function Example() {
 
 	return (
 		<>
-			<NowSchemaForm
+			<NowForm
 				schema={schema}
 				data={data}
 				onChange={setData}

@@ -19,7 +19,7 @@ function useGlideForm(
 - To transform the schema before a form sees it — trim fields, retitle, reorder.
 - To render something other than a form from the loaded record.
 
-[NowSchemaForm](./NowSchemaForm.md) in table mode calls this for you. Reach for the
+[NowForm](./NowForm.md) in table mode calls this for you. Reach for the
 hook only when you need to get between the fetch and the render.
 
 ## Basic usage
@@ -28,7 +28,7 @@ hook only when you need to get between the fetch and the render.
 <!-- The below code snippet is automatically added from ../examples/useGlideForm.example.tsx -->
 ```tsx
 import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 
@@ -58,7 +58,7 @@ export default function Example({ sysId }: { sysId: string }) {
 	if (!schema) return <p>Loading…</p>;
 
 	return (
-		<NowSchemaForm
+		<NowForm
 			schema={schema}
 			ui={form?.ui}
 			defaultData={form?.data}

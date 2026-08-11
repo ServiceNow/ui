@@ -16,9 +16,9 @@ Requires React 18 or 19.
 The shortest path: the form fetches the schema and the record, and saves on submit.
 
 ```tsx
-import { NowSchemaForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/react-components";
 
-<NowSchemaForm table="incident" sysId={sysId} />;
+<NowForm table="incident" sysId={sysId} />;
 ```
 
 Styles come with the component. Importing from the package entry (or from a
@@ -28,8 +28,8 @@ component's subpath) pulls in that component's CSS as a side effect.
 
 Full API docs and worked examples: **[`docs/`](./docs/README.md)**.
 
-- [NowSchemaForm](./docs/NowSchemaForm.md) — a record form, from a table or a JSON Schema.
-- [NowSchemaField](./docs/NowSchemaField.md) — per-field overrides and custom rendering.
+- [NowForm](./docs/NowForm.md) — a record form, from a table or a JSON Schema.
+- [NowField](./docs/NowField.md) — per-field overrides and custom rendering.
 - [NowList](./docs/NowList.md) — a record list with server-side sorting, filtering, and paging.
 - [Widget registry](./docs/registry.md) — decide which component renders a schema field.
 

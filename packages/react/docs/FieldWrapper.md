@@ -10,7 +10,7 @@ import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
 
 - Inside a custom widget, so it inherits the form's label, required marker, hint
   tooltip, and layout hooks.
-- Inside a [`NowSchemaField`](./NowSchemaField.md) `render` function, for the same
+- Inside a [`NowField`](./NowField.md) `render` function, for the same
   reason.
 
 You never render this in application code — it takes a `WidgetContext`, which only

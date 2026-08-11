@@ -85,10 +85,10 @@ starting size, not a limit — the field scrolls once the content passes it. Pic
 number that fits the *typical* entry: `rows={3}` for a work note, `rows={6}` for a
 description.
 
-Inside a [NowSchemaForm](./NowSchemaForm.md), set it on the field marker instead:
+Inside a [NowForm](./NowForm.md), set it on the field marker instead:
 
 ```tsx
-<NowSchemaField name="description" widget="textarea" rows={6} />
+<NowField name="description" widget="textarea" rows={6} />
 ```
 
 ## Errors and counts

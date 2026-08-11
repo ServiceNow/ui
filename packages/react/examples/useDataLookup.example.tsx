@@ -1,6 +1,6 @@
 import { useDataLookup } from "@servicenow/react-components/hooks/useDataLookup";
 import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
-import { NowSchemaForm } from "@servicenow/react-components/NowSchemaForm";
+import { NowForm } from "@servicenow/react-components/NowForm";
 import { useState } from "react";
 
 /**
@@ -25,7 +25,7 @@ export default function Example({ sysId }: { sysId: string }) {
 	if (!form) return <p>Loading…</p>;
 
 	return (
-		<NowSchemaForm
+		<NowForm
 			schema={form.schema}
 			ui={form.ui}
 			data={data}

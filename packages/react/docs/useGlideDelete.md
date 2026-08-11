@@ -15,7 +15,7 @@ function useGlideDelete(table: string, sysId: string): UseGlideDeleteResult;
 - To wire your own Delete control outside a form.
 - To delete from a list row or a detail header.
 
-[NowSchemaForm](./NowSchemaForm.md) in table mode wires its Delete action with this
+[NowForm](./NowForm.md) in table mode wires its Delete action with this
 already, including the confirmation dialog — so reach for the hook only when the
 control lives somewhere the form doesn't reach.
 

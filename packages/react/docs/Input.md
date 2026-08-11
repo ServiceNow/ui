@@ -14,7 +14,7 @@ import { Field, Input } from "@servicenow/react-components/Input";
   It's not Input-specific: [Select](./Select.md), [Textarea](./Textarea.md), and
   [Typeahead](./Typeahead.md) all use it in their examples.
 
-Inside a [NowSchemaForm](./NowSchemaForm.md) you don't reach for either — the
+Inside a [NowForm](./NowForm.md) you don't reach for either — the
 form's widgets render them for you. Use these directly for hand-built forms and
 for custom widgets.
 
