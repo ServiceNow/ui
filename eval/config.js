@@ -9,7 +9,7 @@ export default {
 	anthropicApiKey: process.env.ANTHROPIC_API_KEY,
 	model: process.env.EVAL_MODEL || "claude-sonnet-5",
 	judgeModel: process.env.EVAL_JUDGE_MODEL || "claude-sonnet-5",
-	maxConcurrency: parseInt(process.env.EVAL_CONCURRENCY || "3"),
+	maxConcurrency: parseInt(process.env.EVAL_CONCURRENCY || "3", 10),
 	temperature: 0.3,
 	maxTokens: 8192,
 	resultsDir: resolve(__dirname, "results"),

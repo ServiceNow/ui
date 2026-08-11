@@ -142,7 +142,7 @@ export class ClaudeCliClient {
 						usage: obj.usage || {},
 						cost: obj.total_cost_usd || 0,
 					});
-				} catch (e) {
+				} catch (_e) {
 					// Fallback: treat stdout as plain text
 					resolve({ text: stdout.trim(), usage: {}, cost: 0 });
 				}

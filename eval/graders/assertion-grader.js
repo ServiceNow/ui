@@ -73,7 +73,7 @@ export async function gradeAssertions(
 	expectedOutput,
 ) {
 	const numbered = assertions.map((a, i) => `${i + 1}. ${a}`).join("\n");
-	const isFixtureContext = expectedOutput && expectedOutput.includes("<file");
+	const isFixtureContext = expectedOutput?.includes("<file");
 	const expectedSection = expectedOutput
 		? isFixtureContext
 			? `\nOriginal app files (before edit):\n${expectedOutput}\n`
