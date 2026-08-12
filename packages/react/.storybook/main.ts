@@ -67,7 +67,7 @@ const config: StorybookConfig = {
 	stories: process.env.VITEST
 		? listInteractionTestStories(resolve(import.meta.dirname, "../src"))
 		: ["../src/**/*.stories.@(ts|tsx)"],
-	addons: ["storybook-addon-code-editor"],
+	addons: ["storybook-addon-code-editor", "@storybook/addon-docs"],
 	staticDirs: [
 		...getCodeEditorStaticDirs(),
 		"./static",

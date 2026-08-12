@@ -1,6 +1,7 @@
 import type { Preview } from "@storybook/react-vite";
 import type * as Monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { setupMonaco } from "storybook-addon-code-editor";
+import { ComponentDocsPage } from "./ComponentDocsPage";
 
 declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
 
@@ -105,6 +106,9 @@ import "../src/components/Tooltip.css";
 import "../src/components/Typeahead.css";
 
 const preview: Preview = {
+	// Generates a "Docs" entry for every story file, rendered via
+	// ComponentDocsPage (the generated docs/<Title>.md when one exists).
+	tags: ["autodocs"],
 	parameters: {
 		layout: "padded",
 		// Hide the Controls, Actions, and Interactions panels across every
@@ -114,7 +118,7 @@ const preview: Preview = {
 		controls: { disable: true },
 		actions: { disable: true },
 		interactions: { disable: true },
-		docs: { autodocs: false },
+		docs: { page: ComponentDocsPage },
 	},
 };
 

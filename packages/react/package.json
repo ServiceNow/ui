@@ -74,6 +74,7 @@
 		"@types/json-schema": "catalog:"
 	},
 	"devDependencies": {
+		"@storybook/addon-docs": "catalog:",
 		"@storybook/addon-vitest": "catalog:",
 		"@storybook/react-vite": "catalog:",
 		"@testing-library/jest-dom": "catalog:",
