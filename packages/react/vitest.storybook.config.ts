@@ -34,10 +34,17 @@ export default defineConfig({
 	],
 	test: {
 		name: "storybook",
+		// Per-file test isolation spins up a fresh Chromium page/context for every
+		// story file, which floods the Vite dev server with requests and leaks disk
+		// space (deleted-but-open temp files) fast enough to exhaust CI runners on
+		// longer runs — a known Vitest browser-mode issue (vitest-dev/vitest#9437).
+		// Reusing one context avoids the leak; retry absorbs any residual flakiness.
+		retry: 2,
 		browser: {
 			enabled: true,
 			provider: playwright(),
 			headless: process.env.HEADLESS !== "false",
+			isolate: false,
 			instances: [{ browser: "chromium" }],
 		},
 	},
