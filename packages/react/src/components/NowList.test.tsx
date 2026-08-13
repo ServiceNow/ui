@@ -499,7 +499,7 @@ describe("NowList — table mode", () => {
 			);
 		});
 
-		it("cycles sort asc → desc → null (server default) on repeated clicks", () => {
+		it("toggles asc → desc → asc on repeated clicks, never resetting to the server default", () => {
 			vi.mocked(useGlideList).mockReturnValue(
 				makeUseGlideListResult({
 					records,
@@ -511,6 +511,10 @@ describe("NowList — table mode", () => {
 							sortable: true,
 						},
 					],
+					// A default matching the first explicit toggle's direction
+					// (desc) previously caused the reset-to-default step to look
+					// like a no-op click; there's no such step to collide anymore.
+					defaultSort: { field: "number", dir: "desc" },
 				}),
 			);
 			render(
@@ -520,12 +524,64 @@ describe("NowList — table mode", () => {
 				/>,
 			);
 			const btn = screen.getByRole("button", { name: /number/i });
-			fireEvent.click(btn); // → asc
-			fireEvent.click(btn); // → desc
-			fireEvent.click(btn); // → null (reset to server default)
+
+			fireEvent.click(btn); // → asc, regardless of the default's direction
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
-				expect.objectContaining({ orderBy: undefined, orderDir: undefined }),
+				expect.objectContaining({ orderBy: "number", orderDir: "asc" }),
+			);
+			fireEvent.click(btn); // → desc
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ orderBy: "number", orderDir: "desc" }),
+			);
+			fireEvent.click(btn); // → asc again, not stuck
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ orderBy: "number", orderDir: "asc" }),
+			);
+		});
+
+		it("switching to a different column's sort starts it ascending", () => {
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: [
+						makeRecord("1", {
+							number: { value: "INC001", displayValue: "INC001" },
+							opened: { value: "2024-01-01", displayValue: "2024-01-01" },
+						}),
+					],
+					columns: [
+						{
+							name: "number",
+							label: "Number",
+							internalType: "string",
+							sortable: true,
+						},
+						{
+							name: "opened",
+							label: "Opened",
+							internalType: "glide_date_time",
+							sortable: true,
+						},
+					],
+				}),
+			);
+			render(
+				<NowList
+					table="incident"
+					columns={[
+						{ field: "number", label: "Number" },
+						{ field: "opened", label: "Opened" },
+					]}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /number/i }));
+			fireEvent.click(screen.getByRole("button", { name: /number/i })); // → desc
+			fireEvent.click(screen.getByRole("button", { name: /opened/i }));
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ orderBy: "opened", orderDir: "asc" }),
 			);
 		});
 	});
