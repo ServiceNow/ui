@@ -16,6 +16,18 @@ body {
 	min-height: 100vh;
 }
 
+/* App root: header + page main stacked in a full-viewport column, so the
+   list page's <main> below can flex to fill exactly the remaining space
+   (see .lf--list). `height` (not `min-height`) so flex-grow has a definite
+   size to distribute — https://github.com/philipwalton/flexbugs#3 — but
+   taller pages (e.g. the form) still overflow past it and the document
+   scrolls as usual, since nothing here clips.  */
+#root {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+}
+
 /*
  * App header: each page's controls + the route toggle, pinned above the page
  * content. The page fills `.lf__appbar-content`; the toggle sits at the far
@@ -66,9 +78,29 @@ body {
 }
 
 /* List page: no header above the table, so drop the page padding entirely
-   and let <NowList> sit flush against the app bar and viewport edges. */
+   and let <NowList> sit flush against the app bar and viewport edges. Fill
+   the remaining viewport space below the sticky app bar (rather than
+   sizing to content), so the table's own scroll area — not the page — is
+   what scrolls. */
 .lf--list {
 	padding: 0;
+	flex: 1;
+	min-height: 0;
+}
+
+/* Stretch <NowList> to fill that space, then make only its row area scroll
+   vertically so the pager footer stays pinned in view at all times. */
+.lf--list .ds-list {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.lf--list .ds-list__scroll {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
 }
 
 .lf__crumb code {

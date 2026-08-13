@@ -1,10 +1,10 @@
 /**
- * DaisyUI-themed routes using unstyled components.
+ * DaisyUI-themed routes using unstyled components, mounted at `#/daisy/*`.
  *
- * Lazy-loaded from app.tsx under `#/daisy/*`. All CSS loading is managed by the
- * DaisyThemeProvider (see use-daisy-theme.tsx). The page bodies are shared with
- * the styled tree via createRoutePages (see routes.tsx); this module just
- * supplies the unstyled component set + the `/daisy` URL prefix.
+ * All CSS loading is managed by the DaisyThemeProvider (see
+ * use-daisy-theme.tsx). The page bodies are shared with the styled tree via
+ * createRoutePages (see routes.tsx); this module just supplies the unstyled
+ * component set + the `/daisy` URL prefix.
  */
 
 import { Button } from "@servicenow/react-components/unstyled/Button";

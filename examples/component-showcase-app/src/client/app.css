@@ -27,20 +27,6 @@ a:hover {
 	text-decoration: underline;
 }
 
-/* ----- Toolbar (DaisyUI toggle) ----- */
-.showcase-toolbar {
-	position: sticky;
-	top: 0;
-	z-index: var(--ds-z-sticky);
-	display: flex;
-	justify-content: flex-end;
-	align-items: center;
-	gap: var(--ds-space-3);
-	padding: var(--ds-space-3) var(--ds-space-6);
-	background: var(--ds-bg-surface);
-	border-bottom: 1px solid var(--ds-border-subtle);
-}
-
 /* ----- Showcase page layout ----- */
 .showcase {
 	max-width: 1180px;
@@ -49,7 +35,7 @@ a:hover {
 }
 
 .showcase__header {
-	margin-bottom: var(--ds-space-8);
+	margin: var(--ds-space-4) 0;
 }
 
 .showcase__eyebrow {
@@ -90,10 +76,7 @@ a:hover {
 	border-radius: var(--ds-radius-lg);
 	box-shadow: var(--ds-shadow-md);
 	position: sticky;
-	/* Offset below the sticky toolbar (measured at runtime in app.tsx and
-     * published to <html> as --showcase-toolbar-height). Fallback covers the
-     * first paint before the layout effect runs. */
-	top: calc(var(--showcase-toolbar-height, 3.25rem) + var(--ds-space-2));
+	top: var(--ds-space-2);
 	z-index: var(--ds-z-sticky);
 }
 
@@ -120,11 +103,10 @@ a:hover {
 	margin-bottom: var(--ds-space-6);
 	/* No `overflow: hidden` so absolutely-positioned descendants like
      * the NavigationMenu dropdown can extend past the section's bottom. */
-	/* When the jump-nav scrolls to a section, keep its top clear of the two
-     * stacked sticky bars (toolbar + nav). Both heights are published at
-     * runtime (see app.tsx / Showcase.tsx); fallbacks cover first paint. */
+	/* When the jump-nav scrolls to a section, keep its top clear of the sticky
+     * nav bar. Its height is published at runtime (see Showcase.tsx); the
+     * fallback covers first paint. */
 	scroll-margin-top: calc(
-		var(--showcase-toolbar-height, 3.25rem) +
 		var(--showcase-nav-height, 3.5rem) +
 		var(--ds-space-4)
 	);
