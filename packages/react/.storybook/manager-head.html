@@ -6,8 +6,91 @@ document.addEventListener("DOMContentLoaded", () => {
 		el.href = "logo.png";
 	});
 });
+
+/*
+ * Storybook only routes to a component's docs when its name is clicked while
+ * the component is COLLAPSED — BranchNode's onClick guards the selectStory
+ * call behind `!isExpanded`, so clicking an already-expanded component just
+ * collapses it. With the "Docs" row hidden (see the stylesheet below) that
+ * would leave no way back to the docs of a component you'd already opened.
+ *
+ * Intercept those clicks and follow the hidden docs link instead. Only the
+ * expanded case is intercepted; collapsed components still go through
+ * Storybook's own handler, which both selects the docs entry and expands the
+ * node. The leading chevron is left alone so it stays a pure collapse toggle.
+ */
+document.addEventListener(
+	"click",
+	(event) => {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		const menu = target.closest("#storybook-explorer-menu");
+		if (!menu) return;
+		const node = target.closest('.sidebar-item[data-nodetype="component"]');
+		if (!node) return;
+
+		const button = node.querySelector("button");
+		if (button?.getAttribute("aria-expanded") !== "true") return;
+
+		const chevron = button.querySelector("svg");
+		if (chevron?.contains(target)) return;
+
+		const id = node.getAttribute("data-item-id");
+		const docsLink = id && menu.querySelector(`a[id="${id}--docs"]`);
+		if (!docsLink) return;
+
+		// Suppress the collapse this click would otherwise trigger, then hand
+		// off to the docs entry's own anchor so Storybook routes normally.
+		event.preventDefault();
+		event.stopPropagation();
+		docsLink.click();
+	},
+	true,
+);
 </script>
 <style>
+/*
+ * Fold each component's autodocs entry into its own sidebar row.
+ *
+ * Storybook always renders a component as a *branch* node with its docs entry
+ * as the first child leaf ("Accordion > Docs"), and a branch can never itself
+ * be a route target — the only way it collapses into a single clickable leaf
+ * is Storybook's single-child hoisting, which requires the docs entry to be
+ * the component's ONLY child (i.e. no story entries in the sidebar at all).
+ * We want to keep the live-editor demos listed, so hoisting is out.
+ *
+ * Clicking a component name already navigates to its docs (BranchNode's
+ * onClick calls selectStory, which falls through to the first child), so the
+ * "Docs" row is pure duplication — hide it, and move the selected highlight
+ * onto the component row so there's still a "you are here" marker.
+ *
+ * The sidebar is a flat list of siblings, so `+` (not `~`) is required: it
+ * matches only the docs row belonging to the immediately preceding component.
+ */
+#storybook-explorer-menu .sidebar-item[data-nodetype="document"] {
+	display: none;
+}
+
+#storybook-explorer-menu
+	.sidebar-item[data-nodetype="component"]:has(
+		+ .sidebar-item[data-nodetype="document"][data-selected="true"]
+	) {
+	/* Mirrors the blue Storybook paints on a selected sidebar row; it comes
+	   from the theme's selected-item color, not a CSS custom property, so it
+	   has to be repeated here. Re-measure if the theme in manager.ts changes. */
+	background: #006deb;
+	border-radius: 4px;
+}
+
+#storybook-explorer-menu
+	.sidebar-item[data-nodetype="component"]:has(
+		+ .sidebar-item[data-nodetype="document"][data-selected="true"]
+	)
+	button {
+	color: #fff;
+	font-weight: 700;
+}
+
 .sidebar-header img {
 	max-width: 28px;
 	max-height: 28px;
