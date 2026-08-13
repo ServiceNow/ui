@@ -410,17 +410,16 @@ function GlideBackedList(props: TableModeProps) {
 				)
 			: undefined;
 
-	// Clicking a header cycles asc → desc → table default, and resets to
-	// page 1. The cycle starts from whatever sort is currently shown (the
-	// explicit sort, or the platform default when none is set).
+	// The table's default order applies until the user sorts explicitly.
+	// Clicking a header then just toggles that field's direction — clicking a
+	// different field switches to it ascending — and resets to page 1.
 	function handleSort(field: string) {
 		setOffset(0);
-		setSort((prev) => {
-			const current = prev ?? serverDefaultSort ?? null;
-			if (!current || current.field !== field) return { field, dir: "asc" };
-			if (current.dir === "asc") return { field, dir: "desc" };
-			return null;
-		});
+		setSort((prev) =>
+			prev && prev.field === field
+				? { field, dir: prev.dir === "asc" ? "desc" : "asc" }
+				: { field, dir: "asc" },
+		);
 	}
 
 	if (error) {
