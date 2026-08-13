@@ -1,4 +1,5 @@
 import {
+	CodeOrSourceMdx,
 	Controls,
 	Description,
 	Markdown,
@@ -72,7 +73,11 @@ export function ComponentDocsPage() {
 	}
 
 	return (
-		<Markdown options={{ overrides: { a: { component: DocLink } } }}>
+		<Markdown
+			options={{
+				overrides: { a: { component: DocLink }, code: CodeOrSourceMdx },
+			}}
+		>
 			{doc}
 		</Markdown>
 	);
