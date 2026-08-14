@@ -10,6 +10,7 @@ import {
 	useOf,
 } from "@storybook/addon-docs/blocks";
 import type { ReactNode } from "react";
+import { docExamples } from "./doc-examples";
 
 const generatedDocs = import.meta.glob("../docs/*.md", {
 	query: "?raw",
@@ -48,6 +49,31 @@ function DocLink({ href, children }: { href?: string; children?: ReactNode }) {
 }
 
 /**
+ * The marker markdown-autodocs leaves where it copied an example file in (see
+ * docs/Button.md). The docs page renders that example above its own source,
+ * so the page shows the component running rather than only quoting it.
+ */
+const EXAMPLE_MARKER = (name: string) =>
+	`<!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/${name}.example.tsx) -->`;
+
+/** A rendered example, boxed off from the prose around it. */
+function ExamplePreview({ children }: { children: ReactNode }) {
+	return (
+		<div
+			className="sb-unstyled"
+			style={{
+				border: "1px solid var(--ds-border-default)",
+				borderRadius: "var(--ds-radius-md)",
+				padding: 16,
+				marginBottom: 16,
+			}}
+		>
+			{children}
+		</div>
+	);
+}
+
+/**
  * Storybook's stock DocsPage builds its Props/Types tables from react-docgen,
  * which this repo doesn't use — prop docs come from TypeDoc instead (see
  * `docs:generate` in package.json) and land pre-rendered in
@@ -72,13 +98,29 @@ export function ComponentDocsPage() {
 		);
 	}
 
+	const markdownOptions = {
+		overrides: { a: { component: DocLink }, code: CodeOrSourceMdx },
+	};
+
+	// Split the page around the example's snippet so the running example can go
+	// above it. A page without a runnable example (see doc-examples.tsx) just
+	// renders as one piece.
+	const Example = docExamples[preparedMeta.title];
+	const markerAt = Example
+		? doc.indexOf(EXAMPLE_MARKER(preparedMeta.title))
+		: -1;
+
+	if (markerAt === -1) {
+		return <Markdown options={markdownOptions}>{doc}</Markdown>;
+	}
+
 	return (
-		<Markdown
-			options={{
-				overrides: { a: { component: DocLink }, code: CodeOrSourceMdx },
-			}}
-		>
-			{doc}
-		</Markdown>
+		<>
+			<Markdown options={markdownOptions}>{doc.slice(0, markerAt)}</Markdown>
+			<ExamplePreview>
+				<Example />
+			</ExamplePreview>
+			<Markdown options={markdownOptions}>{doc.slice(markerAt)}</Markdown>
+		</>
 	);
 }
