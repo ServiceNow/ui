@@ -32,7 +32,7 @@ export default function Example() {
 		// then saves through the Glide record API on submit. Nothing else to wire.
 		<NowForm
 			table="incident"
-			sysId="a9e9c33dc61122760072455df62663d2"
+			sysId="1c741bd70b2322007518478d83673af3"
 			submitLabel="Update"
 			onSubmit={async (event) => {
 				// Runs after the built-in validation passes and before the save.
@@ -82,7 +82,7 @@ Props accepted in both modes.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `selective` | `boolean` | No | `false` | Show only the fields listed in <NowField> children, in markup order. |
+| `selective` | `boolean` | No | `false` | Show only the fields listed in `<NowField>` children, in markup order. |
 | `className` | `string` | No | - | Extra class on the form element. |
 | `onSubmit` | `SubmitHandler` | No | - | Submit handler. Receives `{ data, preventDefault }`. The auto-wired default save (Glide, table mode) runs after this resolves UNLESS the consumer calls `preventDefault()`. Omit this prop to run the default with no intercept. |
 | `onDelete` | `DeleteHandler` | No | - | Delete handler. Receives `{ data, preventDefault }`. In table mode the auto-wired Glide delete runs after this resolves unless you call `preventDefault()`. Providing this (or running in table mode) surfaces a Delete action in the footer — but only when editing an existing record. |

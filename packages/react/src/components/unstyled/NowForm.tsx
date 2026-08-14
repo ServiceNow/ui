@@ -233,7 +233,7 @@ type DeleteHandler = (event: DeleteEvent) => void | Promise<void>;
  */
 export type NowFormCommonProps = {
 	/**
-	 * Show only the fields listed in <NowField> children, in markup order.
+	 * Show only the fields listed in `<NowField>` children, in markup order.
 	 * @default false
 	 */
 	selective?: boolean;

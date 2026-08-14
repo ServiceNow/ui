@@ -7,7 +7,7 @@ export default function Example() {
 		// then saves through the Glide record API on submit. Nothing else to wire.
 		<NowForm
 			table="incident"
-			sysId="a9e9c33dc61122760072455df62663d2"
+			sysId="1c741bd70b2322007518478d83673af3"
 			submitLabel="Update"
 			onSubmit={async (event) => {
 				// Runs after the built-in validation passes and before the save.
