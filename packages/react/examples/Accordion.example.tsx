@@ -23,7 +23,7 @@ export default function Example() {
 			</AccordionItem>
 
 			<AccordionItem value="related" disabled>
-				<AccordionTrigger>Related records</AccordionTrigger>
+				<AccordionTrigger>Related records (Disabled)</AccordionTrigger>
 				<AccordionContent>
 					<p>Nothing related.</p>
 				</AccordionContent>

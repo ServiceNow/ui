@@ -33,7 +33,7 @@ export default function Example() {
 			table="incident"
 			query="active=true"
 			caption="Open incidents"
-			defaultLimit={25}
+			defaultLimit={10}
 			defaultSort={{ field: "number", dir: "desc" }}
 			columns={[
 				{ field: "number", label: "Number", width: 120 },
