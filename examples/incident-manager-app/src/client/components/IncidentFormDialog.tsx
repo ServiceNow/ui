@@ -1,4 +1,4 @@
-import { updateRecord } from "@servicenow/core-components";
+import { saveRecord } from "@servicenow/core-components";
 import {
 	Dialog,
 	DialogContent,
@@ -20,9 +20,23 @@ import { createIncident } from "../services/incidentApi";
  * <NowField> children below restrict the form to those four fields, in
  * markup order.
  *
- * Save path: edit goes through the library's `updateRecord` (the same
- * GlideRecord save <NowForm> wires automatically in table mode); create
- * has no library equivalent, so it posts to the Table API (see services).
+ * Save path: edit goes through the library's `saveRecord` (the same save
+ * <NowForm> wires automatically in table mode); create has no library
+ * equivalent, so it posts to the Table API (see services).
+ *
+ * Closing the dialog is deliberately gated on the save having actually taken
+ * effect. Three outcomes, not two:
+ *
+ *   - **rejected** — `saveRecord` throws (a business rule aborted the write, or
+ *     an ACL denied it). The throw propagates to <NowForm>, which shows the
+ *     reason; `onSaved()` is never reached, so the dialog stays open with the
+ *     user's edits intact.
+ *   - **partial** — HTTP 200, but the server did not keep every value it was
+ *     sent (a before rule recalculated or replaced some). This *looks* like
+ *     success, so closing here would silently discard what the user typed.
+ *     Instead the reasons are pushed onto the form and the dialog stays open.
+ *     Try it: put `BR_MUTATE` at the start of an incident's short description.
+ *   - **success** — close and refresh the list.
  */
 
 type IncidentFormDialogProps = {
@@ -43,7 +57,12 @@ export default function IncidentFormDialog({
 	// ServiceNow loads a blank new-record form for the sentinel sys_id `-1`.
 	const { form, error } = useGlideForm("incident", sysId ?? "-1");
 
-	const handleSubmit = async ({ data, preventDefault }: SubmitEvent) => {
+	const handleSubmit = async ({
+		data,
+		preventDefault,
+		setFieldErrors,
+		setFormMessages,
+	}: SubmitEvent) => {
 		// We own persistence here (this dialog is in schema mode — there's no
 		// default save to chain into), so explicit preventDefault is just
 		// defensive; the form's defaultSave is undefined in schema mode anyway.
@@ -51,11 +70,44 @@ export default function IncidentFormDialog({
 		// before onSubmit runs, so there's no need to re-check it here.
 		preventDefault();
 
-		if (isEditing) {
-			await updateRecord("incident", sysId, data);
-		} else {
+		if (!isEditing) {
 			await createIncident(data);
+			onSaved();
+			return;
 		}
+
+		// Throws if a rule blocked the write, which leaves the dialog open.
+		//
+		// `baseline` is the record as loaded. We submit every field the form holds,
+		// so without it a value the server derives — `priority`, recalculated from
+		// impact + urgency — reads as input the user had discarded, which they never
+		// typed. (`ignoreFields` isn't needed here: these four fields are all plain,
+		// but a form covering `work_notes` or `comments` would have to pass them,
+		// since journal fields never echo back what was written.)
+		const result = await saveRecord("incident", sysId, data, {
+			baseline: form?.data,
+		});
+
+		if (result.status === "partial") {
+			// Saved, but not as submitted. Report which fields the server replaced
+			// and keep the dialog open rather than closing over the discarded edits.
+			setFieldErrors(
+				Object.fromEntries(
+					result.fieldErrors.map((fe) => [fe.field, [fe.message]]),
+				),
+			);
+			const replaced = result.fieldErrors.map((fe) => fe.field);
+			if (replaced.length > 0) {
+				setFormMessages([
+					{
+						level: "warning",
+						message: `Saved, but the server replaced what you entered for: ${replaced.join(", ")}`,
+					},
+				]);
+			}
+			return;
+		}
+
 		onSaved();
 	};
 

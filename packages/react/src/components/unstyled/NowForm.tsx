@@ -26,15 +26,19 @@
 
 import type { FormActionRecord, UIOptions } from "@servicenow/core-components";
 import {
+	asGlideWriteError,
 	createValidationEngine,
 	customFieldRule,
 	displayStringOf,
 	executeFormAction,
 	type FieldSpec,
+	type GlideWriteError,
 	isDisplayMode,
+	isJournalInternalType,
 	type Option,
 	serializeFormFields,
 	toFieldContext,
+	toFormMessages,
 	type UISchema,
 	type ValidationFormMessage,
 	type ValidationResult,
@@ -303,6 +307,14 @@ export type NowFormCommonProps = {
 	 */
 	cancelLabel?: string;
 	/**
+	 * Also render the server's raw failure detail alongside the friendly message.
+	 *
+	 * The platform's abort text names the business rule and its sys_id — exactly
+	 * what a developer or admin wants and what an end user should not be shown, so
+	 * it's off by default. Turn it on for admin consoles and dev surfaces.
+	 */
+	showServerDetail?: boolean;
+	/**
 	 * Render every field read-only. A per-field `ui:readonly` (or
 	 * `<NowField readOnly>`) still wins, so individual fields can opt back
 	 * into editing. Useful for record-view screens.
@@ -423,6 +435,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		cancelLabel,
 		readOnly,
 		displayMode,
+		showServerDetail,
 		children,
 	} = props;
 
@@ -438,7 +451,32 @@ function GlideBackedForm(props: NowFormTableProps) {
 		loadSysId,
 		view ? { view } : undefined,
 	);
-	const { submit } = useGlideSubmit(table, loadSysId);
+	// Journal fields (work_notes, comments) write successfully but read back
+	// empty — the text lands in sys_journal_field, not the record's column. Left
+	// in the comparison, every journal entry would be reported as discarded, so
+	// they're excluded by dictionary type.
+	const journalFields = useMemo(
+		() =>
+			Object.entries(
+				(form?.schema.properties ?? {}) as Record<string, JSONSchema7>,
+			)
+				.filter(([, prop]) =>
+					isJournalInternalType(
+						(prop as Record<string, unknown>)["x-snc-internal-type"] as
+							| string
+							| undefined,
+					),
+				)
+				.map(([name]) => name),
+		[form?.schema],
+	);
+	const { submit } = useGlideSubmit(table, loadSysId, {
+		ignoreFields: journalFields,
+		// The form submits every field it holds, so without the loaded record as a
+		// baseline, values the server derives (priority from impact + urgency)
+		// would be reported as though the user's input had been discarded.
+		baseline: form?.data,
+	});
 	const { remove } = useGlideDelete(table, loadSysId);
 	const encodedRecord = form?.meta.encodedRecord;
 	// Platform actions ride along with the form load (one round-trip). Only fetch
@@ -493,11 +531,13 @@ function GlideBackedForm(props: NowFormTableProps) {
 	);
 
 	// Save, then re-fetch so the form reflects whatever the server changed
-	// (derived/recalculated fields, normalized values). Reload only on success,
-	// so a failed save keeps the user's edits intact. A consumer-supplied
-	// onSubmit owns its own refresh, so we don't reload after it.
+	// (derived/recalculated fields, normalized values). A rejected save throws
+	// before reaching the reload, so the user's edits survive it. A
+	// consumer-supplied onSubmit owns its own refresh, so we don't reload after it.
 	const saveAndRefresh = useCallback(
-		async (next: Record<string, unknown>) => {
+		async (
+			next: Record<string, unknown>,
+		): Promise<DefaultSaveOutcome | undefined> => {
 			const result = await submit(next);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
@@ -505,7 +545,18 @@ function GlideBackedForm(props: NowFormTableProps) {
 				if (result.sysId) onCreated?.(result.sysId);
 				return;
 			}
+			// Reload even on a partial save: the row WAS written, so the server is
+			// now authoritative, and re-reading is how the form picks up correctly
+			// typed values for whatever a business rule replaced. (The raw
+			// `serverValues` are strings; the loader coerces them per field type.)
 			await reload();
+			if (result.status === "success") return;
+			return {
+				fieldErrors: result.fieldErrors,
+				// Every reported field is one we submitted and the server stored
+				// differently — the case the user has no other way to notice.
+				replacedFields: result.fieldWriteErrors.map((fe) => fe.field),
+			};
 		},
 		[submit, reload, isCreate, onCreated],
 	);
@@ -560,6 +611,13 @@ function GlideBackedForm(props: NowFormTableProps) {
 
 	const derivedMode: FormMode = mode ?? (isCreate ? "create" : "edit");
 
+	// Messages the server attached to this form load (scope conflicts, the
+	// record's last error). Not business-rule output — see `toFormMessages`.
+	const serverMessages = useMemo(
+		() => (form ? toFormMessages(form) : []),
+		[form],
+	);
+
 	if (error) {
 		return (
 			<p className="ds-form__error">
@@ -597,6 +655,8 @@ function GlideBackedForm(props: NowFormTableProps) {
 			cancelLabel={cancelLabel}
 			readOnly={readOnly}
 			displayMode={displayMode}
+			showServerDetail={showServerDetail}
+			serverMessages={serverMessages}
 			glideTable={table}
 			glideSysId={loadSysId}
 		>
@@ -616,15 +676,36 @@ function GlideBackedForm(props: NowFormTableProps) {
  *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
  *   - `reload` — re-fetch the record; exposed to action handlers.
  */
+/**
+ * What the auto-wired save reports back when the server did not keep everything
+ * it was sent. Returned (rather than thrown) because the row *was* written —
+ * the form has to stay open and explain, not treat it as a failed save.
+ */
+type DefaultSaveOutcome = {
+	/** Per-field reasons, ready to merge into the inline errors. */
+	fieldErrors: Record<string, string[]>;
+	/** Fields the server stored with a different value than we submitted. */
+	replacedFields: string[];
+};
+
 type SchemaDrivenFormProps = NowFormSchemaProps & {
 	glideTable?: string;
 	glideSysId?: string;
-	defaultSave?: (data: Record<string, unknown>) => Promise<void>;
+	defaultSave?: (
+		data: Record<string, unknown>,
+	) => Promise<DefaultSaveOutcome | undefined>;
 	defaultDelete?: () => Promise<void>;
 	deletable?: boolean;
 	/** Server-fetched platform actions (Resolve, etc.) woven into the defaults. */
 	extraActions?: FormAction[];
 	reload?: () => Promise<void>;
+	/**
+	 * Messages the server sent with the form load, already normalised by
+	 * `toFormMessages`. Rendered separately from validation output: they describe
+	 * the record's server-side state, so an edit doesn't clear them — only a
+	 * reload does.
+	 */
+	serverMessages?: ValidationFormMessage[];
 };
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -651,11 +732,13 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		cancelLabel = "Cancel",
 		readOnly = false,
 		displayMode = "edit",
+		showServerDetail = false,
 		glideTable,
 		glideSysId,
 		defaultSave,
 		defaultDelete,
 		reload,
+		serverMessages = [],
 		children,
 	} = props;
 
@@ -814,7 +897,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// defaultSave is wired.
 	const hasSubmit = !!onSubmit || !!defaultSave;
 	const [submitting, setSubmitting] = useState(false);
-	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [submitError, setSubmitError] = useState<GlideWriteError | null>(null);
 
 	// Consumer-facing setters (exposed on the submit event) merge/append instead
 	// of replacing outright, so several independent checks in one `onSubmit` can
@@ -875,14 +958,34 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					});
 				}
 				if (!defaultPrevented && defaultSave) {
-					await defaultSave(currentData);
+					const outcome = await defaultSave(currentData);
+					// The row was saved but the server didn't keep everything it was
+					// sent — a business rule recalculated or rejected some fields. Say
+					// so: the write looks like a success on the wire, so this is the
+					// only signal the user gets that their input was discarded.
+					if (outcome) {
+						mergeFieldErrors(outcome.fieldErrors);
+						if (outcome.replacedFields.length > 0) {
+							appendFormMessages([
+								{
+									level: "warning",
+									message: `Saved, but the server replaced what you entered for: ${outcome.replacedFields
+										.map((name) => labelForField(validationFields, name))
+										.join(", ")}`,
+								},
+							]);
+						}
+					}
 				}
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
 				// failure — rethrow so it's loud in the console instead of hiding
 				// behind a generic submitError banner the end user would see.
 				if (err instanceof UnknownFieldError) throw err;
-				setSubmitError(err instanceof Error ? err.message : String(err));
+				// Normalize so the banner shows the user-safe reason (e.g. "This change
+				// was blocked by a rule on the server.") instead of the transport
+				// layer's "Request failed with status code 403".
+				setSubmitError(asGlideWriteError(err));
 			} finally {
 				setSubmitting(false);
 			}
@@ -1022,6 +1125,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			busyAction,
 			busy,
 			submitError,
+			// Only surfaced when the consumer opted in — the server's text names the
+			// business rule and its sys_id.
+			...(showServerDetail && submitError?.detail
+				? { submitDetail: submitError.detail }
+				: {}),
 			actionError,
 			formId,
 		}),
@@ -1033,6 +1141,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			busyAction,
 			busy,
 			submitError,
+			showServerDetail,
 			actionError,
 			formId,
 		],
@@ -1193,6 +1302,26 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							/>
 						))
 					)}
+					{/* Messages the server sent with the record (scope conflicts, its
+					    last error). Kept in their own block, above the validation
+					    summary: they're server state about the record rather than a
+					    verdict on the user's current input, and they persist until the
+					    form reloads. */}
+					{serverMessages.length > 0 && (
+						<div
+							className="ds-form__messages ds-form__messages--server"
+							role="status"
+						>
+							{serverMessages.map((m) => (
+								<p
+									key={`${m.level}:${m.message}`}
+									className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
+								>
+									{m.message}
+								</p>
+							))}
+						</div>
+					)}
 					{/* Validation summary — the aggregate mandatory/error messages
 					    (and any consumer-supplied form messages) from the last submit
 					    attempt. */}
@@ -1347,6 +1476,21 @@ function FieldRenderer({
 }
 
 /* ─── helpers ─── */
+
+/**
+ * The label a user would recognize for a field, for messages that name fields.
+ * Same precedence the validation engine's summaries use: `ui:title`, then the
+ * schema title, then the raw field name as a last resort.
+ */
+function labelForField(fields: FieldSpec[], name: string): string {
+	const field = fields.find((f) => f.name === name);
+	if (!field) return name;
+	return (
+		(field.ui?.["ui:title"] as string | undefined) ??
+		field.schema.title ??
+		field.name
+	);
+}
 
 function extractOverrides(children: ReactNode): {
 	order: string[];

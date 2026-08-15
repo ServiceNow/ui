@@ -1,17 +1,50 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/core-components", () => ({
-	updateRecord: vi.fn(),
-	insertRecord: vi.fn(),
-}));
+/**
+ * The hook drives core's `saveRecord`, which routes an update through the bulk
+ * write endpoint (the only one that reports per-field outcomes) and an insert
+ * through `insertRecord`. `asGlideWriteError` is the real implementation — the
+ * normalization it does is part of what these tests assert.
+ */
+vi.mock("@servicenow/core-components", async (importOriginal) => {
+	const actual =
+		await importOriginal<typeof import("@servicenow/core-components")>();
+	return { ...actual, saveRecord: vi.fn() };
+});
 
-import { insertRecord, updateRecord } from "@servicenow/core-components";
+import {
+	type GlideWriteError,
+	GlideWriteFailure,
+	type SaveRecordResult,
+	saveRecord,
+} from "@servicenow/core-components";
 import { useGlideSubmit } from "./useGlideSubmit";
 
+/** A clean save with nothing for the server to report. */
+const SAVED: SaveRecordResult = {
+	status: "success",
+	fieldErrors: [],
+	serverValues: {},
+	serverDisplayValues: {},
+};
+
+/** The failure a business rule abort produces, as core normalizes it. */
+function abortFailure(): GlideWriteFailure {
+	const error: GlideWriteError = {
+		kind: "business-rule-abort",
+		message: "This change was blocked by a rule on the server.",
+		detail:
+			"Operation against file 'incident' was aborted by Business Rule 'Block save^abc'. Business Rule Stack:Block save",
+		businessRule: "Block save",
+		status: 403,
+		cause: new Error("Request failed with status code 403"),
+	};
+	return new GlideWriteFailure(error);
+}
+
 beforeEach(() => {
-	vi.mocked(updateRecord).mockResolvedValue(undefined as never);
-	vi.mocked(insertRecord).mockResolvedValue({ sys_id: "new123" });
+	vi.mocked(saveRecord).mockResolvedValue(SAVED);
 });
 
 afterEach(() => {
@@ -28,23 +61,34 @@ describe("useGlideSubmit", () => {
 	});
 
 	describe("successful submit", () => {
-		it("calls updateRecord with the given table, sysId, and data", async () => {
+		it("calls saveRecord with the given table, sysId, and data", async () => {
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			await act(async () => {
 				await result.current.submit({ state: "1", priority: "2" });
 			});
-			expect(vi.mocked(updateRecord)).toHaveBeenCalledWith(
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
 				"incident",
 				"abc123",
 				{ state: "1", priority: "2" },
+				{ ignoreFields: [] },
 			);
+		});
+
+		it("reports success with no field errors", async () => {
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
+			await act(async () => {
+				res = await result.current.submit({ state: "1" });
+			});
+			expect(res?.status).toBe("success");
+			expect(res?.fieldErrors).toEqual({});
 		});
 
 		it("sets status to saving then back to idle", async () => {
 			let resolve!: () => void;
-			vi.mocked(updateRecord).mockReturnValue(
-				new Promise<never>((res) => {
-					resolve = () => res(undefined as never);
+			vi.mocked(saveRecord).mockReturnValue(
+				new Promise<SaveRecordResult>((res) => {
+					resolve = () => res(SAVED);
 				}),
 			);
 
@@ -62,17 +106,17 @@ describe("useGlideSubmit", () => {
 		});
 
 		it("clears a prior error on a successful submit", async () => {
-			vi.mocked(updateRecord).mockRejectedValueOnce(new Error("First failure"));
+			vi.mocked(saveRecord).mockRejectedValueOnce(abortFailure());
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 
 			// First call fails; fire-and-forget so the re-throw doesn't escape act
 			act(() => {
 				result.current.submit({}).catch(() => {});
 			});
-			await waitFor(() => expect(result.current.error).toBe("First failure"));
+			await waitFor(() => expect(result.current.error).not.toBeNull());
 
 			// Second call succeeds
-			vi.mocked(updateRecord).mockResolvedValue(undefined as never);
+			vi.mocked(saveRecord).mockResolvedValue(SAVED);
 			await act(async () => {
 				await result.current.submit({});
 			});
@@ -82,41 +126,106 @@ describe("useGlideSubmit", () => {
 	});
 
 	describe("create mode (new record)", () => {
-		it("inserts and returns the new sysId when sysId is empty", async () => {
+		it("returns the new sysId when the save inserted", async () => {
+			// `saveRecord` decides insert-vs-update from the sys_id; the hook just
+			// forwards whatever id comes back.
+			vi.mocked(saveRecord).mockResolvedValue({ ...SAVED, sysId: "new123" });
 			const { result } = renderHook(() => useGlideSubmit("incident", ""));
-			let res: { sysId?: string } | undefined;
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
 			await act(async () => {
 				res = await result.current.submit({ short_description: "New" });
 			});
-			expect(vi.mocked(insertRecord)).toHaveBeenCalledWith("incident", {
-				short_description: "New",
-			});
-			expect(vi.mocked(updateRecord)).not.toHaveBeenCalled();
-			expect(res).toEqual({ sysId: "new123" });
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
+				"incident",
+				"",
+				{ short_description: "New" },
+				{ ignoreFields: [] },
+			);
+			expect(res?.sysId).toBe("new123");
 		});
 
-		it("treats the '-1' sentinel as a new record", async () => {
+		it("passes the '-1' sentinel straight through", async () => {
 			const { result } = renderHook(() => useGlideSubmit("incident", "-1"));
 			await act(async () => {
 				await result.current.submit({ short_description: "New" });
 			});
-			expect(vi.mocked(insertRecord)).toHaveBeenCalled();
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
+				"incident",
+				"-1",
+				expect.anything(),
+				expect.anything(),
+			);
 		});
 
-		it("updates (not inserts) and returns no sysId for an existing record", async () => {
+		it("omits sysId when updating an existing record", async () => {
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
-			let res: { sysId?: string } | undefined;
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
 			await act(async () => {
 				res = await result.current.submit({ state: "2" });
 			});
-			expect(vi.mocked(insertRecord)).not.toHaveBeenCalled();
-			expect(res).toEqual({});
+			expect(res?.sysId).toBeUndefined();
+		});
+	});
+
+	describe("partial saves — the server kept something else", () => {
+		/**
+		 * A before business rule that overwrites a submitted value produces an
+		 * HTTP 200. Without this reporting, a form would treat it as a clean save
+		 * and close over the user's discarded input.
+		 */
+		it("surfaces per-field reasons keyed by field name", async () => {
+			vi.mocked(saveRecord).mockResolvedValue({
+				status: "partial",
+				fieldErrors: [
+					{
+						field: "description",
+						message: "The server saved a different value.",
+						value: "rewritten by a rule",
+						submitted: "typed by the user",
+					},
+				],
+				serverValues: { description: "rewritten by a rule" },
+				serverDisplayValues: { description: "rewritten by a rule" },
+			});
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
+			await act(async () => {
+				res = await result.current.submit({ description: "typed by the user" });
+			});
+			expect(res?.status).toBe("partial");
+			expect(res?.fieldErrors).toEqual({
+				description: ["The server saved a different value."],
+			});
+			expect(res?.serverValues.description).toBe("rewritten by a rule");
+			// The detailed form keeps what we submitted, so a caller can explain it.
+			expect(res?.fieldWriteErrors[0].submitted).toBe("typed by the user");
+			// A partial save is not a failure: status stays idle, no error banner.
+			expect(result.current.status).toBe("idle");
+			expect(result.current.error).toBeNull();
+		});
+
+		it("groups multiple reasons for the same field", async () => {
+			vi.mocked(saveRecord).mockResolvedValue({
+				status: "partial",
+				fieldErrors: [
+					{ field: "state", message: "first reason" },
+					{ field: "state", message: "second reason" },
+				],
+				serverValues: {},
+				serverDisplayValues: {},
+			});
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
+			await act(async () => {
+				res = await result.current.submit({});
+			});
+			expect(res?.fieldErrors.state).toEqual(["first reason", "second reason"]);
 		});
 	});
 
 	describe("error handling", () => {
-		it("sets status to error when updateRecord rejects", async () => {
-			vi.mocked(updateRecord).mockRejectedValue(new Error("Save failed"));
+		it("sets status to error when the save rejects", async () => {
+			vi.mocked(saveRecord).mockRejectedValue(abortFailure());
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			act(() => {
 				result.current.submit({}).catch(() => {});
@@ -124,26 +233,40 @@ describe("useGlideSubmit", () => {
 			await waitFor(() => expect(result.current.status).toBe("error"));
 		});
 
-		it("sets error message when updateRecord rejects with an Error", async () => {
-			vi.mocked(updateRecord).mockRejectedValue(new Error("Server error"));
+		/**
+		 * The reported bug: this used to be the transport layer's
+		 * "Request failed with status code 403".
+		 */
+		it("exposes the structured failure, not a raw status string", async () => {
+			vi.mocked(saveRecord).mockRejectedValue(abortFailure());
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			act(() => {
 				result.current.submit({}).catch(() => {});
 			});
-			await waitFor(() => expect(result.current.error).toBe("Server error"));
+			await waitFor(() => expect(result.current.error).not.toBeNull());
+			const error = result.current.error as GlideWriteError;
+			expect(error.kind).toBe("business-rule-abort");
+			expect(error.message).toBe(
+				"This change was blocked by a rule on the server.",
+			);
+			expect(error.businessRule).toBe("Block save");
+			expect(error.message).not.toContain("403");
 		});
 
-		it("coerces non-Error rejections to strings", async () => {
-			vi.mocked(updateRecord).mockRejectedValue("string error");
+		it("normalizes a rejection that never reached core's helpers", async () => {
+			vi.mocked(saveRecord).mockRejectedValue("string error");
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			act(() => {
 				result.current.submit({}).catch(() => {});
 			});
-			await waitFor(() => expect(result.current.error).toBe("string error"));
+			await waitFor(() => expect(result.current.error).not.toBeNull());
+			// Unrecognized, so its own message survives — see errors.ts.
+			expect((result.current.error as GlideWriteError).kind).toBe("unknown");
 		});
 
-		it("re-throws the error so the caller can handle it", async () => {
-			vi.mocked(updateRecord).mockRejectedValue(new Error("Re-thrown"));
+		it("re-throws so the caller can handle it", async () => {
+			const failure = abortFailure();
+			vi.mocked(saveRecord).mockRejectedValue(failure);
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let caughtError: unknown;
 			await act(async () => {
@@ -153,8 +276,43 @@ describe("useGlideSubmit", () => {
 					caughtError = e;
 				}
 			});
+			expect(caughtError).toBe(failure);
 			expect(caughtError).toBeInstanceOf(Error);
-			expect((caughtError as Error).message).toBe("Re-thrown");
+		});
+	});
+
+	describe("ignoreFields", () => {
+		/**
+		 * Journal fields write successfully but read back empty, so comparing them
+		 * would report every entry as discarded. The form derives this list from
+		 * its schema; the hook just forwards it.
+		 */
+		it("forwards the fields to leave out of the comparison", async () => {
+			const { result } = renderHook(() =>
+				useGlideSubmit("incident", "abc123", {
+					ignoreFields: ["work_notes", "comments"],
+				}),
+			);
+			await act(async () => {
+				await result.current.submit({ work_notes: "called the user" });
+			});
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
+				"incident",
+				"abc123",
+				{ work_notes: "called the user" },
+				{ ignoreFields: ["work_notes", "comments"] },
+			);
+		});
+
+		it("keeps `submit` stable when the caller passes a fresh array each render", async () => {
+			const { result, rerender } = renderHook(() =>
+				// A new array literal every render — the common case when it's derived
+				// from a schema.
+				useGlideSubmit("incident", "abc123", { ignoreFields: ["work_notes"] }),
+			);
+			const first = result.current.submit;
+			rerender();
+			expect(result.current.submit).toBe(first);
 		});
 	});
 
@@ -168,9 +326,12 @@ describe("useGlideSubmit", () => {
 			await act(async () => {
 				await result.current.submit({ name: "Alice" });
 			});
-			expect(vi.mocked(updateRecord)).toHaveBeenCalledWith("sys_user", "xyz", {
-				name: "Alice",
-			});
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
+				"sys_user",
+				"xyz",
+				{ name: "Alice" },
+				{ ignoreFields: [] },
+			);
 		});
 	});
 });

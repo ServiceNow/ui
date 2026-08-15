@@ -43,16 +43,33 @@ vi.mock("@servicenow/core-components", async (importOriginal) => {
 import {
 	executeFormAction,
 	type FormActionsResult,
+	GlideWriteFailure,
 	type LoadGlideFormResult,
 	type WidgetContext,
 } from "@servicenow/core-components";
 import { useGlideActions } from "../hooks/useGlideActions";
 import { useGlideDelete } from "../hooks/useGlideDelete";
 import { useGlideForm } from "../hooks/useGlideForm";
-import { useGlideSubmit } from "../hooks/useGlideSubmit";
+import { type SubmitResult, useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
 import { NowField } from "./NowField";
 import { NowForm, UnknownFieldError } from "./NowForm";
+
+/**
+ * What `useGlideSubmit`'s `submit` really resolves with. The form reads
+ * `status` off it to tell a clean save from one the server partly rewrote, so a
+ * mock resolving `undefined` would not exercise the same path.
+ */
+function submitResult(overrides: Partial<SubmitResult> = {}): SubmitResult {
+	return {
+		status: "success",
+		fieldErrors: {},
+		fieldWriteErrors: [],
+		serverValues: {},
+		serverDisplayValues: {},
+		...overrides,
+	};
+}
 
 function makeFormResult(
 	overrides: Partial<LoadGlideFormResult> = {},
@@ -106,7 +123,7 @@ beforeEach(() => {
 		reload: vi.fn().mockResolvedValue(undefined),
 	});
 	vi.mocked(useGlideSubmit).mockReturnValue({
-		submit: vi.fn().mockResolvedValue(undefined),
+		submit: vi.fn().mockResolvedValue(submitResult()),
 		status: "idle",
 		error: null,
 	});
@@ -1024,7 +1041,7 @@ describe("NowForm — table mode", () => {
 	});
 
 	it("calls submit then reload when the table-mode form is saved", async () => {
-		const submit = vi.fn().mockResolvedValue(undefined);
+		const submit = vi.fn().mockResolvedValue(submitResult());
 		const reload = vi.fn().mockResolvedValue(undefined);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "", email: "" } }),
@@ -1045,7 +1062,7 @@ describe("NowForm — table mode", () => {
 	});
 
 	it("runs onSubmit then the Glide save when onSubmit does not call preventDefault", async () => {
-		const submit = vi.fn().mockResolvedValue(undefined);
+		const submit = vi.fn().mockResolvedValue(submitResult());
 		const reload = vi.fn().mockResolvedValue(undefined);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
@@ -1069,7 +1086,7 @@ describe("NowForm — table mode", () => {
 	});
 
 	it("skips the Glide save when onSubmit calls preventDefault", async () => {
-		const submit = vi.fn().mockResolvedValue(undefined);
+		const submit = vi.fn().mockResolvedValue(submitResult());
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
 			error: null,
@@ -1091,6 +1108,297 @@ describe("NowForm — table mode", () => {
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
 		expect(submit).not.toHaveBeenCalled();
+	});
+
+	/* ─── business rules ─── */
+
+	/**
+	 * A rule that aborts the write used to reach the user as
+	 * "Request failed with status code 403" — the reported bug.
+	 */
+	it("shows the friendly reason when a business rule blocks the save", async () => {
+		const submit = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				detail:
+					"Operation against file 'incident' was aborted by Business Rule 'Block save^abc123'. Business Rule Stack:Block save",
+				businessRule: "Block save",
+				status: 403,
+				cause: new Error("Request failed with status code 403"),
+			}),
+		);
+		const reload = vi.fn().mockResolvedValue(undefined);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload,
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() =>
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument(),
+		);
+		// The rule name and sys_id stay out of the UI unless asked for.
+		expect(screen.queryByText(/Block save\^abc123/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/status code 403/)).not.toBeInTheDocument();
+		// A rejected save must not re-read the record — the edits are still the
+		// user's to fix.
+		expect(reload).not.toHaveBeenCalled();
+	});
+
+	it("reveals the server's raw detail when showServerDetail is set", async () => {
+		const detail =
+			"Operation against file 'incident' was aborted by Business Rule 'Block save^abc123'. Business Rule Stack:Block save";
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockRejectedValue(
+				new GlideWriteFailure({
+					kind: "business-rule-abort",
+					message: "This change was blocked by a rule on the server.",
+					detail,
+					businessRule: "Block save",
+					status: 403,
+					cause: new Error("boom"),
+				}),
+			),
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(
+			<NowForm table="incident" sysId="abc123" showServerDetail />,
+		);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() => expect(screen.getByText(detail)).toBeInTheDocument());
+	});
+
+	/**
+	 * The silent case: HTTP 200, but a before rule replaced what the user typed.
+	 * Nothing else tells them, so the form has to.
+	 */
+	it("reports the fields a rule rewrote after an otherwise successful save", async () => {
+		const submit = vi.fn().mockResolvedValue(
+			submitResult({
+				status: "partial",
+				fieldErrors: { name: ["The server saved a different value."] },
+				fieldWriteErrors: [
+					{
+						field: "name",
+						message: "The server saved a different value.",
+						value: "SET BY RULE",
+						submitted: "Ada",
+					},
+				],
+				serverValues: { name: "SET BY RULE" },
+				serverDisplayValues: { name: "SET BY RULE" },
+			}),
+		);
+		const reload = vi.fn().mockResolvedValue(undefined);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload,
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+		// The per-field reason renders under the field it belongs to.
+		await waitFor(() =>
+			expect(
+				screen.getByText("The server saved a different value."),
+			).toBeInTheDocument(),
+		);
+		// Plus a summary naming the field, using its label.
+		expect(
+			screen.getByText(/Saved, but the server replaced what you entered for/),
+		).toBeInTheDocument();
+		// The row WAS written, so the form re-reads to show what is actually
+		// stored (correctly typed, via the loader).
+		expect(reload).toHaveBeenCalled();
+		// A partial save is not a failure — no error banner.
+		expect(
+			screen.queryByText(/blocked by a rule|couldn't be saved/i),
+		).not.toBeInTheDocument();
+	});
+
+	it("stays quiet when the server kept everything it was sent", async () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockResolvedValue(submitResult()),
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() => expect(screen.queryByText(/Saving/)).toBeNull());
+		expect(
+			screen.queryByText(/the server replaced what you entered/),
+		).not.toBeInTheDocument();
+	});
+
+	/**
+	 * Server-reported field errors deliberately do NOT go through the validation
+	 * engine. `handleSubmit` blocks on `!validation.valid`, so routing them through
+	 * it would make a partial save poison every later attempt — the user could
+	 * never retry, even after changing something. They live in the same
+	 * `fieldErrors` state instead: rendered identically, cleared on edit, and
+	 * replaced by a fresh validation pass on the next submit.
+	 */
+	it("lets the user retry after a partial save instead of blocking on the stale error", async () => {
+		const submit = vi
+			.fn()
+			.mockResolvedValueOnce(
+				submitResult({
+					status: "partial",
+					fieldErrors: { name: ["The server saved a different value."] },
+					fieldWriteErrors: [
+						{
+							field: "name",
+							message: "The server saved a different value.",
+							value: "SET BY RULE",
+							submitted: "Ada",
+						},
+					],
+				}),
+			)
+			.mockResolvedValueOnce(submitResult());
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		const form = container.querySelector("form") as HTMLFormElement;
+
+		fireEvent.submit(form);
+		await waitFor(() =>
+			expect(
+				screen.getByText("The server saved a different value."),
+			).toBeInTheDocument(),
+		);
+
+		// Submitting again must reach the server, not be refused by validation.
+		fireEvent.submit(form);
+		await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+		await waitFor(() =>
+			expect(
+				screen.queryByText("The server saved a different value."),
+			).not.toBeInTheDocument(),
+		);
+	});
+
+	it("clears a server-reported field error when that field is edited", async () => {
+		// The other half of why no engine rule is needed: because these live in the
+		// same `fieldErrors` state as validation output, `setValue`'s existing
+		// clear-on-edit applies to them for free.
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockResolvedValue(
+				submitResult({
+					status: "partial",
+					fieldErrors: { name: ["The server saved a different value."] },
+					fieldWriteErrors: [
+						{
+							field: "name",
+							message: "The server saved a different value.",
+							value: "SET BY RULE",
+							submitted: "Ada",
+						},
+					],
+				}),
+			),
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() =>
+			expect(
+				screen.getByText("The server saved a different value."),
+			).toBeInTheDocument(),
+		);
+
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Ada Lovelace" },
+		});
+		await waitFor(() =>
+			expect(
+				screen.queryByText("The server saved a different value."),
+			).not.toBeInTheDocument(),
+		);
+	});
+
+	it("keeps the record on screen when a rule blocks the delete", async () => {
+		const remove = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				detail: "aborted by Business Rule 'Block delete^x'",
+				businessRule: "Block delete",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		const onDeleted = vi.fn();
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		});
+		// The built-in Delete confirms first.
+		await act(async () => {
+			fireEvent.click(
+				within(screen.getByRole("alertdialog")).getByRole("button", {
+					name: "Delete",
+				}),
+			);
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument(),
+		);
+		// Navigation away must not fire for a delete that did not happen.
+		expect(onDeleted).not.toHaveBeenCalled();
+		expect(screen.getByTestId("field-name")).toBeInTheDocument();
 	});
 
 	it("renders a Delete button by default in table mode (existing record)", () => {
@@ -1173,6 +1481,99 @@ describe("NowForm — table mode", () => {
 		expect(
 			screen.queryByRole("button", { name: "Delete" }),
 		).not.toBeInTheDocument();
+	});
+
+	/* ─── server form messages ─── */
+
+	/**
+	 * Messages the server attached to the form load — scope conflicts and the
+	 * record's `lastErrorMessage`. The loader always returned these; the form
+	 * used to drop them. Not business-rule output (the platform can't send BR
+	 * messages down this channel — see toFormMessages in core).
+	 */
+	describe("server form messages", () => {
+		// Captured live: reading a scoped app's business rule from a global-scope
+		// session. The application name arrives as an anchor.
+		const scopeConflict = {
+			message:
+				'This record is in the <a href="sys_scope.do?sys_id=c714bfa067ac45519b1f8e55a9f461d4">incident-manager-app</a> application.',
+			level: "info",
+		};
+
+		it("renders a message the server sent with the record, as text", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ formMessages: [scopeConflict] }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			expect(
+				screen.getByText(
+					"This record is in the incident-manager-app application.",
+				),
+			).toBeInTheDocument();
+			// The markup is reduced, not shown.
+			expect(screen.queryByText(/sys_scope\.do/)).not.toBeInTheDocument();
+			expect(screen.queryByRole("link")).not.toBeInTheDocument();
+		});
+
+		it("renders the record's lastErrorMessage as an error", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					meta: {
+						...makeFormResult().meta,
+						lastErrorMessage: "Read failed: no access to this record",
+					},
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			const message = screen.getByText("Read failed: no access to this record");
+			expect(message).toBeInTheDocument();
+			expect(message).toHaveClass("ds-form__message--error");
+			expect(
+				container.querySelector(".ds-form__messages--server"),
+			).toContainElement(message);
+		});
+
+		it("renders nothing when the server sent no messages", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			expect(
+				container.querySelector(".ds-form__messages--server"),
+			).not.toBeInTheDocument();
+		});
+
+		/**
+		 * The distinction from validation output: a validation summary is a verdict
+		 * on what the user just typed and clears on the next edit, but a server
+		 * message describes the record's server-side state and stands until the
+		 * form reloads.
+		 */
+		it("keeps the server's message when the user edits a field", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					data: { name: "Ada" },
+					formMessages: [scopeConflict],
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Grace" },
+			});
+			expect(
+				screen.getByText(
+					"This record is in the incident-manager-app application.",
+				),
+			).toBeInTheDocument();
+		});
 	});
 
 	describe("create mode (no sysId)", () => {
