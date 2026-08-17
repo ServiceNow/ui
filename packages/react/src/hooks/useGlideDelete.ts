@@ -15,9 +15,9 @@
  */
 
 import {
-	asGlideWriteError,
 	deleteRecord,
 	type GlideWriteError,
+	toGlideWriteError,
 } from "@servicenow/core-components";
 import { useCallback, useState } from "react";
 
@@ -45,7 +45,7 @@ export function useGlideDelete(
 			setStatus("idle");
 		} catch (e: unknown) {
 			setStatus("error");
-			setError(asGlideWriteError(e));
+			setError(toGlideWriteError(e));
 			throw e;
 		}
 	}, [table, sysId]);

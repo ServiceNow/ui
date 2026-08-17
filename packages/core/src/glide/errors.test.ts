@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-	asGlideWriteError,
 	GlideWriteFailure,
-	isBusinessRuleAbort,
-	isGlideWriteError,
 	throwGlideWriteError,
 	toGlideWriteError,
 } from "./errors";
@@ -134,6 +131,14 @@ describe("toGlideWriteError — other failures", () => {
 		).toBe("validation");
 	});
 
+	it("falls back to unknown for a status it has no rule for", () => {
+		// The exhaustiveness default: a status that isn't an auth, missing-record,
+		// bad-payload or server-fault code, and no server text to go on.
+		const result = toGlideWriteError(snHttpError(418, {}));
+		expect(result.kind).toBe("unknown");
+		expect(result.message).toBe("This change couldn't be saved.");
+	});
+
 	it("classifies a server fault as transport", () => {
 		expect(toGlideWriteError(snHttpError(500, {})).kind).toBe("transport");
 	});
@@ -249,31 +254,12 @@ describe("toGlideWriteError — envelope shapes", () => {
 		const twice = toGlideWriteError(once);
 		expect(twice).toBe(once);
 	});
-});
 
-describe("isGlideWriteError", () => {
-	it("recognizes a normalized error", () => {
-		expect(isGlideWriteError(toGlideWriteError(new Error("x")))).toBe(true);
-	});
-
-	it("rejects a plain Error and non-objects", () => {
-		expect(isGlideWriteError(new Error("x"))).toBe(false);
-		expect(isGlideWriteError(null)).toBe(false);
-		expect(isGlideWriteError("business-rule-abort")).toBe(false);
-	});
-
-	it("rejects an object whose kind isn't a known kind", () => {
-		expect(
-			isGlideWriteError({ kind: "made-up", message: "m", cause: null }),
-		).toBe(false);
-	});
-});
-
-describe("isBusinessRuleAbort", () => {
-	it("is true only for an abort", () => {
-		expect(isBusinessRuleAbort(snHttpError(403, ABORT_UPDATE))).toBe(true);
-		expect(isBusinessRuleAbort(snHttpError(403, { error: {} }))).toBe(false);
-		expect(isBusinessRuleAbort(new Error("Network Error"))).toBe(false);
+	it("unwraps a failure that arrives inside its Error wrapper", () => {
+		// Otherwise the wrapper looks like a bare Error — no envelope, no status —
+		// and a known abort would be reclassified as `unknown`.
+		const once = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		expect(toGlideWriteError(new GlideWriteFailure(once))).toBe(once);
 	});
 });
 
@@ -294,6 +280,19 @@ describe("GlideWriteFailure", () => {
 		expect((caught as Error).message).not.toContain("403");
 	});
 
+	it("rethrows an already-wrapped failure unchanged, preserving its stack", () => {
+		const original = new GlideWriteFailure(
+			toGlideWriteError(snHttpError(403, ABORT_UPDATE)),
+		);
+		let caught: unknown;
+		try {
+			throwGlideWriteError(original);
+		} catch (e) {
+			caught = e;
+		}
+		expect(caught).toBe(original);
+	});
+
 	it("carries the structured error and the original cause", () => {
 		const original = snHttpError(403, ABORT_UPDATE);
 		const failure = new GlideWriteFailure(toGlideWriteError(original));
@@ -303,16 +302,16 @@ describe("GlideWriteFailure", () => {
 	});
 });
 
-describe("asGlideWriteError", () => {
+describe("toGlideWriteError — from a caught value", () => {
 	it("unwraps a GlideWriteFailure without re-parsing", () => {
 		const normalized = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
-		expect(asGlideWriteError(new GlideWriteFailure(normalized))).toBe(
+		expect(toGlideWriteError(new GlideWriteFailure(normalized))).toBe(
 			normalized,
 		);
 	});
 
 	it("normalizes an unrecognized error while keeping its message", () => {
-		const result = asGlideWriteError(new Error("something else broke"));
+		const result = toGlideWriteError(new Error("something else broke"));
 		expect(result.kind).toBe("unknown");
 		expect(result.message).toBe("something else broke");
 	});

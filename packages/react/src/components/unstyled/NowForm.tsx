@@ -26,7 +26,6 @@
 
 import type { FormActionRecord, UIOptions } from "@servicenow/core-components";
 import {
-	asGlideWriteError,
 	createValidationEngine,
 	customFieldRule,
 	displayStringOf,
@@ -39,6 +38,7 @@ import {
 	serializeFormFields,
 	toFieldContext,
 	toFormMessages,
+	toGlideWriteError,
 	type UISchema,
 	type ValidationFormMessage,
 	type ValidationResult,
@@ -985,7 +985,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// Normalize so the banner shows the user-safe reason (e.g. "This change
 				// was blocked by a rule on the server.") instead of the transport
 				// layer's "Request failed with status code 403".
-				setSubmitError(asGlideWriteError(err));
+				setSubmitError(toGlideWriteError(err));
 			} finally {
 				setSubmitting(false);
 			}
@@ -1312,9 +1312,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							className="ds-form__messages ds-form__messages--server"
 							role="status"
 						>
-							{serverMessages.map((m) => (
+							{serverMessages.map((m, i) => (
 								<p
-									key={`${m.level}:${m.message}`}
+									key={i}
 									className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
 								>
 									{m.message}

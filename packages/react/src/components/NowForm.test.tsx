@@ -66,7 +66,6 @@ function submitResult(overrides: Partial<SubmitResult> = {}): SubmitResult {
 		fieldErrors: {},
 		fieldWriteErrors: [],
 		serverValues: {},
-		serverDisplayValues: {},
 		...overrides,
 	};
 }
@@ -1201,7 +1200,6 @@ describe("NowForm — table mode", () => {
 					},
 				],
 				serverValues: { name: "SET BY RULE" },
-				serverDisplayValues: { name: "SET BY RULE" },
 			}),
 		);
 		const reload = vi.fn().mockResolvedValue(undefined);

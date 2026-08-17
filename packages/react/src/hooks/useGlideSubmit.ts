@@ -31,11 +31,11 @@
  */
 
 import {
-	asGlideWriteError,
 	type FieldWriteError,
 	type GlideWriteError,
 	type SaveRecordOptions,
 	saveRecord,
+	toGlideWriteError,
 } from "@servicenow/core-components";
 import { useCallback, useRef, useState } from "react";
 
@@ -56,7 +56,6 @@ export type SubmitResult = {
 	fieldWriteErrors: FieldWriteError[];
 	/** What the server actually stored, for fields it reported on. */
 	serverValues: Record<string, string>;
-	serverDisplayValues: Record<string, string>;
 };
 
 export type UseGlideSubmitResult = {
@@ -104,11 +103,10 @@ export function useGlideSubmit(
 					fieldErrors,
 					fieldWriteErrors: result.fieldErrors,
 					serverValues: result.serverValues,
-					serverDisplayValues: result.serverDisplayValues,
 				};
 			} catch (e: unknown) {
 				setStatus("error");
-				setError(asGlideWriteError(e));
+				setError(toGlideWriteError(e));
 				throw e;
 			}
 		},

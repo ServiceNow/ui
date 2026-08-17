@@ -186,6 +186,10 @@ export function toGlideWriteError(err: unknown): GlideWriteError {
 	// Already normalized (e.g. rethrown through two layers) — pass it through
 	// rather than re-wrapping and losing the classification.
 	if (isGlideWriteError(err)) return err;
+	// Same, for one that arrives inside its `Error` wrapper. The verdict lives on
+	// `.glideError`; re-deriving it from the wrapper would see no envelope and no
+	// status, and so downgrade a known abort to `unknown`.
+	if (err instanceof GlideWriteFailure) return err.glideError;
 
 	const { detail, message: serverMessage } = readBody(err);
 	const status = readStatus(err);
@@ -218,7 +222,7 @@ export function toGlideWriteError(err: unknown): GlideWriteError {
 }
 
 /** Whether a value is already a normalized {@link GlideWriteError}. */
-export function isGlideWriteError(value: unknown): value is GlideWriteError {
+function isGlideWriteError(value: unknown): value is GlideWriteError {
 	if (typeof value !== "object" || value === null) return false;
 	const candidate = value as Partial<GlideWriteError>;
 	return (
@@ -227,11 +231,6 @@ export function isGlideWriteError(value: unknown): value is GlideWriteError {
 		"cause" in candidate &&
 		candidate.kind in MESSAGES
 	);
-}
-
-/** Whether a thrown value is a business rule aborting the operation. */
-export function isBusinessRuleAbort(err: unknown): boolean {
-	return toGlideWriteError(err).kind === "business-rule-abort";
 }
 
 /**
@@ -258,15 +257,8 @@ export class GlideWriteFailure extends Error {
  * write surfaces the same shape.
  */
 export function throwGlideWriteError(err: unknown): never {
+	// Rethrow an already-wrapped failure as-is, so its original stack survives
+	// being forwarded through a caller's catch.
+	if (err instanceof GlideWriteFailure) throw err;
 	throw new GlideWriteFailure(toGlideWriteError(err));
-}
-
-/**
- * Extract a {@link GlideWriteError} from anything a caller caught, including a
- * {@link GlideWriteFailure} or a raw transport error. For consumers that want
- * the structured form without knowing which layer threw.
- */
-export function asGlideWriteError(err: unknown): GlideWriteError {
-	if (err instanceof GlideWriteFailure) return err.glideError;
-	return toGlideWriteError(err);
 }

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * `asGlideWriteError` stays real — normalizing a rejection into a
+ * `toGlideWriteError` stays real — normalizing a rejection into a
  * {@link GlideWriteError} is part of the hook's contract, so mocking it would
  * remove what these tests check.
  */

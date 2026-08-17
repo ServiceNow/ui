@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * The hook drives core's `saveRecord`, which routes an update through the bulk
  * write endpoint (the only one that reports per-field outcomes) and an insert
- * through `insertRecord`. `asGlideWriteError` is the real implementation — the
+ * through `insertRecord`. `toGlideWriteError` is the real implementation — the
  * normalization it does is part of what these tests assert.
  */
 vi.mock("@servicenow/core-components", async (importOriginal) => {
@@ -26,7 +26,6 @@ const SAVED: SaveRecordResult = {
 	status: "success",
 	fieldErrors: [],
 	serverValues: {},
-	serverDisplayValues: {},
 };
 
 /** The failure a business rule abort produces, as core normalizes it. */
@@ -185,7 +184,6 @@ describe("useGlideSubmit", () => {
 					},
 				],
 				serverValues: { description: "rewritten by a rule" },
-				serverDisplayValues: { description: "rewritten by a rule" },
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
@@ -212,7 +210,6 @@ describe("useGlideSubmit", () => {
 					{ field: "state", message: "second reason" },
 				],
 				serverValues: {},
-				serverDisplayValues: {},
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;

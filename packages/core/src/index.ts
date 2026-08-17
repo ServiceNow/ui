@@ -57,12 +57,9 @@ export {
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
 export {
-	asGlideWriteError,
 	type GlideWriteError,
 	type GlideWriteErrorKind,
 	GlideWriteFailure,
-	isBusinessRuleAbort,
-	isGlideWriteError,
 	throwGlideWriteError,
 	toGlideWriteError,
 } from "./glide/errors";

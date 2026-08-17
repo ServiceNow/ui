@@ -408,7 +408,6 @@ export type SaveRecordResult = {
 	fieldErrors: FieldWriteError[];
 	/** What the server stored, for the fields that differ from what we sent. */
 	serverValues: Record<string, string>;
-	serverDisplayValues: Record<string, string>;
 };
 
 export type SaveRecordOptions = {
@@ -488,7 +487,6 @@ export async function saveRecord(
 			status: "success",
 			fieldErrors: [],
 			serverValues: {},
-			serverDisplayValues: {},
 		};
 	}
 
@@ -504,7 +502,6 @@ export async function saveRecord(
 			status: "success",
 			fieldErrors: [],
 			serverValues: {},
-			serverDisplayValues: {},
 		};
 	}
 
@@ -535,10 +532,9 @@ export async function saveRecord(
 	return {
 		status: fieldErrors.length > 0 ? "partial" : "success",
 		fieldErrors,
+		// Raw values only — the write endpoint echoes no display values, so a
+		// caller that needs labels re-reads the record.
 		serverValues,
-		// The write endpoint returns raw values only; a caller that needs labels
-		// re-reads the record.
-		serverDisplayValues: {},
 	};
 }
 

@@ -121,6 +121,25 @@ describe("single-record writes — a business rule abort", () => {
 		);
 	});
 
+	/**
+	 * The 200-with-failure path throws inside the `try`, so the surrounding
+	 * `catch` forwards a failure that is already normalized. Re-deriving the
+	 * verdict from the wrapper would find no envelope and no status, and downgrade
+	 * a known abort to `unknown` — losing the reason the user is shown.
+	 */
+	it("keeps the verdict when a 200-with-failure is forwarded through the catch", async () => {
+		okClient({ status: "failure", ...ABORT_BODY });
+		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		expect(err.glideError.kind).toBe("business-rule-abort");
+		expect(err.glideError.businessRule).toBe("Incident Probe — block save");
+		expect(err.glideError.detail).toBe(ABORT_BODY.error.detail);
+		expect(err.message).toBe(
+			"This change was blocked by a rule on the server.",
+		);
+		// `cause` must stay the server envelope, not our own wrapper.
+		expect(err.glideError.cause).not.toBeInstanceOf(GlideWriteFailure);
+	});
+
 	it("leaves a successful write untouched", async () => {
 		// A before-rule's recalculated values ride back in `result`, so a caller
 		// can adopt them without a re-read.
