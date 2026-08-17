@@ -146,7 +146,12 @@ function toPlainText(html: string): string {
 				const code = lower.startsWith("#x")
 					? Number.parseInt(lower.slice(2), 16)
 					: Number.parseInt(lower.slice(1), 10);
-				return Number.isNaN(code) ? match : String.fromCodePoint(code);
+				// Past Unicode's last codepoint `fromCodePoint` throws, and this runs
+				// on the form-load path — a malformed entity would take out the whole
+				// render. Leave it as written instead.
+				return Number.isNaN(code) || code > 0x10ffff
+					? match
+					: String.fromCodePoint(code);
 			}
 			return ENTITIES[lower] ?? match;
 		})
