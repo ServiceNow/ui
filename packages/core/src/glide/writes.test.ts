@@ -170,6 +170,54 @@ describe("saveRecord", () => {
 		}
 	});
 
+	/**
+	 * A before rule fires on insert as well as update (the `BR_MUTATE` probe is
+	 * armed on both), and the POST echoes the created record the same way — so a
+	 * create that didn't keep what was typed has to report itself too, not ride
+	 * out as a clean save on the strength of its status.
+	 */
+	it("reports partial when a rule replaced a value on insert", async () => {
+		okClient({
+			result: { sys_id: "new1", description: "rewritten by a rule" },
+		});
+		const result = await saveRecord("incident", "-1", { description: "mine" });
+		expect(result.status).toBe("partial");
+		expect(result.sysId).toBe("new1");
+		expect(result.fieldErrors).toEqual([
+			{
+				field: "description",
+				message: "The server saved a different value.",
+				value: "rewritten by a rule",
+				submitted: "mine",
+			},
+		]);
+		expect(result.serverValues.description).toBe("rewritten by a rule");
+	});
+
+	it("applies ignoreFields and baseline to an insert as well", async () => {
+		okClient({
+			result: { sys_id: "new1", work_notes: "", priority: "1" },
+		});
+		const result = await saveRecord(
+			"incident",
+			"-1",
+			{ work_notes: "typed", priority: "4" },
+			// `priority` is the blank form's default, untouched by the user, so the
+			// rule deriving it is not discarded input.
+			{ ignoreFields: ["work_notes"], baseline: { priority: "4" } },
+		);
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("treats an insert with no echoed record as saved", async () => {
+		okClient({});
+		const result = await saveRecord("incident", "-1", { description: "mine" });
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+		expect(result.sysId).toBeUndefined();
+	});
+
 	it("PUTs the single-record endpoint for an update", async () => {
 		const calls = okClient({ result: { sys_id: "a", state: "2" } });
 		await saveRecord("incident", "a", { state: "2" });

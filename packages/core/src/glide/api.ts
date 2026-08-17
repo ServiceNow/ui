@@ -430,7 +430,8 @@ export type SaveRecordOptions = {
 	 * `priority` recalculated from `impact` + `urgency`, say. The user never
 	 * entered those, so reporting them as discarded input is wrong. Given a
 	 * baseline, only fields whose submitted value differs from the loaded one are
-	 * compared.
+	 * compared. For an insert this is the defaults the blank form loaded, which
+	 * serve the same purpose.
 	 */
 	baseline?: Record<string, unknown>;
 };
@@ -462,49 +463,20 @@ function sameValue(submitted: unknown, stored: unknown): boolean {
 }
 
 /**
- * Save one record and report what the server actually kept.
+ * Compare what we submitted against the record the write echoed back, and
+ * report the fields the server did not store as sent.
  *
- * A rejected write (a rule aborting, an ACL denial) throws — see
- * {@link updateRecord}. A write that succeeded but did not keep every submitted
- * value comes back as `status: 'partial'` with the offending fields, because
- * that case is indistinguishable from a clean save by status alone and would
- * otherwise let a caller close over silently discarded edits.
- *
- * Values a rule set that we never submitted are deliberately not reported here:
- * they aren't errors, and a caller that wants them should re-read the record
- * (which is what the table-mode form does after every save).
+ * Shared by both save paths: insert and update answer with the same record
+ * shape, so a before rule that rewrites a value is detectable on either. A
+ * field the response omits is unreadable rather than unchanged, so it's
+ * skipped — which also means an instance that echoes nothing reports a clean
+ * save instead of an invented failure.
  */
-export async function saveRecord(
-	table: string,
-	sysId: string,
+function reconcileSubmitted(
 	payload: Record<string, unknown>,
-	options: SaveRecordOptions = {},
-): Promise<SaveRecordResult> {
-	if (!sysId || sysId === "-1") {
-		const created = await insertRecord(table, payload);
-		return {
-			...(created.sys_id ? { sysId: created.sys_id } : {}),
-			status: "success",
-			fieldErrors: [],
-			serverValues: {},
-		};
-	}
-
-	const body = (await updateRecord(table, sysId, payload)) as
-		| { result?: Record<string, unknown> }
-		| undefined;
-	const stored = body?.result;
-	// No echoed record (an instance that answers differently) — nothing to
-	// compare, and the write didn't throw, so treat it as saved rather than
-	// inventing a failure.
-	if (!stored || typeof stored !== "object") {
-		return {
-			status: "success",
-			fieldErrors: [],
-			serverValues: {},
-		};
-	}
-
+	stored: Record<string, unknown>,
+	options: SaveRecordOptions,
+): { fieldErrors: FieldWriteError[]; serverValues: Record<string, string> } {
 	const ignored = new Set(options.ignoreFields ?? []);
 	const baseline = options.baseline;
 	const fieldErrors: FieldWriteError[] = [];
@@ -528,6 +500,65 @@ export async function saveRecord(
 			submitted: scalarOf(submitted),
 		});
 	}
+	return { fieldErrors, serverValues };
+}
+
+/**
+ * Save one record and report what the server actually kept.
+ *
+ * A rejected write (a rule aborting, an ACL denial) throws — see
+ * {@link updateRecord}. A write that succeeded but did not keep every submitted
+ * value comes back as `status: 'partial'` with the offending fields, because
+ * that case is indistinguishable from a clean save by status alone and would
+ * otherwise let a caller close over silently discarded edits. That holds for an
+ * insert as much as an update: a before rule fires on both, and the created
+ * record comes back echoed the same way.
+ *
+ * Values a rule set that we never submitted are deliberately not reported here:
+ * they aren't errors, and a caller that wants them should re-read the record
+ * (which is what the table-mode form does after every save).
+ */
+export async function saveRecord(
+	table: string,
+	sysId: string,
+	payload: Record<string, unknown>,
+	options: SaveRecordOptions = {},
+): Promise<SaveRecordResult> {
+	if (!sysId || sysId === "-1") {
+		const created = await insertRecord(table, payload);
+		const { fieldErrors, serverValues } = reconcileSubmitted(
+			payload,
+			created,
+			options,
+		);
+		return {
+			...(created.sys_id ? { sysId: created.sys_id } : {}),
+			status: fieldErrors.length > 0 ? "partial" : "success",
+			fieldErrors,
+			serverValues,
+		};
+	}
+
+	const body = (await updateRecord(table, sysId, payload)) as
+		| { result?: Record<string, unknown> }
+		| undefined;
+	const stored = body?.result;
+	// No echoed record (an instance that answers differently) — nothing to
+	// compare, and the write didn't throw, so treat it as saved rather than
+	// inventing a failure.
+	if (!stored || typeof stored !== "object") {
+		return {
+			status: "success",
+			fieldErrors: [],
+			serverValues: {},
+		};
+	}
+
+	const { fieldErrors, serverValues } = reconcileSubmitted(
+		payload,
+		stored,
+		options,
+	);
 
 	return {
 		status: fieldErrors.length > 0 ? "partial" : "success",
