@@ -272,6 +272,84 @@ describe("saveRecord", () => {
 	});
 
 	/**
+	 * A numeric column answers in its own format, so the reformat must not read as
+	 * a rule discarding what the user typed.
+	 */
+	it("treats a numeric reformat as the same value", async () => {
+		okClient({
+			result: { sys_id: "a", cost: "1.0", price: "100.00", severity: "3" },
+		});
+		const result = await saveRecord("incident", "a", {
+			cost: "1",
+			price: "100",
+			severity: 3,
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	/**
+	 * Captured from an instance: a `glide_date_time` column answers in the
+	 * platform's format, while the datetime widget submits
+	 * `<input type="datetime-local">`'s value, which uses `T` and drops zero
+	 * seconds. Every date edit would otherwise report as discarded input.
+	 */
+	it("treats the widget's datetime format as the same value", async () => {
+		okClient({
+			result: {
+				sys_id: "a",
+				order_date: "2026-08-18 11:00:00",
+				install_date: "2026-08-18 00:00:00",
+			},
+		});
+		const result = await saveRecord("incident", "a", {
+			order_date: "2026-08-18T11:00",
+			install_date: "2026-08-18",
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("still reports a date the server actually moved", async () => {
+		okClient({ result: { sys_id: "a", order_date: "2026-09-01 11:00:00" } });
+		const result = await saveRecord("incident", "a", {
+			order_date: "2026-08-18T11:00",
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("order_date");
+	});
+
+	it("still reports a numeric value the server actually changed", async () => {
+		okClient({ result: { sys_id: "a", impact: "1" } });
+		const result = await saveRecord("incident", "a", { impact: "3" });
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("impact");
+	});
+
+	it("does not treat clearing a field as equal to a stored zero", async () => {
+		// `Number("")` is 0, so a blank must not compare numerically.
+		okClient({ result: { sys_id: "a", cost: "0" } });
+		const result = await saveRecord("incident", "a", { cost: "" });
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("cost");
+	});
+
+	/**
+	 * Two different all-digit sys_ids exceed a double's precision and would
+	 * compare equal as numbers, hiding a reference the server really did change.
+	 */
+	it("compares long digit strings as text, not as numbers", async () => {
+		okClient({
+			result: { sys_id: "a", caller_id: "12345678901234567890123456789012" },
+		});
+		const result = await saveRecord("incident", "a", {
+			caller_id: "12345678901234567890123456789099",
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("caller_id");
+	});
+
+	/**
 	 * A journal write succeeds but the record's column reads back empty — the text
 	 * lands in `sys_journal_field`. Comparing it would flag every work-notes entry
 	 * as discarded, so callers exclude those fields.

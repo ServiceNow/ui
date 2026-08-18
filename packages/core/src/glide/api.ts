@@ -20,6 +20,49 @@
  * stored credentials.
  */
 
+import { throwGlideWriteError } from "./errors";
+import { buildFilterQuery, type ListFilters } from "./filters";
+import {
+	buildFormQuery,
+	NOW_UI_FORM_OPERATION_NAME,
+	OPTIONAL_DICTIONARY_FIELDS,
+	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
+	SN_CHOICE_DATA_OPERATION_NAME,
+	SN_CHOICE_DATA_QUERY,
+	SN_FORM_ACTIONS_OPERATION_NAME,
+	SN_FORM_ACTIONS_QUERY,
+	SN_FORM_TRIGGERS_OPERATION_NAME,
+	SN_FORM_TRIGGERS_QUERY,
+	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
+	SN_RECORD_LIST_GROUPED_QUERY,
+	SN_RECORD_LIST_OPERATION_NAME,
+	SN_RECORD_LIST_QUERY,
+	SN_REFERENCE_DATA_OPERATION_NAME,
+	SN_REFERENCE_DATA_QUERY,
+} from "./queries";
+import type {
+	ChoiceDataOption,
+	DataLookupField,
+	DataLookupResult,
+	FormLayout,
+	GraphQLChoiceDataBatchResponse,
+	GraphQLChoiceDataResponse,
+	GraphQLFormActionsResponse,
+	GraphQLFormLayoutResponse,
+	GraphQLRecordListResponse,
+	GraphQLReferenceDataResponse,
+	ListColumn,
+	ListFieldValue,
+	ListGroup,
+	ListRecord,
+	RawLitAction,
+	RawUiAction,
+	RecordListColumnDef,
+	RecordListGroupRow,
+	RecordListQueryRow,
+	ReferenceDataRetriever,
+} from "./types";
+
 // `sn-http-request` ships without TypeScript types today; declared as a
 // loose factory contract here. Tighten when upstream ships d.ts.
 export type SnHttpClient = {
@@ -63,49 +106,6 @@ async function getHttp(): Promise<SnHttpClient> {
 	});
 	return _http;
 }
-
-import { throwGlideWriteError } from "./errors";
-import { buildFilterQuery, type ListFilters } from "./filters";
-import {
-	buildFormQuery,
-	NOW_UI_FORM_OPERATION_NAME,
-	OPTIONAL_DICTIONARY_FIELDS,
-	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
-	SN_CHOICE_DATA_OPERATION_NAME,
-	SN_CHOICE_DATA_QUERY,
-	SN_FORM_ACTIONS_OPERATION_NAME,
-	SN_FORM_ACTIONS_QUERY,
-	SN_FORM_TRIGGERS_OPERATION_NAME,
-	SN_FORM_TRIGGERS_QUERY,
-	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
-	SN_RECORD_LIST_GROUPED_QUERY,
-	SN_RECORD_LIST_OPERATION_NAME,
-	SN_RECORD_LIST_QUERY,
-	SN_REFERENCE_DATA_OPERATION_NAME,
-	SN_REFERENCE_DATA_QUERY,
-} from "./queries";
-import type {
-	ChoiceDataOption,
-	DataLookupField,
-	DataLookupResult,
-	FormLayout,
-	GraphQLChoiceDataBatchResponse,
-	GraphQLChoiceDataResponse,
-	GraphQLFormActionsResponse,
-	GraphQLFormLayoutResponse,
-	GraphQLRecordListResponse,
-	GraphQLReferenceDataResponse,
-	ListColumn,
-	ListFieldValue,
-	ListGroup,
-	ListRecord,
-	RawLitAction,
-	RawUiAction,
-	RecordListColumnDef,
-	RecordListGroupRow,
-	RecordListQueryRow,
-	ReferenceDataRetriever,
-} from "./types";
 
 export type FormQueryVariables = {
 	table: string;
@@ -420,6 +420,13 @@ export type SaveRecordOptions = {
 	 * column. Comparing them would report every journal entry as discarded. Use
 	 * {@link isJournalInternalType} against the field's `x-snc-internal-type` to
 	 * build this list; `<NowForm>` does that from its own schema.
+	 *
+	 * Also the escape hatch for any other field the server stores in a different
+	 * form than it was sent without the value having changed. Numeric and
+	 * date/time reformatting are handled (see {@link sameValue}); a field that
+	 * normalizes some other way — a date submitted in the user's display format,
+	 * which can't be read without knowing that format — would still show as
+	 * replaced input, and excluding it here is the fix.
 	 */
 	ignoreFields?: string[];
 	/**
@@ -457,9 +464,51 @@ function scalarOf(value: unknown): string {
 	return String(value ?? "");
 }
 
-/** Compare loosely: the server answers in strings whatever we sent. */
+/**
+ * A plain decimal number, capped at 15 digits so every match is exactly
+ * representable as a double. That keeps two different all-digit sys_ids from
+ * comparing equal once floats lose precision, and excludes hex ids outright.
+ */
+const NUMERIC_TEXT = /^-?\d{1,15}(?:\.\d+)?$/;
+
+/**
+ * A date/time in any of the shapes one arrives in: the platform's own
+ * `2026-08-18 11:00:00`, `<input type="datetime-local">`'s `2026-08-18T11:00`
+ * (seconds omitted when zero), and a bare `2026-08-18`.
+ */
+const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;
+
+/**
+ * Reduce a date/time to the platform's format so the shapes compare equal.
+ * Textual only — deliberately not parsed to an instant, since interpreting
+ * either side in the wrong zone would invent a difference rather than resolve
+ * one. Returns `undefined` for anything that isn't a date/time.
+ */
+function canonicalDateTime(text: string): string | undefined {
+	const parts = DATE_TIME_TEXT.exec(text);
+	if (!parts) return undefined;
+	return `${parts[1]} ${parts[2] ?? "00:00"}${parts[3] ?? ":00"}`;
+}
+
+/**
+ * Compare loosely: the server answers in its own canonical form, not the one it
+ * was handed, and the difference is not the user's input being discarded.
+ * Verified against an instance — a float column stores `1.5` for the `"1.50"` it
+ * was sent, and a `glide_date_time` stores `2026-08-18 11:00:00` for the
+ * `2026-08-18T11:00` the datetime widget submits.
+ */
 function sameValue(submitted: unknown, stored: unknown): boolean {
-	return scalarOf(submitted) === scalarOf(stored);
+	const sent = scalarOf(submitted);
+	const kept = scalarOf(stored);
+	if (sent === kept) return true;
+	if (
+		NUMERIC_TEXT.test(sent) &&
+		NUMERIC_TEXT.test(kept) &&
+		Number(sent) === Number(kept)
+	)
+		return true;
+	const sentAt = canonicalDateTime(sent);
+	return sentAt !== undefined && sentAt === canonicalDateTime(kept);
 }
 
 /**
