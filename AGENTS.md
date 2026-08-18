@@ -463,6 +463,11 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 `core` is a transitive dependency of `react` and `glide` — you usually don't
 depend on it directly unless you're writing a new adapter.
 
+Lockstep means one version, set in one place: `pnpm version:set <version>` from
+the repo root rewrites all three `package.json` files together. Bumping a single
+package's version by hand is what drifts them apart. Nothing needs re-pinning
+afterwards — the cross-package dependencies are all `workspace:*`.
+
 ## Styled vs. unstyled components
 
 Every UI primitive (Button, Input, Select, Dialog, …) exists in two

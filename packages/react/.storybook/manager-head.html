@@ -91,6 +91,23 @@ document.addEventListener(
 	font-weight: 700;
 }
 
+/*
+ * The collapse caret sets its own `color: theme.textMutedColor` on the wrapper
+ * around its <svg> (see CollapseIcon.tsx), so it doesn't inherit the white
+ * above and stays muted grey — near-invisible against the blue. Its <path> is
+ * `fill: currentColor`, so re-colouring the svg is enough. Storybook does the
+ * same thing (`svg: { color: theme.color.lightest }`) on the rows it highlights
+ * itself; this is that rule, reapplied to the row we highlight.
+ */
+#storybook-explorer-menu
+	.sidebar-item[data-nodetype="component"]:has(
+		+ .sidebar-item[data-nodetype="document"][data-selected="true"]
+	)
+	button
+	svg {
+	color: #fff;
+}
+
 .sidebar-header img {
 	max-width: 28px;
 	max-height: 28px;

@@ -16,7 +16,7 @@ export default function Example() {
 	const [density, setDensity] = useState("comfortable");
 
 	return (
-		<div style={{ display: "grid", gap: 16 }}>
+		<div style={{ display: "grid", gap: 16, justifyItems: "start" }}>
 			{/* Standalone two-state button. */}
 			<Toggle pressed={bold} onPressedChange={setBold} aria-label="Bold">
 				<FontBoldIcon />

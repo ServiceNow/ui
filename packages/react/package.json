@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/react-components",
-	"version": "0.2.0",
+	"version": "0.0.2",
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
 	"type": "module",

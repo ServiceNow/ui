@@ -31,6 +31,9 @@
  *
  * The cost is that a new example has to be added here to get a live preview —
  * it is no longer picked up automatically.
+ *
+ * A third kind — the examples that need a live instance — is listed normally
+ * and swapped out per build rather than excluded; see {@link NEEDS_INSTANCE}.
  */
 import type { ComponentType } from "react";
 import AccordionExample from "../examples/Accordion.example";
@@ -66,6 +69,10 @@ import TooltipExample from "../examples/Tooltip.example";
 import TypeaheadExample from "../examples/Typeahead.example";
 import useGlideListExample from "../examples/useGlideList.example";
 import useGlideSubmitExample from "../examples/useGlideSubmit.example";
+import {
+	NowFormFixtureExample,
+	NowListFixtureExample,
+} from "./static-examples";
 
 /**
  * An example ComponentDocsPage can render unattended: no required props, since
@@ -119,9 +126,42 @@ const RENDERED = {
 } satisfies Record<string, RenderableExample>;
 
 /**
+ * The examples that fetch from an instance on mount, so they can only render
+ * where `/api/now/...` resolves — under `storybook dev`, via the dev-server
+ * proxy in instance-proxy.ts. Anywhere else (the deployed static Storybook)
+ * they mount straight into their error state, which is worse than useless on a
+ * page whose job is to show the component working.
+ *
+ * The value is what to show instead: a fixture-backed stand-in from
+ * static-examples.tsx where one exists, or `null` for "no preview" — those
+ * pages render as pure markdown, exactly like a component with no example at
+ * all. `useGlideSubmit` is absent because it only calls the instance from its
+ * submit handler; it renders fine offline.
+ *
+ * Keyed off {@link RENDERED}, so a rename over there is a `tsc` error here.
+ */
+const NEEDS_INSTANCE = {
+	NowField: null,
+	NowForm: NowFormFixtureExample,
+	NowFormActions: null,
+	NowList: NowListFixtureExample,
+	useGlideList: null,
+} satisfies Partial<Record<keyof typeof RENDERED, RenderableExample | null>>;
+
+/**
  * Widened for lookup: ComponentDocsPage keys this by a story `title`, which is
  * a plain string. {@link RENDERED} stays a literal so `satisfies` can check
  * every entry against {@link RenderableExample}.
  */
 export const docExamples: Record<string, RenderableExample | undefined> =
-	RENDERED;
+	import.meta.env.DEV
+		? RENDERED
+		: {
+				...RENDERED,
+				...Object.fromEntries(
+					Object.entries(NEEDS_INSTANCE).map(([name, standIn]) => [
+						name,
+						standIn ?? undefined,
+					]),
+				),
+			};

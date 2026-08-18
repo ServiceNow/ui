@@ -21,6 +21,7 @@
 		"check": "biome check --write .",
 		"test": "FORCE_COLOR=1 pnpm -r --if-present test",
 		"prepare": "git config core.hooksPath .githooks",
+		"version:set": "pnpm -r --filter \"./packages/*\" exec npm version --no-git-tag-version --allow-same-version",
 		"publish:local": "pnpm build && pnpm -r --filter \"./packages/*\" publish --registry=http://localhost:4873 --no-git-checks"
 	},
 	"devDependencies": {

@@ -166,7 +166,15 @@ export default defineConfig([
 			NowField: "src/components/NowField.tsx",
 			NowList: "src/components/NowList.tsx",
 
-			// Hooks
+			// Hooks — every hook that anything documents as a subpath import
+			// belongs here. The package.json "./*" export maps straight onto
+			// "./dist/*.js" with no fallback, so a hook that's missing from this
+			// list resolves to nothing for an installed consumer even though the
+			// docs page for it says otherwise.
+			"hooks/useDataLookup": "src/hooks/useDataLookup.ts",
+			"hooks/useDependentChoices": "src/hooks/useDependentChoices.ts",
+			"hooks/useGlideActions": "src/hooks/useGlideActions.ts",
+			"hooks/useGlideDelete": "src/hooks/useGlideDelete.ts",
 			"hooks/useGlideForm": "src/hooks/useGlideForm.ts",
 			"hooks/useGlideList": "src/hooks/useGlideList.ts",
 			"hooks/useGlideSubmit": "src/hooks/useGlideSubmit.ts",
