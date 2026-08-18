@@ -39,6 +39,7 @@ Props split into two mutually-exclusive modes:
 | `sysId` | `string` | yes | Record sys_id. |
 | `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Runs **before** the default Glide save. Default fires after your handler resolves unless you call `preventDefault()`. See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. Defaults to `"Save"`. |
+| `showServerDetail` | `boolean` | no | Also show the server's raw failure text under the friendly message. Names the business rule and its sys_id, so it's off by default — for admin and dev surfaces. |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |
 | `children` | `<NowField>` × N | no | Per-field overrides. |
@@ -54,6 +55,7 @@ Props split into two mutually-exclusive modes:
 | `onChange` | `(data, { field, value }) => void` | no | Fires on every edit. |
 | `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Wired to the default Save button. `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. |
+| `showServerDetail` | `boolean` | no | Also show the server's raw failure text under the friendly message. Off by default — it names the business rule and its sys_id. |
 | `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |
@@ -90,11 +92,14 @@ onSubmit={({ data, preventDefault }) => {
 }}
 
 // 4) Notify after the save by waiting for the default — chain via
-//    useGlideSubmit if you need explicit ordering.
+//    useGlideSubmit if you need explicit ordering. Check `status` first:
+//    a save can succeed on the wire while the server discards values it was
+//    sent, and notifying on that reports a clean save that didn't happen.
 const { submit } = useGlideSubmit('sys_user', sysId)
 onSubmit={async ({ data, preventDefault }) => {
     preventDefault()
-    await submit(data)
+    const result = await submit(data)
+    if (result.status !== 'success') return
     await notify(data)
 }}
 ```
@@ -106,6 +111,9 @@ onSubmit={async ({ data, preventDefault }) => {
 - `preventDefault()` is idempotent and safe to call any number of times.
 - If the handler throws, the default does **not** run and `submitError`
   shows on the form.
+- The default save can also report a *partial* outcome — the row was written,
+  but the server didn't keep every value it was sent. It surfaces that on the
+  form itself; a chained `submit` has to check `status` (see 4 above).
 - In schema mode (BYO) there is no default save, so `preventDefault()`
   is a no-op.
 
@@ -366,13 +374,22 @@ import { useGlideForm, useGlideSubmit } from '@servicenow/react-components'
 const { form, error, reload } = useGlideForm('incident', sysId)
 // form.schema, form.ui, form.data, form.displayValues, form.meta, ...
 const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
+// submit(data)  resolves with { status, fieldErrors, fieldWriteErrors, serverValues };
+//               'partial' = written, but not every value was kept
+// submitError   GlideWriteError | null — `.message` is safe to show a user,
+//               `.detail` keeps the server's own text
 ```
 
 For loaders without React (Vue/Angular adapters, raw scripts):
 
 ```ts
-import { loadGlideForm, insertRecord, updateRecord } from '@servicenow/core-components'
+import { loadGlideForm, saveRecord } from '@servicenow/core-components'
 ```
+
+`saveRecord` is the write helper to reach for: it throws a `GlideWriteFailure`
+when a rule or an ACL rejects the write, and reports `status: 'partial'` when the
+server stored something other than what it was sent. `insertRecord` /
+`updateRecord` / `deleteRecord` remain for a bare write with no reconciliation.
 
 Lower-level primitives also exported from `@servicenow/core-components`:
 `fetchFormLayout`, `fetchFormData`, `formLayoutToJsonSchema`, `formLayoutToUiSchema`,

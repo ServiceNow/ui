@@ -118,12 +118,18 @@ const { form, error, reload } = useGlideForm('sys_user', sysId)
 // reload()     — re-fetch after an external save
 
 const { submit, status, error: submitError } = useGlideSubmit('sys_user', sysId)
+// submit(data)  — resolves with { status, fieldErrors, ... }; `'partial'` means
+//                 the row was written but the server didn't keep every value
+// submitError   — GlideWriteError | null; `.message` is safe to show a user
 ```
 
 For manual Glide wiring without React (Vue / Angular / vanilla):
 
 ```ts
-import { loadGlideForm, updateRecord } from '@servicenow/core-components'
+import { loadGlideForm, saveRecord } from '@servicenow/core-components'
+// saveRecord throws a GlideWriteFailure when a rule or an ACL rejects the write,
+// and reports status: 'partial' when the server stored something else.
+// updateRecord / insertRecord / deleteRecord remain for a bare write.
 // lower-level helpers:
 import {
     formLayoutToJsonSchema,
