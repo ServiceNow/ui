@@ -113,6 +113,30 @@ describe("toGlideWriteError — other failures", () => {
 		);
 	});
 
+	it("reads ACL wording in the detail, singular or plural", () => {
+		for (const detail of ["ACL validation failed", "Read ACLs prevent this"]) {
+			expect(
+				toGlideWriteError(snHttpError(400, { error: { detail } })).kind,
+			).toBe("acl");
+		}
+	});
+
+	/**
+	 * The 400 here classifies as `validation` on its own, so an `acl` verdict
+	 * could only have come from the detail text.
+	 */
+	it("does not read a permission denial out of words that merely contain 'acl'", () => {
+		for (const detail of [
+			"Oracle datasource unavailable",
+			"The upgrade was a debacle",
+			"An obstacle prevented the write",
+		]) {
+			expect(
+				toGlideWriteError(snHttpError(400, { error: { detail } })).kind,
+			).toBe("validation");
+		}
+	});
+
 	it("classifies a missing record", () => {
 		expect(
 			toGlideWriteError(

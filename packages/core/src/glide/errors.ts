@@ -157,7 +157,9 @@ function classify(
 ): GlideWriteErrorKind {
 	if (detail && ABORT_DETAIL.test(detail)) return "business-rule-abort";
 	const text = detail?.toLowerCase() ?? "";
-	if (text.includes("acl") || text.includes("insufficient rights"))
+	// Whole word, not a substring: "oracle", "debacle" and "obstacle" all contain
+	// `acl`, and reading one as a permission denial misdirects the user.
+	if (/\bacls?\b/.test(text) || text.includes("insufficient rights"))
 		return "acl";
 	if (status === 401 || status === 403) return "acl";
 	if (status === 404) return "not-found";
