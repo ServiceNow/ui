@@ -31,7 +31,10 @@ export interface TypeaheadOption {
 }
 
 export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
-	/** Current selection's display label, shown when the user isn't typing. */
+	/**
+	 * Current selection's display label, shown when the user isn't typing.
+	 * @default ""
+	 */
 	valueLabel?: string;
 	/** Currently-selected option value — marked with a check in the list. */
 	selectedValue?: string;
@@ -43,23 +46,51 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	onSelect: (option: T) => void;
 	/** Fired when the field is cleared. Omit to hide the clear affordance. */
 	onClear?: () => void;
+	/**
+	 * A fetch is in flight — the list shows a "Searching…" row.
+	 * @default false
+	 */
 	loading?: boolean;
+	/**
+	 * Message from a failed fetch, shown in place of the options.
+	 * @default null
+	 */
 	error?: string | null;
+	/**
+	 * Placeholder for the search input.
+	 * @default "Search…"
+	 */
 	placeholder?: string;
+	/** Disable the field. */
 	disabled?: boolean;
+	/** Mark the field as required (`aria-required`). */
 	required?: boolean;
+	/** Mark the field as failing validation (`aria-invalid`). */
 	invalid?: boolean;
-	/** Shown while the query is empty. */
+	/**
+	 * Shown while the query is empty.
+	 * @default "Type to search…"
+	 */
 	promptMessage?: React.ReactNode;
-	/** Shown when a non-empty query yields no options. */
+	/**
+	 * Shown when a non-empty query yields no options.
+	 * @default "No matches"
+	 */
 	emptyMessage?: React.ReactNode;
 	/** Custom option row content. Defaults to `option.label`. */
 	renderOption?: (option: T) => React.ReactNode;
-	/** Max option rows shown before the list scrolls. Defaults to 10. */
+	/**
+	 * Max option rows shown before the list scrolls.
+	 * @default 10
+	 */
 	maxVisibleOptions?: number;
+	/** `id` of the input. Generated when omitted. */
 	id?: string;
+	/** `name` of the input, for form submission. */
 	name?: string;
+	/** Extra class on the field root. */
 	className?: string;
+	/** Accessible name for the input, when no visible `<label>` points at it. */
 	"aria-label"?: string;
 }
 

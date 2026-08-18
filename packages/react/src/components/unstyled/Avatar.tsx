@@ -2,13 +2,28 @@ import * as RadixAvatar from "@radix-ui/react-avatar";
 import React from "react";
 import { cx } from "../../lib/cx";
 
+/** Avatar diameter scale. */
 export type AvatarSize = "sm" | "md" | "lg";
 
 export interface AvatarProps
 	extends React.ComponentPropsWithoutRef<typeof RadixAvatar.Root> {
+	/** Image URL. Omit to render only the `fallback`. */
 	src?: string;
+	/**
+	 * Alt text for the image. Set `""` (the default) when the adjacent text
+	 * already names the person, so screen readers don't announce it twice.
+	 * @default ""
+	 */
 	alt?: string;
+	/**
+	 * Shown until the image loads, and permanently if it fails or `src` is
+	 * omitted — typically initials or an icon.
+	 */
 	fallback?: React.ReactNode;
+	/**
+	 * Diameter scale.
+	 * @default "md"
+	 */
 	size?: AvatarSize;
 }
 

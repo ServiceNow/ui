@@ -4,6 +4,10 @@ import { cx } from "../../lib/cx";
 
 export interface SwitchProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSwitch.Root> {
+	/**
+	 * Text rendered in a `<label>` wired to the switch, so clicking it toggles.
+	 * Omit to render the bare switch and supply your own label.
+	 */
 	label?: React.ReactNode;
 }
 

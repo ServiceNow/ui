@@ -135,7 +135,12 @@ export type NowListColumn = {
 };
 
 /** Sort state: a field and direction. */
-export type NowListSort = { field: string; dir: "asc" | "desc" };
+export type NowListSort = {
+	/** Field name to order by. */
+	field: string;
+	/** Ascending or descending. */
+	dir: "asc" | "desc";
+};
 
 // The filter model — operators, query building, and record matching — lives in
 // `@servicenow/core-components` so the same semantics drive server-side (query)
@@ -161,8 +166,16 @@ function activeFilterCount(filters: NowListFilters | undefined): number {
 	return count;
 }
 
-type CommonProps = {
+/**
+ * Props accepted in both modes.
+ */
+export type NowListCommonProps = {
+	/**
+	 * Columns to render, in order. When omitted, they're inferred — from the
+	 * list layout in table mode, from the first row's fields in data mode.
+	 */
 	columns?: NowListColumn[];
+	/** Extra class on the list root. */
 	className?: string;
 	/** Accessible list title, shown above the table. */
 	caption?: React.ReactNode;
@@ -170,7 +183,10 @@ type CommonProps = {
 	onRowClick?: (record: ListRecord) => void;
 	/** Row key. Defaults to the record's sys_id (falling back to index). */
 	getRowKey?: (record: ListRecord, index: number) => string;
-	/** Shown when there are zero rows. Defaults to "No records." */
+	/**
+	 * Shown when there are zero rows.
+	 * @default "No records."
+	 */
 	emptyMessage?: React.ReactNode;
 	/**
 	 * Group rows by a field, rendering each distinct value as a collapsible
@@ -191,35 +207,57 @@ type CommonProps = {
 	 * once applied. Filtering is server-side in table mode (composed into the
 	 * query) and client-side in data mode. Set `hideFilter` to drop the filter UI
 	 * entirely; opt individual columns out with `column.filterable: false`.
-	 * Defaults to false (filters shown).
+	 *
+	 * @default false
 	 */
 	hideFilter?: boolean;
 };
 
-type TableModeProps = CommonProps & {
+/**
+ * Table-mode props: the list fetches its own rows for `table`, with
+ * server-side sorting, filtering, grouping, and pagination.
+ */
+export type NowListTableProps = NowListCommonProps & {
 	/** Glide table name. The list fetches its own rows. */
 	table: string;
 	/** Encoded query (`sysparm_query`), e.g. `active=true`. */
 	query?: string;
-	/** Initial page size (rows per fetch). The "records per page" selector
-	 *  changes it thereafter. Defaults to 50. */
+	/**
+	 * Initial page size (rows per fetch). The "records per page" selector
+	 * changes it thereafter.
+	 * @default 50
+	 */
 	defaultLimit?: number;
 	/** Restrict fetched fields. Defaults to the `columns` fields (+ sys_id). */
 	fields?: string[];
+	/**
+	 * List view whose layout (columns and labels) applies. Falls back to the
+	 * platform default when omitted.
+	 */
 	view?: string;
 	/**
 	 * Initial sort. Clicking a column header changes it (server-side).
 	 * When omitted, the list follows the table's configured default order.
 	 */
 	defaultSort?: NowListSort;
-	/** Show the pager footer + page through results. Defaults to true. */
+	/**
+	 * Show the pager footer + page through results.
+	 * @default true
+	 */
 	paginated?: boolean;
-	/** Options for the "records per page" selector. Defaults to [10, 20, 50, 100]. */
+	/**
+	 * Options for the "records per page" selector.
+	 * @default [10, 20, 50, 100]
+	 */
 	pageSizeOptions?: number[];
 	records?: never;
 };
 
-type DataModeProps = CommonProps & {
+/**
+ * Data-mode props: the consumer supplies the rows and owns fetching. Sorting,
+ * filtering, and grouping are applied client-side.
+ */
+export type NowListDataProps = NowListCommonProps & {
 	/** Pre-fetched rows in {@link ListRecord} shape. */
 	records: ListRecord[];
 	table?: never;
@@ -232,13 +270,13 @@ type DataModeProps = CommonProps & {
 	pageSizeOptions?: never;
 };
 
-export type NowListProps = TableModeProps | DataModeProps;
+export type NowListProps = NowListTableProps | NowListDataProps;
 
 export function NowList(props: NowListProps) {
 	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedList {...(props as TableModeProps)} />
+		<GlideBackedList {...(props as NowListTableProps)} />
 	) : (
-		<DataList {...(props as DataModeProps)} />
+		<DataList {...(props as NowListDataProps)} />
 	);
 }
 
@@ -270,7 +308,7 @@ type PaginationState = {
 	grouped?: boolean;
 };
 
-function GlideBackedList(props: TableModeProps) {
+function GlideBackedList(props: NowListTableProps) {
 	const {
 		table,
 		query,
@@ -489,7 +527,7 @@ function GlideBackedList(props: TableModeProps) {
 
 /* ─── data mode ─── */
 
-function DataList(props: DataModeProps) {
+function DataList(props: NowListDataProps) {
 	const { records, defaultGroupBy: initialGroupBy, ...rest } = props;
 	// Grouping is client-side here; the header menu drives it from the prop seed.
 	const [groupBy, setGroupBy] = React.useState<string | undefined>(
@@ -527,7 +565,7 @@ function DataList(props: DataModeProps) {
 
 /* ─── presentation ─── */
 
-type ListViewProps = CommonProps & {
+type ListViewProps = NowListCommonProps & {
 	records: ListRecord[];
 	sort?: NowListSort | null;
 	onSort?: (field: string) => void;

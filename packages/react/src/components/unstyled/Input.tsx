@@ -3,8 +3,15 @@ import { cx } from "../../lib/cx";
 
 export interface InputProps
 	extends React.InputHTMLAttributes<HTMLInputElement> {
+	/**
+	 * Mark the field as failing validation — sets `aria-invalid` and the error
+	 * styling. Pair with a visible message (see {@link Field}'s `error`).
+	 * @default false
+	 */
 	invalid?: boolean;
+	/** Icon or short text pinned inside the field's leading edge. */
 	leadingAffix?: React.ReactNode;
+	/** Icon or short text pinned inside the field's trailing edge. */
 	trailingAffix?: React.ReactNode;
 }
 
@@ -49,11 +56,17 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 	},
 );
 
+/** Label / hint / error scaffolding around a single form control. */
 export interface FieldProps {
+	/** Label text, rendered above the control. */
 	label?: React.ReactNode;
+	/** Help text below the control. Hidden while `error` is set. */
 	hint?: React.ReactNode;
+	/** Validation message below the control. Takes precedence over `hint`. */
 	error?: React.ReactNode;
+	/** `id` of the control the label points at. */
 	htmlFor?: string;
+	/** The control itself. */
 	children: React.ReactNode;
 	className?: string;
 }

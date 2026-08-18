@@ -8,6 +8,10 @@ export const TooltipTrigger = RadixTooltip.Trigger;
 
 export interface TooltipContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixTooltip.Content> {
+	/**
+	 * Draw the arrow pointing back at the trigger.
+	 * @default true
+	 */
 	arrow?: boolean;
 }
 

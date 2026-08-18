@@ -4,7 +4,12 @@ import { cx } from "../../lib/cx";
 
 export interface ScrollAreaProps
 	extends React.ComponentPropsWithoutRef<typeof RadixScrollArea.Root> {
+	/** Extra class on the inner scrolling viewport, not the outer root. */
 	viewportClassName?: string;
+	/**
+	 * Styles on the root. Give it a bounded `height`/`maxHeight` — without one
+	 * there is nothing to scroll.
+	 */
 	style?: React.CSSProperties;
 }
 

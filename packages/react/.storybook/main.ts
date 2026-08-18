@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDirs";
+import { examplesAlias } from "../scripts/examples-alias.mts";
 import { getInstanceProxyConfig } from "./instance-proxy.ts";
 
 /**
@@ -67,7 +68,7 @@ const config: StorybookConfig = {
 	stories: process.env.VITEST
 		? listInteractionTestStories(resolve(import.meta.dirname, "../src"))
 		: ["../src/**/*.stories.@(ts|tsx)"],
-	addons: ["storybook-addon-code-editor"],
+	addons: ["storybook-addon-code-editor", "@storybook/addon-docs"],
 	staticDirs: [
 		...getCodeEditorStaticDirs(),
 		"./static",
@@ -93,6 +94,23 @@ const config: StorybookConfig = {
 					typePackages.map(({ name, dir }) => [name, listDtsFiles(dir)]),
 				),
 			),
+		};
+		// The docs examples (./doc-examples.tsx) import this package by its
+		// published name; alias those specifiers onto `src`. Normalised to the
+		// array form first, since whatever Storybook has already put there may
+		// be either shape.
+		const existingAlias = config.resolve?.alias;
+		config.resolve = {
+			...config.resolve,
+			alias: [
+				...(Array.isArray(existingAlias)
+					? existingAlias
+					: Object.entries(existingAlias ?? {}).map(([find, replacement]) => ({
+							find,
+							replacement: replacement as string,
+						}))),
+				...examplesAlias(),
+			],
 		};
 		// Dev-server-only: `storybook build` has no dev server to proxy through.
 		// `@storybook/addon-vitest`'s interaction-test runner also reports

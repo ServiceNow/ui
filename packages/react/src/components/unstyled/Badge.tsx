@@ -1,6 +1,7 @@
 import type React from "react";
 import { cx } from "../../lib/cx";
 
+/** Semantic color of a badge. `outline` is the low-emphasis, borderless-fill variant. */
 export type BadgeTone =
 	| "neutral"
 	| "accent"
@@ -10,7 +11,15 @@ export type BadgeTone =
 	| "outline";
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+	/**
+	 * Semantic color.
+	 * @default "neutral"
+	 */
 	tone?: BadgeTone;
+	/**
+	 * Show a leading status dot before the label.
+	 * @default false
+	 */
 	dot?: boolean;
 }
 

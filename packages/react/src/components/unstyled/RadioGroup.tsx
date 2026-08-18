@@ -2,6 +2,11 @@ import * as RadixRadio from "@radix-ui/react-radio-group";
 import React from "react";
 import { cx } from "../../lib/cx";
 
+/**
+ * The group wrapper. Owns the selected `value` and the arrow-key roving
+ * focus shared by its {@link RadioItem} children. Defaults `orientation` to
+ * `"vertical"`, which also drives the stacked vs. inline layout.
+ */
 export interface RadioGroupProps
 	extends React.ComponentPropsWithoutRef<typeof RadixRadio.Root> {}
 
@@ -24,6 +29,10 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 
 export interface RadioItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixRadio.Item> {
+	/**
+	 * Text rendered in a `<label>` wired to the radio, so clicking it selects.
+	 * Omit to render the bare radio and supply your own label.
+	 */
 	label?: React.ReactNode;
 }
 

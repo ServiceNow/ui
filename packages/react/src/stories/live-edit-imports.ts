@@ -11,12 +11,72 @@
  * module-resolution error) and React throws "Element type is invalid" with
  * no indication why. Spreading each package's full export surface instead
  * means any component or helper can be imported.
+ *
+ * ## Subpath specifiers
+ *
+ * A specifier missing from the map entirely is worse still: `evalModule`'s
+ * `require` throws `TypeError: Failed to resolve module specifier "…"`. That
+ * is what a reader hits pasting a docs example into the editor, because the
+ * files in `examples/` import deep entry points the way a consumer would —
+ * `@servicenow/react-components/Accordion`,
+ * `@servicenow/react-components/hooks/useGlideForm` — not the barrel. Those
+ * keys are globbed off `src` below rather than listed, keyed the same way
+ * `examples/tsconfig.json` maps them, so adding an entry point doesn't mean
+ * remembering to edit this file too.
  */
+import * as RadixIcons from "@radix-ui/react-icons";
 import * as CoreComponents from "@servicenow/core-components";
 import React, { useState } from "react";
 import * as ReactComponents from "../index";
+import * as cx from "../lib/cx";
+import * as registry from "../registry";
+import * as Unstyled from "../unstyled";
+import * as widgets from "../widgets";
 
-export function baseAvailableImports() {
+type ModuleMap = Record<string, Record<string, unknown>>;
+
+const componentModules = import.meta.glob(
+	[
+		"../components/*.tsx",
+		"../components/unstyled/*.tsx",
+		"!../components/*.stories.tsx",
+		"!../components/**/*.test.tsx",
+	],
+	{ eager: true },
+);
+
+const hookModules = import.meta.glob(
+	["../hooks/*.ts", "!../hooks/index.ts", "!../hooks/*.test.ts"],
+	{ eager: true },
+);
+
+/**
+ * Re-keys globbed modules by the public specifier they're published under —
+ * e.g. `../components/unstyled/Accordion.tsx` with a `../components/` prefix
+ * becomes `@servicenow/react-components/unstyled/Accordion`.
+ */
+function bySpecifier(
+	modules: Record<string, unknown>,
+	prefix: string,
+): ModuleMap {
+	return Object.fromEntries(
+		Object.entries(modules).map(([path, module]) => [
+			`@servicenow/react-components/${path.slice(prefix.length).replace(/\.tsx?$/, "")}`,
+			module as Record<string, unknown>,
+		]),
+	);
+}
+
+const subpathImports: ModuleMap = {
+	...bySpecifier(componentModules, "../components/"),
+	...bySpecifier(hookModules, "../"),
+	"@servicenow/react-components/cx": { ...cx },
+	"@servicenow/react-components/registry": { ...registry },
+	"@servicenow/react-components/unstyled": { ...Unstyled },
+	"@servicenow/react-components/widgets": { ...widgets },
+};
+
+export function baseAvailableImports(): ModuleMap {
 	return {
 		// Spread React's own named exports onto the mock too: a demo that
 		// doesn't import a default `React` binding gets `import * as React
@@ -27,5 +87,11 @@ export function baseAvailableImports() {
 		react: { ...React, __esModule: true, default: React, useState },
 		"@servicenow/react-components": { ...ReactComponents },
 		"@servicenow/core-components": { ...CoreComponents },
+		// Seven of the examples pull an icon from here (see
+		// examples/Button.example.tsx). The whole set rather than those seven,
+		// for the reason above — a missing key is a silent `undefined`, and
+		// pasted code can reach for any icon.
+		"@radix-ui/react-icons": { ...RadixIcons },
+		...subpathImports,
 	};
 }

@@ -1,0 +1,31 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	"entryPoints": [
+		"src/components/unstyled/*.tsx",
+		"src/components/unstyled/formActions.ts",
+		"src/hooks/*.ts",
+		"src/lib/cx.ts",
+		"src/registry.ts"
+	],
+	"entryPointStrategy": "expand",
+	"exclude": [
+		"**/*.test.ts",
+		"**/*.test.tsx",
+		"**/*.stories.tsx",
+		"**/*.d.ts",
+		"**/examples/**",
+		"**/scripts/**"
+	],
+	"json": "docs/typedoc/documentation.json",
+	"tsconfig": "./tsconfig.json",
+	// Source links embed the current commit SHA, so leaving them on would churn
+	// every file in docs/typedoc/ on every commit. Nothing downstream reads them.
+	"disableSources": true,
+	"excludePrivate": true,
+	"excludeProtected": false,
+	"excludeExternals": true,
+	"sort": ["source-order"],
+	"categorizeByGroup": true,
+	"defaultCategory": "Other",
+	"readme": "none"
+}

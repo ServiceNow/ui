@@ -2,6 +2,11 @@ import type React from "react";
 import { cx } from "../../lib/cx";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+	/**
+	 * Lift the card with a drop shadow instead of a flat border — use to float
+	 * it above a busy background, not to rank cards against each other.
+	 * @default false
+	 */
 	raised?: boolean;
 }
 

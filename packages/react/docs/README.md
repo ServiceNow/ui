@@ -1,0 +1,105 @@
+# `@servicenow/react-components` docs
+
+One page per component, hook, and utility. Each has a worked example that is
+typechecked against the source, a props table generated from it, and notes on when
+to reach for something else.
+
+## Schema-driven components
+
+The reason the package exists — point them at a ServiceNow table and they fetch,
+render, and save.
+
+- [NowForm](./NowForm.md) — a record form, from a table or from a JSON Schema.
+- [NowField](./NowField.md) — per-field overrides, custom rendering, and field-level validation.
+- [NowList](./NowList.md) — a record list with server-side sorting, filtering, grouping, and paging.
+- [NowFormActions](./NowFormActions.md) — a form's action bar, rendered anywhere on the page.
+- [FieldWrapper](./FieldWrapper.md) — the label-and-layout wrapper every widget renders inside.
+
+## Form controls
+
+- [Checkbox](./Checkbox.md) — an independent on/off choice, with an indeterminate state.
+- [Input](./Input.md) — a single-line field, plus the `Field` label/hint/error wrapper.
+- [RadioGroup](./RadioGroup.md) — a few mutually exclusive options, all visible.
+- [ReadOnlyValue](./ReadOnlyValue.md) — a resolved value shown in an input's shape.
+- [Select](./Select.md) — a dropdown over a known list.
+- [Slider](./Slider.md) — a number, or a range, on a bounded scale.
+- [Switch](./Switch.md) — a setting that applies immediately.
+- [Textarea](./Textarea.md) — multi-line prose.
+- [Toggle](./Toggle.md) — a two-state button, standalone or segmented.
+- [Typeahead](./Typeahead.md) — type-to-search over an async list.
+
+## Overlays
+
+- [AlertDialog](./AlertDialog.md) — confirm something destructive.
+- [ContextMenu](./ContextMenu.md) — right-click shortcuts.
+- [Dialog](./Dialog.md) — a modal panel for a focused task.
+- [DropdownMenu](./DropdownMenu.md) — a menu of actions on a button.
+- [HoverCard](./HoverCard.md) — a preview card on hover.
+- [Popover](./Popover.md) — a non-modal panel for small interactive content.
+- [Tooltip](./Tooltip.md) — a short label on hover or focus.
+
+## Layout and navigation
+
+- [Accordion](./Accordion.md) — stacked collapsible sections.
+- [Card](./Card.md) — a bordered container with header/body/footer slots.
+- [NavigationMenu](./NavigationMenu.md) — a top-level nav bar with panels.
+- [ScrollArea](./ScrollArea.md) — a bounded region with styled scrollbars.
+- [Separator](./Separator.md) — a rule between groups.
+- [Tabs](./Tabs.md) — alternative views of one subject.
+
+## Display
+
+- [Avatar](./Avatar.md) — a person's picture, with an initials fallback.
+- [Badge](./Badge.md) — a small inline status or category label.
+- [Button](./Button.md) — a clickable action.
+- [Progress](./Progress.md) — how far along something is.
+
+## Hooks
+
+The data layer behind the schema-driven components, exported so you can drive
+things yourself.
+
+- [useGlideForm](./useGlideForm.md) — load a record's schema, layout, and data.
+- [useGlideList](./useGlideList.md) — load a page of records.
+- [useGlideSubmit](./useGlideSubmit.md) — insert or update a record.
+- [useGlideDelete](./useGlideDelete.md) — delete a record.
+- [useGlideActions](./useGlideActions.md) — the record's platform UI Actions.
+- [useReferenceLookup](./useReferenceLookup.md) — debounced reference-field search.
+- [useDataLookup](./useDataLookup.md) — recompute derived fields as the user edits.
+- [useDependentChoices](./useDependentChoices.md) — keep a dependent choice list in sync.
+
+## Utilities
+
+- [Widget registry](./registry.md) — decide which component renders a schema field.
+- [cx](./cx.md) — join class names.
+
+## Styled and unstyled
+
+Every component is importable two ways:
+
+```ts
+import { Button } from "@servicenow/react-components/Button"; // with CSS
+import { Button } from "@servicenow/react-components/unstyled/Button"; // without
+```
+
+The styled entry adds a CSS side-effect import; the unstyled one is the same
+component with no styles at all, for apps that bring their own. The pages here use
+the styled paths.
+
+## Regenerating
+
+Props and types tables are generated from the source's TypeScript and JSDoc, then
+injected into these pages between `MARKDOWN-AUTO-DOCS` markers. Examples are pulled
+from `examples/` the same way.
+
+```bash
+pnpm run docs:generate  # typedoc → tables → inject into docs/
+pnpm run docs:check     # fail if the checked-in pages are stale
+```
+
+`docs/typedoc/` and `docs/generated/` are build intermediates — gitignored, since
+their content ends up inside these pages anyway. The `.md` files here are the
+artifact: what's committed, and what ships in the package.
+
+Edit the prose here and the code in `examples/`; never edit inside a marker block —
+it's overwritten. To change a props table, change the JSDoc in `src/`.

@@ -228,9 +228,16 @@ export type DeleteEvent = {
 
 type DeleteHandler = (event: DeleteEvent) => void | Promise<void>;
 
-type CommonProps = {
-	/** Show only the fields listed in <NowField> children, in markup order. */
+/**
+ * Props accepted in both modes.
+ */
+export type NowFormCommonProps = {
+	/**
+	 * Show only the fields listed in `<NowField>` children, in markup order.
+	 * @default false
+	 */
 	selective?: boolean;
+	/** Extra class on the form element. */
 	className?: string;
 	/**
 	 * Submit handler. Receives `{ data, preventDefault }`. The auto-wired
@@ -253,6 +260,8 @@ type CommonProps = {
 	 * form (which has an auto-wired Glide delete) shows Delete when editing an
 	 * existing record. Set `false` to suppress it. In schema mode Delete only
 	 * appears when you also provide `onDelete`.
+	 *
+	 * @default true
 	 */
 	deletable?: boolean;
 	/** Cancel handler. Providing this surfaces a Cancel action in the footer. */
@@ -265,21 +274,33 @@ type CommonProps = {
 	/**
 	 * Suppress the built-in footer action bar. The actions are still computed
 	 * and published to the nearest {@link NowFormActionsProvider}, so you can
-	 * render them elsewhere (e.g. a header) with `<NowFormActions>`. Defaults to
-	 * `false`.
+	 * render them elsewhere (e.g. a header) with `<NowFormActions>`.
+	 *
+	 * @default false
 	 */
 	hideActions?: boolean;
 	/**
 	 * Whether the form is creating a new record or editing an existing one.
-	 * Drives mode-aware actions (Delete hides in `"create"`). Defaults to
-	 * `"edit"` in schema mode, and is derived from the sys_id in table mode.
+	 * Drives mode-aware actions (Delete hides in `"create"`). Derived from the
+	 * sys_id in table mode.
+	 *
+	 * @default "edit"
 	 */
 	mode?: FormMode;
-	/** Label for the default Save button. Defaults to "Save". */
+	/**
+	 * Label for the default Save button.
+	 * @default "Save"
+	 */
 	submitLabel?: string;
-	/** Label for the default Delete button. Defaults to "Delete". */
+	/**
+	 * Label for the default Delete button.
+	 * @default "Delete"
+	 */
 	deleteLabel?: string;
-	/** Label for the default Cancel button. Defaults to "Cancel". */
+	/**
+	 * Label for the default Cancel button.
+	 * @default "Cancel"
+	 */
 	cancelLabel?: string;
 	/**
 	 * Render every field read-only. A per-field `ui:readonly` (or
@@ -289,14 +310,21 @@ type CommonProps = {
 	readOnly?: boolean;
 	/**
 	 * `"display"` renders every field as plain label/value text (no input
-	 * chrome) — a flat read-only view. `"edit"` (default) renders controls.
-	 * A per-field `ui:displaymode` overrides this.
+	 * chrome) — a flat read-only view. `"edit"` renders controls. A per-field
+	 * `ui:displaymode` overrides this.
+	 *
+	 * @default "edit"
 	 */
 	displayMode?: "edit" | "display";
+	/** `<NowField>` markers, plus any other content to render in the form. */
 	children?: ReactNode;
 };
 
-type TableModeProps = CommonProps & {
+/**
+ * Table-mode props: the form fetches its own schema, UI, and record for
+ * `table` / `sysId` and saves via the Glide record API.
+ */
+export type NowFormTableProps = NowFormCommonProps & {
 	/** Glide table name. Form fetches schema, UI, and record automatically. */
 	table: string;
 	/**
@@ -319,8 +347,10 @@ type TableModeProps = CommonProps & {
 	/**
 	 * Fetch and render the record's platform UI Actions (Resolve, etc.) —
 	 * condition/ACL-filtered server-side — alongside the built-in Save/Delete/
-	 * Cancel. Defaults to `true`. Set `false` to skip the extra round-trip and
-	 * show only the built-in actions.
+	 * Cancel. Set `false` to skip the extra round-trip and show only the
+	 * built-in actions.
+	 *
+	 * @default true
 	 */
 	platformActions?: boolean;
 	schema?: never;
@@ -331,15 +361,22 @@ type TableModeProps = CommonProps & {
 	displayValues?: never;
 };
 
-type SchemaModeProps = CommonProps & {
+/**
+ * Schema-mode props: the consumer supplies the JSON Schema and data, and owns
+ * the submit wiring.
+ */
+export type NowFormSchemaProps = NowFormCommonProps & {
 	table?: never;
 	sysId?: never;
+	/** JSON Schema describing the fields to render. */
 	schema: JSONSchema7;
+	/** UI Schema layered on top: widget choices, labels, order, per-field options. */
 	ui?: UISchema;
 	/** Controlled data. If provided, also provide onChange. */
 	data?: Record<string, unknown>;
 	/** Uncontrolled initial data. */
 	defaultData?: Record<string, unknown>;
+	/** Fires on every field edit with the next data and the field that changed. */
 	onChange?: (
 		data: Record<string, unknown>,
 		change: { field: string; value: unknown },
@@ -348,7 +385,7 @@ type SchemaModeProps = CommonProps & {
 	displayValues?: Record<string, string>;
 };
 
-export type NowFormProps = TableModeProps | SchemaModeProps;
+export type NowFormProps = NowFormTableProps | NowFormSchemaProps;
 
 type FieldOverride = {
 	props: NowFieldProps;
@@ -356,15 +393,15 @@ type FieldOverride = {
 
 export function NowForm(props: NowFormProps) {
 	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedForm {...(props as TableModeProps)} />
+		<GlideBackedForm {...(props as NowFormTableProps)} />
 	) : (
-		<SchemaDrivenForm {...(props as SchemaModeProps)} />
+		<SchemaDrivenForm {...(props as NowFormSchemaProps)} />
 	);
 }
 
 /* ─── table mode wrapper ─── */
 
-function GlideBackedForm(props: TableModeProps) {
+function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
 		sysId,
@@ -579,7 +616,7 @@ function GlideBackedForm(props: TableModeProps) {
  *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
  *   - `reload` — re-fetch the record; exposed to action handlers.
  */
-type SchemaDrivenFormProps = SchemaModeProps & {
+type SchemaDrivenFormProps = NowFormSchemaProps & {
 	glideTable?: string;
 	glideSysId?: string;
 	defaultSave?: (data: Record<string, unknown>) => Promise<void>;

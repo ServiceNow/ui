@@ -23,7 +23,9 @@
 		}
 	},
 	"files": [
-		"dist"
+		"dist",
+		"docs/*.md",
+		"README.md"
 	],
 	"sideEffects": [
 		"*.css"
@@ -31,7 +33,12 @@
 	"scripts": {
 		"build": "tsup",
 		"dev": "tsup --watch",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && pnpm run docs:typecheck",
+		"docs:typecheck": "tsc -p ./examples/tsconfig.json",
+		"docs:generate": "pnpm run docs:typedoc && pnpm run docs:markdown-blocks",
+		"docs:typedoc": "tsx ./scripts/docs-typedoc-split.mts && tsx ./scripts/docs-json-to-markdown.mts",
+		"docs:markdown-blocks": "pnpm run docs:typecheck && markdown-autodocs -o docs/ -c code-block -c file",
+		"docs:check": "tsx ./scripts/docs-content-check.mts",
 		"test": "pnpm run test:unit && pnpm run test:interaction",
 		"test:unit": "FORCE_COLOR=1 vitest run --coverage",
 		"test:unit:watch": "vitest",
@@ -67,6 +74,7 @@
 		"@types/json-schema": "catalog:"
 	},
 	"devDependencies": {
+		"@storybook/addon-docs": "catalog:",
 		"@storybook/addon-vitest": "catalog:",
 		"@storybook/react-vite": "catalog:",
 		"@testing-library/jest-dom": "catalog:",
@@ -78,11 +86,14 @@
 		"@vitest/browser-playwright": "catalog:",
 		"@vitest/coverage-istanbul": "catalog:",
 		"jsdom": "catalog:",
+		"markdown-autodocs": "1.0.133",
 		"playwright": "catalog:",
 		"postcss-import": "catalog:",
 		"storybook": "catalog:",
 		"storybook-addon-code-editor": "catalog:",
 		"tsup": "catalog:",
+		"tsx": "4.23.9",
+		"typedoc": "0.28.20",
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"

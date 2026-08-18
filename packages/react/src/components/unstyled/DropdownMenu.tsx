@@ -13,6 +13,10 @@ export const DropdownMenuGroup = RadixDropdown.Group;
 export const DropdownMenuSub = RadixDropdown.Sub;
 export const DropdownMenuRadioGroup = RadixDropdown.RadioGroup;
 
+/**
+ * The menu surface, portaled to `<body>` so it can't be clipped by an
+ * `overflow: hidden` ancestor. Defaults `sideOffset` to `6`.
+ */
 export interface DropdownMenuContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDropdown.Content> {}
 
@@ -34,7 +38,15 @@ export const DropdownMenuContent = React.forwardRef<
 
 export interface DropdownMenuItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDropdown.Item> {
+	/**
+	 * Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only —
+	 * binding the key is up to you.
+	 */
 	shortcut?: React.ReactNode;
+	/**
+	 * `"danger"` styles the row as destructive.
+	 * @default "default"
+	 */
 	variant?: "default" | "danger";
 }
 
@@ -60,6 +72,7 @@ export const DropdownMenuItem = React.forwardRef<
 	);
 });
 
+/** A menu row with a checkmark indicator. Controlled via `checked`/`onCheckedChange`. */
 export interface DropdownMenuCheckboxItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDropdown.CheckboxItem> {}
 
@@ -81,6 +94,10 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
 	);
 });
 
+/**
+ * A menu row with a dot indicator, for one-of-many choices. Must be nested in a
+ * `DropdownMenuRadioGroup`, which owns the selected `value`.
+ */
 export interface DropdownMenuRadioItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDropdown.RadioItem> {}
 

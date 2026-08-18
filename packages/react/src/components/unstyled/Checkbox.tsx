@@ -5,6 +5,10 @@ import { cx } from "../../lib/cx";
 
 export interface CheckboxProps
 	extends React.ComponentPropsWithoutRef<typeof RadixCheckbox.Root> {
+	/**
+	 * Text rendered in a `<label>` wired to the box, so clicking it toggles.
+	 * Omit to render the bare box and supply your own label.
+	 */
 	label?: React.ReactNode;
 }
 

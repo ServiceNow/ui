@@ -9,6 +9,10 @@ export const PopoverAnchor = RadixPopover.Anchor;
 
 export interface PopoverContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixPopover.Content> {
+	/**
+	 * Draw the arrow pointing back at the trigger.
+	 * @default true
+	 */
 	arrow?: boolean;
 }
 

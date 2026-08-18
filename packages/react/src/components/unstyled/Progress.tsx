@@ -2,10 +2,15 @@ import * as RadixProgress from "@radix-ui/react-progress";
 import React from "react";
 import { cx } from "../../lib/cx";
 
+/** Semantic color of the filled portion of the bar. */
 export type ProgressTone = "accent" | "positive" | "caution" | "negative";
 
 export interface ProgressProps
 	extends React.ComponentPropsWithoutRef<typeof RadixProgress.Root> {
+	/**
+	 * Semantic color of the fill.
+	 * @default "accent"
+	 */
 	tone?: ProgressTone;
 }
 

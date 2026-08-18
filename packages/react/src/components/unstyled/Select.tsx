@@ -7,6 +7,10 @@ export const Select = RadixSelect.Root;
 export const SelectGroup = RadixSelect.Group;
 export const SelectValue = RadixSelect.Value;
 
+/**
+ * The closed-state button. Renders a `SelectValue` (the current label) plus the
+ * chevron, which this wrapper supplies — don't add your own.
+ */
 export interface SelectTriggerProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSelect.Trigger> {}
 
@@ -28,6 +32,11 @@ export const SelectTrigger = React.forwardRef<
 	);
 });
 
+/**
+ * The open listbox, portaled to `<body>`. Defaults `position` to `"popper"` and
+ * `sideOffset` to `4`; the viewport scrolls with a plain scrollbar rather than
+ * Radix's scroll buttons.
+ */
 export interface SelectContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSelect.Content> {}
 
@@ -57,6 +66,10 @@ export const SelectContent = React.forwardRef<
 	);
 });
 
+/**
+ * One selectable row. `value` is what the Select reports; `children` is the
+ * label shown both in the list and, once chosen, in the trigger.
+ */
 export interface SelectItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSelect.Item> {}
 
@@ -77,6 +90,7 @@ export const SelectItem = React.forwardRef<HTMLDivElement, SelectItemProps>(
 	},
 );
 
+/** A non-selectable heading for a `SelectGroup` of items. */
 export interface SelectLabelProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSelect.Label> {}
 
