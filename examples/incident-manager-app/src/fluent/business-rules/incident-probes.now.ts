@@ -5,7 +5,13 @@
  * Arm one by starting an incident's **Short description** with the rule's marker,
  * then save or delete it from the Incident Response Manager page. Markers keep
  * these out of the way of ordinary use: an incident without one is untouched, and
- * `order: 1000` puts them behind any real rule on the table.
+ * `order: 1000` puts the three `before` rules behind any real rule on the table.
+ * The async rule takes `priority` instead (100, the platform default); it runs in
+ * its own transaction after the write commits, so it isn't competing for order.
+ *
+ * > Installing this app puts live rules on `incident` that abort saves and
+ * > deletes. The markers keep them off records that don't opt in, but they are
+ * > real rules on a core table — install it on a development instance.
  */
 import { BusinessRule } from "@servicenow/sdk/core";
 import {

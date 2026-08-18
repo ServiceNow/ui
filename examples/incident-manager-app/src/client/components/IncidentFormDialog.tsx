@@ -91,12 +91,15 @@ export default function IncidentFormDialog({
 		if (result.status === "partial") {
 			// Saved, but not as submitted. Report which fields the server replaced
 			// and keep the dialog open rather than closing over the discarded edits.
-			setFieldErrors(
-				Object.fromEntries(
-					result.fieldErrors.map((fe) => [fe.field, [fe.message]]),
-				),
-			);
-			const replaced = result.fieldErrors.map((fe) => fe.field);
+			// Group by field rather than building the map directly: two reasons for
+			// one field must both survive, which is also what `useGlideSubmit` does
+			// for the wired-up path.
+			const byField: Record<string, string[]> = {};
+			for (const fe of result.fieldErrors) {
+				byField[fe.field] = [...(byField[fe.field] ?? []), fe.message];
+			}
+			setFieldErrors(byField);
+			const replaced = Object.keys(byField);
 			if (replaced.length > 0) {
 				setFormMessages([
 					{

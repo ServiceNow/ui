@@ -12,7 +12,8 @@
 		"deploy": "now-sdk install",
 		"transform": "now-sdk transform",
 		"types": "now-sdk dependencies",
-		"dev": "now-sdk run dev"
+		"dev": "now-sdk run dev",
+		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
 		"@servicenow/sdk": "catalog:",
