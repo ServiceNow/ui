@@ -128,7 +128,6 @@ export type {
 	FieldMessage,
 	FormLayout,
 	FormMessage,
-	FormMessageAction,
 	GraphQLChoiceDataBatchResponse,
 	GraphQLChoiceDataResponse,
 	GraphQLError,

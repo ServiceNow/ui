@@ -151,14 +151,6 @@ const NOW_UI_FORM_QUERY_TEMPLATE = /* GraphQL */ `
                 formMessages {
                     message
                     level
-                    actions {
-                        label
-                        actionName
-                        meta {
-                            name
-                            value
-                        }
-                    }
                 }
                 fieldMessages {
                     elementId

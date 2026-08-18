@@ -90,21 +90,6 @@ export type FormMessage = {
 	message: string;
 	/** `"info"` | `"warning"` | `"error"`. Defaults to `"info"` server-side. */
 	level: string;
-	/**
-	 * Platform-supplied buttons for the message (e.g. "Switch scope" on a scope
-	 * conflict). The only structured payload the server attaches to a form
-	 * message. Absent on older instances.
-	 */
-	actions?: FormMessageAction[];
-};
-
-/** One button on a {@link FormMessage}, with its opaque action name + params. */
-export type FormMessageAction = {
-	label: string;
-	/** Platform action id, e.g. `set_transaction_scope`. */
-	actionName: string;
-	/** Action parameters as name/value pairs (e.g. `scopeId`). */
-	meta: { name: string; value: string }[];
 };
 
 /**

@@ -23,7 +23,7 @@ const FORM_GQL = {
 				lastErrorMessage: "",
 				encodedRecord: "enc=1",
 				recordMetadata: { modCount: 5 },
-				formMessages: [{ level: "info", message: "Test message", actions: [] }],
+				formMessages: [{ level: "info", message: "Test message" }],
 				fieldMessages: [],
 				sectionLayout: [],
 				recordValues: [
@@ -371,35 +371,5 @@ describe("toFormMessages", () => {
 
 	it("ignores an empty lastErrorMessage", () => {
 		expect(toFormMessages(loadedForm([], ""))).toEqual([]);
-	});
-
-	it("keeps the server's actions on the loaded form for a consumer to use", () => {
-		// The actions half of the same captured payload.
-		const form = loadedForm([
-			{
-				message: "This record is in the app application.",
-				level: "info",
-				actions: [
-					{
-						label: "Switch scope",
-						actionName: "set_transaction_scope",
-						meta: [
-							{ name: "scopeId", value: "c714bfa067ac45519b1f8e55a9f461d4" },
-						],
-					},
-				],
-			},
-		]);
-		// Not mapped into the normalised message — acting on one means driving a
-		// platform transaction (see toFormMessages' doc comment).
-		expect(toFormMessages(form)[0]).toEqual({
-			message: "This record is in the app application.",
-			level: "info",
-		});
-		expect(form.formMessages[0].actions?.[0]).toEqual({
-			label: "Switch scope",
-			actionName: "set_transaction_scope",
-			meta: [{ name: "scopeId", value: "c714bfa067ac45519b1f8e55a9f461d4" }],
-		});
 	});
 });

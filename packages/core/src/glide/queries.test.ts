@@ -79,14 +79,6 @@ describe("buildFormQuery", () => {
 			                formMessages {
 			                    message
 			                    level
-			                    actions {
-			                        label
-			                        actionName
-			                        meta {
-			                            name
-			                            value
-			                        }
-			                    }
 			                }
 			                fieldMessages {
 			                    elementId

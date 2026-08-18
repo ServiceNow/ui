@@ -170,10 +170,6 @@ function toPlainText(html: string): string {
  * > evaluator out of the extension point — so this is usually empty, and is
  * > non-empty mainly for an admin editing a record in another application's
  * > scope. A rule's `gs.addErrorMessage` is not reachable on the read path.
- *
- * {@link FormMessage.actions} is deliberately not mapped: acting on one means
- * driving a platform transaction (`set_transaction_scope`), which is out of
- * scope here. It stays on `result.formMessages` for a consumer that wants it.
  */
 export function toFormMessages(
 	result: LoadGlideFormResult,
