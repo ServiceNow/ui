@@ -687,15 +687,6 @@ function GlideBackedForm(props: NowFormTableProps) {
 /* ─── schema-mode renderer ─── */
 
 /**
- * Internal props the table-mode wrapper threads through:
- *   - `glideTable` / `glideSysId` — context for reference lookups
- *   - `defaultSave` — the auto-wired Glide save. Used directly when the
- *     consumer doesn't provide `onSubmit`; surfaced to a consumer-provided
- *     `onSubmit` via `helpers.save` for the augment pattern.
- *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
- *   - `reload` — re-fetch the record; exposed to action handlers.
- */
-/**
  * What the auto-wired save reports back when the server did not keep everything
  * it was sent. Returned (rather than thrown) because the row *was* written —
  * the form has to stay open and explain, not treat it as a failed save.
@@ -707,6 +698,15 @@ type DefaultSaveOutcome = {
 	replacedFields: string[];
 };
 
+/**
+ * Internal props the table-mode wrapper threads through:
+ *   - `glideTable` / `glideSysId` — context for reference lookups
+ *   - `defaultSave` — the auto-wired Glide save. Used directly when the
+ *     consumer doesn't provide `onSubmit`; surfaced to a consumer-provided
+ *     `onSubmit` via `helpers.save` for the augment pattern.
+ *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
+ *   - `reload` — re-fetch the record; exposed to action handlers.
+ */
 type SchemaDrivenFormProps = NowFormSchemaProps & {
 	glideTable?: string;
 	glideSysId?: string;

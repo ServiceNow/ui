@@ -59,8 +59,8 @@ const MESSAGES: Record<GlideWriteErrorKind, string> = {
  *
  * The platform formats it as `… aborted by Business Rule '<name>^<sys_id>'.
  * Business Rule Stack:<name>`, so the name runs up to the `^` before the
- * sys_id. A rule whose name itself contains `^` would truncate here; the
- * trailing-quote alternative covers the (rarer) form with no sys_id appended.
+ * sys_id. `'` is excluded too, which covers the rarer form with no sys_id
+ * appended. A rule whose name itself contains `^` would truncate here.
  *
  * This is the one piece of load-bearing string parsing in the module, so it is
  * tested directly against captured instance payloads.
@@ -167,8 +167,8 @@ function classify(
 	if (status !== undefined && status >= 500) return "transport";
 	if (status === undefined) {
 		// The server explained itself without a status — we reached it, so this is
-		// a rejection, not a connectivity problem. (The bulk endpoint reports
-		// rejected rows exactly this way: a reason string on a 200 response.)
+		// a rejection, not a connectivity problem. A 200 whose body says
+		// `status: "failure"` arrives this way (see `assertWriteSucceeded`).
 		if (detail) return "validation";
 		// Nothing but a failed request from the HTTP client: it never landed.
 		if (fromHttpClient) return "transport";

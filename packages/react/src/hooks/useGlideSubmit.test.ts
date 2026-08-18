@@ -2,10 +2,10 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The hook drives core's `saveRecord`, which routes an update through the bulk
- * write endpoint (the only one that reports per-field outcomes) and an insert
- * through `insertRecord`. `toGlideWriteError` is the real implementation — the
- * normalization it does is part of what these tests assert.
+ * The hook drives core's `saveRecord`, which detects per-field outcomes by
+ * comparing what it sent against the record the write echoes back.
+ * `toGlideWriteError` is the real implementation — the normalization it does is
+ * part of what these tests assert.
  */
 vi.mock("@servicenow/core-components", async (importOriginal) => {
 	const actual =
