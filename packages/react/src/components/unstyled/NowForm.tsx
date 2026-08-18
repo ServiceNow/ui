@@ -1329,7 +1329,15 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					{serverMessages.length > 0 && (
 						<div
 							className="ds-form__messages ds-form__messages--server"
-							role="status"
+							// An error here is a read failure or an ACL denial — the same
+							// severity the submit banner announces assertively, so it
+							// shouldn't wait for a gap in speech. Anything else is context
+							// about the record and stays polite.
+							role={
+								serverMessages.some((m) => m.level === "error")
+									? "alert"
+									: "status"
+							}
 						>
 							{serverMessages.map((m, i) => (
 								<p

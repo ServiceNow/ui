@@ -1535,6 +1535,42 @@ describe("NowForm — table mode", () => {
 			).toContainElement(message);
 		});
 
+		/**
+		 * `lastErrorMessage` is a read failure or an ACL denial, which the submit
+		 * banner would announce assertively. Leaving the block polite would hold
+		 * that until the screen reader reached a gap.
+		 */
+		it("announces an error-level message assertively, and context politely", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					meta: {
+						...makeFormResult().meta,
+						lastErrorMessage: "Read failed: no access to this record",
+					},
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { container: withError } = render(
+				<NowForm table="incident" sysId="abc123" />,
+			);
+			expect(
+				withError.querySelector(".ds-form__messages--server"),
+			).toHaveAttribute("role", "alert");
+
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ formMessages: [scopeConflict] }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { container: infoOnly } = render(
+				<NowForm table="incident" sysId="abc123" />,
+			);
+			expect(
+				infoOnly.querySelector(".ds-form__messages--server"),
+			).toHaveAttribute("role", "status");
+		});
+
 		it("renders nothing when the server sent no messages", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
