@@ -62,7 +62,7 @@ import { useDataLookup } from "../../hooks/useDataLookup";
 import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
-import { useGlideSubmit } from "../../hooks/useGlideSubmit";
+import { type SubmitResult, useGlideSubmit } from "../../hooks/useGlideSubmit";
 import { dispatchWidget } from "../../registry";
 import { registerDefaultWidgets } from "../../widgets/index";
 import {
@@ -413,6 +413,21 @@ export function NowForm(props: NowFormProps) {
 
 /* ─── table mode wrapper ─── */
 
+/**
+ * What the form has to show about a save, or `undefined` when the server kept
+ * everything it was sent — the common case. Shared by the insert and update
+ * paths: a before rule fires on both, so both can come back `partial`.
+ */
+function toSaveOutcome(result: SubmitResult): DefaultSaveOutcome | undefined {
+	if (result.status === "success") return undefined;
+	return {
+		fieldErrors: result.fieldErrors,
+		// Every reported field is one we submitted and the server stored
+		// differently — the case the user has no other way to notice.
+		replacedFields: result.fieldWriteErrors.map((fe) => fe.field),
+	};
+}
+
 function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
@@ -541,22 +556,26 @@ function GlideBackedForm(props: NowFormTableProps) {
 			const result = await submit(next);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
+			//
+			// A create reports a partial save the same way an edit does: a before
+			// rule fires on insert too, so this is the one path where discarded
+			// input is least recoverable. `onCreated` still fires — the row exists,
+			// and withholding its sys_id would leave the form in create mode, where
+			// saving again inserts a second record. A consumer that navigates from
+			// `onCreated` therefore replaces the form before the warning is read;
+			// one that wants to show it should defer navigating until it has looked
+			// at what the save reported.
 			if (isCreate) {
+				const outcome = toSaveOutcome(result);
 				if (result.sysId) onCreated?.(result.sysId);
-				return;
+				return outcome;
 			}
 			// Reload even on a partial save: the row WAS written, so the server is
 			// now authoritative, and re-reading is how the form picks up correctly
 			// typed values for whatever a business rule replaced. (The raw
 			// `serverValues` are strings; the loader coerces them per field type.)
 			await reload();
-			if (result.status === "success") return;
-			return {
-				fieldErrors: result.fieldErrors,
-				// Every reported field is one we submitted and the server stored
-				// differently — the case the user has no other way to notice.
-				replacedFields: result.fieldWriteErrors.map((fe) => fe.field),
-			};
+			return toSaveOutcome(result);
 		},
 		[submit, reload, isCreate, onCreated],
 	);

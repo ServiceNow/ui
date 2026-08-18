@@ -1604,7 +1604,9 @@ describe("NowForm — table mode", () => {
 
 		it("inserts then calls onCreated with the new sysId, without reloading", async () => {
 			const reload = vi.fn().mockResolvedValue(undefined);
-			const submit = vi.fn().mockResolvedValue({ sysId: "new99" });
+			const submit = vi
+				.fn()
+				.mockResolvedValue(submitResult({ sysId: "new99" }));
 			const onCreated = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
@@ -1624,6 +1626,61 @@ describe("NowForm — table mode", () => {
 				expect(submit).toHaveBeenCalled();
 				expect(onCreated).toHaveBeenCalledWith("new99");
 			});
+			expect(reload).not.toHaveBeenCalled();
+		});
+
+		/**
+		 * A before rule fires on insert as much as on update, so a create can also
+		 * come back `partial`. Create is where discarded input is least
+		 * recoverable — there's no saved record on screen to compare against — so
+		 * it has to report the same way an edit does.
+		 */
+		it("reports the fields a rule rewrote on insert, and still hands over the sysId", async () => {
+			const reload = vi.fn().mockResolvedValue(undefined);
+			const submit = vi.fn().mockResolvedValue(
+				submitResult({
+					sysId: "new99",
+					status: "partial",
+					fieldErrors: { name: ["The server saved a different value."] },
+					fieldWriteErrors: [
+						{
+							field: "name",
+							message: "The server saved a different value.",
+							value: "SET BY RULE",
+							submitted: "Ada",
+						},
+					],
+					serverValues: { name: "SET BY RULE" },
+				}),
+			);
+			const onCreated = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Ada" } }),
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideSubmit).mockReturnValue({
+				submit,
+				status: "idle",
+				error: null,
+			});
+			const { container } = render(
+				<NowForm table="incident" onCreated={onCreated} />,
+			);
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("The server saved a different value."),
+				).toBeInTheDocument(),
+			);
+			expect(
+				screen.getByText(/Saved, but the server replaced what you entered for/),
+			).toBeInTheDocument();
+			// The row exists: withholding its sys_id would leave the form in create
+			// mode, where saving again would insert a second record.
+			expect(onCreated).toHaveBeenCalledWith("new99");
+			// Still no reload — the draft form is thrown away, not re-read.
 			expect(reload).not.toHaveBeenCalled();
 		});
 	});
