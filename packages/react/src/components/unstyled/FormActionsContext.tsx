@@ -22,6 +22,7 @@
  *     form calls to publish its value up to the nearest provider.
  */
 
+import type { GlideWriteError } from "@servicenow/core-components";
 import {
 	createContext,
 	useCallback,
@@ -49,7 +50,18 @@ export type FormActionsValue = {
 	busyAction: string | null;
 	/** Any action (submit or otherwise) is in flight. */
 	busy: boolean;
-	submitError: string | null;
+	/**
+	 * Why the last save failed. Render `submitError.message`; branch on
+	 * `submitError.kind` (e.g. `'business-rule-abort'`) when the UI should react
+	 * differently per cause.
+	 */
+	submitError: GlideWriteError | null;
+	/**
+	 * The server's raw failure text, populated only when the form was given
+	 * `showServerDetail`. It names the business rule and its sys_id, so it's for
+	 * developer and admin surfaces rather than end users.
+	 */
+	submitDetail?: string;
 	actionError: string | null;
 	/**
 	 * The `<form id>`. A submit button rendered outside the `<form>` element

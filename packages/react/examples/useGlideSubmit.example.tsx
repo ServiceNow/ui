@@ -30,7 +30,8 @@ export default function Example() {
 					if (sysId) console.log("created", sysId);
 				}}
 			/>
-			{error ? <p role="alert">{error}</p> : null}
+			{/* `error` is a GlideWriteError; `.message` is the user-safe reason. */}
+			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);
 }

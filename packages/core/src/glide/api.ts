@@ -20,6 +20,49 @@
  * stored credentials.
  */
 
+import { throwGlideWriteError } from "./errors";
+import { buildFilterQuery, type ListFilters } from "./filters";
+import {
+	buildFormQuery,
+	NOW_UI_FORM_OPERATION_NAME,
+	OPTIONAL_DICTIONARY_FIELDS,
+	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
+	SN_CHOICE_DATA_OPERATION_NAME,
+	SN_CHOICE_DATA_QUERY,
+	SN_FORM_ACTIONS_OPERATION_NAME,
+	SN_FORM_ACTIONS_QUERY,
+	SN_FORM_TRIGGERS_OPERATION_NAME,
+	SN_FORM_TRIGGERS_QUERY,
+	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
+	SN_RECORD_LIST_GROUPED_QUERY,
+	SN_RECORD_LIST_OPERATION_NAME,
+	SN_RECORD_LIST_QUERY,
+	SN_REFERENCE_DATA_OPERATION_NAME,
+	SN_REFERENCE_DATA_QUERY,
+} from "./queries";
+import type {
+	ChoiceDataOption,
+	DataLookupField,
+	DataLookupResult,
+	FormLayout,
+	GraphQLChoiceDataBatchResponse,
+	GraphQLChoiceDataResponse,
+	GraphQLFormActionsResponse,
+	GraphQLFormLayoutResponse,
+	GraphQLRecordListResponse,
+	GraphQLReferenceDataResponse,
+	ListColumn,
+	ListFieldValue,
+	ListGroup,
+	ListRecord,
+	RawLitAction,
+	RawUiAction,
+	RecordListColumnDef,
+	RecordListGroupRow,
+	RecordListQueryRow,
+	ReferenceDataRetriever,
+} from "./types";
+
 // `sn-http-request` ships without TypeScript types today; declared as a
 // loose factory contract here. Tighten when upstream ships d.ts.
 export type SnHttpClient = {
@@ -63,48 +106,6 @@ async function getHttp(): Promise<SnHttpClient> {
 	});
 	return _http;
 }
-
-import { buildFilterQuery, type ListFilters } from "./filters";
-import {
-	buildFormQuery,
-	NOW_UI_FORM_OPERATION_NAME,
-	OPTIONAL_DICTIONARY_FIELDS,
-	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
-	SN_CHOICE_DATA_OPERATION_NAME,
-	SN_CHOICE_DATA_QUERY,
-	SN_FORM_ACTIONS_OPERATION_NAME,
-	SN_FORM_ACTIONS_QUERY,
-	SN_FORM_TRIGGERS_OPERATION_NAME,
-	SN_FORM_TRIGGERS_QUERY,
-	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
-	SN_RECORD_LIST_GROUPED_QUERY,
-	SN_RECORD_LIST_OPERATION_NAME,
-	SN_RECORD_LIST_QUERY,
-	SN_REFERENCE_DATA_OPERATION_NAME,
-	SN_REFERENCE_DATA_QUERY,
-} from "./queries";
-import type {
-	ChoiceDataOption,
-	DataLookupField,
-	DataLookupResult,
-	FormLayout,
-	GraphQLChoiceDataBatchResponse,
-	GraphQLChoiceDataResponse,
-	GraphQLFormActionsResponse,
-	GraphQLFormLayoutResponse,
-	GraphQLRecordListResponse,
-	GraphQLReferenceDataResponse,
-	ListColumn,
-	ListFieldValue,
-	ListGroup,
-	ListRecord,
-	RawLitAction,
-	RawUiAction,
-	RecordListColumnDef,
-	RecordListGroupRow,
-	RecordListQueryRow,
-	ReferenceDataRetriever,
-} from "./types";
 
 export type FormQueryVariables = {
 	table: string;
@@ -284,8 +285,29 @@ export async function runDataLookup(
 }
 
 /**
+ * A `200` whose body still says the write failed. Some endpoints report failure
+ * in the envelope rather than the status (the `executeFormAction` precedent
+ * below), so a successful status is not proof the record changed. Normalizing
+ * here means callers only have to handle one failure shape.
+ */
+function assertWriteSucceeded(body: unknown): void {
+	if (typeof body !== "object" || body === null) return;
+	const envelope = body as { status?: unknown; error?: unknown };
+	if (envelope.status === "failure" || envelope.status === "error")
+		throwGlideWriteError(body);
+}
+
+/**
  * Update a record. Still uses the REST GlideRecord endpoint — we'll
  * migrate to a GraphQL mutation in a later PR when we have a sample.
+ *
+ * A rule that aborts the write surfaces as a
+ * {@link import('./errors').GlideWriteFailure}: `message` is user-safe, and
+ * `glideError.detail` keeps the server's own text.
+ *
+ * The resolved body carries the record as the server stored it, *after* before
+ * rules ran, so a recalculated field is reflected without a re-read. It does not
+ * tell you a rule discarded a value you submitted — see {@link saveRecord}.
  */
 export async function updateRecord(
 	table: string,
@@ -293,49 +315,307 @@ export async function updateRecord(
 	payload: Record<string, unknown>,
 ): Promise<unknown> {
 	const http = await getHttp();
-	const response = await http.request(
-		`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
-		"PUT",
-		{ data: payload },
-	);
-	return response?.data ?? response;
+	try {
+		const response = await http.request(
+			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
+			"PUT",
+			{ data: payload },
+		);
+		const body = response?.data ?? response;
+		assertWriteSucceeded(body);
+		return body;
+	} catch (err) {
+		throwGlideWriteError(err);
+	}
 }
 
 /**
  * Insert a new record. POSTs to the REST GlideRecord collection endpoint
  * (no sys_id). Returns the created record — `result.sys_id` is the new id.
- * Throws on a transport/HTTP error.
+ * A rejected insert throws a {@link import('./errors').GlideWriteFailure}
+ * (see {@link updateRecord}).
  */
 export async function insertRecord(
 	table: string,
 	payload: Record<string, unknown>,
 ): Promise<{ sys_id?: string } & Record<string, unknown>> {
 	const http = await getHttp();
-	const response = await http.request(
-		`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
-		"POST",
-		{ data: payload },
-	);
-	const body = response?.data ?? response;
-	return (body?.result as { sys_id?: string }) ?? {};
+	try {
+		const response = await http.request(
+			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
+			"POST",
+			{ data: payload },
+		);
+		const body = response?.data ?? response;
+		assertWriteSucceeded(body);
+		return (body?.result as { sys_id?: string }) ?? {};
+	} catch (err) {
+		throwGlideWriteError(err);
+	}
 }
 
 /**
  * Delete a record. Uses the same REST GlideRecord endpoint as
  * {@link updateRecord}, with the DELETE verb. Resolves once the server
- * confirms the delete; throws on a transport/HTTP error.
+ * confirms the delete; a rule that blocks the delete throws a
+ * {@link import('./errors').GlideWriteFailure}.
  */
 export async function deleteRecord(
 	table: string,
 	sysId: string,
 ): Promise<unknown> {
 	const http = await getHttp();
-	const response = await http.request(
-		`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
-		"DELETE",
-		{},
+	try {
+		const response = await http.request(
+			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
+			"DELETE",
+			{},
+		);
+		const body = response?.data ?? response;
+		assertWriteSucceeded(body);
+		return body;
+	} catch (err) {
+		throwGlideWriteError(err);
+	}
+}
+
+/* ─── save with per-field reconciliation ─── */
+
+/**
+ * One field the server did not store as submitted.
+ *
+ * Detected by comparing what we sent against what the write echoed back — the
+ * single-record response carries the whole record as stored, *after* before
+ * business rules ran, so a rule that quietly replaced a value shows up as a
+ * difference. That difference is the only signal for it: the write itself
+ * answers `200`.
+ */
+export type FieldWriteError = {
+	field: string;
+	/** Why the value didn't stick, phrased for a user. */
+	message: string;
+	/** What the server actually stored. */
+	value?: string;
+	/** What we submitted. */
+	submitted?: string;
+};
+
+export type SaveRecordResult = {
+	/** Set when the save inserted a new record. */
+	sysId?: string;
+	/** `partial` = the row was written but at least one value was not kept. */
+	status: "success" | "partial";
+	fieldErrors: FieldWriteError[];
+	/** What the server stored, for the fields that differ from what we sent. */
+	serverValues: Record<string, string>;
+};
+
+export type SaveRecordOptions = {
+	/**
+	 * Fields to leave out of the comparison.
+	 *
+	 * Needed for journal fields (`work_notes`, `comments` — dictionary type
+	 * `journal_input`): a journal write succeeds but the record's column reads
+	 * back empty, because the text lands in `sys_journal_field` rather than the
+	 * column. Comparing them would report every journal entry as discarded. Use
+	 * {@link isJournalInternalType} against the field's `x-snc-internal-type` to
+	 * build this list; `<NowForm>` does that from its own schema.
+	 *
+	 * Also the escape hatch for any other field the server stores in a different
+	 * form than it was sent without the value having changed. Numeric and
+	 * date/time reformatting are handled (see {@link sameValue}); a field that
+	 * normalizes some other way — a date submitted in the user's display format,
+	 * which can't be read without knowing that format — would still show as
+	 * replaced input, and excluding it here is the fix.
+	 */
+	ignoreFields?: string[];
+	/**
+	 * The record as it was loaded, before the user touched it.
+	 *
+	 * A form submits every field it holds, not just the edited ones, so without
+	 * this the comparison also flags values the server legitimately derives —
+	 * `priority` recalculated from `impact` + `urgency`, say. The user never
+	 * entered those, so reporting them as discarded input is wrong. Given a
+	 * baseline, only fields whose submitted value differs from the loaded one are
+	 * compared. For an insert this is the defaults the blank form loaded, which
+	 * serve the same purpose.
+	 */
+	baseline?: Record<string, unknown>;
+};
+
+/** Dictionary types whose value is stored outside the record's own column. */
+export function isJournalInternalType(
+	internalType: string | undefined,
+): boolean {
+	return typeof internalType === "string" && internalType.startsWith("journal");
+}
+
+/**
+ * Reduce a value to the scalar worth comparing.
+ *
+ * The write response is not uniformly stringly-typed: a reference field echoes
+ * back as `{link, value}` (verified — `caller_id`, `opened_by`, `sys_domain` on
+ * `incident`), so a plain `String()` yields `"[object Object]"` and every
+ * reference field would read as replaced.
+ */
+function scalarOf(value: unknown): string {
+	if (typeof value === "object" && value !== null && "value" in value)
+		return String((value as { value?: unknown }).value ?? "");
+	return String(value ?? "");
+}
+
+/**
+ * A plain decimal number, capped at 15 digits so every match is exactly
+ * representable as a double. That keeps two different all-digit sys_ids from
+ * comparing equal once floats lose precision, and excludes hex ids outright.
+ */
+const NUMERIC_TEXT = /^-?\d{1,15}(?:\.\d+)?$/;
+
+/**
+ * A date/time in any of the shapes one arrives in: the platform's own
+ * `2026-08-18 11:00:00`, `<input type="datetime-local">`'s `2026-08-18T11:00`
+ * (seconds omitted when zero), and a bare `2026-08-18`.
+ */
+const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;
+
+/**
+ * Reduce a date/time to the platform's format so the shapes compare equal.
+ * Textual only — deliberately not parsed to an instant, since interpreting
+ * either side in the wrong zone would invent a difference rather than resolve
+ * one. Returns `undefined` for anything that isn't a date/time.
+ */
+function canonicalDateTime(text: string): string | undefined {
+	const parts = DATE_TIME_TEXT.exec(text);
+	if (!parts) return undefined;
+	return `${parts[1]} ${parts[2] ?? "00:00"}${parts[3] ?? ":00"}`;
+}
+
+/**
+ * Compare loosely: the server answers in its own canonical form, not the one it
+ * was handed, and the difference is not the user's input being discarded.
+ * Verified against an instance — a float column stores `1.5` for the `"1.50"` it
+ * was sent, and a `glide_date_time` stores `2026-08-18 11:00:00` for the
+ * `2026-08-18T11:00` the datetime widget submits.
+ */
+function sameValue(submitted: unknown, stored: unknown): boolean {
+	const sent = scalarOf(submitted);
+	const kept = scalarOf(stored);
+	if (sent === kept) return true;
+	if (
+		NUMERIC_TEXT.test(sent) &&
+		NUMERIC_TEXT.test(kept) &&
+		Number(sent) === Number(kept)
+	)
+		return true;
+	const sentAt = canonicalDateTime(sent);
+	return sentAt !== undefined && sentAt === canonicalDateTime(kept);
+}
+
+/**
+ * Compare what we submitted against the record the write echoed back, and
+ * report the fields the server did not store as sent.
+ *
+ * Shared by both save paths: insert and update answer with the same record
+ * shape, so a before rule that rewrites a value is detectable on either. A
+ * field the response omits is unreadable rather than unchanged, so it's
+ * skipped — which also means an instance that echoes nothing reports a clean
+ * save instead of an invented failure.
+ */
+function reconcileSubmitted(
+	payload: Record<string, unknown>,
+	stored: Record<string, unknown>,
+	options: SaveRecordOptions,
+): { fieldErrors: FieldWriteError[]; serverValues: Record<string, string> } {
+	const ignored = new Set(options.ignoreFields ?? []);
+	const baseline = options.baseline;
+	const fieldErrors: FieldWriteError[] = [];
+	const serverValues: Record<string, string> = {};
+	for (const [field, submitted] of Object.entries(payload)) {
+		if (ignored.has(field)) continue;
+		// A field absent from the response is unreadable, not unchanged.
+		if (!(field in stored)) continue;
+		// Untouched by the user: any difference is the server deriving a value,
+		// which is not discarded input. See `baseline`.
+		if (baseline && field in baseline && sameValue(submitted, baseline[field]))
+			continue;
+		const value = stored[field];
+		if (sameValue(submitted, value)) continue;
+		const storedText = scalarOf(value);
+		serverValues[field] = storedText;
+		fieldErrors.push({
+			field,
+			message: "The server saved a different value.",
+			value: storedText,
+			submitted: scalarOf(submitted),
+		});
+	}
+	return { fieldErrors, serverValues };
+}
+
+/**
+ * Save one record and report what the server actually kept.
+ *
+ * A rejected write (a rule aborting, an ACL denial) throws — see
+ * {@link updateRecord}. A write that succeeded but did not keep every submitted
+ * value comes back as `status: 'partial'` with the offending fields, because
+ * that case is indistinguishable from a clean save by status alone and would
+ * otherwise let a caller close over silently discarded edits. That holds for an
+ * insert as much as an update: a before rule fires on both, and the created
+ * record comes back echoed the same way.
+ *
+ * Values a rule set that we never submitted are deliberately not reported here:
+ * they aren't errors, and a caller that wants them should re-read the record
+ * (which is what the table-mode form does after every save).
+ */
+export async function saveRecord(
+	table: string,
+	sysId: string,
+	payload: Record<string, unknown>,
+	options: SaveRecordOptions = {},
+): Promise<SaveRecordResult> {
+	if (!sysId || sysId === "-1") {
+		const created = await insertRecord(table, payload);
+		const { fieldErrors, serverValues } = reconcileSubmitted(
+			payload,
+			created,
+			options,
+		);
+		return {
+			...(created.sys_id ? { sysId: created.sys_id } : {}),
+			status: fieldErrors.length > 0 ? "partial" : "success",
+			fieldErrors,
+			serverValues,
+		};
+	}
+
+	const body = (await updateRecord(table, sysId, payload)) as
+		| { result?: Record<string, unknown> }
+		| undefined;
+	const stored = body?.result;
+	// No echoed record (an instance that answers differently) — nothing to
+	// compare, and the write didn't throw, so treat it as saved rather than
+	// inventing a failure.
+	if (!stored || typeof stored !== "object") {
+		return {
+			status: "success",
+			fieldErrors: [],
+			serverValues: {},
+		};
+	}
+
+	const { fieldErrors, serverValues } = reconcileSubmitted(
+		payload,
+		stored,
+		options,
 	);
-	return response?.data ?? response;
+
+	return {
+		status: fieldErrors.length > 0 ? "partial" : "success",
+		fieldErrors,
+		// Raw values only — the write endpoint echoes no display values, so a
+		// caller that needs labels re-reads the record.
+		serverValues,
+	};
 }
 
 /* ─── form UI actions (GlideLitActions) ─── */

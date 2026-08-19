@@ -9,9 +9,29 @@ declare global {
                         table: 'sys_module'
                         id: '35221c0a26304aad93097d16ac3955a7'
                     }
+                    'incident-probe-abort-declarative': {
+                        table: 'sys_script'
+                        id: '89350740532a43198deb551a86923446'
+                    }
+                    'incident-probe-abort-delete': {
+                        table: 'sys_script'
+                        id: '287e1497fc9748fe86bc670c960a0295'
+                    }
+                    'incident-probe-async': {
+                        table: 'sys_script'
+                        id: 'be42c43f67094fe2874a77150b67ab9b'
+                    }
+                    'incident-probe-mutate': {
+                        table: 'sys_script'
+                        id: '30f0d8f47aee4de6a2a9a929ab62ebfd'
+                    }
                     package_json: {
                         table: 'sys_module'
                         id: '98433b0422b4451095f0add3bcc74ae6'
+                    }
+                    'src_server_business-rules_incident-probes_ts': {
+                        table: 'sys_module'
+                        id: '693149124c9e4663a66fc8e8064157be'
                     }
                 }
                 composite: [

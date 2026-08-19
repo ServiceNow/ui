@@ -50,7 +50,9 @@ export default function Example({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-			{error ? <p role="alert">{error}</p> : null}
+			{/* `error` is a GlideWriteError; `.message` is the user-safe reason —
+			    a rule blocking the delete reads as such, not as a raw 403. */}
+			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);
 }

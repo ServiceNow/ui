@@ -6,10 +6,19 @@
  *     const { remove, status, error } = useGlideDelete('sys_user', sysId)
  *     <Button variant="danger" onClick={() => remove()}>Delete</Button>
  *
+ * A business rule can block a delete just as it can block a save, so `error`
+ * carries the normalized {@link GlideWriteError} — `error.message` is safe to
+ * show, `error.kind === 'business-rule-abort'` identifies the block, and
+ * `error.detail` keeps the server's own text for logs.
+ *
  * `status` is a small state machine: 'idle' → 'deleting' → 'idle' (or 'error').
  */
 
-import { deleteRecord } from "@servicenow/core-components";
+import {
+	deleteRecord,
+	type GlideWriteError,
+	toGlideWriteError,
+} from "@servicenow/core-components";
 import { useCallback, useState } from "react";
 
 export type DeleteStatus = "idle" | "deleting" | "error";
@@ -17,7 +26,8 @@ export type DeleteStatus = "idle" | "deleting" | "error";
 export type UseGlideDeleteResult = {
 	remove: () => Promise<void>;
 	status: DeleteStatus;
-	error: string | null;
+	/** The last failure: show `error.message`, branch on `error.kind`. */
+	error: GlideWriteError | null;
 };
 
 export function useGlideDelete(
@@ -25,7 +35,7 @@ export function useGlideDelete(
 	sysId: string,
 ): UseGlideDeleteResult {
 	const [status, setStatus] = useState<DeleteStatus>("idle");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<GlideWriteError | null>(null);
 
 	const remove = useCallback(async () => {
 		setStatus("deleting");
@@ -35,7 +45,7 @@ export function useGlideDelete(
 			setStatus("idle");
 		} catch (e: unknown) {
 			setStatus("error");
-			setError(e instanceof Error ? e.message : String(e));
+			setError(toGlideWriteError(e));
 			throw e;
 		}
 	}, [table, sysId]);

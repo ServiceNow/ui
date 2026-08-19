@@ -43,6 +43,7 @@ export function NowFormActions({ className }: NowFormActionsProps) {
 		busyAction,
 		busy,
 		submitError,
+		submitDetail,
 		actionError,
 		formId,
 	} = state;
@@ -76,8 +77,13 @@ export function NowFormActions({ className }: NowFormActionsProps) {
 				),
 			)}
 			{(submitError || actionError) && (
-				<span className="ds-form__submit-error">
-					{submitError ?? actionError}
+				<span className="ds-form__submit-error" role="alert">
+					{submitError?.message ?? actionError}
+					{/* The server's own text — only present when the form opted in via
+					    `showServerDetail`, since it names the business rule. */}
+					{submitDetail && (
+						<span className="ds-form__submit-detail">{submitDetail}</span>
+					)}
 				</span>
 			)}
 		</div>

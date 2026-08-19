@@ -76,7 +76,9 @@ export default function Example({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-			{error ? <p role="alert">{error}</p> : null}
+			{/* `error` is a GlideWriteError; `.message` is the user-safe reason —
+			    a rule blocking the delete reads as such, not as a raw 403. */}
+			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);
 }
@@ -97,7 +99,7 @@ export default function Example({
 | --- | --- | --- | --- | --- |
 | `remove` | `() => Promise<void>` | Yes | - |  |
 | `status` | `DeleteStatus` | Yes | - |  |
-| `error` | `string \| null` | Yes | - |  |
+| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Status and errors

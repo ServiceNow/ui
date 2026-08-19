@@ -88,9 +88,15 @@ export type FieldState = {
 
 export type FormMessage = {
 	message: string;
+	/** `"info"` | `"warning"` | `"error"`. Defaults to `"info"` server-side. */
 	level: string;
 };
 
+/**
+ * Per-field debug output (`GlideElement.getDebug()`), keyed by field name.
+ * `type` is a free-form producer string, not a severity — `setError` writes
+ * `"error"`, `element.debug(msg, type)` writes whatever it's passed.
+ */
 export type FieldMessage = {
 	elementId: string;
 	fieldMessages: { type: string; message: string }[];

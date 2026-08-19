@@ -29,6 +29,11 @@
  *
  *        <NowList records={records} columns={columns} />
  *
+ * A `query` business rule on the table filters rows server-side with nothing in
+ * the response to say so — the page and the total just come back smaller. Treat
+ * both as "what this user may see" rather than what the table holds. A row the
+ * list never showed can still be read by sys_id.
+ *
  * `columns` is optional in either mode: when omitted, the columns are
  * inferred from the fields present on the first row (label = field name,
  * `sys_id` excluded).

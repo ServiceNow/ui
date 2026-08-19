@@ -56,7 +56,8 @@ export default function Example() {
 					if (sysId) console.log("created", sysId);
 				}}
 			/>
-			{error ? <p role="alert">{error}</p> : null}
+			{/* `error` is a GlideWriteError; `.message` is the user-safe reason. */}
+			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);
 }
@@ -73,11 +74,15 @@ export default function Example() {
 
 ### `SubmitResult`
 
-Result of a save: carries the new `sysId` on insert, empty on update.
+Result of a save.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `sysId` | `string` | No | - |  |
+| `sysId` | `string` | No | - | The new record's sys_id, on insert. Absent on update. |
+| `status` | `'success' \| 'partial'` | Yes | - | `'partial'` when the server didn't keep every submitted value. |
+| `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into a form's inline errors. |
+| `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
+| `serverValues` | `Record<string, string>` | Yes | - | What the server actually stored, for fields it reported on. |
 
 ### `UseGlideSubmitResult`
 
@@ -85,7 +90,7 @@ Result of a save: carries the new `sysId` on insert, empty on update.
 | --- | --- | --- | --- | --- |
 | `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - |  |
 | `status` | `SubmitStatus` | Yes | - |  |
-| `error` | `string \| null` | Yes | - |  |
+| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Insert vs. update

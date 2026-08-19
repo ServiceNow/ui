@@ -1,0 +1,491 @@
+/**
+ * Write-path behaviour: how a rejected or rule-altered write reaches callers.
+ *
+ * Every server body here was captured verbatim from a live instance driving the
+ * business rules in `examples/incident-manager-app`. Kept separate from
+ * `api.test.ts` (which covers request shaping) because these assert failure
+ * semantics.
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	deleteRecord,
+	insertRecord,
+	isJournalInternalType,
+	type SnHttpClient,
+	saveRecord,
+	setHttpClient,
+	updateRecord,
+} from "./api";
+import { GlideWriteFailure } from "./errors";
+
+afterEach(() => setHttpClient(null));
+
+/** A client that resolves with `body`, axios-style (`{ data: body }`). */
+function okClient(body: unknown) {
+	const calls: { url: string; method: string; opts: unknown }[] = [];
+	setHttpClient({
+		request: async (url, method, opts) => {
+			calls.push({ url, method, opts });
+			return { data: body };
+		},
+	} satisfies SnHttpClient);
+	return calls;
+}
+
+/** A client that rejects the way `sn-http-request` does on an HTTP error. */
+function failingClient(status: number, body: unknown) {
+	setHttpClient({
+		request: async () => {
+			const err = new Error(`Request failed with status code ${status}`);
+			Object.assign(err, {
+				name: "SnHttpError",
+				response: { status, data: body },
+			});
+			throw err;
+		},
+	} satisfies SnHttpClient);
+}
+
+/**
+ * Await a write that is expected to reject, and hand back the normalized
+ * failure. Fails loudly if the call resolves, so a test can't silently pass by
+ * asserting nothing.
+ */
+async function expectFailure(
+	promise: Promise<unknown>,
+): Promise<GlideWriteFailure> {
+	const err = await promise.then(
+		() => {
+			throw new Error("expected the write to reject, but it resolved");
+		},
+		(e: unknown) => e,
+	);
+	expect(err).toBeInstanceOf(GlideWriteFailure);
+	return err as GlideWriteFailure;
+}
+
+/** The 403 envelope a business rule abort produces, for any of the three verbs. */
+const ABORT_BODY = {
+	error: {
+		detail:
+			"Operation against file 'incident' was aborted by Business Rule 'Incident Probe — block save^c81083e4ffa6831043f5ffffffffffd2'. Business Rule Stack:Incident Probe — block save",
+		message: "Operation Failed",
+	},
+	status: "failure",
+};
+
+describe("single-record writes — a business rule abort", () => {
+	/**
+	 * The reported bug: the abort reached the form as sn-http-request's generic
+	 * status string, so the user saw "Request failed with status code 403".
+	 */
+	it("no longer surfaces the raw status string as the message", async () => {
+		failingClient(403, ABORT_BODY);
+		await expect(updateRecord("incident", "abc", { x: 1 })).rejects.toThrow(
+			"This change was blocked by a rule on the server.",
+		);
+	});
+
+	it("throws a GlideWriteFailure carrying the rule name and raw detail", async () => {
+		failingClient(403, ABORT_BODY);
+		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		expect(err.glideError.kind).toBe("business-rule-abort");
+		expect(err.glideError.businessRule).toBe("Incident Probe — block save");
+		expect(err.glideError.detail).toBe(ABORT_BODY.error.detail);
+		expect(err.glideError.status).toBe(403);
+	});
+
+	it("is still an Error, so existing callers keep working", async () => {
+		failingClient(403, ABORT_BODY);
+		expect(
+			await expectFailure(updateRecord("incident", "abc", {})),
+		).toBeInstanceOf(Error);
+	});
+
+	it("applies to insert and delete too", async () => {
+		failingClient(403, ABORT_BODY);
+		await expect(insertRecord("incident", {})).rejects.toThrow(
+			"This change was blocked by a rule on the server.",
+		);
+		failingClient(403, ABORT_BODY);
+		await expect(deleteRecord("incident", "abc")).rejects.toThrow(
+			"This change was blocked by a rule on the server.",
+		);
+	});
+
+	it("rejects a 200 whose body still reports failure", async () => {
+		// Status alone is not proof the record changed.
+		okClient({ status: "failure", error: { detail: "Operation Failed" } });
+		await expect(updateRecord("incident", "abc", {})).rejects.toBeInstanceOf(
+			GlideWriteFailure,
+		);
+	});
+
+	/**
+	 * The 200-with-failure path throws inside the `try`, so the surrounding
+	 * `catch` forwards a failure that is already normalized. Re-deriving the
+	 * verdict from the wrapper would find no envelope and no status, and downgrade
+	 * a known abort to `unknown` — losing the reason the user is shown.
+	 */
+	it("keeps the verdict when a 200-with-failure is forwarded through the catch", async () => {
+		okClient({ status: "failure", ...ABORT_BODY });
+		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		expect(err.glideError.kind).toBe("business-rule-abort");
+		expect(err.glideError.businessRule).toBe("Incident Probe — block save");
+		expect(err.glideError.detail).toBe(ABORT_BODY.error.detail);
+		expect(err.message).toBe(
+			"This change was blocked by a rule on the server.",
+		);
+		// `cause` must stay the server envelope, not our own wrapper.
+		expect(err.glideError.cause).not.toBeInstanceOf(GlideWriteFailure);
+	});
+
+	it("leaves a successful write untouched", async () => {
+		// A before-rule's recalculated values ride back in `result`, so a caller
+		// can adopt them without a re-read.
+		okClient({
+			result: { sys_id: "abc", impact: "1", description: "by rule" },
+		});
+		const body = (await updateRecord("incident", "abc", {})) as {
+			result: Record<string, string>;
+		};
+		expect(body.result.impact).toBe("1");
+	});
+
+	it("does not double-wrap a normalized failure", async () => {
+		failingClient(403, ABORT_BODY);
+		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		expect(err.glideError.cause).not.toBeInstanceOf(GlideWriteFailure);
+	});
+});
+
+describe("saveRecord", () => {
+	it("inserts when the sys_id is a new-record sentinel", async () => {
+		for (const sysId of ["", "-1"]) {
+			const calls = okClient({ result: { sys_id: "new1" } });
+			const result = await saveRecord("incident", sysId, { x: 1 });
+			expect(calls[0].method).toBe("POST");
+			expect(result.sysId).toBe("new1");
+			expect(result.status).toBe("success");
+		}
+	});
+
+	/**
+	 * A before rule fires on insert as well as update (the `BR_MUTATE` probe is
+	 * armed on both), and the POST echoes the created record the same way — so a
+	 * create that didn't keep what was typed has to report itself too, not ride
+	 * out as a clean save on the strength of its status.
+	 */
+	it("reports partial when a rule replaced a value on insert", async () => {
+		okClient({
+			result: { sys_id: "new1", description: "rewritten by a rule" },
+		});
+		const result = await saveRecord("incident", "-1", { description: "mine" });
+		expect(result.status).toBe("partial");
+		expect(result.sysId).toBe("new1");
+		expect(result.fieldErrors).toEqual([
+			{
+				field: "description",
+				message: "The server saved a different value.",
+				value: "rewritten by a rule",
+				submitted: "mine",
+			},
+		]);
+		expect(result.serverValues.description).toBe("rewritten by a rule");
+	});
+
+	it("applies ignoreFields and baseline to an insert as well", async () => {
+		okClient({
+			result: { sys_id: "new1", work_notes: "", priority: "1" },
+		});
+		const result = await saveRecord(
+			"incident",
+			"-1",
+			{ work_notes: "typed", priority: "4" },
+			// `priority` is the blank form's default, untouched by the user, so the
+			// rule deriving it is not discarded input.
+			{ ignoreFields: ["work_notes"], baseline: { priority: "4" } },
+		);
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("treats an insert with no echoed record as saved", async () => {
+		okClient({});
+		const result = await saveRecord("incident", "-1", { description: "mine" });
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+		expect(result.sysId).toBeUndefined();
+	});
+
+	it("PUTs the single-record endpoint for an update", async () => {
+		const calls = okClient({ result: { sys_id: "a", state: "2" } });
+		await saveRecord("incident", "a", { state: "2" });
+		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/a");
+		expect(calls[0].method).toBe("PUT");
+	});
+
+	it("reports success when the server kept what it was sent", async () => {
+		okClient({ result: { sys_id: "a", state: "2", description: "mine" } });
+		const result = await saveRecord("incident", "a", {
+			state: "2",
+			description: "mine",
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+		expect(result.serverValues).toEqual({});
+	});
+
+	/**
+	 * The case the app got wrong: HTTP 200 while a before rule threw away what
+	 * the user typed. The echoed record is the only thing that reveals it.
+	 */
+	it("reports partial when a rule replaced a submitted value", async () => {
+		okClient({
+			result: { sys_id: "a", description: "rewritten by a rule" },
+		});
+		const result = await saveRecord("incident", "a", { description: "mine" });
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors).toEqual([
+			{
+				field: "description",
+				message: "The server saved a different value.",
+				value: "rewritten by a rule",
+				submitted: "mine",
+			},
+		]);
+		expect(result.serverValues.description).toBe("rewritten by a rule");
+	});
+
+	it("compares loosely, since the server answers in strings", async () => {
+		// Submitting a number or a boolean must not read as a replaced value.
+		okClient({
+			result: { sys_id: "a", impact: "3", active: "true", urgency: "" },
+		});
+		const result = await saveRecord("incident", "a", {
+			impact: 3,
+			active: true,
+			urgency: null,
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	/**
+	 * A numeric column answers in its own format, so the reformat must not read as
+	 * a rule discarding what the user typed.
+	 */
+	it("treats a numeric reformat as the same value", async () => {
+		okClient({
+			result: { sys_id: "a", cost: "1.0", price: "100.00", severity: "3" },
+		});
+		const result = await saveRecord("incident", "a", {
+			cost: "1",
+			price: "100",
+			severity: 3,
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	/**
+	 * Captured from an instance: a `glide_date_time` column answers in the
+	 * platform's format, while the datetime widget submits
+	 * `<input type="datetime-local">`'s value, which uses `T` and drops zero
+	 * seconds. Every date edit would otherwise report as discarded input.
+	 */
+	it("treats the widget's datetime format as the same value", async () => {
+		okClient({
+			result: {
+				sys_id: "a",
+				order_date: "2026-08-18 11:00:00",
+				install_date: "2026-08-18 00:00:00",
+			},
+		});
+		const result = await saveRecord("incident", "a", {
+			order_date: "2026-08-18T11:00",
+			install_date: "2026-08-18",
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("still reports a date the server actually moved", async () => {
+		okClient({ result: { sys_id: "a", order_date: "2026-09-01 11:00:00" } });
+		const result = await saveRecord("incident", "a", {
+			order_date: "2026-08-18T11:00",
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("order_date");
+	});
+
+	it("still reports a numeric value the server actually changed", async () => {
+		okClient({ result: { sys_id: "a", impact: "1" } });
+		const result = await saveRecord("incident", "a", { impact: "3" });
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("impact");
+	});
+
+	it("does not treat clearing a field as equal to a stored zero", async () => {
+		// `Number("")` is 0, so a blank must not compare numerically.
+		okClient({ result: { sys_id: "a", cost: "0" } });
+		const result = await saveRecord("incident", "a", { cost: "" });
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("cost");
+	});
+
+	/**
+	 * Two different all-digit sys_ids exceed a double's precision and would
+	 * compare equal as numbers, hiding a reference the server really did change.
+	 */
+	it("compares long digit strings as text, not as numbers", async () => {
+		okClient({
+			result: { sys_id: "a", caller_id: "12345678901234567890123456789012" },
+		});
+		const result = await saveRecord("incident", "a", {
+			caller_id: "12345678901234567890123456789099",
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("caller_id");
+	});
+
+	/**
+	 * A journal write succeeds but the record's column reads back empty — the text
+	 * lands in `sys_journal_field`. Comparing it would flag every work-notes entry
+	 * as discarded, so callers exclude those fields.
+	 */
+	it("skips fields the caller asked to ignore", async () => {
+		okClient({ result: { sys_id: "a", work_notes: "", description: "mine" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ work_notes: "I called the user back", description: "mine" },
+			{ ignoreFields: ["work_notes"] },
+		);
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("would flag an ignored field if it weren't ignored (guards the fixture)", async () => {
+		okClient({ result: { sys_id: "a", work_notes: "" } });
+		const result = await saveRecord("incident", "a", {
+			work_notes: "I called the user back",
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("work_notes");
+	});
+
+	/**
+	 * The write response is not uniformly stringly-typed: a reference field comes
+	 * back as `{link, value}`. Stringifying that gives "[object Object]", which
+	 * matches nothing — so every reference field would report as replaced.
+	 */
+	it("unwraps reference fields, which echo as objects", async () => {
+		okClient({
+			result: {
+				sys_id: "a",
+				caller_id: {
+					link: "http://host/api/now/ui/sys_user/6816f79c",
+					value: "6816f79c",
+				},
+			},
+		});
+		const result = await saveRecord("incident", "a", { caller_id: "6816f79c" });
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("still reports a reference the server actually changed", async () => {
+		okClient({
+			result: { sys_id: "a", caller_id: { link: "…", value: "someone-else" } },
+		});
+		const result = await saveRecord("incident", "a", { caller_id: "6816f79c" });
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0]).toMatchObject({
+			field: "caller_id",
+			value: "someone-else",
+			submitted: "6816f79c",
+		});
+	});
+
+	/**
+	 * A form submits every field it holds, so a value the server derives —
+	 * `priority` from `impact` + `urgency` — would otherwise be reported as the
+	 * user's discarded input, which they never entered.
+	 */
+	it("skips untouched fields the server derived, given a baseline", async () => {
+		okClient({ result: { sys_id: "a", priority: "1", description: "mine" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ priority: "4", description: "mine" },
+			{ baseline: { priority: "4", description: "was" } },
+		);
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("still reports a field the user changed and the server overrode", async () => {
+		okClient({ result: { sys_id: "a", description: "rewritten by a rule" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ description: "mine" },
+			{ baseline: { description: "was" } },
+		);
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0].field).toBe("description");
+	});
+
+	it("compares everything when no baseline is given", async () => {
+		// Callers without a loaded record keep the previous, stricter behaviour.
+		okClient({ result: { sys_id: "a", priority: "1" } });
+		expect((await saveRecord("incident", "a", { priority: "4" })).status).toBe(
+			"partial",
+		);
+	});
+
+	it("ignores a field the server didn't echo — unreadable, not unchanged", async () => {
+		okClient({ result: { sys_id: "a" } });
+		const result = await saveRecord("incident", "a", { secret: "x" });
+		expect(result.status).toBe("success");
+	});
+
+	it("does not report values a rule set that we never submitted", async () => {
+		// Not an error, and a caller that wants them re-reads the record.
+		okClient({ result: { sys_id: "a", state: "2", impact: "1" } });
+		const result = await saveRecord("incident", "a", { state: "2" });
+		expect(result.status).toBe("success");
+		expect(result.serverValues.impact).toBeUndefined();
+	});
+
+	it("throws when a rule aborted the write", async () => {
+		failingClient(403, ABORT_BODY);
+		const err = await expectFailure(saveRecord("incident", "a", {}));
+		expect(err.glideError.kind).toBe("business-rule-abort");
+	});
+
+	it("treats a response with no echoed record as saved", async () => {
+		// A real rejection would have thrown; a missing echo is not evidence of one.
+		okClient({});
+		expect((await saveRecord("incident", "a", {})).status).toBe("success");
+	});
+
+	it("propagates a transport failure", async () => {
+		failingClient(500, {});
+		const err = await expectFailure(saveRecord("incident", "a", {}));
+		expect(err.glideError.kind).toBe("transport");
+	});
+});
+
+describe("isJournalInternalType", () => {
+	it("matches every journal dictionary type", () => {
+		for (const t of ["journal", "journal_input", "journal_list"])
+			expect(isJournalInternalType(t)).toBe(true);
+	});
+
+	it("rejects everything else", () => {
+		for (const t of ["string", "glide_date_time", undefined, ""])
+			expect(isJournalInternalType(t)).toBe(false);
+	});
+});

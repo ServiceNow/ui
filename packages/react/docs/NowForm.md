@@ -95,6 +95,7 @@ Props accepted in both modes.
 | `submitLabel` | `string` | No | `"Save"` | Label for the default Save button. |
 | `deleteLabel` | `string` | No | `"Delete"` | Label for the default Delete button. |
 | `cancelLabel` | `string` | No | `"Cancel"` | Label for the default Cancel button. |
+| `showServerDetail` | `boolean` | No | - | Also render the server's raw failure detail alongside the friendly message. The platform's abort text names the business rule and its sys_id — exactly what a developer or admin wants and what an end user should not be shown, so it's off by default. Turn it on for admin consoles and dev surfaces. |
 | `readOnly` | `boolean` | No | - | Render every field read-only. A per-field `ui:readonly` (or `<NowField readOnly>`) still wins, so individual fields can opt back into editing. Useful for record-view screens. |
 | `displayMode` | `'edit' \| 'display'` | No | `"edit"` | `"display"` renders every field as plain label/value text (no input chrome) — a flat read-only view. `"edit"` renders controls. A per-field `ui:displaymode` overrides this. |
 | `children` | `React.ReactNode` | No | - | `<NowField>` markers, plus any other content to render in the form. |

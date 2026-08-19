@@ -17,6 +17,7 @@ export {
 	type ExecuteFormActionResult,
 	executeFormAction,
 	type FetchFormDataResult,
+	type FieldWriteError,
 	type FormActionRecord,
 	type FormActionStyle,
 	type FormActionsResult,
@@ -34,13 +35,17 @@ export {
 	fetchTableChoiceOptions,
 	fetchTableChoiceOptionsBatch,
 	insertRecord,
+	isJournalInternalType,
 	type RecordListResult,
 	type RecordListVariables,
 	type ReferenceDataVariables,
 	type RunDataLookupParams,
 	runDataLookup,
+	type SaveRecordOptions,
+	type SaveRecordResult,
 	type SerializedFormField,
 	type SnHttpClient,
+	saveRecord,
 	serializeFormFields,
 	setHttpClient,
 	type TableChoiceOptionsBatchVariables,
@@ -51,6 +56,13 @@ export {
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
+export {
+	type GlideWriteError,
+	type GlideWriteErrorKind,
+	GlideWriteFailure,
+	throwGlideWriteError,
+	toGlideWriteError,
+} from "./glide/errors";
 export {
 	buildFilterQuery,
 	DEFAULT_LIST_FILTER_OPERATOR,
@@ -73,6 +85,7 @@ export {
 	type LoadGlideFormOptions,
 	type LoadGlideFormResult,
 	loadGlideForm,
+	toFormMessages,
 } from "./glide/load";
 export {
 	buildFormQuery,

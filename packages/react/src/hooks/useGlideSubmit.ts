@@ -7,55 +7,112 @@
  *     <NowForm schema={...} data={...} onChange={...} onSubmit={submit} />
  *
  * When `sysId` is a new-record sentinel (empty or `"-1"`), `submit` inserts a
- * new record and resolves with its `sysId`; otherwise it updates in place and
- * resolves with no `sysId`.
+ * new record and resolves with its `sysId`; otherwise it updates in place.
+ *
+ * A save can end three ways, and the caller needs to tell them apart:
+ *
+ *   - **rejected** — a business rule aborted the write, or an ACL denied it.
+ *     `submit` throws; `error` holds a {@link GlideWriteError} whose `message`
+ *     is safe to show and whose `detail` keeps the server's own text.
+ *   - **partial** — the row was written, but the server did not keep every value
+ *     that was submitted (a rule overwrote them, or rejected a field outright).
+ *     `submit` resolves with `status: 'partial'`, the per-field reasons, and the
+ *     values the server actually stored. This looks like success on the wire, so
+ *     without it a form would close over silently-discarded edits.
+ *   - **success** — everything was stored as submitted.
  *
  * `status` is a small state machine: 'idle' → 'saving' → 'idle' (or 'error').
+ *
+ * `options` tunes the comparison that detects a partial save: `ignoreFields` for
+ * fields whose stored value legitimately differs from what was submitted (journal
+ * fields, chiefly), and `baseline` — the record as loaded — so untouched fields the
+ * server derives aren't mistaken for discarded input. `<NowForm>` supplies both
+ * from its own schema and loaded record.
  */
 
-import { insertRecord, updateRecord } from "@servicenow/core-components";
-import { useCallback, useState } from "react";
+import {
+	type FieldWriteError,
+	type GlideWriteError,
+	type SaveRecordOptions,
+	saveRecord,
+	toGlideWriteError,
+} from "@servicenow/core-components";
+import { useCallback, useRef, useState } from "react";
 
 export type SubmitStatus = "idle" | "saving" | "error";
 
-/** Result of a save: carries the new `sysId` on insert, empty on update. */
-export type SubmitResult = { sysId?: string };
+/** Result of a save. */
+export type SubmitResult = {
+	/** The new record's sys_id, on insert. Absent on update. */
+	sysId?: string;
+	/** `'partial'` when the server didn't keep every submitted value. */
+	status: "success" | "partial";
+	/**
+	 * Per-field reasons, keyed by field name, ready to merge into a form's
+	 * inline errors.
+	 */
+	fieldErrors: Record<string, string[]>;
+	/** The same reasons with their full detail (submitted vs. stored value). */
+	fieldWriteErrors: FieldWriteError[];
+	/** What the server actually stored, for fields it reported on. */
+	serverValues: Record<string, string>;
+};
 
 export type UseGlideSubmitResult = {
 	submit: (data: Record<string, unknown>) => Promise<SubmitResult>;
 	status: SubmitStatus;
-	error: string | null;
+	/** The last failure: show `error.message`, branch on `error.kind`. */
+	error: GlideWriteError | null;
 };
-
-/** A missing or `"-1"` sys_id means "new record" — save inserts instead of updates. */
-function isNewRecord(sysId: string): boolean {
-	return !sysId || sysId === "-1";
-}
 
 export function useGlideSubmit(
 	table: string,
 	sysId: string,
+	options: SaveRecordOptions = {},
 ): UseGlideSubmitResult {
 	const [status, setStatus] = useState<SubmitStatus>("idle");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<GlideWriteError | null>(null);
+
+	// Callers derive these from a schema and a loaded record, so they hand over
+	// fresh objects every render. Read them through a ref so `submit` keeps a
+	// stable identity instead of invalidating every consumer that depends on it.
+	//
+	// Assigning during render is a deliberate choice over syncing in an effect,
+	// not an oversight: a `submit` fired in the same commit as a fresh `baseline`
+	// would otherwise read the previous render's options and compare against a
+	// stale record. Nothing here depends on the assignment surviving a discarded
+	// render, so a re-run just writes the same value again.
+	const optionsRef = useRef(options);
+	optionsRef.current = options;
 
 	const submit = useCallback(
 		async (data: Record<string, unknown>): Promise<SubmitResult> => {
 			setStatus("saving");
 			setError(null);
 			try {
-				let result: SubmitResult = {};
-				if (isNewRecord(sysId)) {
-					const created = await insertRecord(table, data);
-					result = { sysId: created.sys_id };
-				} else {
-					await updateRecord(table, sysId, data);
+				const { ignoreFields = [], baseline } = optionsRef.current;
+				const result = await saveRecord(table, sysId, data, {
+					ignoreFields,
+					...(baseline ? { baseline } : {}),
+				});
+				const fieldErrors: Record<string, string[]> = {};
+				for (const fe of result.fieldErrors) {
+					fieldErrors[fe.field] = [
+						...(fieldErrors[fe.field] ?? []),
+						fe.message,
+					];
 				}
 				setStatus("idle");
-				return result;
+				return {
+					...(result.sysId ? { sysId: result.sysId } : {}),
+					status: result.status,
+					fieldErrors,
+					fieldWriteErrors: result.fieldErrors,
+					serverValues: result.serverValues,
+				};
 			} catch (e: unknown) {
 				setStatus("error");
-				setError(e instanceof Error ? e.message : String(e));
+				setError(toGlideWriteError(e));
 				throw e;
 			}
 		},

@@ -14,7 +14,7 @@
 		"build": "pnpm -r build",
 		"ci": "pnpm build && pnpm typecheck && pnpm lint && pnpm docs:check",
 		"ci:test": "vitest run --coverage && pnpm -r --if-present run test:interaction",
-		"typecheck": "pnpm -r --filter \"./packages/*\" typecheck",
+		"typecheck": "pnpm -r --if-present typecheck",
 		"docs:check": "pnpm -r --filter \"./packages/*\" --if-present docs:check",
 		"lint": "biome lint .",
 		"format": "biome format --write .",
