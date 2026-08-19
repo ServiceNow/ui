@@ -90,7 +90,7 @@ Props accepted in both modes.
 | `deletable` | `boolean` | No | `true` | Whether the Delete action is available. Defaults to `true`, so a table-mode form (which has an auto-wired Glide delete) shows Delete when editing an existing record. Set `false` to suppress it. In schema mode Delete only appears when you also provide `onDelete`. |
 | `onCancel` | `() => void` | No | - | Cancel handler. Providing this surfaces a Cancel action in the footer. |
 | `actions` | `FormAction[]` | No | - | Override the footer actions entirely. When set, the default Save/Delete/Cancel set is not built — you render exactly these. |
-| `hideActions` | `boolean` | No | `false` | Suppress the built-in footer action bar. The actions are still computed and published to the nearest `NowFormActionsProvider`, so you can render them elsewhere (e.g. a header) with `<NowFormActions>`. |
+| `hideActions` | `boolean` | No | `false` | Suppress the built-in footer action bar. The actions are still computed and published to the nearest `NowFormProvider`, so you can render them elsewhere (e.g. a header) with `<NowFormActions>`. |
 | `mode` | `FormMode` | No | `"edit"` | Whether the form is creating a new record or editing an existing one. Drives mode-aware actions (Delete hides in `"create"`). Derived from the sys_id in table mode. |
 | `submitLabel` | `string` | No | `"Save"` | Label for the default Save button. |
 | `deleteLabel` | `string` | No | `"Delete"` | Label for the default Delete button. |
