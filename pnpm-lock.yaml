@@ -145,6 +145,37 @@ importers:
         specifier: 'catalog:'
         version: 19.2.3(@types/react@19.2.17)
 
+  examples/expense-claim-app:
+    dependencies:
+      '@servicenow/core-components':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@servicenow/react-components':
+        specifier: workspace:*
+        version: link:../../packages/react
+      react:
+        specifier: 'catalog:'
+        version: 19.2.7
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.7(react@19.2.7)
+    devDependencies:
+      '@servicenow/glide':
+        specifier: 'catalog:'
+        version: 27.0.5
+      '@servicenow/isomorphic-rollup':
+        specifier: 'catalog:'
+        version: 1.3.7
+      '@servicenow/sdk':
+        specifier: 'catalog:'
+        version: 4.7.2
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.17
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.2.3(@types/react@19.2.17)
+
   examples/incident-manager-app:
     dependencies:
       '@servicenow/core-components':

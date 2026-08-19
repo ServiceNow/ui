@@ -1,0 +1,6 @@
+{
+	"scope": "x_1234_expense",
+	"scopeId": "242d137bdc9645609fa054f32be4266e",
+	"name": "Expense Claim Demo",
+	"tsconfigPath": "./src/server/tsconfig.json"
+}

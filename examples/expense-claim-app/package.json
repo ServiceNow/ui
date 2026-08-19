@@ -1,0 +1,31 @@
+{
+	"name": "expense-claim-app",
+	"version": "0.0.1",
+	"description": "Demo app for server-side business rule and ACL outcomes in <NowForm>",
+	"license": "UNLICENSED",
+	"private": true,
+	"imports": {
+		"#now:*": "./@types/servicenow/fluent/*/index.js"
+	},
+	"scripts": {
+		"build": "now-sdk build",
+		"deploy": "now-sdk install",
+		"transform": "now-sdk transform",
+		"types": "now-sdk dependencies",
+		"dev": "now-sdk run dev",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@servicenow/sdk": "catalog:",
+		"@servicenow/glide": "catalog:",
+		"@servicenow/isomorphic-rollup": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:"
+	},
+	"dependencies": {
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"@servicenow/react-components": "workspace:*",
+		"@servicenow/core-components": "workspace:*"
+	}
+}
