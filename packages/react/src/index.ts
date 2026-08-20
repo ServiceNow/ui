@@ -58,17 +58,19 @@ export {
 export {
 	type DeleteEvent,
 	type FormActionsValue,
+	type FormDirtyValue,
 	NowForm,
 	NowFormActions,
 	type NowFormActionsProps,
-	NowFormActionsProvider,
 	type NowFormCommonProps,
+	NowFormProvider,
 	type NowFormProps,
 	type NowFormSchemaProps,
 	type NowFormTableProps,
 	type SubmitEvent,
 	UnknownFieldError,
 	useFormActions,
+	useFormDirty,
 } from "./components/NowForm";
 export {
 	NowList,
@@ -100,6 +102,7 @@ export {
 	type FormActionContext,
 	type FormMode,
 } from "./components/unstyled/formActions";
+export { useBeforeUnload } from "./hooks/useBeforeUnload";
 export {
 	type DataLookupUpdates,
 	type UseDataLookupOptions,
@@ -111,6 +114,7 @@ export {
 	type UseDependentChoicesResult,
 	useDependentChoices,
 } from "./hooks/useDependentChoices";
+export { type DirtyCheckResult, useDirtyCheck } from "./hooks/useDirtyCheck";
 export {
 	type UseGlideActionsOptions,
 	type UseGlideActionsState,

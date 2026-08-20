@@ -5,7 +5,7 @@ A form's action bar, rendered wherever you want it.
 ```ts
 import {
 	NowFormActions,
-	NowFormActionsProvider,
+	NowFormProvider,
 	useFormActions,
 } from "@servicenow/react-components/NowForm";
 ```
@@ -31,7 +31,7 @@ only reach for it directly when the bar belongs somewhere else.
 import {
 	NowForm,
 	NowFormActions,
-	NowFormActionsProvider,
+	NowFormProvider,
 } from "@servicenow/react-components/NowForm";
 
 export default function Example() {
@@ -39,7 +39,7 @@ export default function Example() {
 		// The provider scopes the region. The form publishes its live actions into
 		// it; the bar in the header renders them and shares their run state, so
 		// pressing Save up there disables the rest and shows the same errors.
-		<NowFormActionsProvider>
+		<NowFormProvider>
 			<header
 				style={{
 					display: "flex",
@@ -54,7 +54,7 @@ export default function Example() {
 
 			{/* `hideActions` drops the footer bar; the actions still publish. */}
 			<NowForm table="incident" sysId="a9e9c33d" hideActions />
-		</NowFormActionsProvider>
+		</NowFormProvider>
 	);
 }
 ```
@@ -145,7 +145,7 @@ A header is a sibling or an ancestor of the form, so it can't read the form's
 descendant context. And HTML's `form=` attribute only helps submit buttons — Delete
 and the platform actions need JS handlers.
 
-`NowFormActionsProvider` solves both. Wrap the region; the form registers its live
+`NowFormProvider` solves both. Wrap the region; the form registers its live
 action state into the nearest provider, and any `NowFormActions` under that provider
 renders the nearest form's actions. Every instance shares one run state, so pressing
 a button in one bar disables the others and shows the same errors.

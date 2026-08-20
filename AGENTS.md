@@ -395,6 +395,54 @@ Lower-level primitives also exported from `@servicenow/core-components`:
 `fetchFormLayout`, `fetchFormData`, `formLayoutToJsonSchema`, `formLayoutToUiSchema`,
 `recordValuesToData`, `recordValuesToDisplayValues`.
 
+## Detecting unsaved changes (dirty check)
+
+`<NowForm>` tracks whether the current values differ from a baseline —
+the record as loaded (table mode) or as last successfully submitted (schema
+mode) — and publishes it via its own hook, separate from the action bar:
+
+```tsx
+import { useFormDirty } from '@servicenow/react-components'
+
+function CancelButton() {
+    const { isDirty, dirtyFields } = useFormDirty() ?? {}
+    // gate a router transition, a custom Cancel confirm, etc.
+}
+```
+
+`useFormDirty()` must be called from inside `<NowForm>` (or under a
+`<NowFormProvider>` wrapping it — the same provider `<NowFormActions>` binds
+to for an external action bar; dirty state and the action bar are
+independent APIs, but share one wrapper) — it returns `null` otherwise.
+`isDirty` resets automatically after a successful save; it stays `true` if
+the submit handler throws.
+
+This library has no router dependency, so gating in-app navigation (e.g. a
+route change) is left to the consumer — combine `isDirty` with your router's
+own blocker:
+
+```tsx
+const { isDirty } = useFormDirty() ?? {}
+const blocker = useBlocker(isDirty ?? false) // react-router
+```
+
+`dirtyFields` covers values the form itself derived, not just the ones the
+user typed into: a field recomputed by a data lookup (incident `priority`,
+say) is reported dirty too, since it no longer matches the loaded record.
+
+Two standalone hooks are exported for BYO (schema mode) forms that manage
+their own data outside `<NowForm>` (internally, `<NowForm>` marks
+dirty fields incrementally as each change lands rather than by calling
+`useDirtyCheck`, to avoid a whole-form diff on every keystroke):
+
+- `useDirtyCheck(baseline, current)` — returns `{ isDirty, dirtyFields }` by
+  comparing two data objects per field (JSON-compared, so array/object values
+  aren't dirty just because the reference changed).
+- `useBeforeUnload(isDirty)` — warns via the browser's native confirm before a
+  tab close/reload while `isDirty` is `true`. `<NowForm>` wires this
+  internally, so it already guards a hard refresh; it has no effect on
+  in-app navigation.
+
 ### Extension keyword
 
 Reference fields come back tagged with the custom JSON Schema keyword:

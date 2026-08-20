@@ -5,14 +5,14 @@
  * The problem: a header is a sibling/ancestor of the form, so it can't read the
  * form's descendant context, and the HTML `form=` attribute only helps submit
  * buttons (not Delete/platform actions, which need JS handlers). The fix: wrap
- * the region (header + form) in a <NowFormActionsProvider>. The form registers
- * its live action state into the nearest provider; any <NowFormActions> under
+ * the region (header + form) in a <NowFormProvider>. The form registers its
+ * live action state into the nearest provider; any <NowFormActions> under
  * that provider renders the *nearest form's* actions and shares its run state.
  *
- *     <NowFormActionsProvider>
+ *     <NowFormProvider>
  *       <header><NowFormActions /></header>
  *       <NowForm table="incident" hideActions />
- *     </NowFormActionsProvider>
+ *     </NowFormProvider>
  *
  * Two contexts:
  *   - {@link FormActionsContext} carries the current {@link FormActionsValue}
@@ -20,16 +20,16 @@
  *     own descendants, so an in-form bar works with no provider at all.
  *   - {@link FormActionsRegistryContext} carries the `register` callback the
  *     form calls to publish its value up to the nearest provider.
+ *
+ * A form's dirty state uses the identical shape but is entirely separate —
+ * see `./FormDirtyContext` for {@link FormDirtyContext} and `useFormDirty()`.
+ * `<NowFormProvider>` (see `./NowFormProvider`) sets up both pairs at once, so
+ * wrapping one region covers both an external action bar and an external
+ * dirty-state reader (e.g. a header "Back" button) for the same form.
  */
 
 import type { GlideWriteError } from "@servicenow/core-components";
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useMemo,
-	useState,
-} from "react";
+import { createContext, useContext } from "react";
 import type { FormAction, FormActionContext } from "./formActions";
 
 /**
@@ -73,7 +73,7 @@ export type FormActionsValue = {
 /** Current form action state for descendant/registered action bars. */
 export const FormActionsContext = createContext<FormActionsValue | null>(null);
 
-type FormActionsRegistry = {
+export type FormActionsRegistry = {
 	register: (value: FormActionsValue | null) => void;
 };
 
@@ -93,34 +93,4 @@ export function useFormActions(): FormActionsValue | null {
 /** Internal: the register callback for the nearest provider (used by the form). */
 export function useFormActionsRegistry(): FormActionsRegistry | null {
 	return useContext(FormActionsRegistryContext);
-}
-
-/**
- * Scopes a form and any external action bars that target it. Wrap the region
- * (e.g. header + form). The <NowForm> inside registers its actions here;
- * <NowFormActions> inside reads them. "Nearest form" = the form registered with
- * the nearest provider, so nested providers pair naturally.
- */
-export function NowFormActionsProvider({
-	children,
-}: {
-	children: React.ReactNode;
-}) {
-	const [value, setValue] = useState<FormActionsValue | null>(null);
-	const register = useCallback(
-		(next: FormActionsValue | null) => setValue(next),
-		[],
-	);
-	const registry = useMemo<FormActionsRegistry>(
-		() => ({ register }),
-		[register],
-	);
-
-	return (
-		<FormActionsRegistryContext.Provider value={registry}>
-			<FormActionsContext.Provider value={value}>
-				{children}
-			</FormActionsContext.Provider>
-		</FormActionsRegistryContext.Provider>
-	);
 }

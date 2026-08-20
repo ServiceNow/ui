@@ -32,12 +32,16 @@ vi.mock("../hooks/useGlideActions", () => ({
 	useGlideActions: vi.fn(),
 }));
 
-// Keep the real core (walkSchema, serializeFormFields, …) but stub the
-// UI-action execution so platform-action clicks don't hit the network.
+// Keep the real core (walkSchema, serializeFormFields, …) but stub the calls
+// that would hit the network — UI-action execution and data-lookup recompute.
 vi.mock("@servicenow/core-components", async (importOriginal) => {
 	const actual =
 		await importOriginal<typeof import("@servicenow/core-components")>();
-	return { ...actual, executeFormAction: vi.fn().mockResolvedValue({}) };
+	return {
+		...actual,
+		executeFormAction: vi.fn().mockResolvedValue({}),
+		runDataLookup: vi.fn().mockResolvedValue([]),
+	};
 });
 
 import {
@@ -45,6 +49,7 @@ import {
 	type FormActionsResult,
 	GlideWriteFailure,
 	type LoadGlideFormResult,
+	runDataLookup,
 	type WidgetContext,
 } from "@servicenow/core-components";
 import { useGlideActions } from "../hooks/useGlideActions";
@@ -53,7 +58,21 @@ import { useGlideForm } from "../hooks/useGlideForm";
 import { type SubmitResult, useGlideSubmit } from "../hooks/useGlideSubmit";
 import { dispatchWidget } from "../registry";
 import { NowField } from "./NowField";
-import { NowForm, UnknownFieldError } from "./NowForm";
+import {
+	NowForm,
+	NowFormProvider,
+	UnknownFieldError,
+	useFormDirty,
+} from "./NowForm";
+
+function DirtyProbe() {
+	const dirty = useFormDirty();
+	return (
+		<div data-testid="dirty-probe">
+			{String(dirty?.isDirty)}:{(dirty?.dirtyFields ?? []).join(",")}
+		</div>
+	);
+}
 
 /**
  * What `useGlideSubmit`'s `submit` really resolves with. The form reads
@@ -113,6 +132,19 @@ const simpleSchema = {
 		email: { type: "string" as const, title: "Email" },
 	},
 };
+
+// The classic data-lookup case: impact drives a recompute of priority.
+const lookupSchema = {
+	type: "object" as const,
+	properties: {
+		impact: { type: "string" as const, title: "Impact" },
+		priority: { type: "string" as const, title: "Priority" },
+	},
+};
+
+const priorityLookupFields = [
+	{ field: "impact", definitions: [{ name: "Priority", sysId: "dl_pri" }] },
+];
 
 beforeEach(() => {
 	vi.mocked(dispatchWidget).mockReturnValue(textWidget);
@@ -965,6 +997,93 @@ describe("NowForm — schema mode", () => {
 			expect(container.querySelector("legend")).toHaveTextContent("Details");
 		});
 	});
+
+	describe("dirty check", () => {
+		it("reports not dirty until a field is edited, then reports the changed field", () => {
+			render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "", email: "" }}
+					/>
+				</NowFormProvider>,
+			);
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+		});
+
+		it("clears once the edit is undone back to the baseline value", () => {
+			render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "Alice", email: "" }}
+					/>
+				</NowFormProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Bob" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:");
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+		});
+
+		it("resets to clean after a successful submit", async () => {
+			const onSubmit = vi.fn().mockResolvedValue(undefined);
+			render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "", email: "" }}
+						onSubmit={onSubmit}
+					/>
+				</NowFormProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:");
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:"),
+			);
+			// The just-saved value is the new baseline — editing back toward the
+			// old value is dirty again, not "still clean".
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+		});
+
+		it("stays dirty when submit fails", async () => {
+			const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
+			render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm
+						schema={simpleSchema}
+						defaultData={{ name: "", email: "" }}
+						onSubmit={onSubmit}
+					/>
+				</NowFormProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Alice" },
+			});
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() => expect(screen.getByText("boom")).toBeInTheDocument());
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:");
+		});
+	});
 });
 
 /* ─── table mode ─── */
@@ -1718,6 +1837,122 @@ describe("NowForm — table mode", () => {
 			expect(onCreated).toHaveBeenCalledWith("new99");
 			// Still no reload — the draft form is thrown away, not re-read.
 			expect(reload).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("dirty check", () => {
+		it("is dirty after an edit and clean again once save reloads the record", async () => {
+			const submit = vi.fn().mockResolvedValue(undefined);
+			const reload = vi.fn().mockResolvedValue(undefined);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Alice", email: "" } }),
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideSubmit).mockReturnValue({
+				submit,
+				status: "idle",
+				error: null,
+			});
+			const { rerender } = render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormProvider>,
+			);
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Bob" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+
+			fireEvent.click(screen.getByRole("button", { name: "Save" }));
+			await waitFor(() => expect(submit).toHaveBeenCalled());
+			// The Glide reload returns the saved value as the new baseline.
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Bob", email: "" } }),
+				error: null,
+				reload,
+			});
+			rerender(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormProvider>,
+			);
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:"),
+			);
+		});
+
+		it("reports a field a data lookup recomputed, which bypasses setValue", async () => {
+			vi.mocked(runDataLookup).mockResolvedValue([
+				{ name: "priority", value: "1", displayValue: "1 - Critical" },
+			]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					schema: lookupSchema,
+					data: { impact: "3", priority: "5" },
+					dataLookupFields: priorityLookupFields,
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-impact"), {
+				target: { value: "1" },
+			});
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent(
+					/^true:impact,priority$/,
+				),
+			);
+		});
+
+		it("clears a recomputed field again once a later lookup lands back on the loaded value", async () => {
+			vi.mocked(runDataLookup)
+				.mockResolvedValueOnce([
+					{ name: "priority", value: "1", displayValue: "1 - Critical" },
+				])
+				.mockResolvedValueOnce([
+					{ name: "priority", value: "5", displayValue: "5 - Planning" },
+				]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					schema: lookupSchema,
+					data: { impact: "3", priority: "5" },
+					dataLookupFields: priorityLookupFields,
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowFormProvider>
+					<DirtyProbe />
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormProvider>,
+			);
+			fireEvent.change(screen.getByTestId("field-impact"), {
+				target: { value: "1" },
+			});
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent(
+					/^true:impact,priority$/,
+				),
+			);
+			// Back to the loaded impact: the lookup recomputes the loaded priority
+			// too, so neither field is dirty anymore.
+			fireEvent.change(screen.getByTestId("field-impact"), {
+				target: { value: "3" },
+			});
+			await waitFor(() =>
+				expect(screen.getByTestId("dirty-probe")).toHaveTextContent(/^false:$/),
+			);
 		});
 	});
 

@@ -58,7 +58,9 @@ import {
 	useMemo,
 	useState,
 } from "react";
+import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
+import { type DirtyFields, useDirtyFields } from "../../hooks/useDirtyFields";
 import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
@@ -83,6 +85,11 @@ import {
 } from "./FormActionsContext";
 import { FormContext } from "./FormContext";
 import {
+	FormDirtyContext,
+	type FormDirtyValue,
+	useFormDirtyRegistry,
+} from "./FormDirtyContext";
+import {
 	buildDefaultActions,
 	type FormAction,
 	type FormActionConfirm,
@@ -94,6 +101,7 @@ import { NowFormActions } from "./NowFormActions";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
+export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
 // Re-exported from the form's own entry so the action bar and its provider are
 // bundled with <NowForm> — they share one React context only when they
 // live in the same entry (the build ships standalone, un-split entries).
@@ -101,9 +109,9 @@ export {
 	type FormActionsValue,
 	NowFormActions,
 	type NowFormActionsProps,
-	NowFormActionsProvider,
 	useFormActions,
 } from "./NowFormActions";
+export { NowFormProvider } from "./NowFormProvider";
 
 registerDefaultWidgets();
 
@@ -277,7 +285,7 @@ export type NowFormCommonProps = {
 	actions?: FormAction[];
 	/**
 	 * Suppress the built-in footer action bar. The actions are still computed
-	 * and published to the nearest {@link NowFormActionsProvider}, so you can
+	 * and published to the nearest {@link NowFormProvider}, so you can
 	 * render them elsewhere (e.g. a header) with `<NowFormActions>`.
 	 *
 	 * @default false
@@ -512,6 +520,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 	const [displayValues, setDisplayValues] = useState<Record<string, string>>(
 		{},
 	);
+	// Dirty tracking lives here rather than in SchemaDrivenForm because table
+	// mode is where both ends of it are: the baseline (the record as loaded) and
+	// the data-lookup recompute below, whose derived values bypass the form's
+	// own setValue. SchemaDrivenForm reads and publishes it.
+	const dirty = useDirtyFields();
+	const { markChanged: markDirty, rebase: rebaseDirty } = dirty;
 
 	// Recompute derived fields (e.g. priority from impact/urgency) as the user
 	// edits, via the table's data-lookup definitions.
@@ -528,8 +542,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 		if (form) {
 			setData(form.data);
 			setDisplayValues(form.displayValues);
+			// The record as loaded is the dirty-check baseline — "as last saved"
+			// after a post-save reload, so anything typed since either point counts
+			// as dirty and nothing else does.
+			rebaseDirty(form.data);
 		}
-	}, [form]);
+	}, [form, rebaseDirty]);
 
 	// Apply a field edit, then run any data lookups it triggers and merge the
 	// recomputed values + labels back in.
@@ -540,9 +558,14 @@ function GlideBackedForm(props: NowFormTableProps) {
 				if (!updates) return;
 				setData((d) => ({ ...d, ...updates.values }));
 				setDisplayValues((dv) => ({ ...dv, ...updates.displayValues }));
+				// These land in `data` directly, without passing through the form's
+				// setValue, so mark them dirty here — otherwise a field the lookup
+				// recomputed (incident priority, say) would be missing from
+				// `dirtyFields` even though it no longer matches the loaded record.
+				markDirty(updates.values);
 			});
 		},
-		[recompute, displayValues],
+		[recompute, displayValues, markDirty],
 	);
 
 	// Save, then re-fetch so the form reflects whatever the server changed
@@ -655,6 +678,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
+			dirty={dirty}
 			onSubmit={onSubmit}
 			defaultSave={saveAndRefresh}
 			onDelete={onDelete}
@@ -725,6 +749,12 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	 * reload does.
 	 */
 	serverMessages?: ValidationFormMessage[];
+	/**
+	 * Dirty tracker owned by table mode, which rebases it on every load/reload
+	 * and feeds it the values its data lookups derive. Schema mode has no such
+	 * external signal, so it tracks its own instead (see `ownDirty` below).
+	 */
+	dirty?: DirtyFields;
 };
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -758,6 +788,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		defaultDelete,
 		reload,
 		serverMessages = [],
+		dirty: dirtyProp,
 		children,
 	} = props;
 
@@ -772,6 +803,22 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 	const currentData = isControlled ? data : internalData;
 
+	// Which fields differ from the baseline, tracked incrementally as changes
+	// land (see useDirtyFields) rather than diffed field-by-field on every
+	// render. Table mode passes its own tracker in — its baseline is the loaded
+	// record, and it has derived values of its own to report; schema mode owns
+	// one whose baseline starts as whatever `currentData` is at mount and is
+	// rebased after a successful submit. Same controlled/uncontrolled split as
+	// `data` above, so `ownDirty` goes unused in table mode.
+	const ownDirty = useDirtyFields(currentData);
+	const {
+		isDirty,
+		dirtyFields,
+		markChanged: markDirty,
+		rebase: rebaseDirty,
+	} = dirtyProp ?? ownDirty;
+	useBeforeUnload(isDirty);
+
 	// Validation results from the last submit attempt. Field errors render
 	// beneath each field; form messages render as a summary above the footer.
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -785,6 +832,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			if (isControlled && !onChange) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
+			// Re-check only the field that just changed against the baseline —
+			// see useDirtyFields for why this is incremental rather than a
+			// full-form diff.
+			markDirty({ [name]: value });
 			// Editing a field clears its own stale error. The summary banner stays
 			// up as long as any field error remains — once the last one resolves,
 			// clear it too. This also covers a form message with no fieldErrors
@@ -802,7 +853,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			}
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange, fieldErrors, formMessages],
+		[currentData, isControlled, onChange, fieldErrors, formMessages, markDirty],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -996,6 +1047,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						}
 					}
 				}
+				// A resolved onSubmit/defaultSave means the save succeeded (a throw
+				// would have skipped straight to the catch below) — what was just
+				// saved is the new baseline. In table mode this is redundant with
+				// (but harmless alongside) the rebase GlideBackedForm does once its
+				// post-save reload lands.
+				rebaseDirty(currentData);
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
 				// failure — rethrow so it's loud in the console instead of hiding
@@ -1019,6 +1076,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			validateFieldByName,
 			mergeFieldErrors,
 			appendFormMessages,
+			rebaseDirty,
 		],
 	);
 
@@ -1133,7 +1191,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	// The single source of truth shared by the footer bar and any external
 	// <NowFormActions>. Provided to descendants below and — when a
-	// <NowFormActionsProvider> wraps this form — published up to it so bars
+	// <NowFormProvider> wraps this form — published up to it so bars
 	// rendered outside the form can bind to it.
 	const formActionsValue = useMemo<FormActionsValue>(
 		() => ({
@@ -1173,6 +1231,19 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		actionsRegistry?.register(formActionsValue);
 	}, [actionsRegistry, formActionsValue]);
 	useEffect(() => () => actionsRegistry?.register(null), [actionsRegistry]);
+
+	// Dirty state, published the same way as actions above but through its own
+	// context/registry (see FormDirtyContext) so a consumer that only wants
+	// isDirty isn't pulled into the action-bar API.
+	const formDirtyValue = useMemo<FormDirtyValue>(
+		() => ({ isDirty, dirtyFields }),
+		[isDirty, dirtyFields],
+	);
+	const dirtyRegistry = useFormDirtyRegistry();
+	useEffect(() => {
+		dirtyRegistry?.register(formDirtyValue);
+	}, [dirtyRegistry, formDirtyValue]);
+	useEffect(() => () => dirtyRegistry?.register(null), [dirtyRegistry]);
 
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
@@ -1254,162 +1325,164 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	return (
 		<FormContext.Provider value={ctxValue}>
-			<FormActionsContext.Provider value={formActionsValue}>
-				<form
-					id={formId}
-					className={`ds-form${className ? ` ${className}` : ""}`}
-					onSubmit={handleSubmit}
-					noValidate
-				>
-					{sections ? (
-						<>
-							{primarySections.map((section, sIdx) => (
-								<fieldset
-									key={section.sysId || sIdx}
-									className="ds-form__section"
-								>
-									{renderSectionRows(section)}
-								</fieldset>
-							))}
-							{tabSections.length === 1 && (
-								<fieldset
-									key={tabSections[0].sysId || "section-1"}
-									className="ds-form__section"
-								>
-									<legend className="ds-form__section-caption">
-										{tabSections[0].captionDisplay}
-									</legend>
-									{renderSectionRows(tabSections[0])}
-								</fieldset>
-							)}
-							{tabSections.length > 1 && (
-								<Tabs defaultValue={tabValue(tabSections[0], 0)}>
-									<TabsList>
+			<FormDirtyContext.Provider value={formDirtyValue}>
+				<FormActionsContext.Provider value={formActionsValue}>
+					<form
+						id={formId}
+						className={`ds-form${className ? ` ${className}` : ""}`}
+						onSubmit={handleSubmit}
+						noValidate
+					>
+						{sections ? (
+							<>
+								{primarySections.map((section, sIdx) => (
+									<fieldset
+										key={section.sysId || sIdx}
+										className="ds-form__section"
+									>
+										{renderSectionRows(section)}
+									</fieldset>
+								))}
+								{tabSections.length === 1 && (
+									<fieldset
+										key={tabSections[0].sysId || "section-1"}
+										className="ds-form__section"
+									>
+										<legend className="ds-form__section-caption">
+											{tabSections[0].captionDisplay}
+										</legend>
+										{renderSectionRows(tabSections[0])}
+									</fieldset>
+								)}
+								{tabSections.length > 1 && (
+									<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+										<TabsList>
+											{tabSections.map((section, tIdx) => (
+												<TabsTrigger
+													key={section.sysId || tIdx}
+													value={tabValue(section, tIdx)}
+												>
+													{section.captionDisplay}
+												</TabsTrigger>
+											))}
+										</TabsList>
 										{tabSections.map((section, tIdx) => (
-											<TabsTrigger
+											<TabsContent
 												key={section.sysId || tIdx}
 												value={tabValue(section, tIdx)}
 											>
-												{section.captionDisplay}
-											</TabsTrigger>
+												{renderSectionRows(section)}
+											</TabsContent>
 										))}
-									</TabsList>
-									{tabSections.map((section, tIdx) => (
-										<TabsContent
-											key={section.sysId || tIdx}
-											value={tabValue(section, tIdx)}
-										>
-											{renderSectionRows(section)}
-										</TabsContent>
-									))}
-								</Tabs>
-							)}
-						</>
-					) : (
-						fields.map((field) => (
-							<FieldRenderer
-								key={field.name}
-								field={field}
-								override={overrides.byName[field.name]}
-								value={currentData[field.name]}
-								displayValue={displayValues[field.name]}
-								setValue={setValue}
-								formReadOnly={readOnly || busy}
-								formDisplayMode={displayMode}
-								errors={fieldErrors[field.name]}
-								onOptionsChange={setFieldOptions}
-							/>
-						))
-					)}
-					{/* Messages the server sent with the record (scope conflicts, its
-					    last error). Kept in their own block, above the validation
-					    summary: they're server state about the record rather than a
-					    verdict on the user's current input, and they persist until the
-					    form reloads. */}
-					{serverMessages.length > 0 && (
-						<div
-							className="ds-form__messages ds-form__messages--server"
-							// An error here is a read failure or an ACL denial — the same
-							// severity the submit banner announces assertively, so it
-							// shouldn't wait for a gap in speech. Anything else is context
-							// about the record and stays polite.
-							role={
-								serverMessages.some((m) => m.level === "error")
-									? "alert"
-									: "status"
-							}
-						>
-							{serverMessages.map((m, i) => (
-								<p
-									key={i}
-									className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
-								>
-									{m.message}
-								</p>
-							))}
-						</div>
-					)}
-					{/* Validation summary — the aggregate mandatory/error messages
-					    (and any consumer-supplied form messages) from the last submit
-					    attempt. */}
-					{formMessages.length > 0 && (
-						<div className="ds-form__messages" role="alert">
-							{formMessages.map((m, i) => (
-								<p
-									key={i}
-									className={`ds-form__message ds-form__message--${m.level}`}
-								>
-									{m.message}
-								</p>
-							))}
-						</div>
-					)}
-					{/* Footer bar — reads the same context as any external
-					    <NowFormActions>. `hideActions` suppresses it while still
-					    publishing the actions for a header/toolbar to render. */}
-					{!hideActions && <NowFormActions />}
-				</form>
-				{/* Confirmation for any action with `confirm` (e.g. the built-in
-				    Delete) — a real dialog rather than window.confirm. Portaled, so
-				    it works even when the triggering button is an external
-				    <NowFormActions> in a header. */}
-				<AlertDialog
-					open={confirming !== null}
-					onOpenChange={(open) => {
-						if (!open) setConfirming(null);
-					}}
-				>
-					{confirmPrompt && (
-						<AlertDialogContent>
-							<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
-							{confirmPrompt.description && (
-								<AlertDialogDescription>
-									{confirmPrompt.description}
-								</AlertDialogDescription>
-							)}
-							<AlertDialogFooter>
-								<AlertDialogCancel asChild>
-									<Button variant="secondary">
-										{confirmPrompt.cancelLabel}
-									</Button>
-								</AlertDialogCancel>
-								<AlertDialogAction asChild>
-									<Button
-										variant={confirmPrompt.confirmVariant}
-										onClick={() => {
-											const action = confirming;
-											setConfirming(null);
-											if (action) void executeAction(action);
-										}}
+									</Tabs>
+								)}
+							</>
+						) : (
+							fields.map((field) => (
+								<FieldRenderer
+									key={field.name}
+									field={field}
+									override={overrides.byName[field.name]}
+									value={currentData[field.name]}
+									displayValue={displayValues[field.name]}
+									setValue={setValue}
+									formReadOnly={readOnly || busy}
+									formDisplayMode={displayMode}
+									errors={fieldErrors[field.name]}
+									onOptionsChange={setFieldOptions}
+								/>
+							))
+						)}
+						{/* Messages the server sent with the record (scope conflicts, its
+						    last error). Kept in their own block, above the validation
+						    summary: they're server state about the record rather than a
+						    verdict on the user's current input, and they persist until the
+						    form reloads. */}
+						{serverMessages.length > 0 && (
+							<div
+								className="ds-form__messages ds-form__messages--server"
+								// An error here is a read failure or an ACL denial — the same
+								// severity the submit banner announces assertively, so it
+								// shouldn't wait for a gap in speech. Anything else is context
+								// about the record and stays polite.
+								role={
+									serverMessages.some((m) => m.level === "error")
+										? "alert"
+										: "status"
+								}
+							>
+								{serverMessages.map((m, i) => (
+									<p
+										key={i}
+										className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
 									>
-										{confirmPrompt.confirmLabel}
-									</Button>
-								</AlertDialogAction>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					)}
-				</AlertDialog>
-			</FormActionsContext.Provider>
+										{m.message}
+									</p>
+								))}
+							</div>
+						)}
+						{/* Validation summary — the aggregate mandatory/error messages
+						    (and any consumer-supplied form messages) from the last submit
+						    attempt. */}
+						{formMessages.length > 0 && (
+							<div className="ds-form__messages" role="alert">
+								{formMessages.map((m, i) => (
+									<p
+										key={i}
+										className={`ds-form__message ds-form__message--${m.level}`}
+									>
+										{m.message}
+									</p>
+								))}
+							</div>
+						)}
+						{/* Footer bar — reads the same context as any external
+						    <NowFormActions>. `hideActions` suppresses it while still
+						    publishing the actions for a header/toolbar to render. */}
+						{!hideActions && <NowFormActions />}
+					</form>
+					{/* Confirmation for any action with `confirm` (e.g. the built-in
+					    Delete) — a real dialog rather than window.confirm. Portaled, so
+					    it works even when the triggering button is an external
+					    <NowFormActions> in a header. */}
+					<AlertDialog
+						open={confirming !== null}
+						onOpenChange={(open) => {
+							if (!open) setConfirming(null);
+						}}
+					>
+						{confirmPrompt && (
+							<AlertDialogContent>
+								<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
+								{confirmPrompt.description && (
+									<AlertDialogDescription>
+										{confirmPrompt.description}
+									</AlertDialogDescription>
+								)}
+								<AlertDialogFooter>
+									<AlertDialogCancel asChild>
+										<Button variant="secondary">
+											{confirmPrompt.cancelLabel}
+										</Button>
+									</AlertDialogCancel>
+									<AlertDialogAction asChild>
+										<Button
+											variant={confirmPrompt.confirmVariant}
+											onClick={() => {
+												const action = confirming;
+												setConfirming(null);
+												if (action) void executeAction(action);
+											}}
+										>
+											{confirmPrompt.confirmLabel}
+										</Button>
+									</AlertDialogAction>
+								</AlertDialogFooter>
+							</AlertDialogContent>
+						)}
+					</AlertDialog>
+				</FormActionsContext.Provider>
+			</FormDirtyContext.Provider>
 		</FormContext.Provider>
 	);
 }
