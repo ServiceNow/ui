@@ -60,4 +60,25 @@ describe("useDirtyCheck", () => {
 		const { result } = renderHook(() => useDirtyCheck({}, {}));
 		expect(result.current.isDirty).toBe(false);
 	});
+
+	it("treats a platform date-time and its datetime-local widget shape as equal", () => {
+		const { result } = renderHook(() =>
+			useDirtyCheck(
+				{ opened_at: "2026-08-18 11:00:00" },
+				{ opened_at: "2026-08-18T11:00" },
+			),
+		);
+		expect(result.current.isDirty).toBe(false);
+	});
+
+	it("detects a real change between two date-time values", () => {
+		const { result } = renderHook(() =>
+			useDirtyCheck(
+				{ opened_at: "2026-08-18 11:00:00" },
+				{ opened_at: "2026-08-18T12:00" },
+			),
+		);
+		expect(result.current.isDirty).toBe(true);
+		expect(result.current.dirtyFields).toEqual(["opened_at"]);
+	});
 });

@@ -484,7 +484,7 @@ const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;
  * either side in the wrong zone would invent a difference rather than resolve
  * one. Returns `undefined` for anything that isn't a date/time.
  */
-function canonicalDateTime(text: string): string | undefined {
+export function canonicalDateTime(text: string): string | undefined {
 	const parts = DATE_TIME_TEXT.exec(text);
 	if (!parts) return undefined;
 	return `${parts[1]} ${parts[2] ?? "00:00"}${parts[3] ?? ":00"}`;

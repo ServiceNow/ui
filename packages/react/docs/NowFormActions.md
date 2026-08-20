@@ -5,7 +5,7 @@ A form's action bar, rendered wherever you want it.
 ```ts
 import {
 	NowFormActions,
-	NowFormActionsProvider,
+	NowFormProvider,
 	useFormActions,
 } from "@servicenow/react-components/NowForm";
 ```
@@ -145,7 +145,7 @@ A header is a sibling or an ancestor of the form, so it can't read the form's
 descendant context. And HTML's `form=` attribute only helps submit buttons — Delete
 and the platform actions need JS handlers.
 
-`NowFormActionsProvider` solves both. Wrap the region; the form registers its live
+`NowFormProvider` solves both. Wrap the region; the form registers its live
 action state into the nearest provider, and any `NowFormActions` under that provider
 renders the nearest form's actions. Every instance shares one run state, so pressing
 a button in one bar disables the others and shows the same errors.

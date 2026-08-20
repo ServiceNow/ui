@@ -12,6 +12,7 @@ export type { Tester, UIOptions, WidgetContext } from "./context";
 export {
 	type ChoiceDataBatchVariables,
 	type ChoiceDataVariables,
+	canonicalDateTime,
 	deleteRecord,
 	type ExecuteFormActionParams,
 	type ExecuteFormActionResult,

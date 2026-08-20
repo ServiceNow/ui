@@ -5,7 +5,7 @@
  *
  *     const { isDirty, dirtyFields } = useDirtyCheck(initialData, data)
  *
- * `<NowForm>` exposes the same result shape via `useFormActions().
+ * `<NowForm>` exposes the same result shape via `useFormDirty().
  * isDirty`/`dirtyFields` — most consumers read that instead of calling this
  * directly. Internally it tracks dirty fields incrementally at the point
  * each field changes (see `fieldsEqual` below) rather than diffing every
@@ -14,12 +14,15 @@
  * one-off check (e.g. "did anything change since load?") where there's no
  * single choke point per-field changes flow through.
  *
- * Values are compared per-key: primitives by `Object.is`, everything else
- * (arrays, nested objects — e.g. a multi-select's value list) by JSON
- * serialization, so a same-content-different-reference value isn't reported
- * as dirty.
+ * Values are compared per-key: date/times by `canonicalDateTime` (so the
+ * platform's `2026-08-18 11:00:00` and a `datetime-local` widget's
+ * `2026-08-18T11:00` compare equal), other primitives by `Object.is`, and
+ * everything else (arrays, nested objects — e.g. a multi-select's value
+ * list) by JSON serialization, so a same-content-different-reference value
+ * isn't reported as dirty.
  */
 
+import { canonicalDateTime } from "@servicenow/core-components";
 import { useMemo } from "react";
 
 export type DirtyCheckResult = {
@@ -36,6 +39,11 @@ export type DirtyCheckResult = {
  */
 export function fieldsEqual(a: unknown, b: unknown): boolean {
 	if (Object.is(a, b)) return true;
+	if (typeof a === "string" && typeof b === "string") {
+		const canonicalA = canonicalDateTime(a);
+		if (canonicalA !== undefined && canonicalA === canonicalDateTime(b))
+			return true;
+	}
 	if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
 	return JSON.stringify(a) === JSON.stringify(b);
 }
