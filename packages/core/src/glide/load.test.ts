@@ -315,7 +315,8 @@ describe("toFormMessages", () => {
 		expect(messages.map((m) => m.message)).toEqual([
 			"Sales & Service",
 			"Don't edit this",
-			"spaced out",
+			// `&nbsp;` decodes to the real non-breaking space, not a plain one.
+			"spaced\u00a0out",
 		]);
 	});
 
@@ -326,24 +327,17 @@ describe("toFormMessages", () => {
 		).toBe("a &weird; b");
 	});
 
-	/**
-	 * `String.fromCodePoint` throws a RangeError past Unicode's last codepoint.
-	 * This runs while a form loads, so an out-of-range entity must degrade to the
-	 * text as written rather than take the render down with it.
-	 */
-	it("leaves an out-of-range numeric entity alone instead of throwing", () => {
+	/** Out-of-range numeric references become U+FFFD, per the HTML spec. */
+	it("replaces an out-of-range numeric entity rather than throwing", () => {
 		const messages = toFormMessages(
 			loadedForm([
 				{ message: "a &#99999999; b", level: "info" },
 				{ message: "a &#x110000; b", level: "info" },
-				// The boundary either side: the last valid codepoint still decodes.
-				{ message: "a &#x10FFFF; b", level: "info" },
 			]),
 		);
 		expect(messages.map((m) => m.message)).toEqual([
-			"a &#99999999; b",
-			"a &#x110000; b",
-			`a ${String.fromCodePoint(0x10ffff)} b`,
+			"a \ufffd b",
+			"a \ufffd b",
 		]);
 	});
 

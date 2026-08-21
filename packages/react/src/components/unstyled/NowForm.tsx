@@ -36,6 +36,7 @@ import {
 	isJournalInternalType,
 	type Option,
 	serializeFormFields,
+	stripMessageHtml,
 	toFieldContext,
 	toFormMessages,
 	toGlideWriteError,
@@ -160,6 +161,30 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 
 /** A form-level message (mandatory/error summary, or consumer-supplied). */
 export type FormMessage = ValidationFormMessage;
+
+/** How the form renders server-authored messages. */
+export type FormMessageOptions = {
+	/**
+	 * Also render the server's raw failure detail alongside the friendly message.
+	 *
+	 * The platform's abort text names the business rule and its sys_id — exactly
+	 * what a developer or admin wants and what an end user should not be shown, so
+	 * it's off by default. Turn it on for admin consoles and dev surfaces.
+	 */
+	showServerDetail?: boolean;
+	/**
+	 * Reduce business-rule messages to their text content before rendering.
+	 * On by default: a rule may pass markup to `gs.addInfoMessage`, and a surface
+	 * rendering text would show it verbatim.
+	 *
+	 * Pass `false` to keep the text exactly as sent — worth it if your rules
+	 * write literal markup they expect to survive, since stripping costs an
+	 * encoded `&lt;tag&gt;`.
+	 *
+	 * @default true
+	 */
+	stripMarkup?: boolean;
+};
 
 /**
  * Thrown by `validateField(name)` for a name not in this form. Distinct from
@@ -314,14 +339,8 @@ export type NowFormCommonProps = {
 	 * @default "Cancel"
 	 */
 	cancelLabel?: string;
-	/**
-	 * Also render the server's raw failure detail alongside the friendly message.
-	 *
-	 * The platform's abort text names the business rule and its sys_id — exactly
-	 * what a developer or admin wants and what an end user should not be shown, so
-	 * it's off by default. Turn it on for admin consoles and dev surfaces.
-	 */
-	showServerDetail?: boolean;
+	/** How the form renders server-authored messages. */
+	messageOptions?: FormMessageOptions;
 	/**
 	 * Render every field read-only. A per-field `ui:readonly` (or
 	 * `<NowField readOnly>`) still wins, so individual fields can opt back
@@ -427,12 +446,16 @@ export function NowForm(props: NowFormProps) {
  * paths: a before rule fires on both, so both can come back `partial`.
  */
 function toSaveOutcome(result: SubmitResult): DefaultSaveOutcome | undefined {
-	if (result.status === "success") return undefined;
+	// Messages count as something to report: a rule can narrate a save it
+	// allowed, and that wording is only in this response.
+	if (result.status === "success" && result.serverMessages.length === 0)
+		return undefined;
 	return {
 		fieldErrors: result.fieldErrors,
 		// Every reported field is one we submitted and the server stored
 		// differently — the case the user has no other way to notice.
 		replacedFields: result.fieldWriteErrors.map((fe) => fe.field),
+		serverMessages: result.serverMessages,
 	};
 }
 
@@ -458,7 +481,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		cancelLabel,
 		readOnly,
 		displayMode,
-		showServerDetail,
+		messageOptions,
 		children,
 	} = props;
 
@@ -605,9 +628,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
 	// a consumer `onDelete` intercept; `onDeleted` (navigation) fires after.
-	const deleteRecord = useCallback(async () => {
-		await remove();
-	}, [remove]);
+	const deleteRecord = useCallback(async () => remove(), [remove]);
 
 	// Map the server-fetched platform UI Actions (Resolve, etc.) into the form's
 	// action model. Save/update/delete verbs are dropped — the built-in
@@ -698,7 +719,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			cancelLabel={cancelLabel}
 			readOnly={readOnly}
 			displayMode={displayMode}
-			showServerDetail={showServerDetail}
+			messageOptions={messageOptions}
 			serverMessages={serverMessages}
 			glideTable={table}
 			glideSysId={loadSysId}
@@ -720,6 +741,8 @@ type DefaultSaveOutcome = {
 	fieldErrors: Record<string, string[]>;
 	/** Fields the server stored with a different value than we submitted. */
 	replacedFields: string[];
+	/** What the rules that ran said, in their own words. */
+	serverMessages: ValidationFormMessage[];
 };
 
 /**
@@ -737,7 +760,8 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	defaultSave?: (
 		data: Record<string, unknown>,
 	) => Promise<DefaultSaveOutcome | undefined>;
-	defaultDelete?: () => Promise<void>;
+	/** Resolves with what the rules that ran said while allowing the delete. */
+	defaultDelete?: () => Promise<ValidationFormMessage[]>;
 	deletable?: boolean;
 	/** Server-fetched platform actions (Resolve, etc.) woven into the defaults. */
 	extraActions?: FormAction[];
@@ -781,7 +805,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		cancelLabel = "Cancel",
 		readOnly = false,
 		displayMode = "edit",
-		showServerDetail = false,
+		messageOptions,
 		glideTable,
 		glideSysId,
 		defaultSave,
@@ -967,6 +991,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// defaultSave is wired.
 	const hasSubmit = !!onSubmit || !!defaultSave;
 	const [submitting, setSubmitting] = useState(false);
+	// Primitives, not the object: a consumer passing `{{ … }}` inline hands over a
+	// new object every render, which would invalidate every memo below.
+	const { showServerDetail = false, stripMarkup = true } = messageOptions ?? {};
 	const [submitError, setSubmitError] = useState<GlideWriteError | null>(null);
 
 	// Consumer-facing setters (exposed on the submit event) merge/append instead
@@ -980,6 +1007,22 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			setFormMessages((prev) => [...prev, ...messages]);
 		},
 		[],
+	);
+	// Server-authored messages only — never our own validation text, whose
+	// wording we control.
+	const appendServerMessages = useCallback(
+		(messages: ValidationFormMessage[] | undefined) => {
+			if (!messages?.length) return;
+			const next = stripMarkup
+				? messages
+						.map((m) => ({ ...m, message: stripMessageHtml(m.message) }))
+						// `<b></b>` passes the raw-text check upstream but strips to
+						// nothing; appending it would render an empty alert.
+						.filter((m) => m.message !== "")
+				: messages;
+			if (next.length > 0) appendFormMessages(next);
+		},
+		[appendFormMessages, stripMarkup],
 	);
 
 	// Validate one field by name through the engine (exposed on the submit event).
@@ -1034,7 +1077,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					// so: the write looks like a success on the wire, so this is the
 					// only signal the user gets that their input was discarded.
 					if (outcome) {
-						mergeFieldErrors(outcome.fieldErrors);
+						if (Object.keys(outcome.fieldErrors).length > 0)
+							mergeFieldErrors(outcome.fieldErrors);
+						// The rule's wording first; the summary below only names fields.
+						appendServerMessages(outcome.serverMessages);
 						if (outcome.replacedFields.length > 0) {
 							appendFormMessages([
 								{
@@ -1061,7 +1107,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// Normalize so the banner shows the user-safe reason (e.g. "This change
 				// was blocked by a rule on the server.") instead of the transport
 				// layer's "Request failed with status code 403".
-				setSubmitError(toGlideWriteError(err));
+				const writeError = toGlideWriteError(err);
+				setSubmitError(writeError);
+				// Shown alongside the generic banner, not instead of it: the banner
+				// reports the failure, these say why.
+				appendServerMessages(writeError.serverMessages);
 			} finally {
 				setSubmitting(false);
 			}
@@ -1076,6 +1126,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			validateFieldByName,
 			mergeFieldErrors,
 			appendFormMessages,
+			appendServerMessages,
 			rebaseDirty,
 		],
 	);
@@ -1096,11 +1147,20 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				});
 			}
 			if (!defaultPrevented && defaultDelete) {
-				await defaultDelete();
+				// Shown before `onDeleted` navigates: a consumer that replaces the
+				// form immediately should read these itself instead.
+				appendServerMessages(await defaultDelete());
 			}
 			onDeleted?.();
 		};
-	}, [hasDelete, onDelete, defaultDelete, onDeleted, currentData]);
+	}, [
+		hasDelete,
+		onDelete,
+		defaultDelete,
+		onDeleted,
+		currentData,
+		appendServerMessages,
+	]);
 
 	// Context handed to every action handler/predicate.
 	const actionCtx = useMemo<FormActionContext>(
@@ -1160,12 +1220,17 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			try {
 				await action.onClick(actionCtx);
 			} catch (err) {
-				setActionError(err instanceof Error ? err.message : String(err));
+				// Normalized, not stringified: `err.message` alone drops the rule's
+				// own reason, and a blocked delete arrives here rather than in
+				// handleSubmit.
+				const writeError = toGlideWriteError(err);
+				setActionError(writeError.message);
+				appendServerMessages(writeError.serverMessages);
 			} finally {
 				setBusyAction(null);
 			}
 		},
-		[actionCtx],
+		[actionCtx, appendServerMessages],
 	);
 
 	// The action awaiting confirmation (drives the <AlertDialog> below). An

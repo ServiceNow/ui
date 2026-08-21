@@ -8,8 +8,12 @@
  *
  * A business rule can block a delete just as it can block a save, so `error`
  * carries the normalized {@link GlideWriteError} — `error.message` is safe to
- * show, `error.kind === 'business-rule-abort'` identifies the block, and
- * `error.detail` keeps the server's own text for logs.
+ * show, `error.kind === 'business-rule-abort'` identifies the block,
+ * `error.detail` keeps the server's own text for logs, and
+ * `error.serverMessages` holds what the rule said for itself.
+ *
+ * `remove` resolves with the messages from a delete the server *allowed* — the
+ * record is gone, so nothing else carries them.
  *
  * `status` is a small state machine: 'idle' → 'deleting' → 'idle' (or 'error').
  */
@@ -17,16 +21,22 @@
 import {
 	deleteRecord,
 	type GlideWriteError,
+	readSessionMessages,
 	toGlideWriteError,
+	type ValidationFormMessage,
 } from "@servicenow/core-components";
 import { useCallback, useState } from "react";
 
 export type DeleteStatus = "idle" | "deleting" | "error";
 
 export type UseGlideDeleteResult = {
-	remove: () => Promise<void>;
+	/** Resolves with what the rules that ran said, `[]` when they said nothing. */
+	remove: () => Promise<ValidationFormMessage[]>;
 	status: DeleteStatus;
-	/** The last failure: show `error.message`, branch on `error.kind`. */
+	/**
+	 * The last failure: show `error.message`, branch on `error.kind`, and prefer
+	 * `error.serverMessages` when a rule explained the refusal itself.
+	 */
 	error: GlideWriteError | null;
 };
 
@@ -41,8 +51,9 @@ export function useGlideDelete(
 		setStatus("deleting");
 		setError(null);
 		try {
-			await deleteRecord(table, sysId);
+			const body = await deleteRecord(table, sysId);
 			setStatus("idle");
+			return readSessionMessages(body);
 		} catch (e: unknown) {
 			setStatus("error");
 			setError(toGlideWriteError(e));

@@ -85,8 +85,16 @@ function submitResult(overrides: Partial<SubmitResult> = {}): SubmitResult {
 		fieldErrors: {},
 		fieldWriteErrors: [],
 		serverValues: {},
+		serverMessages: [],
 		...overrides,
 	};
+}
+
+/** Submit the rendered form, narrowing the query result rather than casting it. */
+function submitForm(container: HTMLElement) {
+	const form = container.querySelector("form");
+	if (!form) throw new Error("expected a <form> to be rendered");
+	fireEvent.submit(form);
 }
 
 function makeFormResult(
@@ -159,7 +167,7 @@ beforeEach(() => {
 		error: null,
 	});
 	vi.mocked(useGlideDelete).mockReturnValue({
-		remove: vi.fn().mockResolvedValue(undefined),
+		remove: vi.fn().mockResolvedValue([]),
 		status: "idle",
 		error: null,
 	});
@@ -1295,7 +1303,11 @@ describe("NowForm — table mode", () => {
 			error: null,
 		});
 		const { container } = render(
-			<NowForm table="incident" sysId="abc123" showServerDetail />,
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				messageOptions={{ showServerDetail: true }}
+			/>,
 		);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(screen.getByText(detail)).toBeInTheDocument());
@@ -1371,6 +1383,82 @@ describe("NowForm — table mode", () => {
 		expect(
 			screen.queryByText(/the server replaced what you entered/),
 		).not.toBeInTheDocument();
+	});
+
+	// A rule's message arrives on a save it allowed too, so a clean `status`
+	// can't be the signal to skip it.
+	it("shows a message a rule pushed during a successful save", async () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockResolvedValue(
+				submitResult({
+					serverMessages: [
+						{ level: "info", message: "claim queued for review" },
+					],
+				}),
+			),
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		submitForm(container);
+
+		await waitFor(() =>
+			expect(screen.getByText("claim queued for review")).toBeInTheDocument(),
+		);
+		// It narrated a save it allowed — not a failure, and nothing was replaced.
+		expect(
+			screen.queryByText(/the server replaced what you entered/),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText(/blocked by a rule|couldn't be saved/i),
+		).not.toBeInTheDocument();
+	});
+
+	// A refused write can now say why: the rule's reason shows alongside our
+	// generic banner, not instead of it.
+	it("shows a message a rule pushed while blocking the save", async () => {
+		const blocked = new GlideWriteFailure({
+			kind: "business-rule-abort",
+			message: "This change was blocked by a rule on the server.",
+			detail:
+				"Operation against file 'x_1234_expense_claim' was aborted by Business Rule 'Claim — block save^c5e3'. Business Rule Stack:Claim — block save",
+			businessRule: "Claim — block save",
+			status: 403,
+			serverMessages: [
+				{
+					level: "info",
+					message: "demo: this claim is locked and may not be saved",
+				},
+			],
+			cause: new Error("Request failed with status code 403"),
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockRejectedValue(blocked),
+			status: "error",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		submitForm(container);
+
+		await waitFor(() =>
+			expect(
+				screen.getByText("demo: this claim is locked and may not be saved"),
+			).toBeInTheDocument(),
+		);
+		// Alongside, not instead of: the banner still reports the failure.
+		expect(
+			screen.getByText("This change was blocked by a rule on the server."),
+		).toBeInTheDocument();
 	});
 
 	/**
@@ -1541,7 +1629,7 @@ describe("NowForm — table mode", () => {
 	});
 
 	it("runs the Glide delete then onDeleted when Delete is clicked", async () => {
-		const remove = vi.fn().mockResolvedValue(undefined);
+		const remove = vi.fn().mockResolvedValue([]);
 		const onDeleted = vi.fn();
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
@@ -1564,7 +1652,7 @@ describe("NowForm — table mode", () => {
 	});
 
 	it("skips the Glide delete when onDelete calls preventDefault", async () => {
-		const remove = vi.fn().mockResolvedValue(undefined);
+		const remove = vi.fn().mockResolvedValue([]);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
 			error: null,
@@ -1598,6 +1686,185 @@ describe("NowForm — table mode", () => {
 		expect(
 			screen.queryByRole("button", { name: "Delete" }),
 		).not.toBeInTheDocument();
+	});
+
+	/** Click Delete and confirm the dialog. */
+	async function confirmDelete() {
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+	}
+
+	/** Delete runs as a form action, so its messages take a separate path. */
+	describe("delete — what the rules said", () => {
+		it("shows a message a rule pushed while blocking the delete", async () => {
+			const remove = vi.fn().mockRejectedValue(
+				new GlideWriteFailure({
+					kind: "business-rule-abort",
+					message: "This change was blocked by a rule on the server.",
+					detail:
+						"Operation against file 'x_1234_expense_claim' was aborted by Business Rule 'Claim — block delete^d541'. Business Rule Stack:Claim — block delete",
+					businessRule: "Claim — block delete",
+					status: 403,
+					serverMessages: [
+						{
+							level: "info",
+							message: "demo: an approved claim may not be deleted",
+						},
+					],
+					cause: new Error("Request failed with status code 403"),
+				}),
+			);
+			const onDeleted = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "error",
+				error: null,
+			});
+			render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("demo: an approved claim may not be deleted"),
+				).toBeInTheDocument(),
+			);
+			// Alongside the generic banner, and the record is still there.
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument();
+			expect(onDeleted).not.toHaveBeenCalled();
+		});
+
+		it("shows a message a rule pushed while allowing the delete", async () => {
+			const remove = vi
+				.fn()
+				.mockResolvedValue([
+					{ level: "info", message: "Linked tasks were reassigned." },
+				]);
+			const onDeleted = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("Linked tasks were reassigned."),
+				).toBeInTheDocument(),
+			);
+			expect(onDeleted).toHaveBeenCalledOnce();
+		});
+
+		/** A rule may pass markup to `gs.addInfoMessage`; the form renders text. */
+		it("strips markup from a rule's message by default", async () => {
+			const remove = vi
+				.fn()
+				.mockResolvedValue([
+					{ level: "info", message: "<b>Linked</b> tasks reassigned." },
+				]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("Linked tasks reassigned."),
+				).toBeInTheDocument(),
+			);
+		});
+
+		it("keeps the text verbatim when stripMarkup is off", async () => {
+			const remove = vi
+				.fn()
+				.mockResolvedValue([{ level: "info", message: "<b>Linked</b> tasks" }]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					messageOptions={{ stripMarkup: false }}
+				/>,
+			);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(screen.getByText("<b>Linked</b> tasks")).toBeInTheDocument(),
+			);
+		});
+
+		it("drops a message that strips to nothing", async () => {
+			const remove = vi
+				.fn()
+				.mockResolvedValue([{ level: "info", message: "<b></b>" }]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			await confirmDelete();
+
+			await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+			// No empty message element, and so no empty alert.
+			expect(container.querySelector(".ds-form__message")).toBeNull();
+		});
+
+		/** `executeAction` runs every action, so it must not replace their wording. */
+		it("keeps a consumer action's own error message", async () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const onDelete = vi.fn(() => {
+				throw new Error("pick a reason before deleting");
+			});
+			render(<NowForm table="incident" sysId="abc123" onDelete={onDelete} />);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("pick a reason before deleting"),
+				).toBeInTheDocument(),
+			);
+		});
 	});
 
 	/* ─── server form messages ─── */
@@ -1842,7 +2109,7 @@ describe("NowForm — table mode", () => {
 
 	describe("dirty check", () => {
 		it("is dirty after an edit and clean again once save reloads the record", async () => {
-			const submit = vi.fn().mockResolvedValue(undefined);
+			const submit = vi.fn().mockResolvedValue(submitResult());
 			const reload = vi.fn().mockResolvedValue(undefined);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Alice", email: "" } }),
@@ -2514,7 +2781,7 @@ describe("NowForm — data-type validators", () => {
 	};
 
 	it("blocks submit when the built-in ph_number rule rejects the value, and passes once fixed", async () => {
-		const submit = vi.fn().mockResolvedValue({});
+		const submit = vi.fn().mockResolvedValue(submitResult());
 		vi.mocked(useGlideSubmit).mockReturnValue({
 			submit,
 			status: "idle",

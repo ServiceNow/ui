@@ -83,6 +83,7 @@ Result of a save.
 | `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into a form's inline errors. |
 | `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
 | `serverValues` | `Record<string, string>` | Yes | - | What the server actually stored, for fields it reported on. |
+| `serverMessages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said, via `gs.addInfoMessage`. Not a failure signal: a rule may narrate a save it allowed. |
 
 ### `UseGlideSubmitResult`
 
@@ -90,7 +91,7 @@ Result of a save.
 | --- | --- | --- | --- | --- |
 | `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - |  |
 | `status` | `SubmitStatus` | Yes | - |  |
-| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`. |
+| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Insert vs. update
@@ -113,6 +114,10 @@ if (sysId) navigate(`/incident/${sysId}`);
 
 `status` moves `'idle'` → `'saving'` → `'idle'`, or `'error'` on failure. `error`
 holds the message.
+
+A rule that refused the write may have said why, on `error.serverMessages` — the
+same messages a resolved save reports as `SubmitResult.serverMessages`. Prefer
+them over `error.message`, which is only our generic per-kind wording.
 
 `submit` **rethrows** after recording the error, so a caller that awaits it must
 handle the rejection — including inside `NowForm`'s `onSubmit`, where a throw

@@ -26,10 +26,13 @@ const SAVED: SaveRecordResult = {
 	status: "success",
 	fieldErrors: [],
 	serverValues: {},
+	serverMessages: [],
 };
 
 /** The failure a business rule abort produces, as core normalizes it. */
-function abortFailure(): GlideWriteFailure {
+function abortFailure(
+	serverMessages?: GlideWriteError["serverMessages"],
+): GlideWriteFailure {
 	const error: GlideWriteError = {
 		kind: "business-rule-abort",
 		message: "This change was blocked by a rule on the server.",
@@ -37,6 +40,7 @@ function abortFailure(): GlideWriteFailure {
 			"Operation against file 'incident' was aborted by Business Rule 'Block save^abc'. Business Rule Stack:Block save",
 		businessRule: "Block save",
 		status: 403,
+		...(serverMessages ? { serverMessages } : {}),
 		cause: new Error("Request failed with status code 403"),
 	};
 	return new GlideWriteFailure(error);
@@ -166,6 +170,70 @@ describe("useGlideSubmit", () => {
 		});
 	});
 
+	describe("server messages — what the rules said", () => {
+		it("forwards them from a resolved save", async () => {
+			vi.mocked(saveRecord).mockResolvedValue({
+				...SAVED,
+				serverMessages: [{ level: "info", message: "claim queued" }],
+			});
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
+			await act(async () => {
+				res = await result.current.submit({ state: "1" });
+			});
+			expect(res?.serverMessages).toEqual([
+				{ level: "info", message: "claim queued" },
+			]);
+			// Messages are not a failure signal.
+			expect(res?.status).toBe("success");
+			expect(result.current.error).toBeNull();
+		});
+
+		it("forwards them alongside a partial save", async () => {
+			vi.mocked(saveRecord).mockResolvedValue({
+				status: "partial",
+				fieldErrors: [{ field: "state", message: "replaced" }],
+				serverValues: { state: "3" },
+				serverMessages: [{ level: "warning", message: "state was corrected" }],
+			});
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
+			await act(async () => {
+				res = await result.current.submit({ state: "1" });
+			});
+			expect(res?.serverMessages).toEqual([
+				{ level: "warning", message: "state was corrected" },
+			]);
+			expect(res?.fieldErrors).toEqual({ state: ["replaced"] });
+		});
+
+		it("reports an empty list when the server sent none", async () => {
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
+			await act(async () => {
+				res = await result.current.submit({ state: "1" });
+			});
+			expect(res?.serverMessages).toEqual([]);
+		});
+
+		/**
+		 * The refusal path: `submit` rethrows, so the messages have to reach the
+		 * caller through `error`, not the resolved result.
+		 */
+		it("exposes them on error when a rule refused the write", async () => {
+			vi.mocked(saveRecord).mockRejectedValue(
+				abortFailure([{ level: "info", message: "this claim is locked" }]),
+			);
+			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
+			await act(async () => {
+				await result.current.submit({}).catch(() => {});
+			});
+			expect(result.current.error?.serverMessages).toEqual([
+				{ level: "info", message: "this claim is locked" },
+			]);
+		});
+	});
+
 	describe("partial saves — the server kept something else", () => {
 		/**
 		 * A before business rule that overwrites a submitted value produces an
@@ -184,6 +252,7 @@ describe("useGlideSubmit", () => {
 					},
 				],
 				serverValues: { description: "rewritten by a rule" },
+				serverMessages: [],
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
@@ -210,6 +279,7 @@ describe("useGlideSubmit", () => {
 					{ field: "state", message: "second reason" },
 				],
 				serverValues: {},
+				serverMessages: [],
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;

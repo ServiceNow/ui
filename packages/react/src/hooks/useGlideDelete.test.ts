@@ -20,7 +20,9 @@ import {
 import { useGlideDelete } from "./useGlideDelete";
 
 /** A delete blocked by a business rule, as core normalizes it. */
-function blockedDelete(): GlideWriteFailure {
+function blockedDelete(
+	serverMessages?: GlideWriteError["serverMessages"],
+): GlideWriteFailure {
 	return new GlideWriteFailure({
 		kind: "business-rule-abort",
 		message: "This change was blocked by a rule on the server.",
@@ -28,6 +30,7 @@ function blockedDelete(): GlideWriteFailure {
 			"Operation against file 'incident' was aborted by Business Rule 'Block delete^abc'. Business Rule Stack:Block delete",
 		businessRule: "Block delete",
 		status: 403,
+		...(serverMessages ? { serverMessages } : {}),
 		cause: new Error("Request failed with status code 403"),
 	});
 }
@@ -129,5 +132,54 @@ describe("useGlideDelete", () => {
 		});
 		expect(result.current.error).toBeNull();
 		expect(result.current.status).toBe("idle");
+	});
+
+	describe("server messages", () => {
+		it("resolves with what a rule said while allowing the delete", async () => {
+			// The record is gone, so this response is the only place they exist.
+			vi.mocked(deleteRecord).mockResolvedValue({
+				session: {
+					notifications: [
+						{ type: "info", text: "Linked tasks were reassigned." },
+					],
+				},
+			} as never);
+			const { result } = renderHook(() => useGlideDelete("incident", "abc123"));
+			let messages:
+				| Awaited<ReturnType<typeof result.current.remove>>
+				| undefined;
+			await act(async () => {
+				messages = await result.current.remove();
+			});
+			expect(messages).toEqual([
+				{ level: "info", message: "Linked tasks were reassigned." },
+			]);
+		});
+
+		it("resolves with an empty list when the server sent none", async () => {
+			const { result } = renderHook(() => useGlideDelete("incident", "abc123"));
+			let messages:
+				| Awaited<ReturnType<typeof result.current.remove>>
+				| undefined;
+			await act(async () => {
+				messages = await result.current.remove();
+			});
+			expect(messages).toEqual([]);
+		});
+
+		it("exposes them on error when a rule refused the delete", async () => {
+			vi.mocked(deleteRecord).mockRejectedValue(
+				blockedDelete([
+					{ level: "info", message: "an approved claim may not be deleted" },
+				]),
+			);
+			const { result } = renderHook(() => useGlideDelete("incident", "abc123"));
+			await act(async () => {
+				await result.current.remove().catch(() => {});
+			});
+			expect(result.current.error?.serverMessages).toEqual([
+				{ level: "info", message: "an approved claim may not be deleted" },
+			]);
+		});
 	});
 });

@@ -58,8 +58,8 @@ export type FormActionsValue = {
 	submitError: GlideWriteError | null;
 	/**
 	 * The server's raw failure text, populated only when the form was given
-	 * `showServerDetail`. It names the business rule and its sys_id, so it's for
-	 * developer and admin surfaces rather than end users.
+	 * `messageOptions.showServerDetail`. It names the business rule and its
+	 * sys_id, so it's for developer and admin surfaces rather than end users.
 	 */
 	submitDetail?: string;
 	actionError: string | null;

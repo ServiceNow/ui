@@ -11,7 +11,13 @@
  * {@link toGlideWriteError} collapses both into a {@link GlideWriteError} whose
  * `message` is safe to show a user. The server's `detail` names the business rule
  * and its sys_id, so it is kept for logs but never becomes `message`.
+ *
+ * A rule that explained itself with `gs.addErrorMessage` lands on
+ * `serverMessages`.
  */
+
+import type { ValidationFormMessage } from "../validation/engine";
+import { readSessionMessages } from "./messages";
 
 /** What kind of failure this was, for callers that branch on it. */
 export type GlideWriteErrorKind =
@@ -40,6 +46,11 @@ export type GlideWriteError = {
 	businessRule?: string;
 	/** HTTP status, when there was one. */
 	status?: number;
+	/**
+	 * What the rule said for itself, via `gs.addErrorMessage`. Says *why*, where
+	 * {@link message} is only our generic fallback.
+	 */
+	serverMessages?: ValidationFormMessage[];
 	/** The original thrown value, never discarded. */
 	cause: unknown;
 };
@@ -66,6 +77,18 @@ const MESSAGES: Record<GlideWriteErrorKind, string> = {
  * tested directly against captured instance payloads.
  */
 const ABORT_DETAIL = /aborted by Business Rule '([^^']*)/;
+
+/** The messages a rule pushed while refusing the write. */
+function readServerMessages(err: unknown): ValidationFormMessage[] {
+	if (typeof err !== "object" || err === null) return [];
+	const response = (err as { response?: { data?: unknown; body?: unknown } })
+		.response;
+	for (const candidate of [response?.data, response?.body, err]) {
+		const messages = readSessionMessages(candidate);
+		if (messages.length > 0) return messages;
+	}
+	return [];
+}
 
 /** Pull the platform's error envelope off whatever was thrown. */
 function readBody(err: unknown): { detail?: string; message?: string } {
@@ -198,6 +221,7 @@ export function toGlideWriteError(err: unknown): GlideWriteError {
 	const fromHttpClient = isHttpClientError(err);
 	const kind = classify(detail, status, fromHttpClient);
 	const businessRule = detail?.match(ABORT_DETAIL)?.[1]?.trim() || undefined;
+	const serverMessages = readServerMessages(err);
 
 	// `detail` is the specific one ("aborted by Business Rule …"); the envelope's
 	// `message` is a generic header ("Operation Failed"). Keep the specific text,
@@ -219,6 +243,7 @@ export function toGlideWriteError(err: unknown): GlideWriteError {
 		...(rawDetail ? { detail: rawDetail } : {}),
 		...(businessRule ? { businessRule } : {}),
 		...(status !== undefined ? { status } : {}),
+		...(serverMessages.length > 0 ? { serverMessages } : {}),
 		cause: err,
 	};
 }

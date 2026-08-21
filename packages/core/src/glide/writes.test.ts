@@ -478,6 +478,95 @@ describe("saveRecord", () => {
 	});
 });
 
+/**
+ * Messages a rule pushed with `gs.addInfoMessage`. Bodies captured verbatim
+ * from a live instance.
+ */
+describe("session messages", () => {
+	/** The abort body, with the message the rule pushed while refusing. */
+	const ABORT_WITH_MESSAGE = {
+		error: {
+			detail:
+				"Operation against file 'x_1234_expense_claim' was aborted by Business Rule 'Claim — block save^c5e3aa01137c47d9a32ca8503581a21b'. Business Rule Stack:Claim — block save",
+			message: "Operation Failed",
+		},
+		status: "failure",
+		session: {
+			notifications: [
+				{
+					type: "info",
+					text: "demo: this claim is locked and may not be saved",
+				},
+			],
+		},
+	};
+
+	it("asks for the envelope on every write verb", async () => {
+		const wanted = "X-WantSessionNotificationMessages";
+		const update = okClient({ result: {} });
+		await updateRecord("incident", "a", {});
+		expect(
+			(update[0].opts as { headers: Record<string, string> }).headers,
+		).toHaveProperty(wanted, "true");
+
+		const insert = okClient({ result: { sys_id: "n1" } });
+		await insertRecord("incident", {});
+		expect(
+			(insert[0].opts as { headers: Record<string, string> }).headers,
+		).toHaveProperty(wanted, "true");
+
+		const remove = okClient({});
+		await deleteRecord("incident", "a");
+		expect(
+			(remove[0].opts as { headers: Record<string, string> }).headers,
+		).toHaveProperty(wanted, "true");
+	});
+
+	it("carries a rule's message on a failed write", async () => {
+		failingClient(403, ABORT_WITH_MESSAGE);
+		const err = await expectFailure(
+			saveRecord("x_1234_expense_claim", "a", {}),
+		);
+		expect(err.glideError.kind).toBe("business-rule-abort");
+		expect(err.glideError.serverMessages).toEqual([
+			{
+				level: "info",
+				message: "demo: this claim is locked and may not be saved",
+			},
+		]);
+	});
+
+	it("carries a rule's message on a save it allowed", async () => {
+		okClient({
+			result: { sys_id: "a" },
+			session: { notifications: [{ type: "info", text: "claim queued" }] },
+		});
+		const result = await saveRecord("x_1234_expense_claim", "a", {});
+		expect(result.status).toBe("success");
+		expect(result.serverMessages).toEqual([
+			{ level: "info", message: "claim queued" },
+		]);
+	});
+
+	it("carries a rule's message on an insert", async () => {
+		// The insert path narrows to the created record; the envelope is read first.
+		okClient({
+			result: { sys_id: "new1" },
+			session: { notifications: [{ type: "error", text: "review required" }] },
+		});
+		const result = await saveRecord("x_1234_expense_claim", "-1", {});
+		expect(result.sysId).toBe("new1");
+		expect(result.serverMessages).toEqual([
+			{ level: "error", message: "review required" },
+		]);
+	});
+
+	it("reports no messages when the server sent none", async () => {
+		okClient({ result: { sys_id: "a" } });
+		expect((await saveRecord("incident", "a", {})).serverMessages).toEqual([]);
+	});
+});
+
 describe("isJournalInternalType", () => {
 	it("matches every journal dictionary type", () => {
 		for (const t of ["journal", "journal_input", "journal_list"])
