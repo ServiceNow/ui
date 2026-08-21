@@ -1824,6 +1824,28 @@ describe("NowForm — table mode", () => {
 			);
 		});
 
+		it("drops a message that strips to nothing", async () => {
+			const remove = vi
+				.fn()
+				.mockResolvedValue([{ level: "info", message: "<b></b>" }]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			await confirmDelete();
+
+			await waitFor(() => expect(remove).toHaveBeenCalledOnce());
+			// No empty message element, and so no empty alert.
+			expect(container.querySelector(".ds-form__message")).toBeNull();
+		});
+
 		/** `executeAction` runs every action, so it must not replace their wording. */
 		it("keeps a consumer action's own error message", async () => {
 			vi.mocked(useGlideForm).mockReturnValue({
@@ -2087,7 +2109,7 @@ describe("NowForm — table mode", () => {
 
 	describe("dirty check", () => {
 		it("is dirty after an edit and clean again once save reloads the record", async () => {
-			const submit = vi.fn().mockResolvedValue(undefined);
+			const submit = vi.fn().mockResolvedValue(submitResult());
 			const reload = vi.fn().mockResolvedValue(undefined);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Alice", email: "" } }),
@@ -2759,7 +2781,7 @@ describe("NowForm — data-type validators", () => {
 	};
 
 	it("blocks submit when the built-in ph_number rule rejects the value, and passes once fixed", async () => {
-		const submit = vi.fn().mockResolvedValue({});
+		const submit = vi.fn().mockResolvedValue(submitResult());
 		vi.mocked(useGlideSubmit).mockReturnValue({
 			submit,
 			status: "idle",

@@ -1013,14 +1013,14 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const appendServerMessages = useCallback(
 		(messages: ValidationFormMessage[] | undefined) => {
 			if (!messages?.length) return;
-			appendFormMessages(
-				stripMarkup
-					? messages.map((m) => ({
-							...m,
-							message: stripMessageHtml(m.message),
-						}))
-					: messages,
-			);
+			const next = stripMarkup
+				? messages
+						.map((m) => ({ ...m, message: stripMessageHtml(m.message) }))
+						// `<b></b>` passes the raw-text check upstream but strips to
+						// nothing; appending it would render an empty alert.
+						.filter((m) => m.message !== "")
+				: messages;
+			if (next.length > 0) appendFormMessages(next);
 		},
 		[appendFormMessages, stripMarkup],
 	);
