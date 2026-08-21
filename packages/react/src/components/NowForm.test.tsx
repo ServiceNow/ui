@@ -85,6 +85,7 @@ function submitResult(overrides: Partial<SubmitResult> = {}): SubmitResult {
 		fieldErrors: {},
 		fieldWriteErrors: [],
 		serverValues: {},
+		serverMessages: [],
 		...overrides,
 	};
 }
@@ -1371,6 +1372,82 @@ describe("NowForm — table mode", () => {
 		expect(
 			screen.queryByText(/the server replaced what you entered/),
 		).not.toBeInTheDocument();
+	});
+
+	// A rule's message arrives on a save it allowed too, so a clean `status`
+	// can't be the signal to skip it.
+	it("shows a message a rule pushed during a successful save", async () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockResolvedValue(
+				submitResult({
+					serverMessages: [
+						{ level: "info", message: "claim queued for review" },
+					],
+				}),
+			),
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+		await waitFor(() =>
+			expect(screen.getByText("claim queued for review")).toBeInTheDocument(),
+		);
+		// It narrated a save it allowed — not a failure, and nothing was replaced.
+		expect(
+			screen.queryByText(/the server replaced what you entered/),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText(/blocked by a rule|couldn't be saved/i),
+		).not.toBeInTheDocument();
+	});
+
+	// A refused write can now say why: the rule's reason shows alongside our
+	// generic banner, not instead of it.
+	it("shows a message a rule pushed while blocking the save", async () => {
+		const blocked = new GlideWriteFailure({
+			kind: "business-rule-abort",
+			message: "This change was blocked by a rule on the server.",
+			detail:
+				"Operation against file 'x_1234_expense_claim' was aborted by Business Rule 'Claim — block save^c5e3'. Business Rule Stack:Claim — block save",
+			businessRule: "Claim — block save",
+			status: 403,
+			serverMessages: [
+				{
+					level: "info",
+					message: "demo: this claim is locked and may not be saved",
+				},
+			],
+			cause: new Error("Request failed with status code 403"),
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit: vi.fn().mockRejectedValue(blocked),
+			status: "error",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+
+		await waitFor(() =>
+			expect(
+				screen.getByText("demo: this claim is locked and may not be saved"),
+			).toBeInTheDocument(),
+		);
+		// Alongside, not instead of: the banner still reports the failure.
+		expect(
+			screen.getByText("This change was blocked by a rule on the server."),
+		).toBeInTheDocument();
 	});
 
 	/**

@@ -13,13 +13,16 @@
  *
  *   - **rejected** — a business rule aborted the write, or an ACL denied it.
  *     `submit` throws; `error` holds a {@link GlideWriteError} whose `message`
- *     is safe to show and whose `detail` keeps the server's own text.
+ *     is safe to show, whose `detail` keeps the server's own text, and whose
+ *     `serverMessages` carry what the rule itself said.
  *   - **partial** — the row was written, but the server did not keep every value
  *     that was submitted (a rule overwrote them, or rejected a field outright).
  *     `submit` resolves with `status: 'partial'`, the per-field reasons, and the
  *     values the server actually stored. This looks like success on the wire, so
  *     without it a form would close over silently-discarded edits.
  *   - **success** — everything was stored as submitted.
+ *
+ * Any of the three can carry `serverMessages`.
  *
  * `status` is a small state machine: 'idle' → 'saving' → 'idle' (or 'error').
  *
@@ -36,6 +39,7 @@ import {
 	type SaveRecordOptions,
 	saveRecord,
 	toGlideWriteError,
+	type ValidationFormMessage,
 } from "@servicenow/core-components";
 import { useCallback, useRef, useState } from "react";
 
@@ -56,6 +60,11 @@ export type SubmitResult = {
 	fieldWriteErrors: FieldWriteError[];
 	/** What the server actually stored, for fields it reported on. */
 	serverValues: Record<string, string>;
+	/**
+	 * What the rules that ran said, via `gs.addInfoMessage`. Not a failure
+	 * signal: a rule may narrate a save it allowed.
+	 */
+	serverMessages: ValidationFormMessage[];
 };
 
 export type UseGlideSubmitResult = {
@@ -109,6 +118,7 @@ export function useGlideSubmit(
 					fieldErrors,
 					fieldWriteErrors: result.fieldErrors,
 					serverValues: result.serverValues,
+					serverMessages: result.serverMessages,
 				};
 			} catch (e: unknown) {
 				setStatus("error");

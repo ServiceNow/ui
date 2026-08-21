@@ -427,12 +427,16 @@ export function NowForm(props: NowFormProps) {
  * paths: a before rule fires on both, so both can come back `partial`.
  */
 function toSaveOutcome(result: SubmitResult): DefaultSaveOutcome | undefined {
-	if (result.status === "success") return undefined;
+	// Messages count as something to report: a rule can narrate a save it
+	// allowed, and that wording is only in this response.
+	if (result.status === "success" && result.serverMessages.length === 0)
+		return undefined;
 	return {
 		fieldErrors: result.fieldErrors,
 		// Every reported field is one we submitted and the server stored
 		// differently — the case the user has no other way to notice.
 		replacedFields: result.fieldWriteErrors.map((fe) => fe.field),
+		serverMessages: result.serverMessages,
 	};
 }
 
@@ -720,6 +724,8 @@ type DefaultSaveOutcome = {
 	fieldErrors: Record<string, string[]>;
 	/** Fields the server stored with a different value than we submitted. */
 	replacedFields: string[];
+	/** What the rules that ran said, in their own words. */
+	serverMessages: ValidationFormMessage[];
 };
 
 /**
@@ -1034,7 +1040,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					// so: the write looks like a success on the wire, so this is the
 					// only signal the user gets that their input was discarded.
 					if (outcome) {
-						mergeFieldErrors(outcome.fieldErrors);
+						if (Object.keys(outcome.fieldErrors).length > 0)
+							mergeFieldErrors(outcome.fieldErrors);
+						// The rule's wording first; the summary below only names fields.
+						if (outcome.serverMessages.length > 0)
+							appendFormMessages(outcome.serverMessages);
 						if (outcome.replacedFields.length > 0) {
 							appendFormMessages([
 								{
@@ -1061,7 +1071,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// Normalize so the banner shows the user-safe reason (e.g. "This change
 				// was blocked by a rule on the server.") instead of the transport
 				// layer's "Request failed with status code 403".
-				setSubmitError(toGlideWriteError(err));
+				const writeError = toGlideWriteError(err);
+				setSubmitError(writeError);
+				// Shown alongside the generic banner, not instead of it: the banner
+				// reports the failure, these say why.
+				if (writeError.serverMessages?.length)
+					appendFormMessages(writeError.serverMessages);
 			} finally {
 				setSubmitting(false);
 			}

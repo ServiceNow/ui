@@ -20,8 +20,10 @@
  * stored credentials.
  */
 
+import type { ValidationFormMessage } from "../validation/engine";
 import { throwGlideWriteError } from "./errors";
 import { buildFilterQuery, type ListFilters } from "./filters";
+import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
 import {
 	buildFormQuery,
 	NOW_UI_FORM_OPERATION_NAME,
@@ -308,6 +310,9 @@ function assertWriteSucceeded(body: unknown): void {
  * The resolved body carries the record as the server stored it, *after* before
  * rules ran, so a recalculated field is reflected without a re-read. It does not
  * tell you a rule discarded a value you submitted — see {@link saveRecord}.
+ *
+ * The body also carries any message a rule pushed — read it with
+ * `readSessionMessages`, or let {@link saveRecord} do it.
  */
 export async function updateRecord(
 	table: string,
@@ -319,11 +324,41 @@ export async function updateRecord(
 		const response = await http.request(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"PUT",
-			{ data: payload },
+			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
 		);
 		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
 		return body;
+	} catch (err) {
+		throwGlideWriteError(err);
+	}
+}
+
+/**
+ * The insert, keeping both halves of the response. {@link insertRecord} narrows
+ * to the created record under `result`, which drops the envelope the messages
+ * live in; {@link saveRecord} needs them.
+ */
+async function insertRecordInternal(
+	table: string,
+	payload: Record<string, unknown>,
+): Promise<{
+	record: { sys_id?: string } & Record<string, unknown>;
+	messages: ValidationFormMessage[];
+}> {
+	const http = await getHttp();
+	try {
+		const response = await http.request(
+			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
+			"POST",
+			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
+		);
+		const body = response?.data ?? response;
+		assertWriteSucceeded(body);
+		return {
+			record: (body?.result as { sys_id?: string }) ?? {},
+			messages: readSessionMessages(body),
+		};
 	} catch (err) {
 		throwGlideWriteError(err);
 	}
@@ -339,26 +374,15 @@ export async function insertRecord(
 	table: string,
 	payload: Record<string, unknown>,
 ): Promise<{ sys_id?: string } & Record<string, unknown>> {
-	const http = await getHttp();
-	try {
-		const response = await http.request(
-			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
-			"POST",
-			{ data: payload },
-		);
-		const body = response?.data ?? response;
-		assertWriteSucceeded(body);
-		return (body?.result as { sys_id?: string }) ?? {};
-	} catch (err) {
-		throwGlideWriteError(err);
-	}
+	return (await insertRecordInternal(table, payload)).record;
 }
 
 /**
  * Delete a record. Uses the same REST GlideRecord endpoint as
  * {@link updateRecord}, with the DELETE verb. Resolves once the server
  * confirms the delete; a rule that blocks the delete throws a
- * {@link import('./errors').GlideWriteFailure}.
+ * {@link import('./errors').GlideWriteFailure}, with the rule's own message on
+ * `glideError.serverMessages`.
  */
 export async function deleteRecord(
 	table: string,
@@ -369,7 +393,7 @@ export async function deleteRecord(
 		const response = await http.request(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"DELETE",
-			{},
+			{ headers: { ...SESSION_MESSAGE_HEADERS } },
 		);
 		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
@@ -408,6 +432,11 @@ export type SaveRecordResult = {
 	fieldErrors: FieldWriteError[];
 	/** What the server stored, for the fields that differ from what we sent. */
 	serverValues: Record<string, string>;
+	/**
+	 * What the rules that ran said, via `gs.addInfoMessage`. Independent of
+	 * `status` — a rule can narrate a save it allowed.
+	 */
+	serverMessages: ValidationFormMessage[];
 };
 
 export type SaveRecordOptions = {
@@ -574,7 +603,10 @@ export async function saveRecord(
 	options: SaveRecordOptions = {},
 ): Promise<SaveRecordResult> {
 	if (!sysId || sysId === "-1") {
-		const created = await insertRecord(table, payload);
+		const { record: created, messages } = await insertRecordInternal(
+			table,
+			payload,
+		);
 		const { fieldErrors, serverValues } = reconcileSubmitted(
 			payload,
 			created,
@@ -585,12 +617,14 @@ export async function saveRecord(
 			status: fieldErrors.length > 0 ? "partial" : "success",
 			fieldErrors,
 			serverValues,
+			serverMessages: messages,
 		};
 	}
 
 	const body = (await updateRecord(table, sysId, payload)) as
 		| { result?: Record<string, unknown> }
 		| undefined;
+	const serverMessages = readSessionMessages(body);
 	const stored = body?.result;
 	// No echoed record (an instance that answers differently) — nothing to
 	// compare, and the write didn't throw, so treat it as saved rather than
@@ -600,6 +634,7 @@ export async function saveRecord(
 			status: "success",
 			fieldErrors: [],
 			serverValues: {},
+			serverMessages,
 		};
 	}
 
@@ -615,6 +650,7 @@ export async function saveRecord(
 		// Raw values only — the write endpoint echoes no display values, so a
 		// caller that needs labels re-reads the record.
 		serverValues,
+		serverMessages,
 	};
 }
 

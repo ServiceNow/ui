@@ -26,6 +26,7 @@ const SAVED: SaveRecordResult = {
 	status: "success",
 	fieldErrors: [],
 	serverValues: {},
+	serverMessages: [],
 };
 
 /** The failure a business rule abort produces, as core normalizes it. */
@@ -184,6 +185,7 @@ describe("useGlideSubmit", () => {
 					},
 				],
 				serverValues: { description: "rewritten by a rule" },
+				serverMessages: [],
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
@@ -210,6 +212,7 @@ describe("useGlideSubmit", () => {
 					{ field: "state", message: "second reason" },
 				],
 				serverValues: {},
+				serverMessages: [],
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;

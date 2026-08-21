@@ -83,6 +83,7 @@ Result of a save.
 | `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into a form's inline errors. |
 | `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
 | `serverValues` | `Record<string, string>` | Yes | - | What the server actually stored, for fields it reported on. |
+| `serverMessages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said for themselves (`gs.addInfoMessage` and friends). Present on a plain success too — a rule may narrate a save it allowed — so this is not a failure signal. |
 
 ### `UseGlideSubmitResult`
 
