@@ -2,7 +2,7 @@
  * Design-system token bridge.
  *
  * Reads from ServiceNow's Now Design System CSS custom properties
- * (--now-*) which are delivered at runtime via <sdk:now-ux-globals>.
+ * (--now-*) which are delivered at runtime via <sdk:now-ux-globals mode="minimal">.
  *
  * CRITICAL: Now Design System stores color tokens as bare RGB triplets
  * (e.g. `255,255,255`), NOT as full CSS color values. We must always

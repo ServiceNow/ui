@@ -5,6 +5,7 @@
 		"target": "es2022",
 		"lib": ["ES2022", "DOM"],
 		"jsx": "preserve",
-		"skipLibCheck": true
+		"skipLibCheck": true,
+		"types": []
 	}
 }
