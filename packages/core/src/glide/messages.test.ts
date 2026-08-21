@@ -1,10 +1,15 @@
 /**
  * Parsing the session envelope. Shapes follow the platform's
  * `SessionNotification`: `type` names the bucket (`gs.addInfoMessage` →
- * `"info"`), plus `text` and `childNotifications`.
+ * `"info"`), plus `text`, `childNotifications`, and the text-less control
+ * entries that ride in the same array.
  */
 import { describe, expect, it } from "vitest";
-import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
+import {
+	readSessionMessages,
+	SESSION_MESSAGE_HEADERS,
+	stripMessageHtml,
+} from "./messages";
 
 describe("SESSION_MESSAGE_HEADERS", () => {
 	it("asks for notifications by the header the platform reads", () => {
@@ -41,19 +46,37 @@ describe("readSessionMessages", () => {
 		).toEqual([{ level: "info", message: "still useful" }]);
 	});
 
-	it("reduces markup to its text, as the form-load path does", () => {
+	/** `gs.addInfoMessage` text is plain, so it is taken as written. */
+	it("takes the text as written, angle brackets and all", () => {
 		expect(
 			readSessionMessages({
 				session: {
 					notifications: [
-						{
-							type: "info",
-							text: '<a href="x.do">Open&nbsp;the&amp;record</a>',
-						},
+						{ type: "error", text: "amount must be < 1000 > 0 (A&B rule)" },
 					],
 				},
 			}),
-		).toEqual([{ level: "info", message: "Open the&record" }]);
+		).toEqual([
+			{ level: "error", message: "amount must be < 1000 > 0 (A&B rule)" },
+		]);
+	});
+
+	it("keeps the line breaks a rule composed", () => {
+		expect(
+			readSessionMessages({
+				session: {
+					notifications: [{ type: "info", text: "first line\nsecond line" }],
+				},
+			}),
+		).toEqual([{ level: "info", message: "first line\nsecond line" }]);
+	});
+
+	it("trims surrounding whitespace", () => {
+		expect(
+			readSessionMessages({
+				session: { notifications: [{ type: "info", text: "  padded  " }] },
+			}),
+		).toEqual([{ level: "info", message: "padded" }]);
 	});
 
 	it("keeps every notification, in server order", () => {
@@ -91,6 +114,38 @@ describe("readSessionMessages", () => {
 		]);
 	});
 
+	/**
+	 * Captured from a blocked delete on a live instance. The rule's message and a
+	 * `session_change` control signal arrive in the same array; only the first is
+	 * for the user.
+	 */
+	it("ignores the control signals that ride alongside", () => {
+		expect(
+			readSessionMessages({
+				error: {
+					detail: "…aborted by Business Rule…",
+					message: "Operation Failed",
+				},
+				status: "failure",
+				session: {
+					notifications: [
+						{
+							type: "info",
+							text: "demo: an approved claim may not be deleted",
+						},
+						{
+							type: "ui_notification",
+							notification_attributes: { session_domain: "global" },
+							notification_type: "session_change",
+						},
+					],
+				},
+			}),
+		).toEqual([
+			{ level: "info", message: "demo: an approved claim may not be deleted" },
+		]);
+	});
+
 	it("drops empty text", () => {
 		expect(
 			readSessionMessages({
@@ -115,5 +170,33 @@ describe("readSessionMessages", () => {
 			{ session: { notifications: [{ type: 1, text: 2 }] } },
 		])
 			expect(readSessionMessages(payload)).toEqual([]);
+	});
+});
+
+describe("stripMessageHtml", () => {
+	it("decodes the entities the platform emits", () => {
+		expect(stripMessageHtml("a&amp;b&nbsp;c &quot;e&quot;")).toBe(
+			'a&b\u00a0c "e"',
+		);
+	});
+
+	it("leaves an unrecognized entity alone", () => {
+		expect(stripMessageHtml("a &weird; b")).toBe("a &weird; b");
+	});
+
+	it("replaces an out-of-range numeric entity, per the HTML spec", () => {
+		expect(stripMessageHtml("&#65;&#x42; &#1114112;")).toBe("AB \ufffd");
+	});
+
+	it("collapses runs of spaces but keeps line breaks", () => {
+		expect(stripMessageHtml("one \n  two")).toBe("one \ntwo");
+	});
+
+	it("leaves bare angle brackets in prose alone", () => {
+		expect(stripMessageHtml("must be < 1000 > 0")).toBe("must be < 1000 > 0");
+	});
+
+	it("costs an encoded tag — decoded, then stripped", () => {
+		expect(stripMessageHtml("use &lt;name&gt; here")).toBe("use here");
 	});
 });

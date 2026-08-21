@@ -1,9 +1,13 @@
 /**
- * Server-authored message text, normalized for display. Shared by the form load
- * (`toFormMessages`) and the write path, which reads the `session` envelope a
- * response carries when {@link SESSION_MESSAGE_HEADERS} asked for it.
+ * The `session` envelope a write response carries when
+ * {@link SESSION_MESSAGE_HEADERS} asked for it — what the business rules that
+ * ran said for themselves.
+ *
+ * Text is taken as written. A surface that renders it as HTML should map it
+ * through {@link stripMessageHtml} first.
  */
 
+import { stripHtml } from "string-strip-html";
 import type { ValidationFormMessage } from "../validation/engine";
 
 /**
@@ -31,46 +35,21 @@ export function toMessageLevel(
 		: "info";
 }
 
-/** Named entities the platform's message templates actually emit. */
-const ENTITIES: Record<string, string> = {
-	amp: "&",
-	lt: "<",
-	gt: ">",
-	quot: '"',
-	apos: "'",
-	nbsp: " ",
-};
-
 /**
- * Server messages arrive as HTML fragments — scope-conflict messages link the
- * application, and a rule may pass markup to `gs.addInfoMessage`. Adapters
- * render message text as text, so reduce it to its text content: the wording
- * survives, the link does not (following it needs a platform navigation host we
- * don't have).
+ * Reduce an HTML fragment to its text content, for form-load messages — the
+ * scope-conflict ones are real HTML, naming the application as a link.
+ *
+ * Lossy: an encoded `&lt;d&gt;` decodes to `<d>` and is then stripped as a tag.
  */
-export function toPlainText(html: string): string {
-	return html
-		.replace(/<[^>]*>/g, "")
-		.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, entity: string) => {
-			const lower = entity.toLowerCase();
-			if (lower.startsWith("#")) {
-				const code = lower.startsWith("#x")
-					? Number.parseInt(lower.slice(2), 16)
-					: Number.parseInt(lower.slice(1), 10);
-				// Past Unicode's last codepoint `fromCodePoint` throws, and this runs
-				// on the form-load path — a malformed entity would take out the whole
-				// render. Leave it as written instead.
-				return Number.isNaN(code) || code > 0x10ffff
-					? match
-					: String.fromCodePoint(code);
-			}
-			return ENTITIES[lower] ?? match;
-		})
-		.replace(/\s+/g, " ")
-		.trim();
+export function stripMessageHtml(html: string): string {
+	return stripHtml(html).result;
 }
 
-/** One entry in the response's `session.notifications` array. */
+/**
+ * One entry in the response's `session.notifications` array. Not every entry is
+ * a message: the platform also puts client-facing control signals here, which
+ * carry `notification_type` / `notification_attributes` and no `text`.
+ */
 type SessionNotification = {
 	/** The message bucket — `"info"`, `"error"`, … — used as the level. */
 	type?: unknown;
@@ -87,7 +66,11 @@ function collect(
 	for (const entry of notifications) {
 		if (typeof entry !== "object" || entry === null) continue;
 		const { type, text, childNotifications } = entry as SessionNotification;
-		const message = toPlainText(typeof text === "string" ? text : "");
+		const raw = typeof text === "string" ? text : "";
+		const message = raw.trim();
+		// Requiring text is also what filters the control signals that share this
+		// array — a `session_change` ping has attributes and no text, and is for
+		// the client, not the user.
 		if (message)
 			into.push({
 				message,

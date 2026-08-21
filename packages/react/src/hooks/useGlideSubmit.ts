@@ -70,7 +70,10 @@ export type SubmitResult = {
 export type UseGlideSubmitResult = {
 	submit: (data: Record<string, unknown>) => Promise<SubmitResult>;
 	status: SubmitStatus;
-	/** The last failure: show `error.message`, branch on `error.kind`. */
+	/**
+	 * The last failure: show `error.message`, branch on `error.kind`, and prefer
+	 * `error.serverMessages` when a rule explained the refusal itself.
+	 */
 	error: GlideWriteError | null;
 };
 

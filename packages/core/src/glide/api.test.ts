@@ -280,7 +280,7 @@ describe("insertRecord", () => {
 		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident");
 		expect(calls[0].method).toBe("POST");
 		expect((calls[0].opts as any).data).toEqual({ short_description: "New" });
-		expect(created.sys_id).toBe("new1");
+		expect(created.record.sys_id).toBe("new1");
 	});
 
 	it("URL-encodes the table name", async () => {
@@ -290,10 +290,13 @@ describe("insertRecord", () => {
 		expect(calls[0].url).toContain("my%20table");
 	});
 
-	it("returns {} when the server omits a result", async () => {
+	it("returns an empty record when the server omits a result", async () => {
 		const { client } = fakeClient({});
 		setHttpClient(client);
-		expect(await insertRecord("incident", {})).toEqual({});
+		expect(await insertRecord("incident", {})).toEqual({
+			record: {},
+			messages: [],
+		});
 	});
 });
 

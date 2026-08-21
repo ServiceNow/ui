@@ -24,7 +24,7 @@ import {
 	fetchFormData,
 } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
-import { toMessageLevel, toPlainText } from "./messages";
+import { stripMessageHtml, toMessageLevel } from "./messages";
 import {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
@@ -123,10 +123,10 @@ export function toFormMessages(
 	result: LoadGlideFormResult,
 ): ValidationFormMessage[] {
 	const messages: ValidationFormMessage[] = [];
-	const lastError = toPlainText(result.meta.lastErrorMessage ?? "");
+	const lastError = stripMessageHtml(result.meta.lastErrorMessage ?? "");
 	if (lastError) messages.push({ message: lastError, level: "error" });
 	for (const { message, level } of result.formMessages) {
-		const text = toPlainText(message ?? "");
+		const text = stripMessageHtml(message ?? "");
 		if (text) messages.push({ message: text, level: toMessageLevel(level) });
 	}
 	return messages;

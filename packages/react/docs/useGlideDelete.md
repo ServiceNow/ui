@@ -97,15 +97,25 @@ export default function Example({
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `remove` | `() => Promise<void>` | Yes | - |  |
+| `remove` | `() => Promise<ValidationFormMessage[]>` | Yes | - | Resolves with what the rules that ran said, `[]` when they said nothing. |
 | `status` | `DeleteStatus` | Yes | - |  |
-| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`. |
+| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Status and errors
 
 `status` moves `'idle'` → `'deleting'` → `'idle'`, or `'error'` on failure. `error`
 holds the message.
+
+A rule that refused the delete may have said why, on `error.serverMessages` —
+prefer it over `error.message`, which is only our generic per-kind wording. A
+delete the rules *allowed* resolves with their messages instead, since the record
+is gone and can no longer carry them:
+
+```ts
+const messages = await remove();
+// e.g. [{ level: 'info', message: 'Linked tasks were reassigned.' }]
+```
 
 `remove` **rethrows** after recording the error, so `await remove()` needs handling
 if you're doing anything after it:

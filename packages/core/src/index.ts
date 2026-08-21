@@ -91,6 +91,7 @@ export {
 export {
 	readSessionMessages,
 	SESSION_MESSAGE_HEADERS,
+	stripMessageHtml,
 } from "./glide/messages";
 export {
 	buildFormQuery,

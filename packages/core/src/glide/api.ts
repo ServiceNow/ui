@@ -335,11 +335,14 @@ export async function updateRecord(
 }
 
 /**
- * The insert, keeping both halves of the response. {@link insertRecord} narrows
- * to the created record under `result`, which drops the envelope the messages
- * live in; {@link saveRecord} needs them.
+ * Insert a new record. POSTs to the REST GlideRecord collection endpoint
+ * (no sys_id). A rejected insert throws a
+ * {@link import('./errors').GlideWriteFailure} (see {@link updateRecord}).
+ *
+ * Returns the created record (`record.sys_id` is the new id) *and* what the
+ * rules that ran said.
  */
-async function insertRecordInternal(
+export async function insertRecord(
 	table: string,
 	payload: Record<string, unknown>,
 ): Promise<{
@@ -362,19 +365,6 @@ async function insertRecordInternal(
 	} catch (err) {
 		throwGlideWriteError(err);
 	}
-}
-
-/**
- * Insert a new record. POSTs to the REST GlideRecord collection endpoint
- * (no sys_id). Returns the created record — `result.sys_id` is the new id.
- * A rejected insert throws a {@link import('./errors').GlideWriteFailure}
- * (see {@link updateRecord}).
- */
-export async function insertRecord(
-	table: string,
-	payload: Record<string, unknown>,
-): Promise<{ sys_id?: string } & Record<string, unknown>> {
-	return (await insertRecordInternal(table, payload)).record;
 }
 
 /**
@@ -603,10 +593,7 @@ export async function saveRecord(
 	options: SaveRecordOptions = {},
 ): Promise<SaveRecordResult> {
 	if (!sysId || sysId === "-1") {
-		const { record: created, messages } = await insertRecordInternal(
-			table,
-			payload,
-		);
+		const { record: created, messages } = await insertRecord(table, payload);
 		const { fieldErrors, serverValues } = reconcileSubmitted(
 			payload,
 			created,
