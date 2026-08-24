@@ -16,6 +16,7 @@
 
 import type { JSONSchema7 } from "json-schema";
 import { fetchReferenceData, type ReferenceDataVariables } from "./api";
+import type { InstanceOptions } from "./config";
 import type { ReferenceDataRecord } from "./types";
 
 /** Extension keyword the transform writes onto reference-field schemas. */
@@ -193,6 +194,7 @@ export type LookupReferencesOptions = {
  */
 export async function lookupReferences(
 	options: LookupReferencesOptions,
+	instance?: InstanceOptions,
 ): Promise<ReferenceOption[]> {
 	const {
 		table,
@@ -203,15 +205,18 @@ export async function lookupReferences(
 		params = {},
 		serializedChanges,
 	} = options;
-	const retriever = await fetchReferenceData({
-		table,
-		field,
-		chars,
-		sysId,
-		limit,
-		serializedChanges,
-		...params,
-	});
+	const retriever = await fetchReferenceData(
+		{
+			table,
+			field,
+			chars,
+			sysId,
+			limit,
+			serializedChanges,
+			...params,
+		},
+		instance,
+	);
 	return retriever.referenceDataList.map(toReferenceOption);
 }
 

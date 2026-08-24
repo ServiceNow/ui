@@ -283,6 +283,17 @@ For a single field's resolved widget choice + UI hints:
 4. `ui.fields[name]` from the UI Schema prop
 5. JSON Schema defaults (`type`, `format`, `oneOf`, `readOnly`, …)
 
+For which instance a request goes to:
+
+1. Explicit options passed to a core function (`loadGlideForm(table, sysId, options, instance)`)
+2. The nearest `<NowInstanceProvider instance={...}>` — how React components pick
+3. Module-level `configureInstance({...})`
+4. Built-ins — same origin, `window.g_ck`
+
+Unlike the field list above, these do **not** layer: a config at any level
+replaces the one below it outright rather than filling in its gaps. See
+"Where requests go".
+
 ## Modes
 
 ### Default — schema-driven with optional overrides
@@ -394,6 +405,90 @@ server stored something other than what it was sent. `insertRecord` /
 Lower-level primitives also exported from `@servicenow/core-components`:
 `fetchFormLayout`, `fetchFormData`, `formLayoutToJsonSchema`, `formLayoutToUiSchema`,
 `recordValuesToData`, `recordValuesToDisplayValues`.
+
+## Where requests go (base path + auth)
+
+Every endpoint in `core/src/glide/api.ts` is written as an instance-relative
+path and issued through one internal helper, `instanceRequest`. That helper
+resolves the path against the configured base URL and attaches the configured
+auth headers, so **a new endpoint gets both for free — call `instanceRequest`,
+never `http.request` directly.**
+
+Inside a ServiceNow UI page the defaults are already right: relative paths hit
+the page's own origin, and `sn-http-request` authenticates them with the session
+cookie and `window.g_ck`. Hosted anywhere else, configure the difference:
+
+```ts
+import { configureInstance } from '@servicenow/core-components'
+
+configureInstance({
+  baseUrl: 'https://dev12345.service-now.com',           // or '/sn-proxy'
+  getAuthHeaders: async () => ({ Authorization: `Bearer ${await token()}` }),
+  getUserToken: () => myCsrfToken,   // only when there's no window.g_ck to read
+  withCredentials: true,             // only for cookie auth cross-origin
+})
+```
+
+Both auth hooks run per request (and are awaited), which is what makes a
+rotating token work — nothing is captured at configuration time. Calls merge;
+`configureInstance(null)` resets. `resolveInstanceUrl(path)` is exported for
+consumers that need to build a related URL (an attachment link, say) the same
+way.
+
+Three deliberate non-defaults, worth not "fixing":
+
+- `withCredentials` is **not** implied by a cross-origin `baseUrl`. A
+  credentialed request is rejected outright by a server answering
+  `Access-Control-Allow-Origin: *`, so defaulting it on would break
+  token-authenticated setups that work today.
+- An unset `getUserToken` sends **no** `X-UserToken` header. The default
+  transport reads `window.g_ck` itself and then refreshes-and-retries on a 401;
+  sending our own header every request would re-pin it to the page-load value.
+- `getAuthHeaders` wins over `getUserToken` on a collision, and a header set at
+  the call site wins over both.
+
+`setHttpClient` is the layer below — it replaces the transport, for a consumer
+that needs its own (a Node cookie jar, an interceptor stack, a test double).
+Base path and auth still apply, so a custom client receives already-resolved
+URLs and the resolved headers. Reach for `configureInstance` first; a base URL
+and a header are not a reason to reimplement transport.
+
+### Two instances on one page
+
+Module-level configuration can't express "this list from instance A, that one
+from instance B", because there's one of it. `<NowInstanceProvider>` scopes it
+to a subtree:
+
+```tsx
+configureInstance({ baseUrl: instanceA })       // the page's default
+
+<NowList table="incident" />                    // → A
+
+<NowInstanceProvider instance={{ baseUrl: instanceB, getAuthHeaders: authB }}>
+  <NowList table="incident" />                  // → B
+</NowInstanceProvider>
+```
+
+Every hook reads the nearest provider via `useInstanceOptions()` and forwards
+the result to core as the trailing `instance` argument. Two rules to preserve
+when touching this:
+
+- **A provider replaces, it doesn't merge.** No inheriting an outer provider's
+  `getAuthHeaders` for a different `baseUrl` — that's instance A's token on a
+  request to instance B. Same reason explicit options passed to a core function
+  fill their gaps from the built-in defaults, not from the module config.
+- **The provider stabilizes its own value.** A consumer writing
+  `instance={{ baseUrl, getAuthHeaders: () => … }}` inline hands over a new
+  object with a new closure every render. The provider keys its context value
+  on the comparable options plus whether each hook is *present*, and routes the
+  hooks through a ref — so identity churn doesn't refetch, while a rotated token
+  still reaches the newest closure. Don't "simplify" that memo into passing
+  `instance` straight through; it's a refetch loop.
+
+Core stays React-free, so the context read happens only in the adapter: hooks
+resolve it and pass a plain object down. Ink's hooks don't take an instance
+today — they fall back to the module config, which is right for a CLI; a
+terminal app that needs scoping calls the core loaders directly.
 
 ## Detecting unsaved changes (dirty check)
 

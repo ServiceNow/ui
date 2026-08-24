@@ -38,6 +38,7 @@ import {
 	toGlideWriteError,
 } from "@servicenow/core-components";
 import { useCallback, useRef, useState } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type SubmitStatus = "idle" | "saving" | "error";
 
@@ -70,6 +71,7 @@ export function useGlideSubmit(
 	sysId: string,
 	options: SaveRecordOptions = {},
 ): UseGlideSubmitResult {
+	const instance = useInstanceOptions();
 	const [status, setStatus] = useState<SubmitStatus>("idle");
 	const [error, setError] = useState<GlideWriteError | null>(null);
 
@@ -91,10 +93,16 @@ export function useGlideSubmit(
 			setError(null);
 			try {
 				const { ignoreFields = [], baseline } = optionsRef.current;
-				const result = await saveRecord(table, sysId, data, {
-					ignoreFields,
-					...(baseline ? { baseline } : {}),
-				});
+				const result = await saveRecord(
+					table,
+					sysId,
+					data,
+					{
+						ignoreFields,
+						...(baseline ? { baseline } : {}),
+					},
+					instance,
+				);
 				const fieldErrors: Record<string, string[]> = {};
 				for (const fe of result.fieldErrors) {
 					fieldErrors[fe.field] = [
@@ -116,7 +124,7 @@ export function useGlideSubmit(
 				throw e;
 			}
 		},
-		[table, sysId],
+		[table, sysId, instance],
 	);
 
 	return { submit, status, error };

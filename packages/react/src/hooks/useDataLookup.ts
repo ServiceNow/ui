@@ -23,6 +23,7 @@ import {
 	serializeFormFields,
 } from "@servicenow/core-components";
 import { useCallback, useMemo } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseDataLookupOptions = {
 	/** Table being edited. When absent (schema mode), the hook is inert. */
@@ -60,6 +61,7 @@ export function useDataLookup({
 	fields,
 	encodedRecord,
 }: UseDataLookupOptions): UseDataLookupResult {
+	const instance = useInstanceOptions();
 	const byField = useMemo(() => {
 		const map = new Map<string, DataLookupField>();
 		for (const f of fields ?? []) map.set(f.field, f);
@@ -90,13 +92,16 @@ export function useDataLookup({
 				const def = queue[i];
 				let results: Awaited<ReturnType<typeof runDataLookup>>;
 				try {
-					results = await runDataLookup({
-						definitionSysId: def.sysId,
-						table,
-						sysId,
-						fields: serializeFormFields(mergedData, mergedLabels),
-						encodedRecord,
-					});
+					results = await runDataLookup(
+						{
+							definitionSysId: def.sysId,
+							table,
+							sysId,
+							fields: serializeFormFields(mergedData, mergedLabels),
+							encodedRecord,
+						},
+						instance,
+					);
 				} catch {
 					// A failing definition shouldn't abort the rest of the cascade.
 					continue;
@@ -118,7 +123,7 @@ export function useDataLookup({
 				? { values, displayValues: labels }
 				: null;
 		},
-		[table, sysId, byField, encodedRecord],
+		[table, sysId, byField, encodedRecord, instance],
 	);
 
 	return { recompute };

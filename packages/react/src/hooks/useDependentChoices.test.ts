@@ -136,6 +136,7 @@ describe("useDependentChoices", () => {
 					sysId: "rec1",
 					serializedChanges: JSON.stringify({ category: "software" }),
 				}),
+				undefined,
 			);
 		});
 

@@ -29,6 +29,7 @@ import {
 	loadGlideList,
 } from "@servicenow/core-components";
 import { useEffect, useState } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
 
@@ -53,6 +54,7 @@ export function useGlideList(
 	table: string,
 	options: LoadGlideListOptions = {},
 ): UseGlideListState {
+	const instance = useInstanceOptions();
 	const [records, setRecords] = useState<ListRecord[] | null>(null);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [columns, setColumns] = useState<ListColumn[]>([]);
@@ -74,7 +76,11 @@ export function useGlideList(
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
 		setError(null);
-		loadGlideList(table, JSON.parse(optionsKey) as LoadGlideListOptions)
+		loadGlideList(
+			table,
+			JSON.parse(optionsKey) as LoadGlideListOptions,
+			instance,
+		)
 			.then((result) => {
 				if (cancelled) return;
 				setRecords(result.records);
@@ -94,7 +100,7 @@ export function useGlideList(
 		return () => {
 			cancelled = true;
 		};
-	}, [table, optionsKey]);
+	}, [table, optionsKey, instance]);
 
 	return {
 		records,

@@ -151,6 +151,7 @@ describe("useReferenceLookup", () => {
 						limit: 10,
 						chars: "Bob",
 					}),
+					undefined,
 				),
 			);
 		});
@@ -255,6 +256,7 @@ describe("useReferenceLookup", () => {
 			expect(vi.mocked(lookupReferences)).toHaveBeenCalledOnce();
 			expect(vi.mocked(lookupReferences)).toHaveBeenCalledWith(
 				expect.objectContaining({ chars: "Ali" }),
+				undefined,
 			);
 			vi.useRealTimers();
 		});

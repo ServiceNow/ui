@@ -24,6 +24,7 @@ import {
 	fetchFormData,
 } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
+import type { InstanceOptions } from "./config";
 import {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
@@ -75,12 +76,16 @@ export async function loadGlideForm(
 	table: string,
 	sysId?: string,
 	options: LoadGlideFormOptions = {},
+	instance?: InstanceOptions,
 ): Promise<LoadGlideFormResult> {
-	const { layout, dataLookupFields, actions } = await fetchFormData({
-		table,
-		sysId,
-		...options,
-	});
+	const { layout, dataLookupFields, actions } = await fetchFormData(
+		{
+			table,
+			sysId,
+			...options,
+		},
+		instance,
+	);
 
 	return {
 		schema: formLayoutToJsonSchema(layout),

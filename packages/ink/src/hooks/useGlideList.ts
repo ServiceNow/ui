@@ -20,9 +20,10 @@
  * `records` is `null` only until the first response arrives. Options are
  * compared by value, so an inline object won't re-fetch every render.
  *
- * Note: `loadGlideList` relies on the HTTP client installed on core. In a
- * plain-Node CLI, install a fetch-based client via `setHttpClient` first (see
- * the `user-profile-cli` example's `connect()`).
+ * Note: `loadGlideList` requests relative paths against the page's own origin
+ * by default. Off-platform, point it at the instance with
+ * `configureInstance({ baseUrl, getAuthHeaders })`, or replace the transport
+ * with `setHttpClient` (see the `user-profile-cli` example's `connect()`).
  */
 
 import {

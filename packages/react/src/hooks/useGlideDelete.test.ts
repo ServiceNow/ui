@@ -52,7 +52,11 @@ describe("useGlideDelete", () => {
 		await act(async () => {
 			await result.current.remove();
 		});
-		expect(vi.mocked(deleteRecord)).toHaveBeenCalledWith("incident", "abc123");
+		expect(vi.mocked(deleteRecord)).toHaveBeenCalledWith(
+			"incident",
+			"abc123",
+			undefined,
+		);
 	});
 
 	it("sets status to deleting then back to idle", async () => {

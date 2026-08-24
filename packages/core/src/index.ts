@@ -46,6 +46,7 @@ export {
 	type SaveRecordResult,
 	type SerializedFormField,
 	type SnHttpClient,
+	type SnHttpRequestOptions,
 	saveRecord,
 	serializeFormFields,
 	setHttpClient,
@@ -57,6 +58,16 @@ export {
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
+export {
+	configureInstance,
+	getInstanceConfig,
+	type HttpMethod,
+	type InstanceConfig,
+	type InstanceOptions,
+	type InstanceRequest,
+	resolveInstanceConfig,
+	resolveInstanceUrl,
+} from "./glide/config";
 export {
 	type GlideWriteError,
 	type GlideWriteErrorKind,

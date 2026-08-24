@@ -17,6 +17,10 @@
  * targets the instance base URL and attaches `Cookie` + `X-UserToken`, then
  * hand it to core via `setHttpClient`.
  *
+ * A browser app hosted off-instance needs less: `configureInstance({ baseUrl,
+ * getAuthHeaders })` adds a base path and auth headers to the default
+ * transport, with no client of its own.
+ *
  * The auth API lives at a deep, unpublished path — there's no public export
  * for it yet — so the import is intentionally quarantined to this file.
  */

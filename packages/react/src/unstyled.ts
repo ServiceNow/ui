@@ -61,13 +61,18 @@ export {
 	NowFormActions,
 	type NowFormActionsProps,
 	type NowFormCommonProps,
-	NowFormProvider,
 	type NowFormProps,
+	NowFormProvider,
 	type NowFormSchemaProps,
 	type NowFormTableProps,
 	useFormActions,
 	useFormDirty,
 } from "./components/unstyled/NowForm";
+export {
+	NowInstanceProvider,
+	type NowInstanceProviderProps,
+	useInstanceOptions,
+} from "./components/unstyled/NowInstanceProvider";
 export {
 	NowList,
 	type NowListColumn,

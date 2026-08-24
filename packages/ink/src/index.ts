@@ -12,6 +12,8 @@ registerDefaultWidgets();
 
 export type {
 	FieldSpec,
+	InstanceConfig,
+	InstanceRequest,
 	Option,
 	Tester,
 	UIOptions,
@@ -21,6 +23,8 @@ export type {
 } from "@servicenow/core-components";
 /* ─── shared core re-exports for convenience ─── */
 export {
+	configureInstance,
+	getInstanceConfig,
 	hasOptions,
 	hintOf,
 	isDisabled,
@@ -32,6 +36,7 @@ export {
 	matchUiWidget,
 	optionsOf,
 	placeholderOf,
+	resolveInstanceUrl,
 	type SnHttpClient,
 	setHttpClient,
 } from "@servicenow/core-components";

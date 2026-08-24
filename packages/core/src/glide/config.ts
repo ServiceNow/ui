@@ -1,0 +1,173 @@
+/**
+ * Where instance requests go, and how they are authenticated.
+ *
+ * The calls in `glide/api.ts` use instance-relative paths (`/api/now/graphql`,
+ * …), which reach the instance as-is from a ServiceNow UI page. Anywhere else,
+ * {@link configureInstance} supplies the base URL and the auth hooks:
+ *
+ * ```ts
+ * configureInstance({
+ *   baseUrl: 'https://dev12345.service-now.com',
+ *   getAuthHeaders: async () => ({ Authorization: `Bearer ${await accessToken()}` }),
+ * })
+ * ```
+ *
+ * `setHttpClient` (see `./api`) replaces the transport instead. The two
+ * compose: a custom client receives resolved URLs and resolved headers.
+ */
+
+// Type-only import, so the api ⇄ config cycle never exists at runtime.
+import type { SnHttpClient } from "./api";
+
+export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
+
+/** The request an auth hook is being asked to authenticate. */
+export type InstanceRequest = {
+	/** Instance-relative path, e.g. `/api/now/graphql`. */
+	path: string;
+	/** Where the request is actually going — `path` resolved against `baseUrl`. */
+	url: string;
+	method: HttpMethod;
+};
+
+export type InstanceConfig = {
+	/**
+	 * Prepended to every instance-relative path — an origin
+	 * (`https://dev12345.service-now.com`) for a remote instance, or a relative
+	 * prefix (`/sn-proxy`) for a proxy on the page's own origin. Trailing
+	 * slashes are trimmed. Defaults to `""`, i.e. the page's own origin.
+	 */
+	baseUrl: string;
+	/**
+	 * Auth headers for one request, e.g. an `Authorization` bearer token.
+	 * Called and awaited once per request, so a refreshed token takes effect on
+	 * the next call. Wins over {@link getUserToken} on a collision; a header set
+	 * at the call site wins over both.
+	 */
+	getAuthHeaders?: (
+		request: InstanceRequest,
+	) =>
+		| Record<string, string>
+		| undefined
+		| Promise<Record<string, string> | undefined>;
+	/**
+	 * The platform CSRF token, sent as `X-UserToken`. Set it where there's a
+	 * session with the instance but no `window.g_ck` to read.
+	 *
+	 * Left unset, no `X-UserToken` header is added: the default transport reads
+	 * `window.g_ck` and manages the token itself, including its refresh on a
+	 * 401.
+	 */
+	getUserToken?: () => string | undefined | Promise<string | undefined>;
+	/**
+	 * Send cookies cross-origin (`credentials: 'include'`), for an instance that
+	 * authenticates by session cookie. Left unset, the transport keeps `fetch`'s
+	 * `same-origin` default — a cross-origin `baseUrl` does not imply this, and
+	 * a credentialed request fails against `Access-Control-Allow-Origin: *`.
+	 */
+	withCredentials?: boolean;
+	/**
+	 * Transport for requests made with this configuration, taking precedence
+	 * over a client installed with `setHttpClient`. Only needed when two
+	 * instances can't share one client — separate cookie jars, say, or separate
+	 * interceptor stacks.
+	 */
+	httpClient?: SnHttpClient;
+};
+
+/**
+ * An instance configuration as a caller supplies one — every key optional.
+ * Passing one replaces the module-level configuration; it is not a patch on it
+ * (see {@link resolveInstanceConfig}).
+ */
+export type InstanceOptions = Partial<InstanceConfig>;
+
+const DEFAULTS: InstanceConfig = { baseUrl: "" };
+
+let config: InstanceConfig = { ...DEFAULTS };
+
+/**
+ * Point the library at an instance and tell it how to authenticate.
+ *
+ * Merges into the current configuration — only the keys passed change, so
+ * `baseUrl` and the auth hooks can be set from different places. Pass `null` to
+ * reset to the on-platform defaults.
+ *
+ * Call it before the first request: the auth hooks are re-read per request, but
+ * the default transport is built once, on first use.
+ */
+export function configureInstance(next: Partial<InstanceConfig> | null): void {
+	// Replaces the object rather than mutating it, so a reference handed out by
+	// getInstanceConfig stays a valid snapshot.
+	config = next === null ? { ...DEFAULTS } : { ...config, ...next };
+}
+
+/** The module-level configuration, as {@link configureInstance} left it. */
+export function getInstanceConfig(): Readonly<InstanceConfig> {
+	return config;
+}
+
+/**
+ * The configuration one request runs under.
+ *
+ * Explicit options replace the module-level configuration: keys they omit take
+ * the built-in defaults, *not* the values `configureInstance` set. So
+ * `{ baseUrl }` alone means that instance with no auth hooks.
+ *
+ * Given nothing, the module-level configuration applies.
+ */
+export function resolveInstanceConfig(
+	options?: InstanceOptions,
+): Readonly<InstanceConfig> {
+	return options ? { ...DEFAULTS, ...options } : config;
+}
+
+/** `<scheme>://` or a protocol-relative `//host` — the transport's own rule. */
+const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:)?\/\//i;
+
+/**
+ * Resolve an instance-relative path against `baseUrl`. An already-absolute path
+ * is returned untouched, as is any path when no `baseUrl` is set.
+ *
+ * `from` defaults to the live configuration. Pass one snapshot to every
+ * resolver in a request so a concurrent `configureInstance` can't split it
+ * across two configurations.
+ */
+export function resolveInstanceUrl(
+	path: string,
+	from: Readonly<InstanceConfig> = config,
+): string {
+	const base = from.baseUrl.replace(/\/+$/, "");
+	if (!base || ABSOLUTE_URL.test(path)) return path;
+	return `${base}/${path.replace(/^\/+/, "")}`;
+}
+
+/**
+ * The auth headers for one request: `X-UserToken` from
+ * {@link InstanceConfig.getUserToken} when that hook is set, then whatever
+ * {@link InstanceConfig.getAuthHeaders} returns, which wins on a collision.
+ */
+export async function resolveAuthHeaders(
+	request: InstanceRequest,
+	from: Readonly<InstanceConfig> = config,
+): Promise<Record<string, string>> {
+	const headers: Record<string, string> = {};
+	if (from.getUserToken) {
+		const token = await from.getUserToken();
+		if (token) headers["X-UserToken"] = token;
+	}
+	return { ...headers, ...(await from.getAuthHeaders?.(request)) };
+}
+
+/**
+ * The CSRF token to build the default transport with: the configured hook's
+ * value, else `window.g_ck`, else `""` (no `window`, e.g. Node).
+ */
+export async function resolveInitialUserToken(
+	from: Readonly<InstanceConfig> = config,
+): Promise<string> {
+	if (from.getUserToken) return (await from.getUserToken()) ?? "";
+	return typeof window !== "undefined"
+		? ((window as { g_ck?: string }).g_ck ?? "")
+		: "";
+}

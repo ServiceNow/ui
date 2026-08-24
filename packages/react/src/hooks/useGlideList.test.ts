@@ -99,6 +99,7 @@ describe("useGlideList", () => {
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledWith(
 					"incident",
 					expect.objectContaining({ query: "active=true", limit: 25 }),
+					undefined,
 				),
 			);
 		});

@@ -20,6 +20,7 @@ import {
 	type RecordListResult,
 	type RecordListVariables,
 } from "./api";
+import type { InstanceOptions } from "./config";
 
 export type LoadGlideListOptions = Omit<RecordListVariables, "table">;
 
@@ -28,6 +29,7 @@ export type LoadGlideListResult = RecordListResult;
 export async function loadGlideList(
 	table: string,
 	options: LoadGlideListOptions = {},
+	instance?: InstanceOptions,
 ): Promise<LoadGlideListResult> {
-	return fetchRecordList({ table, ...options });
+	return fetchRecordList({ table, ...options }, instance);
 }

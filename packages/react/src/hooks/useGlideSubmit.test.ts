@@ -70,6 +70,7 @@ describe("useGlideSubmit", () => {
 				"abc123",
 				{ state: "1", priority: "2" },
 				{ ignoreFields: [] },
+				undefined,
 			);
 		});
 
@@ -139,6 +140,7 @@ describe("useGlideSubmit", () => {
 				"",
 				{ short_description: "New" },
 				{ ignoreFields: [] },
+				undefined,
 			);
 			expect(res?.sysId).toBe("new123");
 		});
@@ -153,6 +155,7 @@ describe("useGlideSubmit", () => {
 				"-1",
 				expect.anything(),
 				expect.anything(),
+				undefined,
 			);
 		});
 
@@ -298,6 +301,7 @@ describe("useGlideSubmit", () => {
 				"abc123",
 				{ work_notes: "called the user" },
 				{ ignoreFields: ["work_notes", "comments"] },
+				undefined,
 			);
 		});
 
@@ -328,6 +332,7 @@ describe("useGlideSubmit", () => {
 				"xyz",
 				{ name: "Alice" },
 				{ ignoreFields: [] },
+				undefined,
 			);
 		});
 	});

@@ -2029,6 +2029,7 @@ describe("NowForm — table mode", () => {
 						table: "incident",
 						sysId: "abc123",
 					}),
+					undefined,
 				);
 				expect(reload).toHaveBeenCalled();
 				expect(reloadActions).toHaveBeenCalled();
