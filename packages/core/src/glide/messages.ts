@@ -36,8 +36,9 @@ export function toMessageLevel(
 }
 
 /**
- * Reduce an HTML fragment to its text content, for form-load messages — the
- * scope-conflict ones are real HTML, naming the application as a link.
+ * Reduce an HTML fragment to its text content, for a surface that renders these
+ * messages as text. Both channels can carry markup: a scope conflict names the
+ * application as a link, and a rule may pass markup to `gs.addInfoMessage`.
  *
  * Lossy: an encoded `&lt;d&gt;` decodes to `<d>` and is then stripped as a tag.
  */

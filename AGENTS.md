@@ -39,7 +39,7 @@ Props split into two mutually-exclusive modes:
 | `sysId` | `string` | yes | Record sys_id. |
 | `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Runs **before** the default Glide save. Default fires after your handler resolves unless you call `preventDefault()`. See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. Defaults to `"Save"`. |
-| `showServerDetail` | `boolean` | no | Also show the server's raw failure text under the friendly message. Names the business rule and its sys_id, so it's off by default — for admin and dev surfaces. |
+| `messageOptions` | `FormMessageOptions` | no | Where each kind of form message renders (`load` / `action` / `session`), and `onMessage` to observe, suppress or retarget one. `action.showDetail` adds the server's raw failure text, which names the business rule and its sys_id — off by default. |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |
 | `children` | `<NowField>` × N | no | Per-field overrides. |
@@ -55,7 +55,7 @@ Props split into two mutually-exclusive modes:
 | `onChange` | `(data, { field, value }) => void` | no | Fires on every edit. |
 | `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Wired to the default Save button. `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
 | `submitLabel` | `string` | no | Save-button text. |
-| `showServerDetail` | `boolean` | no | Also show the server's raw failure text under the friendly message. Off by default — it names the business rule and its sys_id. |
+| `messageOptions` | `FormMessageOptions` | no | Where each kind of form message renders (`load` / `action` / `session`), and `onMessage` to observe, suppress or retarget one. |
 | `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |

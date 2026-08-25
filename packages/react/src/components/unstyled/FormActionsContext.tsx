@@ -51,18 +51,11 @@ export type FormActionsValue = {
 	/** Any action (submit or otherwise) is in flight. */
 	busy: boolean;
 	/**
-	 * Why the last save failed. Render `submitError.message`; branch on
-	 * `submitError.kind` (e.g. `'business-rule-abort'`) when the UI should react
-	 * differently per cause.
+	 * Why the last save failed — for branching on `submitError.kind` (e.g.
+	 * `'business-rule-abort'`). The user-facing text is published as a message
+	 * instead, so a bar does not render this itself.
 	 */
 	submitError: GlideWriteError | null;
-	/**
-	 * The server's raw failure text, populated only when the form was given
-	 * `messageOptions.showServerDetail`. It names the business rule and its
-	 * sys_id, so it's for developer and admin surfaces rather than end users.
-	 */
-	submitDetail?: string;
-	actionError: string | null;
 	/**
 	 * The `<form id>`. A submit button rendered outside the `<form>` element
 	 * (e.g. in a header) associates via `form={formId}` so it still submits.

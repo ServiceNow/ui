@@ -121,13 +121,28 @@ export async function loadGlideForm(
  */
 export function toFormMessages(
 	result: LoadGlideFormResult,
+	options: ToFormMessagesOptions = {},
 ): ValidationFormMessage[] {
+	const { stripMarkup = true } = options;
+	const reduce = (raw: string) =>
+		stripMarkup ? stripMessageHtml(raw) : raw.trim();
 	const messages: ValidationFormMessage[] = [];
-	const lastError = stripMessageHtml(result.meta.lastErrorMessage ?? "");
+	const lastError = reduce(result.meta.lastErrorMessage ?? "");
 	if (lastError) messages.push({ message: lastError, level: "error" });
 	for (const { message, level } of result.formMessages) {
-		const text = stripMessageHtml(message ?? "");
+		const text = reduce(message ?? "");
 		if (text) messages.push({ message: text, level: toMessageLevel(level) });
 	}
 	return messages;
 }
+
+export type ToFormMessagesOptions = {
+	/**
+	 * Reduce each message to its text content. On by default: a scope conflict
+	 * names the application as an anchor, and a surface rendering text would
+	 * otherwise show the markup verbatim.
+	 *
+	 * @default true
+	 */
+	stripMarkup?: boolean;
+};

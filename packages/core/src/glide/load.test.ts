@@ -304,6 +304,28 @@ describe("toFormMessages", () => {
 		]);
 	});
 
+	/** For a surface that renders the message as HTML rather than as text. */
+	it("keeps the markup when stripMarkup is off", () => {
+		const raw =
+			'This record is in the <a href="sys_scope.do?sys_id=c714">app</a>.';
+		expect(
+			toFormMessages(loadedForm([{ message: raw, level: "info" }]), {
+				stripMarkup: false,
+			}),
+		).toEqual([{ message: raw, level: "info" }]);
+	});
+
+	it("keeps lastErrorMessage's markup too, and still drops the empties", () => {
+		expect(
+			toFormMessages(
+				loadedForm([{ message: "   ", level: "info" }], "<b>x</b>"),
+				{
+					stripMarkup: false,
+				},
+			),
+		).toEqual([{ message: "<b>x</b>", level: "error" }]);
+	});
+
 	it("decodes the entities the platform's templates emit", () => {
 		const messages = toFormMessages(
 			loadedForm([

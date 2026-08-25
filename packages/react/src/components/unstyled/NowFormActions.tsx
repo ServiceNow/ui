@@ -19,6 +19,7 @@
 import { cx } from "../../lib/cx";
 import { Button } from "./Button";
 import { useFormActions } from "./FormActionsContext";
+import { FormMessages } from "./FormMessages";
 
 export { type FormActionsValue, useFormActions } from "./FormActionsContext";
 
@@ -38,9 +39,6 @@ export function NowFormActions({ className }: NowFormActionsProps) {
 		submitting,
 		busyAction,
 		busy,
-		submitError,
-		submitDetail,
-		actionError,
 		formId,
 	} = state;
 
@@ -72,16 +70,10 @@ export function NowFormActions({ className }: NowFormActionsProps) {
 					</Button>
 				),
 			)}
-			{(submitError || actionError) && (
-				<span className="ds-form__submit-error" role="alert">
-					{submitError?.message ?? actionError}
-					{/* The server's own text — only present when the form opted in via
-					    `messageOptions.showServerDetail`, since it names the business rule. */}
-					{submitDetail && (
-						<span className="ds-form__submit-detail">{submitDetail}</span>
-					)}
-				</span>
-			)}
+			{/* The bar offers the `actionbar` slot, which is where a save's or a UI
+			    Action's outcome lands by default. Rendered here rather than in the
+			    form so it travels with the bar into a header. */}
+			<FormMessages offers="actionbar" className="ds-form__actions-messages" />
 		</div>
 	);
 }

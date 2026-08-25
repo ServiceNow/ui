@@ -91,6 +91,7 @@ export {
 	type LoadGlideFormOptions,
 	type LoadGlideFormResult,
 	loadGlideForm,
+	type ToFormMessagesOptions,
 	toFormMessages,
 } from "./glide/load";
 export {

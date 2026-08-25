@@ -49,15 +49,24 @@ export {
 export * from "./components/unstyled/HoverCard";
 export * from "./components/unstyled/Input";
 export * from "./components/unstyled/NavigationMenu";
+export * from "./components/unstyled/NotificationMessage";
 export {
 	NowField,
 	type NowFieldProps,
 	type NowFieldRenderContext,
 } from "./components/unstyled/NowField";
 export {
+	type BucketOptions,
 	type FormActionsValue,
 	type FormDirtyValue,
+	type FormMessageEvent,
 	type FormMessageOptions,
+	FormMessages,
+	type FormMessagesProps,
+	type MessageBucket,
+	type MessageLevel,
+	type MessageOperation,
+	type MessageSlot,
 	NowForm,
 	NowFormActions,
 	type NowFormActionsProps,
@@ -66,6 +75,7 @@ export {
 	NowFormProvider,
 	type NowFormSchemaProps,
 	type NowFormTableProps,
+	type OfferedSlot,
 	useFormActions,
 	useFormDirty,
 } from "./components/unstyled/NowForm";

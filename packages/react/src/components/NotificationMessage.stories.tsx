@@ -1,0 +1,126 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import { useState } from "react";
+import { expect, screen, userEvent, within } from "storybook/test";
+import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { baseAvailableImports } from "../stories/live-edit-imports";
+import { NotificationMessage, NotificationStack } from "./NotificationMessage";
+
+const meta = {
+	title: "NotificationMessage",
+	component: NotificationMessage,
+	parameters: { layout: "padded" },
+} satisfies Meta<typeof NotificationMessage>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+const availableImports = baseAvailableImports();
+
+export const Info: Story = {
+	args: { children: "Linked tasks were reassigned." },
+};
+
+makeLiveEditStory(Info, {
+	availableImports,
+	code: `
+import React from "react";
+import { NotificationMessage } from "@servicenow/react-components";
+
+export default function Story() {
+  return <NotificationMessage>Linked tasks were reassigned.</NotificationMessage>;
+}
+`.trim(),
+});
+
+export const Warning: Story = {
+	args: { level: "warning", children: "Two attachments were skipped." },
+};
+
+export const ErrorLevel: Story = {
+	name: "Error",
+	args: {
+		level: "error",
+		children: "This claim is locked and may not be saved.",
+	},
+};
+
+export const Dismissable: Story = {
+	args: {
+		children: "Closing this reports it; removing it is the caller's job.",
+		onDismiss: () => {},
+	},
+};
+
+/** Every level side by side, so the colours can be compared at a glance. */
+export const AllLevels: Story = {
+	render: () => (
+		<NotificationStack>
+			<NotificationMessage>Linked tasks were reassigned.</NotificationMessage>
+			<NotificationMessage level="warning">
+				Two attachments were skipped.
+			</NotificationMessage>
+			<NotificationMessage level="error">
+				This claim is locked and may not be saved.
+			</NotificationMessage>
+		</NotificationStack>
+	),
+};
+
+/**
+ * The floating stack: the last child is in front, the ones behind show as a
+ * sliver. Closing the front card brings the next one forward.
+ */
+export const ToastStack: Story = {
+	render: () => {
+		const [notes, setNotes] = useState([
+			{ id: 1, text: "Oldest — furthest back." },
+			{ id: 2, text: "Second." },
+			{ id: 3, text: "Newest — in front." },
+		]);
+		return (
+			<>
+				<p>Close the front card to bring the next one forward.</p>
+				<NotificationStack placement="toast">
+					{notes.map((note) => (
+						<NotificationMessage
+							key={note.id}
+							onDismiss={() =>
+								setNotes((prev) => prev.filter((n) => n.id !== note.id))
+							}
+						>
+							{note.text}
+						</NotificationMessage>
+					))}
+				</NotificationStack>
+			</>
+		);
+	},
+};
+
+export const DismissInteraction: Story = {
+	...ToastStack,
+	name: "Dismiss (interaction)",
+	tags: ["!dev", "interaction"],
+	play: async ({ canvasElement }) => {
+		const user = userEvent.setup();
+		// Queried through `screen`, not the canvas: a toast stack is portaled to
+		// <body>, so it sits outside the story root.
+		const closeButtons = () =>
+			screen.getAllByRole("button", { name: "Dismiss message" });
+		await expect(closeButtons()).toHaveLength(3);
+
+		// The front card is the last in the DOM, so it is the last close button.
+		const buttons = closeButtons();
+		await user.click(buttons[buttons.length - 1]);
+		await expect(
+			screen.queryByText("Newest — in front."),
+		).not.toBeInTheDocument();
+
+		// The ones behind survive, and the stack is still outside the canvas.
+		await expect(screen.getByText("Second.")).toBeInTheDocument();
+		await expect(
+			within(canvasElement).queryByText("Second."),
+		).not.toBeInTheDocument();
+	},
+};

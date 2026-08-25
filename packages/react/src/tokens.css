@@ -181,14 +181,17 @@
 
 	/* ===== Z-index scale =====
      * Stay above ServiceNow chrome (modal layer is 4000) but layered
-     * among ourselves so tooltips beat popovers beat dialogs beat the
-     * dimmer. We deliberately exceed --now-static-layer--modal so our
-     * dialogs sit above any platform notifications/toasts.
+     * among ourselves so tooltips beat toasts beat popovers beat dialogs
+     * beat the dimmer. We deliberately exceed --now-static-layer--modal so
+     * our dialogs sit above any platform notifications/toasts.
      */
 	--ds-z-sticky: 10;
 	--ds-z-overlay: 9000;
 	--ds-z-dialog: 9001;
 	--ds-z-popover: 9100;
+	/* A form's toast messages outrank a popover: a save's verdict must stay
+	   readable over whatever was open when it arrived. */
+	--ds-z-toast: 9150;
 	--ds-z-tooltip: 9200;
 }
 

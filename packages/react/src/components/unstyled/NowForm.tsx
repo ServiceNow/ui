@@ -36,7 +36,6 @@ import {
 	isJournalInternalType,
 	type Option,
 	serializeFormFields,
-	stripMessageHtml,
 	toFieldContext,
 	toFormMessages,
 	toGlideWriteError,
@@ -62,6 +61,11 @@ import {
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
 import { type DirtyFields, useDirtyFields } from "../../hooks/useDirtyFields";
+import type { FormMessageOptions } from "../../hooks/useFormMessages";
+import {
+	type MessageInput,
+	useFormMessages,
+} from "../../hooks/useFormMessages";
 import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
@@ -90,6 +94,11 @@ import {
 	type FormDirtyValue,
 	useFormDirtyRegistry,
 } from "./FormDirtyContext";
+import { FormMessages } from "./FormMessages";
+import {
+	FormMessagesContext,
+	useFormMessagesRegistry,
+} from "./FormMessagesContext";
 import {
 	buildDefaultActions,
 	type FormAction,
@@ -102,7 +111,23 @@ import { NowFormActions } from "./NowFormActions";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
+export type {
+	BucketOptions,
+	FormMessageEvent,
+	FormMessageOptions,
+	MessageBucket,
+	MessageLevel,
+	MessageOperation,
+	MessageSlot,
+} from "../../hooks/useFormMessages";
 export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
+// Same-entry rule as the action bar above: <FormMessages> reads a React context
+// this entry creates, so it has to ship from here to be the same context.
+export {
+	FormMessages,
+	type FormMessagesProps,
+	type OfferedSlot,
+} from "./FormMessages";
 // Re-exported from the form's own entry so the action bar and its provider are
 // bundled with <NowForm> — they share one React context only when they
 // live in the same entry (the build ships standalone, un-split entries).
@@ -161,30 +186,6 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 
 /** A form-level message (mandatory/error summary, or consumer-supplied). */
 export type FormMessage = ValidationFormMessage;
-
-/** How the form renders server-authored messages. */
-export type FormMessageOptions = {
-	/**
-	 * Also render the server's raw failure detail alongside the friendly message.
-	 *
-	 * The platform's abort text names the business rule and its sys_id — exactly
-	 * what a developer or admin wants and what an end user should not be shown, so
-	 * it's off by default. Turn it on for admin consoles and dev surfaces.
-	 */
-	showServerDetail?: boolean;
-	/**
-	 * Reduce business-rule messages to their text content before rendering.
-	 * On by default: a rule may pass markup to `gs.addInfoMessage`, and a surface
-	 * rendering text would show it verbatim.
-	 *
-	 * Pass `false` to keep the text exactly as sent — worth it if your rules
-	 * write literal markup they expect to survive, since stripping costs an
-	 * encoded `&lt;tag&gt;`.
-	 *
-	 * @default true
-	 */
-	stripMarkup?: boolean;
-};
 
 /**
  * Thrown by `validateField(name)` for a name not in this form. Distinct from
@@ -339,7 +340,11 @@ export type NowFormCommonProps = {
 	 * @default "Cancel"
 	 */
 	cancelLabel?: string;
-	/** How the form renders server-authored messages. */
+	/**
+	 * Where this form's messages render, and how each kind is treated — see
+	 * {@link FormMessageOptions}. `onMessage` there is also the hook for
+	 * observing, suppressing or retargeting any single message.
+	 */
 	messageOptions?: FormMessageOptions;
 	/**
 	 * Render every field read-only. A per-field `ui:readonly` (or
@@ -676,9 +681,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 
 	// Messages the server attached to this form load (scope conflicts, the
 	// record's last error). Not business-rule output — see `toFormMessages`.
+	// `stripMarkup` is passed down because core strips on the read path: opting
+	// out later can't recover markup already gone.
+	const loadStripMarkup = messageOptions?.load?.stripMarkup;
 	const serverMessages = useMemo(
-		() => (form ? toFormMessages(form) : []),
-		[form],
+		() => (form ? toFormMessages(form, { stripMarkup: loadStripMarkup }) : []),
+		[form, loadStripMarkup],
 	);
 
 	if (error) {
@@ -748,9 +756,8 @@ type DefaultSaveOutcome = {
 /**
  * Internal props the table-mode wrapper threads through:
  *   - `glideTable` / `glideSysId` — context for reference lookups
- *   - `defaultSave` — the auto-wired Glide save. Used directly when the
- *     consumer doesn't provide `onSubmit`; surfaced to a consumer-provided
- *     `onSubmit` via `helpers.save` for the augment pattern.
+ *   - `defaultSave` — the auto-wired Glide save. Runs after a consumer
+ *     `onSubmit` resolves, unless that handler called `preventDefault()`.
  *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
  *   - `reload` — re-fetch the record; exposed to action handlers.
  */
@@ -843,10 +850,16 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	} = dirtyProp ?? ownDirty;
 	useBeforeUnload(isDirty);
 
-	// Validation results from the last submit attempt. Field errors render
-	// beneath each field; form messages render as a summary above the footer.
+	// Field errors from the last submit attempt; they render beneath each field.
+	// Everything form-level goes to the message service instead.
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-	const [formMessages, setFormMessages] = useState<ValidationFormMessage[]>([]);
+
+	// One service per form, holding every form-level message and deciding which
+	// slot it renders in.
+	const messages = useFormMessages(messageOptions);
+	// The publishers are stable; `messages` changes on every publish, so an
+	// effect that publishes must depend on these instead.
+	const { set: setMessages, add: addMessages } = messages;
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
@@ -872,12 +885,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					)
 				: fieldErrors;
 			if (remaining !== fieldErrors) setFieldErrors(remaining);
-			if (Object.keys(remaining).length === 0 && formMessages.length > 0) {
-				setFormMessages([]);
-			}
+			if (Object.keys(remaining).length === 0) setMessages("action", []);
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange, fieldErrors, formMessages, markDirty],
+		[currentData, isControlled, onChange, fieldErrors, setMessages, markDirty],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -991,9 +1002,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// defaultSave is wired.
 	const hasSubmit = !!onSubmit || !!defaultSave;
 	const [submitting, setSubmitting] = useState(false);
-	// Primitives, not the object: a consumer passing `{{ … }}` inline hands over a
-	// new object every render, which would invalidate every memo below.
-	const { showServerDetail = false, stripMarkup = true } = messageOptions ?? {};
 	const [submitError, setSubmitError] = useState<GlideWriteError | null>(null);
 
 	// Consumer-facing setters (exposed on the submit event) merge/append instead
@@ -1002,28 +1010,42 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const mergeFieldErrors = useCallback((errors: Record<string, string[]>) => {
 		setFieldErrors((prev) => ({ ...prev, ...errors }));
 	}, []);
+	/** Consumer-supplied form-level text, published into the action bucket. */
 	const appendFormMessages = useCallback(
-		(messages: ValidationFormMessage[]) => {
-			setFormMessages((prev) => [...prev, ...messages]);
+		(added: ValidationFormMessage[]) => {
+			addMessages(
+				"action",
+				added.map((m) => ({ level: m.level, text: m.message })),
+			);
 		},
-		[],
+		[addMessages],
 	);
-	// Server-authored messages only — never our own validation text, whose
-	// wording we control.
-	const appendServerMessages = useCallback(
-		(messages: ValidationFormMessage[] | undefined) => {
-			if (!messages?.length) return;
-			const next = stripMarkup
-				? messages
-						.map((m) => ({ ...m, message: stripMessageHtml(m.message) }))
-						// `<b></b>` passes the raw-text check upstream but strips to
-						// nothing; appending it would render an empty alert.
-						.filter((m) => m.message !== "")
-				: messages;
-			if (next.length > 0) appendFormMessages(next);
+	/** What the rules that ran said, in their own words. */
+	const addSessionMessages = useCallback(
+		(rule: ValidationFormMessage[] | undefined) => {
+			if (!rule?.length) return;
+			addMessages(
+				"session",
+				rule.map((m) => ({ level: m.level, text: m.message })),
+			);
 		},
-		[appendFormMessages, stripMarkup],
+		[addMessages],
 	);
+
+	// Messages the server sent with the record, republished whenever a load or
+	// reload replaces them. `set` rather than `add`: five reloads leave one batch.
+	useEffect(() => {
+		setMessages(
+			"load",
+			serverMessages.map(
+				(m): MessageInput => ({
+					operation: "load",
+					level: m.level,
+					text: m.message,
+				}),
+			),
+		);
+	}, [setMessages, serverMessages]);
 
 	// Validate one field by name through the engine (exposed on the submit event).
 	const validateFieldByName = useCallback(
@@ -1053,7 +1075,19 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					currentData,
 				);
 				setFieldErrors(validation.fieldErrors);
-				setFormMessages(validation.formMessages);
+				// A new attempt starts both batches over, which is also what brings
+				// back anything the user dismissed from the last one.
+				setMessages(
+					"action",
+					validation.formMessages.map(
+						(m): MessageInput => ({
+							operation: "validate",
+							level: m.level,
+							text: m.message,
+						}),
+					),
+				);
+				setMessages("session", []);
 				if (!validation.valid) return;
 
 				let defaultPrevented = false;
@@ -1079,8 +1113,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					if (outcome) {
 						if (Object.keys(outcome.fieldErrors).length > 0)
 							mergeFieldErrors(outcome.fieldErrors);
-						// The rule's wording first; the summary below only names fields.
-						appendServerMessages(outcome.serverMessages);
+						addSessionMessages(outcome.serverMessages);
 						if (outcome.replacedFields.length > 0) {
 							appendFormMessages([
 								{
@@ -1109,9 +1142,16 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// layer's "Request failed with status code 403".
 				const writeError = toGlideWriteError(err);
 				setSubmitError(writeError);
-				// Shown alongside the generic banner, not instead of it: the banner
-				// reports the failure, these say why.
-				appendServerMessages(writeError.serverMessages);
+				// The outcome of the save, alongside whatever the rule said itself.
+				addMessages("action", [
+					{
+						operation: "save",
+						level: "error",
+						text: writeError.message,
+						...(writeError.detail ? { detail: writeError.detail } : {}),
+					},
+				]);
+				addSessionMessages(writeError.serverMessages);
 			} finally {
 				setSubmitting(false);
 			}
@@ -1126,7 +1166,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			validateFieldByName,
 			mergeFieldErrors,
 			appendFormMessages,
-			appendServerMessages,
+			addSessionMessages,
+			setMessages,
+			addMessages,
 			rebaseDirty,
 		],
 	);
@@ -1149,7 +1191,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			if (!defaultPrevented && defaultDelete) {
 				// Shown before `onDeleted` navigates: a consumer that replaces the
 				// form immediately should read these itself instead.
-				appendServerMessages(await defaultDelete());
+				setMessages("session", []);
+				addSessionMessages(await defaultDelete());
 			}
 			onDeleted?.();
 		};
@@ -1159,7 +1202,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		defaultDelete,
 		onDeleted,
 		currentData,
-		appendServerMessages,
+		addSessionMessages,
+		setMessages,
 	]);
 
 	// Context handed to every action handler/predicate.
@@ -1208,7 +1252,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Which non-submit action is currently running (drives its busy label and
 	// disables the rest). The submit action uses `submitting` instead.
 	const [busyAction, setBusyAction] = useState<string | null>(null);
-	const [actionError, setActionError] = useState<string | null>(null);
 	const busy = submitting || busyAction !== null;
 
 	// Actually run an action's handler, tracking busy state + surfacing errors.
@@ -1216,7 +1259,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		async (action: FormAction) => {
 			if (!action.onClick) return;
 			setBusyAction(action.name);
-			setActionError(null);
+			// A new attempt supersedes the last one's outcome, so a repeated
+			// failure shows one card rather than a growing pile.
+			setMessages("action", []);
 			try {
 				await action.onClick(actionCtx);
 			} catch (err) {
@@ -1224,13 +1269,20 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// own reason, and a blocked delete arrives here rather than in
 				// handleSubmit.
 				const writeError = toGlideWriteError(err);
-				setActionError(writeError.message);
-				appendServerMessages(writeError.serverMessages);
+				addMessages("action", [
+					{
+						operation: "ui-action",
+						level: "error",
+						text: writeError.message,
+						...(writeError.detail ? { detail: writeError.detail } : {}),
+					},
+				]);
+				addSessionMessages(writeError.serverMessages);
 			} finally {
 				setBusyAction(null);
 			}
 		},
-		[actionCtx, appendServerMessages],
+		[actionCtx, addSessionMessages, addMessages, setMessages],
 	);
 
 	// The action awaiting confirmation (drives the <AlertDialog> below). An
@@ -1267,12 +1319,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			busyAction,
 			busy,
 			submitError,
-			// Only surfaced when the consumer opted in — the server's text names the
-			// business rule and its sys_id.
-			...(showServerDetail && submitError?.detail
-				? { submitDetail: submitError.detail }
-				: {}),
-			actionError,
 			formId,
 		}),
 		[
@@ -1283,11 +1329,17 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			busyAction,
 			busy,
 			submitError,
-			showServerDetail,
-			actionError,
 			formId,
 		],
 	);
+
+	const messagesRegistry = useFormMessagesRegistry();
+	// Same publish-up as the action state below, and for the same reason: the
+	// `actionbar` renderer may be a <NowFormActions> mounted outside this subtree.
+	useEffect(() => {
+		messagesRegistry?.register(messages);
+	}, [messagesRegistry, messages]);
+	useEffect(() => () => messagesRegistry?.register(null), [messagesRegistry]);
 
 	const actionsRegistry = useFormActionsRegistry();
 	// Publish the current value up to the nearest provider on every change (no
@@ -1389,166 +1441,131 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		section.sysId || section.caption || String(idx);
 
 	return (
-		<FormContext.Provider value={ctxValue}>
-			<FormDirtyContext.Provider value={formDirtyValue}>
-				<FormActionsContext.Provider value={formActionsValue}>
-					<form
-						id={formId}
-						className={`ds-form${className ? ` ${className}` : ""}`}
-						onSubmit={handleSubmit}
-						noValidate
-					>
-						{sections ? (
-							<>
-								{primarySections.map((section, sIdx) => (
-									<fieldset
-										key={section.sysId || sIdx}
-										className="ds-form__section"
-									>
-										{renderSectionRows(section)}
-									</fieldset>
-								))}
-								{tabSections.length === 1 && (
-									<fieldset
-										key={tabSections[0].sysId || "section-1"}
-										className="ds-form__section"
-									>
-										<legend className="ds-form__section-caption">
-											{tabSections[0].captionDisplay}
-										</legend>
-										{renderSectionRows(tabSections[0])}
-									</fieldset>
-								)}
-								{tabSections.length > 1 && (
-									<Tabs defaultValue={tabValue(tabSections[0], 0)}>
-										<TabsList>
+		<FormMessagesContext.Provider value={messages}>
+			<FormContext.Provider value={ctxValue}>
+				<FormDirtyContext.Provider value={formDirtyValue}>
+					<FormActionsContext.Provider value={formActionsValue}>
+						<form
+							id={formId}
+							className={`ds-form${className ? ` ${className}` : ""}`}
+							onSubmit={handleSubmit}
+							noValidate
+						>
+							{/* One renderer per slot; the service decides what lands where. */}
+							<FormMessages offers="top" className="ds-form__messages" />
+							{sections ? (
+								<>
+									{primarySections.map((section, sIdx) => (
+										<fieldset
+											key={section.sysId || sIdx}
+											className="ds-form__section"
+										>
+											{renderSectionRows(section)}
+										</fieldset>
+									))}
+									{tabSections.length === 1 && (
+										<fieldset
+											key={tabSections[0].sysId || "section-1"}
+											className="ds-form__section"
+										>
+											<legend className="ds-form__section-caption">
+												{tabSections[0].captionDisplay}
+											</legend>
+											{renderSectionRows(tabSections[0])}
+										</fieldset>
+									)}
+									{tabSections.length > 1 && (
+										<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+											<TabsList>
+												{tabSections.map((section, tIdx) => (
+													<TabsTrigger
+														key={section.sysId || tIdx}
+														value={tabValue(section, tIdx)}
+													>
+														{section.captionDisplay}
+													</TabsTrigger>
+												))}
+											</TabsList>
 											{tabSections.map((section, tIdx) => (
-												<TabsTrigger
+												<TabsContent
 													key={section.sysId || tIdx}
 													value={tabValue(section, tIdx)}
 												>
-													{section.captionDisplay}
-												</TabsTrigger>
+													{renderSectionRows(section)}
+												</TabsContent>
 											))}
-										</TabsList>
-										{tabSections.map((section, tIdx) => (
-											<TabsContent
-												key={section.sysId || tIdx}
-												value={tabValue(section, tIdx)}
-											>
-												{renderSectionRows(section)}
-											</TabsContent>
-										))}
-									</Tabs>
-								)}
-							</>
-						) : (
-							fields.map((field) => (
-								<FieldRenderer
-									key={field.name}
-									field={field}
-									override={overrides.byName[field.name]}
-									value={currentData[field.name]}
-									displayValue={displayValues[field.name]}
-									setValue={setValue}
-									formReadOnly={readOnly || busy}
-									formDisplayMode={displayMode}
-									errors={fieldErrors[field.name]}
-									onOptionsChange={setFieldOptions}
-								/>
-							))
-						)}
-						{/* Messages the server sent with the record (scope conflicts, its
-						    last error). Kept in their own block, above the validation
-						    summary: they're server state about the record rather than a
-						    verdict on the user's current input, and they persist until the
-						    form reloads. */}
-						{serverMessages.length > 0 && (
-							<div
-								className="ds-form__messages ds-form__messages--server"
-								// An error here is a read failure or an ACL denial — the same
-								// severity the submit banner announces assertively, so it
-								// shouldn't wait for a gap in speech. Anything else is context
-								// about the record and stays polite.
-								role={
-									serverMessages.some((m) => m.level === "error")
-										? "alert"
-										: "status"
-								}
-							>
-								{serverMessages.map((m, i) => (
-									<p
-										key={i}
-										className={`ds-form__message ds-form__message--server ds-form__message--${m.level}`}
-									>
-										{m.message}
-									</p>
-								))}
-							</div>
-						)}
-						{/* Validation summary — the aggregate mandatory/error messages
-						    (and any consumer-supplied form messages) from the last submit
-						    attempt. */}
-						{formMessages.length > 0 && (
-							<div className="ds-form__messages" role="alert">
-								{formMessages.map((m, i) => (
-									<p
-										key={i}
-										className={`ds-form__message ds-form__message--${m.level}`}
-									>
-										{m.message}
-									</p>
-								))}
-							</div>
-						)}
-						{/* Footer bar — reads the same context as any external
+										</Tabs>
+									)}
+								</>
+							) : (
+								fields.map((field) => (
+									<FieldRenderer
+										key={field.name}
+										field={field}
+										override={overrides.byName[field.name]}
+										value={currentData[field.name]}
+										displayValue={displayValues[field.name]}
+										setValue={setValue}
+										formReadOnly={readOnly || busy}
+										formDisplayMode={displayMode}
+										errors={fieldErrors[field.name]}
+										onOptionsChange={setFieldOptions}
+									/>
+								))
+							)}
+							<FormMessages offers="bottom" className="ds-form__messages" />
+							{/* Footer bar — reads the same context as any external
 						    <NowFormActions>. `hideActions` suppresses it while still
 						    publishing the actions for a header/toolbar to render. */}
-						{!hideActions && <NowFormActions />}
-					</form>
-					{/* Confirmation for any action with `confirm` (e.g. the built-in
+							{!hideActions && <NowFormActions />}
+						</form>
+						{/* NotificationStack portals this to <body>, so the form's own
+					    overflow and transforms can't clip a floating message. */}
+						<FormMessages offers="toast" />
+						{/* Confirmation for any action with `confirm` (e.g. the built-in
 					    Delete) — a real dialog rather than window.confirm. Portaled, so
 					    it works even when the triggering button is an external
 					    <NowFormActions> in a header. */}
-					<AlertDialog
-						open={confirming !== null}
-						onOpenChange={(open) => {
-							if (!open) setConfirming(null);
-						}}
-					>
-						{confirmPrompt && (
-							<AlertDialogContent>
-								<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
-								{confirmPrompt.description && (
-									<AlertDialogDescription>
-										{confirmPrompt.description}
-									</AlertDialogDescription>
-								)}
-								<AlertDialogFooter>
-									<AlertDialogCancel asChild>
-										<Button variant="secondary">
-											{confirmPrompt.cancelLabel}
-										</Button>
-									</AlertDialogCancel>
-									<AlertDialogAction asChild>
-										<Button
-											variant={confirmPrompt.confirmVariant}
-											onClick={() => {
-												const action = confirming;
-												setConfirming(null);
-												if (action) void executeAction(action);
-											}}
-										>
-											{confirmPrompt.confirmLabel}
-										</Button>
-									</AlertDialogAction>
-								</AlertDialogFooter>
-							</AlertDialogContent>
-						)}
-					</AlertDialog>
-				</FormActionsContext.Provider>
-			</FormDirtyContext.Provider>
-		</FormContext.Provider>
+						<AlertDialog
+							open={confirming !== null}
+							onOpenChange={(open) => {
+								if (!open) setConfirming(null);
+							}}
+						>
+							{confirmPrompt && (
+								<AlertDialogContent>
+									<AlertDialogTitle>{confirmPrompt.title}</AlertDialogTitle>
+									{confirmPrompt.description && (
+										<AlertDialogDescription>
+											{confirmPrompt.description}
+										</AlertDialogDescription>
+									)}
+									<AlertDialogFooter>
+										<AlertDialogCancel asChild>
+											<Button variant="secondary">
+												{confirmPrompt.cancelLabel}
+											</Button>
+										</AlertDialogCancel>
+										<AlertDialogAction asChild>
+											<Button
+												variant={confirmPrompt.confirmVariant}
+												onClick={() => {
+													const action = confirming;
+													setConfirming(null);
+													if (action) void executeAction(action);
+												}}
+											>
+												{confirmPrompt.confirmLabel}
+											</Button>
+										</AlertDialogAction>
+									</AlertDialogFooter>
+								</AlertDialogContent>
+							)}
+						</AlertDialog>
+					</FormActionsContext.Provider>
+				</FormDirtyContext.Provider>
+			</FormContext.Provider>
+		</FormMessagesContext.Provider>
 	);
 }
 

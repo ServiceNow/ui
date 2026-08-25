@@ -372,10 +372,13 @@ export async function insertRecord(
 
 /**
  * Delete a record. Uses the same REST GlideRecord endpoint as
- * {@link updateRecord}, with the DELETE verb. Resolves once the server
- * confirms the delete; a rule that blocks the delete throws a
+ * {@link updateRecord}, with the DELETE verb. Resolves with the response body
+ * once the server confirms the delete; a rule that blocks the delete throws a
  * {@link import('./errors').GlideWriteFailure}, with the rule's own message on
  * `glideError.serverMessages`.
+ *
+ * A rule can also narrate a delete it allowed — read those off the resolved
+ * body with `readSessionMessages`.
  */
 export async function deleteRecord(
 	table: string,
