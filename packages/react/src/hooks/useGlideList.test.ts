@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@servicenow/core-components", async (importOriginal) => {
@@ -173,7 +173,9 @@ describe("useGlideList", () => {
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledOnce(),
 			);
-			result.current.refetch();
+			act(() => {
+				result.current.refetch();
+			});
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2),
 			);

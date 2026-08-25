@@ -72,20 +72,16 @@ export function useGlideList(
 	const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
 
 	// Compare options by value so callers can pass an inline object literal
-	// without triggering a fetch on every render. `reloadToken` rides along so
-	// refetch() also produces a new key without becoming a real fetch option.
-	const optionsKey = JSON.stringify({ ...options, reloadToken });
+	// without triggering a fetch on every render.
+	const optionsKey = JSON.stringify(options);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reloadToken isn't read here, it's bumped by refetch() to force this effect to re-run
 	useEffect(() => {
 		let cancelled = false;
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
 		setError(null);
-		const fetchOptions = JSON.parse(optionsKey) as LoadGlideListOptions & {
-			reloadToken: number;
-		};
-		delete fetchOptions.reloadToken;
-		loadGlideList(table, fetchOptions as LoadGlideListOptions)
+		loadGlideList(table, JSON.parse(optionsKey) as LoadGlideListOptions)
 			.then((result) => {
 				if (cancelled) return;
 				setRecords(result.records);
@@ -105,7 +101,7 @@ export function useGlideList(
 		return () => {
 			cancelled = true;
 		};
-	}, [table, optionsKey]);
+	}, [table, optionsKey, reloadToken]);
 
 	return {
 		records,
