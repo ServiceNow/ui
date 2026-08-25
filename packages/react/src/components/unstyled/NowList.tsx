@@ -63,8 +63,10 @@ import {
 	TrashIcon,
 } from "@radix-ui/react-icons";
 import {
+	type AvailableColumn,
 	type ChoiceDataOption,
 	DEFAULT_LIST_FILTER_OPERATOR,
+	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
 	getListFilterOperator,
 	isListFilterActive,
@@ -75,17 +77,27 @@ import {
 	type ListGroup,
 	type ListRecord,
 	recordMatchesFilters,
+	saveListColumns,
 } from "@servicenow/core-components";
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
 import { cx } from "../../lib/cx";
+import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogTitle,
+} from "./Dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "./DropdownMenu";
+import { Input } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import {
 	Select,
@@ -151,6 +163,18 @@ export type NowListSort = {
 	field: string;
 	/** Ascending or descending. */
 	dir: "asc" | "desc";
+};
+
+/**
+ * Passed to `onColumnsChange` alongside the new column list. Call
+ * `preventDefault()` to skip NowList's default save (`saveListColumns` —
+ * PATCH `/api/now/ui/personalize_columns/{table}`) and refetch. The default
+ * runs whenever `preventDefault()` isn't called, including when
+ * `onColumnsChange` itself is omitted.
+ */
+export type NowListColumnsChangeEvent = {
+	/** Skip the default save + refetch. */
+	preventDefault: () => void;
 };
 
 // The filter model — operators, query building, and record matching — lives in
@@ -262,6 +286,23 @@ export type NowListTableProps = NowListCommonProps & {
 	 * @default [10, 20, 50, 100]
 	 */
 	pageSizeOptions?: number[];
+	/**
+	 * Fired with the new column list when the user saves the "Edit columns"
+	 * dialog (list actions menu, table mode).
+	 *
+	 * By default NowList persists the selection (`saveListColumns` — PATCH
+	 * `/api/now/ui/personalize_columns/{table}`) and refetches. Call
+	 * `event.preventDefault()` to take over persistence yourself. An explicit
+	 * `columns` prop still wins over whatever was selected — update it here if
+	 * you want the new selection to render.
+	 *
+	 * `fetchAvailableColumns` from `@servicenow/core-components` fetches the
+	 * same field list, for building a custom picker.
+	 */
+	onColumnsChange?: (
+		columns: NowListColumn[],
+		event: NowListColumnsChangeEvent,
+	) => void | Promise<void>;
 	records?: never;
 };
 
@@ -280,6 +321,7 @@ export type NowListDataProps = NowListCommonProps & {
 	defaultSort?: never;
 	paginated?: never;
 	pageSizeOptions?: never;
+	onColumnsChange?: never;
 };
 
 export type NowListProps = NowListTableProps | NowListDataProps;
@@ -335,8 +377,11 @@ function GlideBackedList(props: NowListTableProps) {
 		// it thereafter. In table mode grouping is server-side (passed to the
 		// loader below), so the raw prop must not also reach ListView as `groupBy`.
 		defaultGroupBy: initialGroupBy,
+		onColumnsChange,
 		...rest
 	} = props;
+
+	const [columnsDialogOpen, setColumnsDialogOpen] = React.useState(false);
 
 	// `null` means "no explicit sort" — let the platform apply the table's
 	// configured default order, which it reports back as `serverDefaultSort`.
@@ -473,6 +518,34 @@ function GlideBackedList(props: NowListTableProps) {
 		);
 	}
 
+	// Runs the consumer's callback (if any), then — unless it called
+	// `preventDefault()` — persists the selection and refetches. Awaited first
+	// so an async callback can't race the default save.
+	async function handleColumnsSave(
+		fields: string[],
+		metaByField: Map<string, AvailableColumn>,
+	): Promise<void> {
+		let defaultPrevented = false;
+		if (onColumnsChange) {
+			const newColumns: NowListColumn[] = fields.map((field) => ({
+				field,
+				label: metaByField.get(field)?.label ?? field,
+			}));
+			await onColumnsChange(newColumns, {
+				preventDefault: () => {
+					defaultPrevented = true;
+				},
+			});
+		}
+		if (defaultPrevented) {
+			setColumnsDialogOpen(false);
+			return;
+		}
+		await saveListColumns({ table, view, fields });
+		setColumnsDialogOpen(false);
+		refetch();
+	}
+
 	if (error) {
 		return (
 			<div className={cx("ds-list", props.className)}>
@@ -519,23 +592,33 @@ function GlideBackedList(props: NowListTableProps) {
 		: undefined;
 
 	return (
-		<ListView
-			records={records}
-			columns={effectiveColumns}
-			sort={activeSort}
-			onSort={handleSort}
-			pagination={pagination}
-			loading={loading}
-			groups={groups}
-			defaultGroupBy={groupBy}
-			onGroupByChange={handleGroupBy}
-			filters={filters}
-			onFilterChange={handleFilterChange}
-			filterDebounceMs={FILTER_DEBOUNCE_MS}
-			table={table}
-			onRefresh={refetch}
-			{...rest}
-		/>
+		<>
+			<ListView
+				records={records}
+				columns={effectiveColumns}
+				sort={activeSort}
+				onSort={handleSort}
+				pagination={pagination}
+				loading={loading}
+				groups={groups}
+				defaultGroupBy={groupBy}
+				onGroupByChange={handleGroupBy}
+				filters={filters}
+				onFilterChange={handleFilterChange}
+				filterDebounceMs={FILTER_DEBOUNCE_MS}
+				table={table}
+				onRefresh={refetch}
+				onEditColumns={() => setColumnsDialogOpen(true)}
+				{...rest}
+			/>
+			<EditColumnsDialog
+				open={columnsDialogOpen}
+				onOpenChange={setColumnsDialogOpen}
+				table={table}
+				currentColumns={effectiveColumns ?? []}
+				onSave={handleColumnsSave}
+			/>
+		</>
 	);
 }
 
@@ -616,6 +699,11 @@ type ListViewProps = NowListCommonProps & {
 	table?: string;
 	/** Re-fetch the list's data (table mode only). Adds "Refresh" to the list actions menu. */
 	onRefresh?: () => void;
+	/**
+	 * Open the "Edit columns" dialog (table mode only). Adds "Edit columns" to
+	 * the list actions menu.
+	 */
+	onEditColumns?: () => void;
 };
 
 /** A run of records sharing the same `groupBy` value. */
@@ -1082,6 +1170,7 @@ function ListView({
 	filterDebounceMs,
 	table,
 	onRefresh,
+	onEditColumns,
 }: ListViewProps) {
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
@@ -1093,7 +1182,8 @@ function ListView({
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
-	const actionsEnabled = filtersEnabled || canRefresh;
+	const canEditColumns = !!onEditColumns;
+	const actionsEnabled = filtersEnabled || canRefresh || canEditColumns;
 
 	// Choice options are only worth fetching for columns the layout has already
 	// told us are choice-backed (`isChoice`, from the same list-layout response
@@ -1331,6 +1421,13 @@ function ListView({
 																		Refresh
 																	</DropdownMenuItem>
 																) : null}
+																{canEditColumns ? (
+																	<DropdownMenuItem
+																		onSelect={() => onEditColumns?.()}
+																	>
+																		Edit columns
+																	</DropdownMenuItem>
+																) : null}
 															</DropdownMenuContent>
 														</DropdownMenu>
 														<TooltipContent>List actions</TooltipContent>
@@ -1496,6 +1593,177 @@ function ListView({
 
 			{pagination ? <Pager {...pagination} /> : null}
 		</div>
+	);
+}
+
+type EditColumnsDialogProps = {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	/** Table to list available fields for. */
+	table: string;
+	/** The columns currently rendered — seeds the dialog's initial selection. */
+	currentColumns: NowListColumn[];
+	/** Field names the user checked, in the order they were checked. */
+	onSave: (
+		fields: string[],
+		metaByField: Map<string, AvailableColumn>,
+	) => void | Promise<void>;
+};
+
+/**
+ * "Edit columns" — a checkbox picker over every field available on the table
+ * (via `fetchAvailableColumns`), seeded with the columns currently shown.
+ * Reordering isn't supported yet; the saved order is the current columns
+ * (unchanged) followed by any newly checked fields, in the fetched list's
+ * order.
+ */
+function EditColumnsDialog({
+	open,
+	onOpenChange,
+	table,
+	currentColumns,
+	onSave,
+}: EditColumnsDialogProps) {
+	const [available, setAvailable] = React.useState<AvailableColumn[] | null>(
+		null,
+	);
+	const [loadError, setLoadError] = React.useState<string | null>(null);
+	const [selected, setSelected] = React.useState<string[]>([]);
+	const [search, setSearch] = React.useState("");
+	const [saving, setSaving] = React.useState(false);
+	const [saveError, setSaveError] = React.useState<string | null>(null);
+
+	// Re-seed the selection and re-fetch the field list every time the dialog
+	// opens, so a stale pick from a previous open (or a column changed
+	// elsewhere while it was closed) never lingers.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `currentColumns` intentionally excluded — a fresh array every render would re-run this on every keystroke; only re-seed when the dialog (re)opens.
+	React.useEffect(() => {
+		if (!open) return;
+		setSelected(currentColumns.map((col) => col.field));
+		setSearch("");
+		setSaveError(null);
+		setAvailable(null);
+		setLoadError(null);
+		let cancelled = false;
+		fetchAvailableColumns({ table })
+			.then((cols) => {
+				if (!cancelled) setAvailable(cols);
+			})
+			.catch((e: unknown) => {
+				if (!cancelled)
+					setLoadError(e instanceof Error ? e.message : String(e));
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [open, table]);
+
+	// `available` may not know about a field that's currently shown (e.g. the
+	// consumer's own `columns` prop names one the picker doesn't offer) — keep
+	// it in the list as its own entry instead of letting it silently vanish.
+	const metaByField = React.useMemo(() => {
+		const map = new Map<string, AvailableColumn>();
+		for (const col of available ?? []) map.set(col.field, col);
+		for (const col of currentColumns) {
+			if (!map.has(col.field)) {
+				map.set(col.field, {
+					field: col.field,
+					label: columnLabelText(col),
+					isReference: false,
+				});
+			}
+		}
+		return map;
+	}, [available, currentColumns]);
+
+	const needle = search.trim().toLowerCase();
+	const visibleFields = Array.from(metaByField.keys()).filter((field) => {
+		if (!needle) return true;
+		const label = metaByField.get(field)?.label ?? field;
+		return (
+			label.toLowerCase().includes(needle) ||
+			field.toLowerCase().includes(needle)
+		);
+	});
+
+	function toggle(field: string, checked: boolean) {
+		setSelected((prev) =>
+			checked ? [...prev, field] : prev.filter((f) => f !== field),
+		);
+	}
+
+	async function handleSave() {
+		setSaving(true);
+		setSaveError(null);
+		try {
+			await onSave(selected, metaByField);
+		} catch (e) {
+			setSaveError(e instanceof Error ? e.message : String(e));
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="ds-list-columns">
+				<DialogTitle>Edit columns</DialogTitle>
+				<DialogDescription>
+					Choose which fields show as columns.
+				</DialogDescription>
+				<Input
+					value={search}
+					onChange={(e) => setSearch(e.target.value)}
+					placeholder="Find a column"
+					aria-label="Find a column"
+				/>
+				{loadError ? (
+					<div className="ds-list-columns__status ds-list-columns__status--error">
+						Couldn't load the field list: {loadError}
+					</div>
+				) : available === null ? (
+					<div className="ds-list-columns__status">Loading fields…</div>
+				) : (
+					<fieldset className="ds-list-columns__list">
+						<legend className="ds-list-columns__legend">Columns</legend>
+						{visibleFields.map((field) => (
+							<Checkbox
+								key={field}
+								checked={selected.includes(field)}
+								onCheckedChange={(checked) => toggle(field, checked === true)}
+								label={metaByField.get(field)?.label ?? field}
+							/>
+						))}
+						{visibleFields.length === 0 ? (
+							<div className="ds-list-columns__status">
+								No matching columns.
+							</div>
+						) : null}
+					</fieldset>
+				)}
+				{saveError ? (
+					<div className="ds-list-columns__status ds-list-columns__status--error">
+						Couldn't save columns: {saveError}
+					</div>
+				) : null}
+				<DialogFooter>
+					<Button
+						type="button"
+						variant="secondary"
+						onClick={() => onOpenChange(false)}
+					>
+						Cancel
+					</Button>
+					<Button
+						type="button"
+						onClick={handleSave}
+						disabled={saving || selected.length === 0}
+					>
+						{saving ? "Saving…" : "Save"}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 

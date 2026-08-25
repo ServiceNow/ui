@@ -10,10 +10,19 @@ vi.mock("@servicenow/core-components", async () => {
 	const actual = await vi.importActual<
 		typeof import("@servicenow/core-components")
 	>("@servicenow/core-components");
-	return { ...actual, fetchListFilterChoiceOptionsBatch: vi.fn() };
+	return {
+		...actual,
+		fetchListFilterChoiceOptionsBatch: vi.fn(),
+		fetchAvailableColumns: vi.fn(),
+		saveListColumns: vi.fn(),
+	};
 });
 
-import { fetchListFilterChoiceOptionsBatch } from "@servicenow/core-components";
+import {
+	fetchAvailableColumns,
+	fetchListFilterChoiceOptionsBatch,
+	saveListColumns,
+} from "@servicenow/core-components";
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
 
@@ -58,6 +67,8 @@ beforeEach(() => {
 	// Default: no real choice options, so filter cells fall back to a text
 	// input unless a test explicitly resolves a choice list.
 	vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({});
+	vi.mocked(fetchAvailableColumns).mockResolvedValue([]);
+	vi.mocked(saveListColumns).mockResolvedValue(undefined);
 });
 
 /* ─── data mode ─── */
@@ -1818,6 +1829,285 @@ describe("NowList — list actions gear trigger", () => {
 		);
 		// Radix returns focus to the trigger by default once the menu closes.
 		expect(screen.queryByRole("tooltip")).toBeNull();
+	});
+});
+
+/* ─── table mode: edit columns ─── */
+
+describe("NowList — table mode edit columns", () => {
+	const records = [
+		makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
+	];
+	const layoutColumns = [
+		{
+			name: "number",
+			label: "Number",
+			internalType: "string",
+			sortable: true,
+		},
+	];
+
+	beforeEach(() => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+		]);
+	});
+
+	it("adds an Edit columns action to the list actions menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		expect(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		).toBeInTheDocument();
+	});
+
+	it("omits the Edit columns action in data mode", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		expect(
+			screen.queryByRole("menuitem", { name: /edit columns/i }),
+		).toBeNull();
+	});
+
+	it("saves the new selection and refetches by default", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				view="itam_workspace"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		expect(await screen.findByText("Short description")).toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("checkbox", { name: "Short description" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+		expect(saveListColumns).toHaveBeenCalledWith({
+			table: "incident",
+			view: "itam_workspace",
+			fields: ["number", "short_description"],
+		});
+		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("fires onColumnsChange, and skips the default save when preventDefault is called", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const refetch = vi.fn();
+		const onColumnsChange = vi.fn((_columns, event) => event.preventDefault());
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+				onColumnsChange={onColumnsChange}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		expect(await screen.findByText("Short description")).toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("checkbox", { name: "Short description" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+		expect(onColumnsChange).toHaveBeenCalledTimes(1);
+		expect(onColumnsChange.mock.calls[0][0]).toEqual([
+			{ field: "number", label: "Number" },
+			{ field: "short_description", label: "Short description" },
+		]);
+		expect(saveListColumns).not.toHaveBeenCalled();
+		expect(refetch).not.toHaveBeenCalled();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("closes without saving when Cancel is clicked", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		await screen.findByText("Short description");
+		await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
+
+		expect(saveListColumns).not.toHaveBeenCalled();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("filters the field list by the search box", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		await screen.findByText("Short description");
+
+		const dialog = within(screen.getByRole("dialog"));
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"short",
+		);
+
+		expect(dialog.getByText("Short description")).toBeInTheDocument();
+		expect(dialog.queryByRole("checkbox", { name: "Number" })).toBeNull();
+	});
+
+	it("disables Save once every column is unchecked", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		const numberCheckbox = await screen.findByRole("checkbox", {
+			name: "Number",
+		});
+		expect(numberCheckbox).toBeChecked();
+
+		await userEvent.click(numberCheckbox);
+
+		expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+	});
+
+	it("shows an inline error instead of the picker when the field list fails to load", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(fetchAvailableColumns).mockRejectedValue(
+			new Error("network down"),
+		);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+
+		expect(await screen.findByText(/network down/i)).toBeInTheDocument();
+		expect(screen.queryByRole("checkbox")).toBeNull();
+	});
+
+	it("shows an inline error and keeps the dialog open when saving fails", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const refetch = vi.fn();
+		vi.mocked(saveListColumns).mockRejectedValue(new Error("save failed"));
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		await screen.findByText("Short description");
+		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+
+		expect(await screen.findByText(/save failed/i)).toBeInTheDocument();
+		expect(refetch).not.toHaveBeenCalled();
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});
 });
 
