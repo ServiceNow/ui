@@ -859,7 +859,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const messages = useFormMessages(messageOptions);
 	// The publishers are stable; `messages` changes on every publish, so an
 	// effect that publishes must depend on these instead.
-	const { set: setMessages, add: addMessages } = messages;
+	const {
+		set: setMessages,
+		add: addMessages,
+		remove: removeMessages,
+	} = messages;
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
@@ -875,20 +879,31 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			markDirty({ [name]: value });
 			// Editing a field clears its own stale error. The summary banner stays
 			// up as long as any field error remains — once the last one resolves,
-			// clear it too. This also covers a form message with no fieldErrors
-			// entry to key off (e.g. a consumer's cross-field setFormMessages()
-			// with no matching setFieldErrors()): fieldErrors is already empty, so
-			// the very next edit clears the stale banner instead of never doing so.
+			// clear it too, along with a consumer's cross-field setFormMessages()
+			// that has no fieldErrors entry to key off. Only those: what came back
+			// from a save, a delete or a UI action reports what happened, and an
+			// edit doesn't make it untrue.
 			const remaining = fieldErrors[name]
 				? Object.fromEntries(
 						Object.entries(fieldErrors).filter(([key]) => key !== name),
 					)
 				: fieldErrors;
 			if (remaining !== fieldErrors) setFieldErrors(remaining);
-			if (Object.keys(remaining).length === 0) setMessages("action", []);
+			if (Object.keys(remaining).length === 0)
+				removeMessages(
+					"action",
+					(m) => m.operation === undefined || m.operation === "validate",
+				);
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange, fieldErrors, setMessages, markDirty],
+		[
+			currentData,
+			isControlled,
+			onChange,
+			fieldErrors,
+			removeMessages,
+			markDirty,
+		],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);

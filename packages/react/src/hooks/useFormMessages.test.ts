@@ -8,6 +8,7 @@ import {
 	type MessageSlot,
 	partition,
 	publish,
+	removeFrom,
 	resolveSlot,
 	unclaimedMessages,
 	useFormMessages,
@@ -161,6 +162,55 @@ describe("publish", () => {
 			});
 			expect(seen).toEqual(["save"]);
 		});
+	});
+});
+
+describe("removeFrom", () => {
+	const populated = () => {
+		let state = publish(EMPTY_STATE, "action", [
+			{ text: "summary", operation: "validate" },
+			{ text: "blocked", operation: "save" },
+		]);
+		state = publish(state, "session", [
+			{ text: "rule spoke", operation: "save" },
+		]);
+		return state;
+	};
+
+	it("removes only what the match accepts", () => {
+		const state = removeFrom(
+			populated(),
+			"action",
+			(m) => m.operation === "validate",
+		);
+		expect(texts(state.messages)).toEqual(["blocked", "rule spoke"]);
+	});
+
+	it("leaves a matching message in another bucket alone", () => {
+		const state = removeFrom(
+			populated(),
+			"action",
+			(m) => m.operation === "save",
+		);
+		expect(texts(state.messages)).toEqual(["summary", "rule spoke"]);
+	});
+
+	it("empties the bucket when the match takes everything", () => {
+		const state = removeFrom(populated(), "action", () => true);
+		expect(texts(state.messages)).toEqual(["rule spoke"]);
+	});
+
+	// Returning the same object lets React bail out of the re-render.
+	it("keeps the same state object when nothing matched", () => {
+		const state = populated();
+		expect(removeFrom(state, "action", () => false)).toBe(state);
+		expect(removeFrom(state, "load", () => true)).toBe(state);
+	});
+
+	it("does not reuse the ids it freed", () => {
+		let state = removeFrom(populated(), "action", () => true);
+		state = publish(state, "action", [{ text: "next" }]);
+		expect(state.messages.at(-1)).toMatchObject({ id: 4, text: "next" });
 	});
 });
 
@@ -385,7 +435,7 @@ describe("useFormMessages", () => {
 		);
 	});
 
-	it("keeps set/add/dismiss stable across renders", () => {
+	it("keeps set/add/remove/dismiss stable across renders", () => {
 		const { result, rerender } = renderHook(() =>
 			useFormMessages({ session: { stripMarkup: true } }),
 		);
@@ -393,7 +443,23 @@ describe("useFormMessages", () => {
 		rerender();
 		expect(result.current.set).toBe(first.set);
 		expect(result.current.add).toBe(first.add);
+		expect(result.current.remove).toBe(first.remove);
 		expect(result.current.dismiss).toBe(first.dismiss);
+	});
+
+	it("drops only the messages remove's match accepts", () => {
+		const { result } = renderHook(() => useFormMessages());
+		act(() => {
+			result.current.register("actionbar");
+			result.current.add("action", [
+				{ text: "summary", operation: "validate" },
+				{ text: "blocked", operation: "save" },
+			]);
+		});
+		act(() => {
+			result.current.remove("action", (m) => m.operation === "validate");
+		});
+		expect(texts(result.current.messagesFor("actionbar"))).toEqual(["blocked"]);
 	});
 
 	it("hides a dismissed message", () => {

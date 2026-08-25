@@ -189,6 +189,18 @@ export function publish(
 	return { messages: [...kept, ...added], nextId };
 }
 
+/** Drop the messages in `bucket` that `match` accepts, keeping the rest. */
+export function removeFrom(
+	state: MessagesState,
+	bucket: MessageBucket,
+	match: (message: FormMessage) => boolean,
+): MessagesState {
+	const kept = state.messages.filter((m) => m.bucket !== bucket || !match(m));
+	return kept.length === state.messages.length
+		? state
+		: { ...state, messages: kept };
+}
+
 /**
  * The slot a message renders in, or `null` when nothing will show it — either
  * because it asked to be hidden, or because no renderer in its bucket's chain
@@ -272,6 +284,15 @@ export type FormMessagesService = {
 	set: (bucket: MessageBucket, messages: readonly MessageInput[]) => void;
 	/** Add to the bucket's current batch. */
 	add: (bucket: MessageBucket, messages: readonly MessageInput[]) => void;
+	/**
+	 * Drop the messages in a bucket that `match` accepts. For when something
+	 * invalidates part of what a bucket holds but not all of it;
+	 * `set(bucket, [])` drops the lot.
+	 */
+	remove: (
+		bucket: MessageBucket,
+		match: (message: FormMessage) => boolean,
+	) => void;
 	/** Hide one message. Only the toast renderer offers this to the user. */
 	dismiss: (id: number) => void;
 	/** What a renderer offering `slot` should show. Stable, ordered oldest-first. */
@@ -312,6 +333,12 @@ export function useFormMessages(
 			setState((prev) =>
 				publish(prev, bucket, messages, optionsRef.current, "add"),
 			);
+		},
+		[],
+	);
+	const remove = useCallback(
+		(bucket: MessageBucket, match: (message: FormMessage) => boolean) => {
+			setState((prev) => removeFrom(prev, bucket, match));
 		},
 		[],
 	);
@@ -375,7 +402,7 @@ export function useFormMessages(
 	}, [state, displayOptions, registered, dismissed]);
 
 	return useMemo(
-		() => ({ set, add, dismiss, messagesFor, register }),
-		[set, add, dismiss, messagesFor, register],
+		() => ({ set, add, remove, dismiss, messagesFor, register }),
+		[set, add, remove, dismiss, messagesFor, register],
 	);
 }

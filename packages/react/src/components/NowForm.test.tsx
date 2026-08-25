@@ -2997,6 +2997,36 @@ describe("NowForm — validation", () => {
 		);
 	});
 
+	it("keeps a failed action's message through a field edit", async () => {
+		const onClick = vi.fn(() => {
+			throw new Error("Assignment group is required");
+		});
+		render(
+			<NowForm
+				schema={simpleSchema}
+				defaultData={{ name: "Alice", email: "a@b.com" }}
+				actions={[{ name: "assign", label: "Assign", onClick }]}
+			/>,
+		);
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByText("Assignment group is required"),
+			).toBeInTheDocument(),
+		);
+
+		fireEvent.change(screen.getByDisplayValue("Alice"), {
+			target: { value: "Bob" },
+		});
+		// Unlike a validation summary, this reports what happened rather than
+		// what's in the fields, so an edit doesn't make it stale.
+		expect(
+			screen.getByText("Assignment group is required"),
+		).toBeInTheDocument();
+	});
+
 	it("merges independent setFieldErrors calls instead of the second clobbering the first", async () => {
 		const onSubmit = vi.fn(
 			(e: {

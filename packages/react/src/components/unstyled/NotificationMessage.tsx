@@ -64,10 +64,10 @@ export function NotificationMessage({
 			role={level === "error" ? "alert" : "status"}
 			{...rest}
 		>
-			<p className="ds-notification__text">
+			<div className="ds-notification__text">
 				{children}
 				{detail && <span className="ds-notification__detail">{detail}</span>}
-			</p>
+			</div>
 			{onDismiss && (
 				<button
 					type="button"

@@ -53,6 +53,17 @@ describe("NotificationMessage", () => {
 		expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 	});
 
+	it("takes block children without an invalid-nesting warning", () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		render(
+			<NotificationMessage detail="rule: abort()">
+				<div>Two rules disagreed.</div>
+			</NotificationMessage>,
+		);
+		expect(error).not.toHaveBeenCalled();
+		error.mockRestore();
+	});
+
 	it("passes through class and DOM props", () => {
 		const { container } = render(
 			<NotificationMessage className="mine" data-testid="note">

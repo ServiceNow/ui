@@ -224,6 +224,7 @@ A message as stored and returned: render-ready.
 | --- | --- | --- | --- | --- |
 | `set` | `(bucket: MessageBucket, messages: readonly MessageInput[]) => void` | Yes | - | Start a new batch for this bucket: drop what it held, store these. |
 | `add` | `(bucket: MessageBucket, messages: readonly MessageInput[]) => void` | Yes | - | Add to the bucket's current batch. |
+| `remove` | `(bucket: MessageBucket, match: (message: FormMessage) => boolean) => void` | Yes | - | Drop the messages in a bucket that `match` accepts. For when something invalidates part of what a bucket holds but not all of it; `set(bucket, [])` drops the lot. |
 | `dismiss` | `(id: number) => void` | Yes | - | Hide one message. Only the toast renderer offers this to the user. |
 | `messagesFor` | `(slot: MessageSlot) => readonly FormMessage[]` | Yes | - | What a renderer offering `slot` should show. Stable, ordered oldest-first. |
 | `register` | `(slot: MessageSlot) => () => void` | Yes | - | Announce that a renderer for `slot` is mounted; returns its cleanup. Call from an effect — resolution falls back to another slot while a slot is unregistered. |
