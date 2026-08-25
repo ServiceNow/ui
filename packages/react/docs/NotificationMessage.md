@@ -22,9 +22,10 @@ message is a verdict on one input — a notification is for things no single fie
 owns. Reach for [AlertDialog](./AlertDialog.md) when the user has to answer
 before anything else can happen; a notification never blocks.
 
-`<NowForm>` already renders its own messages through these, positioned by
-[`messageOptions.display`](./NowForm.md) — you only need them directly for
-surfaces outside a form.
+`<NowForm>` already renders its own messages through these, placed by its
+[`messageOptions`](./FormMessages.md) — one `display` slot per message bucket,
+so `load`, `action` and `session` messages can each land somewhere different.
+You only need them directly for surfaces outside a form.
 
 ## Basic usage
 

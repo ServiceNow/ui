@@ -395,8 +395,9 @@ export function useFormMessages(
 		)) {
 			if (warned.current.has(message.id)) continue;
 			warned.current.add(message.id);
+			const from = message.operation ? ` from ${message.operation}` : "";
 			console.warn(
-				`[ui-components] A "${message.bucket}" message has nowhere to render — no <FormMessages> offers any of ${FALLBACK[message.bucket].join(", ")}. Message: ${message.text}`,
+				`[ui-components] A "${message.bucket}" message${from} asked for the "${wantedSlot(message, displayOptions)}" slot and has nowhere to render — no <FormMessages> offers any of ${FALLBACK[message.bucket].join(", ")}.`,
 			);
 		}
 	}, [state, displayOptions, registered, dismissed]);

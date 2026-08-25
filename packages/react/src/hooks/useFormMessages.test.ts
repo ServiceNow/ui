@@ -595,9 +595,18 @@ describe("useFormMessages", () => {
 	it("warns once per message with nowhere to render", () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		const { result, rerender } = renderHook(() => useFormMessages());
-		act(() => result.current.add("action", [{ text: "blocked" }]));
+		act(() =>
+			result.current.add("action", [
+				{ text: "Bob's salary is out of band", operation: "save" },
+			]),
+		);
 		expect(warn).toHaveBeenCalledTimes(1);
-		expect(warn.mock.calls[0][0]).toMatch(/nowhere to render/);
+		// Names the bucket, the operation and the slot it wanted, so the layout
+		// bug is findable — but never the text, which may relay server content.
+		expect(warn.mock.calls[0][0]).toMatch(
+			/"action" message from save asked for the "actionbar" slot/,
+		);
+		expect(warn.mock.calls[0][0]).not.toMatch(/salary/);
 
 		// Re-rendering must not repeat it for the same message.
 		rerender();
