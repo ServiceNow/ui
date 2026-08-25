@@ -111,6 +111,7 @@ export default function Example() {
 | `groupCount` | `number` | No | - | Total number of groups across all pages (when grouped). |
 | `loading` | `boolean` | Yes | - |  |
 | `error` | `string \| null` | Yes | - |  |
+| `refetch` | `() => void` | Yes | - | Re-runs the last fetch with the same table/options. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Options

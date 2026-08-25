@@ -1,10 +1,9 @@
 @import "../tokens.css";
 /* ─── column filters ─── */
 
-/* Toggle button: funnel icon + applied-count badge. Lives as the leading
-   header-row cell, to the left of the column titles — icon-only, so it stays
-   narrow like the other gutter controls. */
-.ds-list__filter-toggle {
+/* Gear trigger for the list actions menu (show/hide filters, refresh, …),
+   plus the applied-filter-count badge. Leading header-row cell, icon-only. */
+.ds-list__actions-toggle {
 	appearance: none;
 	background: none;
 	border: 1px solid var(--ds-border-default);
@@ -19,18 +18,18 @@
 	gap: var(--ds-space-2);
 }
 
-.ds-list__filter-toggle:hover {
+.ds-list__actions-toggle:hover {
 	background: var(--ds-bg-hover);
 	color: var(--ds-text-primary);
 }
 
-.ds-list__filter-toggle:focus-visible {
+.ds-list__actions-toggle:focus-visible {
 	outline: none;
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Pressed (filter row shown): filled neutral chip. */
-.ds-list__filter-toggle[aria-pressed="true"] {
+/* Open (menu showing): filled neutral chip. */
+.ds-list__actions-toggle[data-state="open"] {
 	background: var(--ds-bg-active);
 	color: var(--ds-text-primary);
 	border-color: var(--ds-border-default);

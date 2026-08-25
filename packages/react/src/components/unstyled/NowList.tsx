@@ -58,7 +58,7 @@ import {
 	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
-	MixerHorizontalIcon,
+	GearIcon,
 	StackIcon,
 	TrashIcon,
 } from "@radix-ui/react-icons";
@@ -94,6 +94,12 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "./Select";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from "./Tooltip";
 
 export type NowListColumn = {
 	/** Field name on the record (key into `record.fields`). */
@@ -382,6 +388,7 @@ function GlideBackedList(props: NowListTableProps) {
 		groupCount,
 		loading,
 		error,
+		refetch,
 	} = useGlideList(table, {
 		query,
 		limit: pageSize,
@@ -525,6 +532,7 @@ function GlideBackedList(props: NowListTableProps) {
 			onFilterChange={handleFilterChange}
 			filterDebounceMs={FILTER_DEBOUNCE_MS}
 			table={table}
+			onRefresh={refetch}
 			{...rest}
 		/>
 	);
@@ -605,6 +613,8 @@ type ListViewProps = NowListCommonProps & {
 	 * up choice options per column. Undefined in data mode (no table to query).
 	 */
 	table?: string;
+	/** Re-fetch the list's data (table mode only). Adds "Refresh" to the list actions menu. */
+	onRefresh?: () => void;
 };
 
 /** A run of records sharing the same `groupBy` value. */
@@ -1026,6 +1036,7 @@ function ListView({
 	onFilterChange,
 	filterDebounceMs,
 	table,
+	onRefresh,
 }: ListViewProps) {
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
@@ -1036,6 +1047,8 @@ function ListView({
 	const filtersEnabled = !hideFilter && !!onFilterChange;
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
+	const canRefresh = !!onRefresh;
+	const actionsEnabled = filtersEnabled || canRefresh;
 
 	// Choice options are only worth fetching for columns the layout has already
 	// told us are choice-backed (`isChoice`, from the same list-layout response
@@ -1099,7 +1112,7 @@ function ListView({
 	const grouped = groups != null;
 	// Filtering shares that same leading gutter column with the expand/collapse-all
 	// control (when both are on) rather than adding a second one.
-	const hasGutter = grouped || filtersEnabled;
+	const hasGutter = grouped || actionsEnabled;
 
 	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
 	const groupKeys = groups ? groups.map((g) => g.key) : [];
@@ -1196,21 +1209,50 @@ function ListView({
 													)}
 												</button>
 											) : null}
-											{filtersEnabled ? (
-												<button
-													type="button"
-													className="ds-list__filter-toggle"
-													aria-label="Filters"
-													aria-pressed={filtersVisible}
-													onClick={() => setFiltersVisible((v) => !v)}
+											{actionsEnabled ? (
+												<TooltipProvider
+													delayDuration={300}
+													disableHoverableContent
 												>
-													<MixerHorizontalIcon />
-													{appliedFilterCount > 0 ? (
-														<span className="ds-list__filter-badge">
-															{appliedFilterCount}
-														</span>
-													) : null}
-												</button>
+													<Tooltip>
+														<DropdownMenu>
+															<TooltipTrigger asChild>
+																<DropdownMenuTrigger
+																	className="ds-list__actions-toggle"
+																	aria-label="List actions"
+																>
+																	<GearIcon />
+																	{appliedFilterCount > 0 ? (
+																		<span className="ds-list__filter-badge">
+																			{appliedFilterCount}
+																		</span>
+																	) : null}
+																</DropdownMenuTrigger>
+															</TooltipTrigger>
+															<DropdownMenuContent align="start">
+																{filtersEnabled ? (
+																	<DropdownMenuItem
+																		onSelect={() =>
+																			setFiltersVisible((v) => !v)
+																		}
+																	>
+																		{filtersVisible
+																			? "Hide filters"
+																			: "Show filters"}
+																	</DropdownMenuItem>
+																) : null}
+																{canRefresh ? (
+																	<DropdownMenuItem
+																		onSelect={() => onRefresh?.()}
+																	>
+																		Refresh
+																	</DropdownMenuItem>
+																) : null}
+															</DropdownMenuContent>
+														</DropdownMenu>
+														<TooltipContent>List actions</TooltipContent>
+													</Tooltip>
+												</TooltipProvider>
 											) : null}
 										</div>
 									</th>

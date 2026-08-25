@@ -15,10 +15,11 @@
  *         offset: 0,
  *     })
  *
- * On a refetch (paging / sorting / query change) the previous `records`
- * are kept and `loading` flips true, so the list doesn't blank out between
- * pages. `records` is `null` only until the first response arrives. Options
- * are compared by value, so an inline object won't re-fetch every render.
+ * On a refetch (paging / sorting / query change, or calling the returned
+ * `refetch`) the previous `records` are kept and `loading` flips true, so the
+ * list doesn't blank out between pages. `records` is `null` only until the
+ * first response arrives. Options are compared by value, so an inline object
+ * won't re-fetch every render.
  */
 
 import {
@@ -28,7 +29,7 @@ import {
 	type LoadGlideListOptions,
 	loadGlideList,
 } from "@servicenow/core-components";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
 
@@ -47,6 +48,8 @@ export type UseGlideListState = {
 	groupCount?: number;
 	loading: boolean;
 	error: string | null;
+	/** Re-runs the last fetch with the same table/options. */
+	refetch: () => void;
 };
 
 export function useGlideList(
@@ -64,17 +67,25 @@ export function useGlideList(
 	const [groupCount, setGroupCount] = useState<number | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	// Bumped by refetch() to re-run the fetch effect without changing table/options.
+	const [reloadToken, setReloadToken] = useState(0);
+	const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
 
 	// Compare options by value so callers can pass an inline object literal
-	// without triggering a fetch on every render.
-	const optionsKey = JSON.stringify(options);
+	// without triggering a fetch on every render. `reloadToken` rides along so
+	// refetch() also produces a new key without becoming a real fetch option.
+	const optionsKey = JSON.stringify({ ...options, reloadToken });
 
 	useEffect(() => {
 		let cancelled = false;
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
 		setError(null);
-		loadGlideList(table, JSON.parse(optionsKey) as LoadGlideListOptions)
+		const fetchOptions = JSON.parse(optionsKey) as LoadGlideListOptions & {
+			reloadToken: number;
+		};
+		delete fetchOptions.reloadToken;
+		loadGlideList(table, fetchOptions as LoadGlideListOptions)
 			.then((result) => {
 				if (cancelled) return;
 				setRecords(result.records);
@@ -106,5 +117,6 @@ export function useGlideList(
 		groupCount,
 		loading,
 		error,
+		refetch,
 	};
 }

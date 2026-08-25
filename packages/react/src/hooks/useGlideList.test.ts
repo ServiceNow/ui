@@ -165,6 +165,25 @@ describe("useGlideList", () => {
 		});
 	});
 
+	describe("refetch", () => {
+		it("re-runs the same fetch with unchanged table/options when called", async () => {
+			const { result } = renderHook(() =>
+				useGlideList("incident", { limit: 25 }),
+			);
+			await waitFor(() =>
+				expect(vi.mocked(loadGlideList)).toHaveBeenCalledOnce(),
+			);
+			result.current.refetch();
+			await waitFor(() =>
+				expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2),
+			);
+			expect(vi.mocked(loadGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ limit: 25 }),
+			);
+		});
+	});
+
 	describe("cancellation", () => {
 		it("ignores a resolved fetch after the component unmounts", async () => {
 			let resolve!: (v: typeof mockResult) => void;
