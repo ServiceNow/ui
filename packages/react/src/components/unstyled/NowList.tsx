@@ -55,6 +55,7 @@ import {
 	ChevronDownIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
+	ChevronUpIcon,
 	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
@@ -1596,14 +1597,209 @@ function ListView({
 	);
 }
 
+type ColumnListboxItem = { field: string; label: string };
+
+type ColumnListboxProps = {
+	items: ColumnListboxItem[];
+	selected: ReadonlySet<string>;
+	onSelectedChange: (next: ReadonlySet<string>) => void;
+	/** Enter or double-click on an option. */
+	onActivate?: (field: string) => void;
+	/**
+	 * Left/Right arrow pressed while the listbox has focus. Available's
+	 * listbox transfers on `"right"`; Selected's transfers on `"left"` — each
+	 * ignores the direction that doesn't apply to it.
+	 */
+	onArrowTransfer?: (direction: "left" | "right") => void;
+	emptyMessage: string;
+	"aria-label": string;
+};
+
+/** Imperative handle so a transfer can move focus into the destination listbox. */
+type ColumnListboxHandle = {
+	/**
+	 * Give this listbox real DOM focus, mark `fields` as selected (all of
+	 * them — a multi-item transfer keeps every moved item selected, not just
+	 * the first), and the first as the active option.
+	 */
+	focusItems: (fields: string[]) => void;
+};
+
+/**
+ * A multi-select listbox: click selects one, Ctrl/Cmd-click toggles one,
+ * Shift-click (or Shift+Arrow) selects a range — the same model as a native
+ * `<select multiple>`. Up/Down move an `aria-activedescendant` focus (DOM
+ * focus stays on the listbox itself); Left/Right call `onArrowTransfer`;
+ * Enter or a double-click activates an option.
+ */
+const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
+	function ColumnListbox(
+		{
+			items,
+			selected,
+			onSelectedChange,
+			onActivate,
+			onArrowTransfer,
+			emptyMessage,
+			"aria-label": ariaLabel,
+		},
+		ref,
+	) {
+		const baseId = React.useId();
+		const boxRef = React.useRef<HTMLDivElement>(null);
+		const [anchor, setAnchor] = React.useState<string | null>(null);
+		// `null` until the user actually interacts with this listbox — starting
+		// on item 0 would show its focus ring even while, say, the search input
+		// holds real keyboard focus.
+		const [focused, setFocused] = React.useState<string | null>(null);
+		const [hasFocus, setHasFocus] = React.useState(false);
+		// Keep focus on a real item as the item set changes underneath it (search,
+		// a transfer to/from the other list, …) — but only once it's been set.
+		React.useEffect(() => {
+			if (!focused || items.some((item) => item.field === focused)) return;
+			setFocused(items[0]?.field ?? null);
+		}, [items, focused]);
+
+		React.useImperativeHandle(
+			ref,
+			() => ({
+				focusItems(fields: string[]) {
+					if (fields.length === 0) return;
+					setFocused(fields[0]);
+					setAnchor(fields[0]);
+					// Select every moved item, not just the first — otherwise a
+					// multi-item transfer collapses to one, and (since nothing else
+					// is recorded as picked) a chained transfer right back out finds
+					// nothing to move.
+					onSelectedChange(new Set(fields));
+					boxRef.current?.focus();
+				},
+			}),
+			[onSelectedChange],
+		);
+
+		const indexOf = (field: string) =>
+			items.findIndex((i) => i.field === field);
+
+		function selectOnly(field: string) {
+			onSelectedChange(new Set([field]));
+			setAnchor(field);
+		}
+
+		function toggle(field: string) {
+			const next = new Set(selected);
+			if (next.has(field)) next.delete(field);
+			else next.add(field);
+			onSelectedChange(next);
+			setAnchor(field);
+		}
+
+		function selectRange(field: string) {
+			const from = indexOf(anchor ?? field);
+			const to = indexOf(field);
+			const [lo, hi] = from <= to ? [from, to] : [to, from];
+			onSelectedChange(new Set(items.slice(lo, hi + 1).map((i) => i.field)));
+		}
+
+		function handleOptionClick(e: React.MouseEvent, field: string) {
+			boxRef.current?.focus();
+			setFocused(field);
+			if (e.shiftKey) selectRange(field);
+			else if (e.metaKey || e.ctrlKey) toggle(field);
+			else selectOnly(field);
+		}
+
+		function handleKeyDown(e: React.KeyboardEvent) {
+			if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+				e.preventDefault();
+				const current = focused ? indexOf(focused) : -1;
+				const next =
+					items[
+						e.key === "ArrowDown"
+							? Math.min(items.length - 1, current + 1)
+							: Math.max(0, current - 1)
+					];
+				if (!next) return;
+				setFocused(next.field);
+				if (e.shiftKey) selectRange(next.field);
+				else selectOnly(next.field);
+			} else if (e.key === " ") {
+				e.preventDefault();
+				if (focused) toggle(focused);
+			} else if (e.key === "Enter" && focused) {
+				onActivate?.(focused);
+			} else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+				e.preventDefault();
+				onArrowTransfer?.(e.key === "ArrowRight" ? "right" : "left");
+			}
+		}
+
+		return (
+			<div
+				ref={boxRef}
+				className="ds-list-columns__box"
+				role="listbox"
+				aria-multiselectable="true"
+				aria-label={ariaLabel}
+				aria-activedescendant={focused ? `${baseId}-${focused}` : undefined}
+				tabIndex={0}
+				onKeyDown={handleKeyDown}
+				onFocus={() => setHasFocus(true)}
+				onBlur={() => setHasFocus(false)}
+			>
+				{items.map((item) => (
+					<div
+						key={item.field}
+						id={`${baseId}-${item.field}`}
+						role="option"
+						aria-selected={selected.has(item.field)}
+						data-focused={(hasFocus && focused === item.field) || undefined}
+						className="ds-list-columns__option"
+						onClick={(e) => handleOptionClick(e, item.field)}
+						onDoubleClick={() => onActivate?.(item.field)}
+					>
+						{item.label}
+					</div>
+				))}
+				{items.length === 0 ? (
+					<div className="ds-list-columns__status">{emptyMessage}</div>
+				) : null}
+			</div>
+		);
+	},
+);
+
+/** Move every `field in moving` up (or down) past its nearest non-moving neighbor, in one pass — keeps a contiguous block moving together and preserves relative order among non-contiguous picks. */
+function shiftFields(
+	fields: string[],
+	moving: ReadonlySet<string>,
+	direction: "up" | "down",
+): string[] {
+	const next = [...fields];
+	if (direction === "up") {
+		for (let i = 1; i < next.length; i++) {
+			if (moving.has(next[i]) && !moving.has(next[i - 1])) {
+				[next[i - 1], next[i]] = [next[i], next[i - 1]];
+			}
+		}
+	} else {
+		for (let i = next.length - 2; i >= 0; i--) {
+			if (moving.has(next[i]) && !moving.has(next[i + 1])) {
+				[next[i], next[i + 1]] = [next[i + 1], next[i]];
+			}
+		}
+	}
+	return next;
+}
+
 type EditColumnsDialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	/** Table to list available fields for. */
 	table: string;
-	/** The columns currently rendered — seeds the dialog's initial selection. */
+	/** The columns currently rendered — seeds the dialog's initial picks. */
 	currentColumns: NowListColumn[];
-	/** Field names the user checked, in the order they were checked. */
+	/** The picked fields, top-to-bottom as arranged in the dialog. */
 	onSave: (
 		fields: string[],
 		metaByField: Map<string, AvailableColumn>,
@@ -1611,11 +1807,10 @@ type EditColumnsDialogProps = {
 };
 
 /**
- * "Edit columns" — a checkbox picker over every field available on the table
- * (via `fetchAvailableColumns`), seeded with the columns currently shown.
- * Reordering isn't supported yet; the saved order is the current columns
- * (unchanged) followed by any newly checked fields, in the fetched list's
- * order.
+ * "Edit columns" — an Available/Selected transfer list (every field on the
+ * table, via `fetchAvailableColumns`, versus the columns currently shown),
+ * with `>`/`<` to move fields between the two and `↑`/`↓` to reorder the
+ * Selected list. Mirrors a classic dual-listbox column picker.
  */
 function EditColumnsDialog({
 	open,
@@ -1624,26 +1819,36 @@ function EditColumnsDialog({
 	currentColumns,
 	onSave,
 }: EditColumnsDialogProps) {
+	const availableBoxRef = React.useRef<ColumnListboxHandle>(null);
+	const selectedBoxRef = React.useRef<ColumnListboxHandle>(null);
 	const [available, setAvailable] = React.useState<AvailableColumn[] | null>(
 		null,
 	);
 	const [loadError, setLoadError] = React.useState<string | null>(null);
-	const [selected, setSelected] = React.useState<string[]>([]);
+	const [pickedFields, setPickedFields] = React.useState<string[]>([]);
 	const [search, setSearch] = React.useState("");
 	const [saving, setSaving] = React.useState(false);
 	const [saveError, setSaveError] = React.useState<string | null>(null);
+	const [availablePicked, setAvailablePicked] = React.useState<
+		ReadonlySet<string>
+	>(new Set());
+	const [selectedPicked, setSelectedPicked] = React.useState<
+		ReadonlySet<string>
+	>(new Set());
 
-	// Re-seed the selection and re-fetch the field list every time the dialog
+	// Re-seed the picks and re-fetch the field list every time the dialog
 	// opens, so a stale pick from a previous open (or a column changed
 	// elsewhere while it was closed) never lingers.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `currentColumns` intentionally excluded — a fresh array every render would re-run this on every keystroke; only re-seed when the dialog (re)opens.
 	React.useEffect(() => {
 		if (!open) return;
-		setSelected(currentColumns.map((col) => col.field));
+		setPickedFields(currentColumns.map((col) => col.field));
 		setSearch("");
 		setSaveError(null);
 		setAvailable(null);
 		setLoadError(null);
+		setAvailablePicked(new Set());
+		setSelectedPicked(new Set());
 		let cancelled = false;
 		fetchAvailableColumns({ table })
 			.then((cols) => {
@@ -1660,7 +1865,7 @@ function EditColumnsDialog({
 
 	// `available` may not know about a field that's currently shown (e.g. the
 	// consumer's own `columns` prop names one the picker doesn't offer) — keep
-	// it in the list as its own entry instead of letting it silently vanish.
+	// it as its own entry instead of letting it silently vanish.
 	const metaByField = React.useMemo(() => {
 		const map = new Map<string, AvailableColumn>();
 		for (const col of available ?? []) map.set(col.field, col);
@@ -1675,28 +1880,63 @@ function EditColumnsDialog({
 		}
 		return map;
 	}, [available, currentColumns]);
+	const labelOf = (field: string) => metaByField.get(field)?.label ?? field;
 
+	const pickedSet = React.useMemo(() => new Set(pickedFields), [pickedFields]);
 	const needle = search.trim().toLowerCase();
-	const visibleFields = Array.from(metaByField.keys()).filter((field) => {
-		if (!needle) return true;
-		const label = metaByField.get(field)?.label ?? field;
-		return (
-			label.toLowerCase().includes(needle) ||
-			field.toLowerCase().includes(needle)
-		);
-	});
+	const availableItems: ColumnListboxItem[] = Array.from(metaByField.keys())
+		.filter((field) => !pickedSet.has(field))
+		.filter((field) => {
+			if (!needle) return true;
+			const label = labelOf(field).toLowerCase();
+			return label.includes(needle) || field.toLowerCase().includes(needle);
+		})
+		.map((field) => ({ field, label: labelOf(field) }));
+	const selectedItems: ColumnListboxItem[] = pickedFields.map((field) => ({
+		field,
+		label: labelOf(field),
+	}));
 
-	function toggle(field: string, checked: boolean) {
-		setSelected((prev) =>
-			checked ? [...prev, field] : prev.filter((f) => f !== field),
-		);
+	function addPicked() {
+		if (availablePicked.size === 0) return;
+		const toAdd = availableItems
+			.map((item) => item.field)
+			.filter((field) => availablePicked.has(field));
+		setPickedFields((prev) => [...prev, ...toAdd]);
+		setAvailablePicked(new Set());
+		// Follow the moved item(s) into Selected, so keyboard use can continue
+		// there without an extra Tab.
+		selectedBoxRef.current?.focusItems(toAdd);
 	}
+
+	function removePicked() {
+		if (selectedPicked.size === 0) return;
+		const toRemove = pickedFields.filter((field) => selectedPicked.has(field));
+		setPickedFields((prev) =>
+			prev.filter((field) => !selectedPicked.has(field)),
+		);
+		setSelectedPicked(new Set());
+		availableBoxRef.current?.focusItems(toRemove);
+	}
+
+	const canMoveUp = pickedFields.some(
+		(field, i) =>
+			i > 0 &&
+			selectedPicked.has(field) &&
+			!selectedPicked.has(pickedFields[i - 1]),
+	);
+	const canMoveDown = pickedFields.some(
+		(field, i) =>
+			i < pickedFields.length - 1 &&
+			selectedPicked.has(field) &&
+			!selectedPicked.has(pickedFields[i + 1]),
+	);
 
 	async function handleSave() {
 		setSaving(true);
 		setSaveError(null);
 		try {
-			await onSave(selected, metaByField);
+			await onSave(pickedFields, metaByField);
 		} catch (e) {
 			setSaveError(e instanceof Error ? e.message : String(e));
 		} finally {
@@ -1709,38 +1949,110 @@ function EditColumnsDialog({
 			<DialogContent className="ds-list-columns">
 				<DialogTitle>Edit columns</DialogTitle>
 				<DialogDescription>
-					Choose which fields show as columns.
+					Choose which fields show as columns, and in what order.
 				</DialogDescription>
-				<Input
-					value={search}
-					onChange={(e) => setSearch(e.target.value)}
-					placeholder="Find a column"
-					aria-label="Find a column"
-				/>
-				{loadError ? (
-					<div className="ds-list-columns__status ds-list-columns__status--error">
-						Couldn't load the field list: {loadError}
-					</div>
-				) : available === null ? (
-					<div className="ds-list-columns__status">Loading fields…</div>
-				) : (
-					<fieldset className="ds-list-columns__list">
-						<legend className="ds-list-columns__legend">Columns</legend>
-						{visibleFields.map((field) => (
-							<Checkbox
-								key={field}
-								checked={selected.includes(field)}
-								onCheckedChange={(checked) => toggle(field, checked === true)}
-								label={metaByField.get(field)?.label ?? field}
-							/>
-						))}
-						{visibleFields.length === 0 ? (
-							<div className="ds-list-columns__status">
-								No matching columns.
+				<div className="ds-list-columns__panels">
+					<div className="ds-list-columns__panel">
+						<span className="ds-list-columns__panel-label">Available</span>
+						<Input
+							value={search}
+							onChange={(e) => setSearch(e.target.value)}
+							placeholder="Find a column"
+							aria-label="Find a column"
+						/>
+						{loadError ? (
+							<div className="ds-list-columns__status ds-list-columns__status--error">
+								Couldn't load the field list: {loadError}
 							</div>
-						) : null}
-					</fieldset>
-				)}
+						) : available === null ? (
+							<div className="ds-list-columns__status">Loading fields…</div>
+						) : (
+							<ColumnListbox
+								ref={availableBoxRef}
+								items={availableItems}
+								selected={availablePicked}
+								onSelectedChange={setAvailablePicked}
+								onActivate={(field) => {
+									setPickedFields((prev) => [...prev, field]);
+									setAvailablePicked(new Set());
+									selectedBoxRef.current?.focusItems([field]);
+								}}
+								onArrowTransfer={(direction) => {
+									if (direction === "right") addPicked();
+								}}
+								emptyMessage="No matching columns."
+								aria-label="Available columns"
+							/>
+						)}
+					</div>
+					<div className="ds-list-columns__transfer">
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Add to selected columns"
+							disabled={availablePicked.size === 0}
+							onClick={addPicked}
+						>
+							<ChevronRightIcon />
+						</Button>
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Remove from selected columns"
+							disabled={selectedPicked.size === 0}
+							onClick={removePicked}
+						>
+							<ChevronLeftIcon />
+						</Button>
+					</div>
+					<div className="ds-list-columns__panel">
+						<span className="ds-list-columns__panel-label">Selected</span>
+						<ColumnListbox
+							ref={selectedBoxRef}
+							items={selectedItems}
+							selected={selectedPicked}
+							onSelectedChange={setSelectedPicked}
+							onActivate={(field) => {
+								setPickedFields((prev) => prev.filter((f) => f !== field));
+								setSelectedPicked(new Set());
+								availableBoxRef.current?.focusItems([field]);
+							}}
+							onArrowTransfer={(direction) => {
+								if (direction === "left") removePicked();
+							}}
+							emptyMessage="No columns selected."
+							aria-label="Selected columns"
+						/>
+					</div>
+					<div className="ds-list-columns__transfer">
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Move up"
+							disabled={!canMoveUp}
+							onClick={() =>
+								setPickedFields((prev) =>
+									shiftFields(prev, selectedPicked, "up"),
+								)
+							}
+						>
+							<ChevronUpIcon />
+						</Button>
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Move down"
+							disabled={!canMoveDown}
+							onClick={() =>
+								setPickedFields((prev) =>
+									shiftFields(prev, selectedPicked, "down"),
+								)
+							}
+						>
+							<ChevronDownIcon />
+						</Button>
+					</div>
+				</div>
 				{saveError ? (
 					<div className="ds-list-columns__status ds-list-columns__status--error">
 						Couldn't save columns: {saveError}
@@ -1757,7 +2069,7 @@ function EditColumnsDialog({
 					<Button
 						type="button"
 						onClick={handleSave}
-						disabled={saving || selected.length === 0}
+						disabled={saving || pickedFields.length === 0}
 					>
 						{saving ? "Saving…" : "Save"}
 					</Button>

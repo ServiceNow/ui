@@ -195,10 +195,12 @@ All four exist in both modes; the difference is only where the work happens.
 ## Editing columns
 
 Table mode only. The list actions menu (gear icon) gets an "Edit columns" item
-that opens a checkbox picker over every field available on the table — fetched
-via `fetchAvailableColumns` from `@servicenow/core-components`, not just the
-ones currently shown. Reordering isn't supported yet: saving keeps the current
-columns' order and appends any newly checked fields.
+that opens an Available/Selected transfer list — every field on the table
+(fetched via `fetchAvailableColumns` from `@servicenow/core-components`) on the
+left, the columns currently shown on the right. Click (Ctrl/Cmd- or
+Shift-click for multiple) an item and use the `>`/`<` buttons to move it
+between the two lists, and `↑`/`↓` to reorder the Selected list; double-click
+or Enter transfers the focused item directly.
 
 By default, saving persists the selection server-side (`saveListColumns` —
 PATCH `/api/now/ui/personalize_columns/{table}`) and refetches, so the list
