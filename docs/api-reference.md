@@ -10,6 +10,141 @@ This package exists for:
   - integrations that need the schema walkers or tester helpers without
     pulling React in
 
+### Summary
+
+_Summarized list — primary exports only (functions, classes); supporting
+types and parameters are in the full reference below._
+
+**GraphQL API calls**
+
+- `setHttpClient` — Override the HTTP client used for every instance call.
+- `fetchFormData` — One round-trip to fetch schema + record + layout, plus the data-lookup field map (sibling `GlideDataLookupQuery_Query.dataLookup`).
+- `fetchFormLayout` — Fetch just the form layout (schema + record + metadata).
+- `serializeFormFields` — Serialize the form's current values into the field array the data-lookup endpoint expects — `[{ name, value, displayValue }]`.
+- `runDataLookup` — Evaluate a single data-lookup definition against the current form state and return the fields it recomputed (e.g. `priority` from `impact` + `urgency`).
+- `updateRecord` — Update a record.
+- `insertRecord` — Insert a new record.
+- `deleteRecord` — Delete a record.
+- `isJournalInternalType` — Dictionary types whose value is stored outside the record's own column.
+- `canonicalDateTime` — Reduce a date/time to the platform's format so the shapes compare equal.
+- `saveRecord` — Save one record and report what the server actually kept.
+- `fetchFormActions` — Fetch the UI actions available for a record — the same condition- and ACL-filtered set the platform form renders (Save, Resolve, Delete, …).
+- `executeFormAction` — Execute a server-side UI action against the current form state.
+- `fetchRecordList` — Fetch a page of records via the `GlideListLayout_Query.getListLayout` GraphQL backend (the same one the platform Workspace list uses).
+- `fetchReferenceData` — Run the reference field lookup.
+- `fetchChoiceData` — Fetch the choice list for a field, filtered by the controlling field's value carried in `serializedChanges`.
+- `fetchTableChoiceOptions` — Fetch a field's choice list straight from `sys_choice`, scoped to the exact table (`name=<table>`) rather than whatever table originally declared the field.
+- `fetchListFilterChoiceOptions` — Choice options for a list column filter: prefers the table's own `sys_choice` override (`fetchTableChoiceOptions`) and falls back to the field's declaring-table list (`fetchChoiceData`) when the table has no override.
+- `fetchTableChoiceOptionsBatch` — Batched form of `fetchTableChoiceOptions`: one `sys_choice` REST call for every field at once (`elementIN<f1>,<f2>,...`) instead of one call per field.
+- `fetchChoiceDataBatch` — Batched form of `fetchChoiceData`: aliases one `choiceDataRetriever` selection per field into a single GraphQL POST instead of one round-trip per field.
+- `fetchListFilterChoiceOptionsBatch` — Batched form of `fetchListFilterChoiceOptions`: resolves choice options for every given field in two round-trips total — one `sys_choice` REST call and one GraphQL fallback call, each covering every field at once — instead of up to two round-trips *per field*.
+
+**Value coercion**
+
+- `recordValuesToData` — Build the form's initial `data` object — one entry per record value, coerced to the right JS type via the matching element's dictionary.
+- `recordValuesToDisplayValues` — Per-field display values, keyed by element name.
+
+**Write errors**
+
+- `toGlideWriteError` — Turn anything thrown by a write call into a `GlideWriteError`.
+- `GlideWriteFailure` — An `Error` carrying a normalized `GlideWriteError`, so the write helpers can keep throwing `Error` subclasses (callers, React error boundaries and `instanceof Error` checks all keep working) while the structured detail rides along on `.glideError`.
+- `throwGlideWriteError` — Normalize and rethrow.
+
+**List filters**
+
+- `LIST_FILTER_OPERATORS` — Operator catalogue, in menu order.
+- `getListFilterOperator` — Look up an operator's definition (label / query token / unary).
+- `DEFAULT_LIST_FILTER_OPERATOR` — The operator a freshly-opened filter defaults to (matches the platform).
+- `isListFilterActive` — A filter counts as "applied" when it can actually narrow the results: a unary operator (`is empty` / `is not empty`) always does; a value operator does only once its value is non-blank.
+- `buildFilterQuery` — Encode the applied filters as ServiceNow query clauses joined by `^`, e.g. `short_descriptionLIKEemail^priority=1`.
+- `recordMatchesFilters` — Client-side counterpart of `buildFilterQuery`: a row passes when it satisfies every applied filter.
+
+**List loading**
+
+- `loadGlideList`
+
+**Form loading**
+
+- `loadGlideForm` — Fetch the schema + layout + record values for a Glide table (and optionally a record).
+- `toFormMessages` — Normalize the messages the server attached to a form load into the same shape client validation produces, so an adapter renders both through one path.
+
+**Session messages**
+
+- `SESSION_MESSAGE_HEADERS` — Ask for the messages a rule pushed with `gs.addInfoMessage`.
+- `stripMessageHtml` — Reduce an HTML fragment to its text content, for form-load messages — the scope-conflict ones are real HTML, naming the application as a link.
+- `readSessionMessages` — Read the session notifications off a write response, or off the error body of one that failed — same place either way.
+
+**GraphQL queries**
+
+- `NOW_UI_FORM_OPERATION_NAME` — GraphQL operation for fetching form layout + record from a ServiceNow instance.
+- `OPTIONAL_DICTIONARY_FIELDS` — Dictionary fields newer than the oldest instance schema we support.
+- `buildFormQuery` — Build the form query.
+- `NOW_UI_FORM_QUERY` — The default query string, with all optional dictionary fields included.
+
+**Reference fields**
+
+- `REFERENCE_KEYWORD` — Extension keyword the transform writes onto reference-field schemas.
+- `DEPENDENT_KEYWORD` — Extension keyword marking a field whose options depend on another field — a dependent choice list or a reference field with a field-driven reference qualifier.
+- `getDependentField` — The name of the field this one depends on, or null when it's independent.
+- `getReferenceExtension` — Read the raw `x-snc-reference` extension, or null if absent/malformed.
+- `getReferenceTarget` — The field's reference target.
+- `getReferenceSelection` — The field's current value, pairing the stored sys_id with its display label.
+- `getReferenceQueryParams` — Build the query/filter params for a lookup, seeded from the schema's reference extension (its display field + any pre-applied query) and merged with caller `overrides`.
+- `lookupReferences` — Look up reference records matching the typed text.
+- `serializeReferenceChanges` — Serialize a record's live field values into the `serializedChanges` JSON the `referenceDataRetriever` expects: a flat object of field name → string value.
+- `toReferenceOption` — Map a raw reference record to a normalized option.
+
+**Layout transforms**
+
+- `formLayoutToJsonSchema` — Build a JSON Schema from the GraphQL formLayout response.
+- `formLayoutToUiSchema` — Build a UI Schema from the GraphQL formLayout response.
+
+**Widget registry**
+
+- `WidgetRegistry`
+- `matchType`
+- `matchFormat`
+- `matchUiWidget`
+- `matchKeyword`
+
+**Schema helpers**
+
+- `labelOf`
+- `hintOf`
+- `placeholderOf`
+- `isReadOnly`
+- `isDisabled`
+- `isEditable` — True when the field accepts user edits — i.e. neither read-only nor disabled.
+- `isInvalid` — True when the field has validation errors from the last submit attempt.
+- `isDisplayMode` — True when the field should render as plain label/value text instead of an interactive (or read-only) control.
+- `displayStringOf` — The human-facing string for a field's current value, for read-only / display rendering.
+- `optionsOf` — Resolve a select/radio option list from either `oneOf: [{const, title}]` or `enum + enumNames`.
+- `withOptions` — Copy of `schema` with its option list replaced by `options` (as `oneOf`).
+- `hasOptions`
+
+**Data-type validators**
+
+- `containsOnlyChars` — True when every character of `value` is in `allowed`.
+- `DATA_TYPE_VALIDATORS`
+
+**Validation engine**
+
+- `toFieldContext` — Build a `FieldContext` from a field spec and the current data.
+- `dataTypeRule` — Built-in data-type validation, keyed by dictionary internal type (see `DATA_TYPE_VALIDATORS`).
+- `customFieldRule` — A consumer's per-field validator (e.g. from `<NowField validate>`).
+- `createValidationEngine` — Create an engine seeded with the default rules: mandatory, JSON-Schema constraints, and built-in data-type validators.
+- `validateForm` — One-shot convenience: validate a form with a default engine.
+
+**Field validation**
+
+- `hasValue` — Empty string / whitespace / null / [] count as "no value".
+- `isEditableField` — A field the user cannot edit shouldn't be validated (they can't fix it).
+- `validateFieldValue` — Check a present value against its JSON-Schema constraints (`type` / `format` / `pattern` / length / bounds / `enum`).
+
+**Schema walking**
+
+- `walkSchema` — Flatten a JSON Schema object root into an ordered list of field specs.
+
 ### Context
 
 #### `UIOptions`
@@ -2241,6 +2376,159 @@ Returns [] for non-object schemas.
 One page per component, hook, and utility. Each has a worked example that is
 typechecked against the source, a props table generated from it, and notes on when
 to reach for something else.
+
+### Summary
+
+_Summarized list — primary exports only (components, hooks, utility
+functions); supporting prop/option types are in the full reference below._
+
+**Schema-driven components**
+
+- `UnknownFieldError` — Thrown by `validateField(name)` for a name not in this form.
+- `NowForm` — a record form, from a table or from a JSON Schema.
+- `NowField` — per-field overrides, custom rendering, and field-level validation.
+- `NowList` — a record list with server-side sorting, filtering, grouping, and paging.
+- `NowFormActions` — a form's action bar, rendered anywhere on the page.
+- `FieldWrapper` — the label-and-layout wrapper every widget renders inside.
+- `useFormActions` — Read the nearest form's action state.
+- `NowFormProvider`
+- `buildDefaultActions` — Build the default action set for the current form.
+
+**Form controls**
+
+- `Checkbox` — an independent on/off choice, with an indeterminate state.
+- `Input` — a single-line field, plus the `Field` label/hint/error wrapper.
+- `Field`
+- `RadioGroup` — a few mutually exclusive options, all visible.
+- `RadioItem`
+- `ReadOnlyValue` — a resolved value shown in an input's shape.
+- `Select` — a dropdown over a known list.
+- `SelectGroup`
+- `SelectValue`
+- `SelectTrigger`
+- `SelectContent`
+- `SelectItem`
+- `SelectLabel`
+- `SelectSeparator`
+- `Slider` — a number, or a range, on a bounded scale.
+- `Switch` — a setting that applies immediately.
+- `Textarea` — multi-line prose.
+- `Toggle` — a two-state button, standalone or segmented.
+- `ToggleGroup`
+- `ToggleGroupItem`
+- `Typeahead` — type-to-search over an async list.
+
+**Overlays**
+
+- `AlertDialog` — confirm something destructive.
+- `AlertDialogTrigger`
+- `AlertDialogAction`
+- `AlertDialogCancel`
+- `AlertDialogContent`
+- `AlertDialogTitle`
+- `AlertDialogDescription`
+- `AlertDialogFooter`
+- `ContextMenu` — right-click shortcuts.
+- `ContextMenuTrigger`
+- `ContextMenuGroup`
+- `ContextMenuSub`
+- `ContextMenuRadioGroup`
+- `ContextMenuContent`
+- `ContextMenuItem`
+- `ContextMenuCheckboxItem`
+- `ContextMenuRadioItem`
+- `ContextMenuLabel`
+- `ContextMenuSeparator`
+- `ContextMenuSubTrigger`
+- `ContextMenuSubContent`
+- `Dialog` — a modal panel for a focused task.
+- `DialogTrigger`
+- `DialogClose`
+- `DialogContent`
+- `DialogTitle`
+- `DialogDescription`
+- `DialogFooter`
+- `DropdownMenu` — a menu of actions on a button.
+- `DropdownMenuTrigger`
+- `DropdownMenuGroup`
+- `DropdownMenuSub`
+- `DropdownMenuRadioGroup`
+- `DropdownMenuContent`
+- `DropdownMenuItem`
+- `DropdownMenuCheckboxItem`
+- `DropdownMenuRadioItem`
+- `DropdownMenuLabel`
+- `DropdownMenuSeparator`
+- `DropdownMenuSubTrigger`
+- `DropdownMenuSubContent`
+- `HoverCard` — a preview card on hover.
+- `HoverCardTrigger`
+- `HoverCardContent`
+- `Popover` — a non-modal panel for small interactive content.
+- `PopoverTrigger`
+- `PopoverClose`
+- `PopoverAnchor`
+- `PopoverContent`
+- `TooltipProvider`
+- `Tooltip` — a short label on hover or focus.
+- `TooltipTrigger`
+- `TooltipContent`
+
+**Layout and navigation**
+
+- `Accordion` — stacked collapsible sections.
+- `AccordionItem`
+- `AccordionTrigger`
+- `AccordionContent`
+- `Card` — a bordered container with header/body/footer slots.
+- `CardHeader`
+- `CardTitle`
+- `CardSubtitle`
+- `CardBody`
+- `CardFooter`
+- `NavigationMenu` — a top-level nav bar with panels.
+- `NavigationMenuList`
+- `NavigationMenuItem`
+- `NavigationMenuTrigger`
+- `NavigationMenuLink`
+- `NavigationMenuContent`
+- `NavigationMenuViewport`
+- `ScrollArea` — a bounded region with styled scrollbars.
+- `Separator` — a rule between groups.
+- `Tabs` — alternative views of one subject.
+- `TabsList`
+- `TabsTrigger`
+- `TabsContent`
+
+**Display**
+
+- `Avatar` — a person's picture, with an initials fallback.
+- `Badge` — a small inline status or category label.
+- `Button` — a clickable action.
+- `Progress` — how far along something is.
+
+**Hooks**
+
+- `useGlideForm` — load a record's schema, layout, and data.
+- `useGlideList` — load a page of records.
+- `useGlideSubmit` — insert or update a record.
+- `useGlideDelete` — delete a record.
+- `useGlideActions` — the record's platform UI Actions.
+- `useReferenceLookup` — debounced reference-field search.
+- `useDataLookup` — recompute derived fields as the user edits.
+- `useDependentChoices` — keep a dependent choice list in sync.
+- `useFormDirty` — Read the nearest form's dirty state.
+- `useBeforeUnload`
+- `useDirtyCheck`
+
+**Utilities**
+
+- `registerWidget`
+- `setFallbackWidget`
+- `dispatchWidget`
+- `clearWidgets`
+- `cx` — join class names.
+- `registerDefaultWidgets`
 
 ### Schema-driven components
 
