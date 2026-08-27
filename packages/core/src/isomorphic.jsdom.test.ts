@@ -43,7 +43,7 @@ describe("core imports are safe in jsdom (window/document present)", () => {
 
 	it("imports glide/api without throwing (lazy transport)", async () => {
 		const api = await import("./glide/api");
-		expect(api.setHttpClient).toBeTypeOf("function");
+		expect(api).toBeDefined();
 	});
 
 	it("imports glide/load without throwing", async () => {

@@ -1,9 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { SnHttpClient } from "./api";
-import { setHttpClient } from "./api";
 import { loadGlideList } from "./list";
-
-afterEach(() => setHttpClient(null));
 
 const LIST_GQL = {
 	data: {
@@ -63,8 +60,7 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 				return { data: LIST_GQL };
 			},
 		};
-		setHttpClient(client);
-		await loadGlideList("incident");
+		await loadGlideList("incident", { instance: { httpClient: client } });
 		expect(capturedTable).toBe("incident");
 	});
 
@@ -76,11 +72,11 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 				return { data: LIST_GQL };
 			},
 		};
-		setHttpClient(client);
 		await loadGlideList("incident", {
 			fields: ["number", "short_description"],
 			query: "active=true",
 			limit: 10,
+			instance: { httpClient: client },
 		});
 		expect(capturedVars?.columns).toBe("number,short_description");
 		expect(capturedVars?.query).toBe("active=true");
@@ -88,8 +84,10 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 	});
 
 	it("returns the RecordListResult unchanged", async () => {
-		setHttpClient({ request: async () => ({ data: LIST_GQL }) });
-		const result = await loadGlideList("incident");
+		const client: SnHttpClient = { request: async () => ({ data: LIST_GQL }) };
+		const result = await loadGlideList("incident", {
+			instance: { httpClient: client },
+		});
 		expect(result.records).toHaveLength(1);
 		expect(result.records[0].sysId).toBe("row1");
 		expect(result.total).toBe(42);

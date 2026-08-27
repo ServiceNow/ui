@@ -89,6 +89,7 @@ describe("useDataLookup", () => {
 					{ name: "impact", value: "1", displayValue: "1 - High" },
 					{ name: "urgency", value: "2", displayValue: "2" },
 				]),
+				instance: undefined,
 			}),
 		);
 	});

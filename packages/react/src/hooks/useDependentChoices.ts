@@ -25,6 +25,7 @@ import {
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseDependentChoicesOptions = {
 	/** The choice field's JSON Schema — source of static options + dependency. */
@@ -69,6 +70,7 @@ export function useDependentChoices({
 	onClear,
 	onOptionsChange,
 }: UseDependentChoicesOptions): UseDependentChoicesResult {
+	const instance = useInstanceOptions();
 	const baseOptions = useMemo(() => optionsOf(schema), [schema]);
 	const dependentField = useMemo(() => getDependentField(schema), [schema]);
 	const controllingValue = dependentField
@@ -109,7 +111,10 @@ export function useDependentChoices({
 			table,
 			field,
 			sysId,
-			serializedChanges: JSON.stringify({ [dependentField]: controllingValue }),
+			serializedChanges: JSON.stringify({
+				[dependentField]: controllingValue,
+			}),
+			instance,
 		})
 			.then((opts) => {
 				if (id !== reqId.current) return;
@@ -128,7 +133,7 @@ export function useDependentChoices({
 			.finally(() => {
 				if (id === reqId.current) setLoading(false);
 			});
-	}, [table, field, sysId, dependentField, controllingValue]);
+	}, [table, field, sysId, dependentField, controllingValue, instance]);
 
 	const options = fetched ?? baseOptions;
 

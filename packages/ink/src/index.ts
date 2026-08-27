@@ -12,6 +12,8 @@ registerDefaultWidgets();
 
 export type {
 	FieldSpec,
+	InstanceConfig,
+	InstanceRequest,
 	Option,
 	Tester,
 	UIOptions,
@@ -32,8 +34,8 @@ export {
 	matchUiWidget,
 	optionsOf,
 	placeholderOf,
+	resolveInstanceUrl,
 	type SnHttpClient,
-	setHttpClient,
 } from "@servicenow/core-components";
 export {
 	FieldWrapper,
@@ -43,6 +45,11 @@ export {
 	type FormContextValue,
 	useFormContext,
 } from "./components/FormContext";
+export {
+	InstanceProvider,
+	type InstanceProviderProps,
+	useInstanceOptions,
+} from "./components/InstanceProvider";
 export {
 	NowField,
 	type NowFieldProps,

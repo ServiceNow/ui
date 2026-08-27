@@ -24,6 +24,7 @@ import {
 	loadGlideForm,
 } from "@servicenow/core-components";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideFormState = {
 	form: LoadGlideFormResult | null;
@@ -42,6 +43,7 @@ export function useGlideForm(
 	sysId: string | null,
 	options?: LoadGlideFormOptions,
 ): UseGlideFormState {
+	const instance = useInstanceOptions();
 	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +79,7 @@ export function useGlideForm(
 		let cancelled = false;
 		setForm(null);
 		setError(null);
-		loadGlideForm(table, sysId ?? undefined, stableOptions)
+		loadGlideForm(table, sysId ?? undefined, { ...stableOptions, instance })
 			.then((f) => {
 				if (!cancelled) setForm(f);
 			})
@@ -87,17 +89,20 @@ export function useGlideForm(
 		return () => {
 			cancelled = true;
 		};
-	}, [table, sysId, stableOptions]);
+	}, [table, sysId, stableOptions, instance]);
 
 	const reload = useCallback(async () => {
 		try {
-			const f = await loadGlideForm(table, sysId ?? undefined, stableOptions);
+			const f = await loadGlideForm(table, sysId ?? undefined, {
+				...stableOptions,
+				instance,
+			});
 			setForm(f);
 			setError(null);
 		} catch (e: unknown) {
 			setError(e instanceof Error ? e.message : String(e));
 		}
-	}, [table, sysId, stableOptions]);
+	}, [table, sysId, stableOptions, instance]);
 
 	return { form, error, reload };
 }

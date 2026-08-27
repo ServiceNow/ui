@@ -16,6 +16,7 @@
 
 import type { JSONSchema7 } from "json-schema";
 import { fetchReferenceData, type ReferenceDataVariables } from "./api";
+import type { RequestOptions } from "./config";
 import type { ReferenceDataRecord } from "./types";
 
 /** Extension keyword the transform writes onto reference-field schemas. */
@@ -183,7 +184,7 @@ export type LookupReferencesOptions = {
 	 * just-picked company) reflect edits that haven't been saved yet.
 	 */
 	serializedChanges?: string;
-};
+} & RequestOptions;
 
 /**
  * Look up reference records matching the typed text. The `chars` value is
@@ -195,6 +196,7 @@ export async function lookupReferences(
 	options: LookupReferencesOptions,
 ): Promise<ReferenceOption[]> {
 	const {
+		instance,
 		table,
 		field,
 		chars,
@@ -211,6 +213,7 @@ export async function lookupReferences(
 		limit,
 		serializedChanges,
 		...params,
+		instance,
 	});
 	return retriever.referenceDataList.map(toReferenceOption);
 }

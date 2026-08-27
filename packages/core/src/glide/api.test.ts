@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	deleteRecord,
 	executeFormAction,
@@ -19,7 +19,6 @@ import {
 	type SnHttpClient,
 	saveListColumns,
 	serializeFormFields,
-	setHttpClient,
 	updateRecord,
 } from "./api";
 import {
@@ -30,8 +29,6 @@ import {
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_REFERENCE_DATA_OPERATION_NAME,
 } from "./queries";
-
-afterEach(() => setHttpClient(null));
 
 /* ─── helpers ─────────────────────────────────────────────────────────── */
 
@@ -84,16 +81,20 @@ const FORM_GQL: object = {
 describe("fetchFormData — request building", () => {
 	it("POSTs to /api/now/graphql", async () => {
 		const { client, calls } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		await fetchFormData({ table: "incident" });
+		await fetchFormData({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toBe("/api/now/graphql");
 		expect(calls[0].method).toBe("POST");
 	});
 
 	it("sends the correct operation name", async () => {
 		const { client, calls } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		await fetchFormData({ table: "incident" });
+		await fetchFormData({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect((calls[0].opts as any).data.operationName).toBe(
 			NOW_UI_FORM_OPERATION_NAME,
 		);
@@ -101,8 +102,10 @@ describe("fetchFormData — request building", () => {
 
 	it("maps variables to defaults when optional fields are omitted", async () => {
 		const { client, calls } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		await fetchFormData({ table: "incident" });
+		await fetchFormData({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.table).toBe("incident");
 		// New record: the layout keeps its historical "" while the actions
@@ -115,8 +118,12 @@ describe("fetchFormData — request building", () => {
 
 	it("sends explicit optional variables when provided", async () => {
 		const { client, calls } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		await fetchFormData({ table: "incident", sysId: "abc", view: "mobile" });
+		await fetchFormData({
+			table: "incident",
+			sysId: "abc",
+			view: "mobile",
+			instance: { httpClient: client },
+		});
 		const vars = (calls[0].opts as any).data.variables;
 		// Existing record: both the layout and the actions sub-query use the id.
 		expect(vars.layoutSysId).toBe("abc");
@@ -128,16 +135,20 @@ describe("fetchFormData — request building", () => {
 describe("fetchFormData — response mapping", () => {
 	it("returns the formLayout and dataLookupFields", async () => {
 		const { client } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		const result = await fetchFormData({ table: "incident" });
+		const result = await fetchFormData({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(result.layout.table).toBe("incident");
 		expect(result.dataLookupFields).toEqual([]);
 	});
 
 	it("returns actions=null when the uiActions backend is absent", async () => {
 		const { client } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		const result = await fetchFormData({ table: "incident" });
+		const result = await fetchFormData({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(result.actions).toBeNull();
 	});
 
@@ -170,8 +181,11 @@ describe("fetchFormData — response mapping", () => {
 				},
 			},
 		});
-		setHttpClient(client);
-		const result = await fetchFormData({ table: "incident", sysId: "abc" });
+		const result = await fetchFormData({
+			table: "incident",
+			sysId: "abc",
+			instance: { httpClient: client },
+		});
 		// Single HTTP request for layout + actions.
 		expect(calls).toHaveLength(1);
 		// Client action (Resolve) filtered out; server action survives.
@@ -182,18 +196,16 @@ describe("fetchFormData — response mapping", () => {
 
 	it("throws when the response contains GraphQL errors", async () => {
 		const { client } = fakeClient({ errors: [{ message: "Some error" }] });
-		setHttpClient(client);
-		await expect(fetchFormData({ table: "incident" })).rejects.toThrow(
-			"GraphQL error",
-		);
+		await expect(
+			fetchFormData({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("GraphQL error");
 	});
 
 	it("throws when formLayout is missing from the response", async () => {
 		const { client } = fakeClient({ data: { GlideLayout_Query: {} } });
-		setHttpClient(client);
-		await expect(fetchFormData({ table: "incident" })).rejects.toThrow(
-			"missing formLayout",
-		);
+		await expect(
+			fetchFormData({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("missing formLayout");
 	});
 });
 
@@ -215,8 +227,10 @@ describe("fetchFormData — FieldUndefined retry", () => {
 				return { data: FORM_GQL };
 			},
 		};
-		setHttpClient(client);
-		const result = await fetchFormData({ table: "incident" });
+		const result = await fetchFormData({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(calls).toBe(2);
 		expect(result.layout.table).toBe("incident");
 	});
@@ -229,10 +243,9 @@ describe("fetchFormData — FieldUndefined retry", () => {
 				return { data: { errors: [{ message: "Unauthorized" }] } };
 			},
 		};
-		setHttpClient(client);
-		await expect(fetchFormData({ table: "incident" })).rejects.toThrow(
-			"GraphQL error",
-		);
+		await expect(
+			fetchFormData({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("GraphQL error");
 		expect(calls).toBe(1);
 	});
 });
@@ -240,8 +253,10 @@ describe("fetchFormData — FieldUndefined retry", () => {
 describe("fetchFormLayout", () => {
 	it("returns just the formLayout (thin wrapper)", async () => {
 		const { client } = fakeClient(FORM_GQL);
-		setHttpClient(client);
-		const layout = await fetchFormLayout({ table: "incident" });
+		const layout = await fetchFormLayout({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(layout.table).toBe("incident");
 	});
 });
@@ -251,19 +266,33 @@ describe("fetchFormLayout", () => {
 describe("updateRecord", () => {
 	it("PUTs to the correct REST endpoint", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
-		await updateRecord("incident", "abc123", { short_description: "Test" });
-		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/abc123");
-		expect(calls[0].method).toBe("PUT");
-		expect((calls[0].opts as any).data).toEqual({
+		await updateRecord({
+			table: "incident",
+			sysId: "abc123",
+			payload: { short_description: "test" },
+			instance: { httpClient: client },
+		});
+		await updateRecord({
+			table: "incident",
+			sysId: "abc123",
+			payload: { short_description: "Test" },
+			instance: { httpClient: client },
+		});
+		expect(calls[1].url).toBe("/api/now/ui/glideRecord/incident/abc123");
+		expect(calls[1].method).toBe("PUT");
+		expect((calls[1].opts as any).data).toEqual({
 			short_description: "Test",
 		});
 	});
 
 	it("URL-encodes special characters in table and sysId", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
-		await updateRecord("my table", "id/slash", {});
+		await updateRecord({
+			table: "my table",
+			sysId: "id/slash",
+			payload: {},
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toContain("my%20table");
 		expect(calls[0].url).toContain("id%2Fslash");
 	});
@@ -276,9 +305,10 @@ describe("insertRecord", () => {
 		const { client, calls } = fakeClient({
 			result: { sys_id: "new1", number: "INC0010099" },
 		});
-		setHttpClient(client);
-		const created = await insertRecord("incident", {
-			short_description: "New",
+		const created = await insertRecord({
+			table: "incident",
+			payload: { short_description: "New" },
+			instance: { httpClient: client },
 		});
 		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident");
 		expect(calls[0].method).toBe("POST");
@@ -288,15 +318,23 @@ describe("insertRecord", () => {
 
 	it("URL-encodes the table name", async () => {
 		const { client, calls } = fakeClient({ result: { sys_id: "x" } });
-		setHttpClient(client);
-		await insertRecord("my table", {});
+		await insertRecord({
+			table: "my table",
+			payload: {},
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toContain("my%20table");
 	});
 
 	it("returns an empty record when the server omits a result", async () => {
 		const { client } = fakeClient({});
-		setHttpClient(client);
-		expect(await insertRecord("incident", {})).toEqual({
+		expect(
+			await insertRecord({
+				table: "incident",
+				payload: {},
+				instance: { httpClient: client },
+			}),
+		).toEqual({
 			record: {},
 			messages: [],
 		});
@@ -308,16 +346,27 @@ describe("insertRecord", () => {
 describe("deleteRecord", () => {
 	it("DELETEs the correct REST endpoint", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
-		await deleteRecord("incident", "abc123");
+		await deleteRecord({
+			table: "incident",
+			sysId: "abc123",
+			instance: { httpClient: client },
+		});
+		await deleteRecord({
+			table: "incident",
+			sysId: "abc123",
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/abc123");
 		expect(calls[0].method).toBe("DELETE");
 	});
 
 	it("URL-encodes special characters", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
-		await deleteRecord("my table", "id/slash");
+		await deleteRecord({
+			table: "my table",
+			sysId: "id/slash",
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toContain("my%20table");
 		expect(calls[0].url).toContain("id%2Fslash");
 	});
@@ -371,8 +420,11 @@ describe("fetchFormActions", () => {
 				},
 			},
 		});
-		setHttpClient(client);
-		const result = await fetchFormActions({ table: "incident", sysId: "abc" });
+		const result = await fetchFormActions({
+			table: "incident",
+			sysId: "abc",
+			instance: { httpClient: client },
+		});
 		// label → name (display), name → actionName (verb); client actions filtered out.
 		expect(result.buttons).toEqual([
 			{
@@ -419,8 +471,10 @@ describe("fetchFormActions", () => {
 		const client: SnHttpClient = {
 			request: async () => ({ data: bodies[i++] }),
 		};
-		setHttpClient(client);
-		const result = await fetchFormActions({ table: "incident" });
+		const result = await fetchFormActions({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(result.buttons.map((a) => a.actionName)).toEqual([
 			"resolve_incident",
 		]);
@@ -433,15 +487,19 @@ describe("fetchFormActions", () => {
 		const { client, calls } = fakeClient({
 			data: { GlideUIAction_Query: { uiActions: { formButtons: [] } } },
 		});
-		setHttpClient(client);
-		await fetchFormActions({ table: "incident" });
+		await fetchFormActions({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect((calls[0].opts as any).data.variables.sysId).toBe("-1");
 	});
 
 	it("returns empty when neither backend has data and there's no error", async () => {
 		const { client } = fakeClient({ data: {} });
-		setHttpClient(client);
-		const result = await fetchFormActions({ table: "incident" });
+		const result = await fetchFormActions({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(result).toEqual({ buttons: [], links: [], contextMenu: [] });
 	});
 
@@ -454,10 +512,9 @@ describe("fetchFormActions", () => {
 		const client: SnHttpClient = {
 			request: async () => ({ data: bodies[i++] }),
 		};
-		setHttpClient(client);
-		await expect(fetchFormActions({ table: "incident" })).rejects.toThrow(
-			"no getFormActions",
-		);
+		await expect(
+			fetchFormActions({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("no getFormActions");
 	});
 });
 
@@ -466,13 +523,13 @@ describe("fetchFormActions", () => {
 describe("executeFormAction", () => {
 	it("POSTs the serialized record to the ui_action endpoint", async () => {
 		const { client, calls } = fakeClient({ result: { operation: "update" } });
-		setHttpClient(client);
 		const result = await executeFormAction({
 			actionId: "act1",
 			table: "incident",
 			sysId: "abc123",
 			fields: [{ name: "state", value: "6", displayValue: "Resolved" }],
 			encodedRecord: "enc",
+			instance: { httpClient: client },
 		});
 		expect(calls[0].url).toBe("/api/now/ui/ui_action/act1");
 		expect(calls[0].method).toBe("POST");
@@ -486,8 +543,12 @@ describe("executeFormAction", () => {
 
 	it("sends -1 for a new record", async () => {
 		const { client, calls } = fakeClient({ result: {} });
-		setHttpClient(client);
-		await executeFormAction({ actionId: "a", table: "incident", fields: [] });
+		await executeFormAction({
+			actionId: "a",
+			table: "incident",
+			fields: [],
+			instance: { httpClient: client },
+		});
 		expect((calls[0].opts as any).params.sysparm_sys_id).toBe("-1");
 	});
 
@@ -496,9 +557,13 @@ describe("executeFormAction", () => {
 			status: "failure",
 			error: { message: "Not allowed" },
 		});
-		setHttpClient(client);
 		await expect(
-			executeFormAction({ actionId: "a", table: "incident", fields: [] }),
+			executeFormAction({
+				actionId: "a",
+				table: "incident",
+				fields: [],
+				instance: { httpClient: client },
+			}),
 		).rejects.toThrow("Not allowed");
 	});
 
@@ -515,9 +580,13 @@ describe("executeFormAction", () => {
 				fieldMessages: [],
 			},
 		});
-		setHttpClient(client);
 		await expect(
-			executeFormAction({ actionId: "a", table: "incident", fields: [] }),
+			executeFormAction({
+				actionId: "a",
+				table: "incident",
+				fields: [],
+				instance: { httpClient: client },
+			}),
 		).rejects.toThrow("Invalid value on Update");
 	});
 });
@@ -527,11 +596,11 @@ describe("executeFormAction", () => {
 describe("runDataLookup", () => {
 	it("POSTs to /api/now/ui/datalookup/{definitionSysId}", async () => {
 		const { client, calls } = fakeClient({ result: [] });
-		setHttpClient(client);
 		await runDataLookup({
 			definitionSysId: "def-123",
 			table: "incident",
 			fields: [{ name: "impact", value: "2", displayValue: "Medium" }],
+			instance: { httpClient: client },
 		});
 		expect(calls[0].url).toBe("/api/now/ui/datalookup/def-123");
 		expect(calls[0].method).toBe("POST");
@@ -539,11 +608,11 @@ describe("runDataLookup", () => {
 
 	it("uses -1 as sysparm_sys_id for new records", async () => {
 		const { client, calls } = fakeClient({ result: [] });
-		setHttpClient(client);
 		await runDataLookup({
 			definitionSysId: "d",
 			table: "incident",
 			fields: [],
+			instance: { httpClient: client },
 		});
 		expect((calls[0].opts as any).params.sysparm_sys_id).toBe("-1");
 	});
@@ -552,11 +621,11 @@ describe("runDataLookup", () => {
 		const { client } = fakeClient({
 			result: [{ name: "priority", value: "3", displayValue: "Moderate" }],
 		});
-		setHttpClient(client);
 		const results = await runDataLookup({
 			definitionSysId: "d",
 			table: "incident",
 			fields: [],
+			instance: { httpClient: client },
 		});
 		expect(results).toHaveLength(1);
 		expect(results[0].name).toBe("priority");
@@ -605,8 +674,11 @@ describe("fetchChoiceData", () => {
 
 	it("POSTs with the choice operation name", async () => {
 		const { client, calls } = fakeClient(CHOICE_GQL);
-		setHttpClient(client);
-		await fetchChoiceData({ table: "incident", field: "subcategory" });
+		await fetchChoiceData({
+			table: "incident",
+			field: "subcategory",
+			instance: { httpClient: client },
+		});
 		expect((calls[0].opts as any).data.operationName).toBe(
 			SN_CHOICE_DATA_OPERATION_NAME,
 		);
@@ -614,12 +686,12 @@ describe("fetchChoiceData", () => {
 
 	it("sends table, field, sysId, and serializedChanges as variables", async () => {
 		const { client, calls } = fakeClient(CHOICE_GQL);
-		setHttpClient(client);
 		await fetchChoiceData({
 			table: "incident",
 			field: "subcategory",
 			sysId: "s1",
 			serializedChanges: '{"category":"software"}',
+			instance: { httpClient: client },
 		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.table).toBe("incident");
@@ -630,10 +702,10 @@ describe("fetchChoiceData", () => {
 
 	it("returns the choice array", async () => {
 		const { client } = fakeClient(CHOICE_GQL);
-		setHttpClient(client);
 		const choices = await fetchChoiceData({
 			table: "incident",
 			field: "subcategory",
+			instance: { httpClient: client },
 		});
 		expect(choices).toHaveLength(2);
 		expect(choices[0]).toEqual({ value: "software", label: "Software" });
@@ -641,18 +713,24 @@ describe("fetchChoiceData", () => {
 
 	it("throws on GraphQL errors", async () => {
 		const { client } = fakeClient({ errors: [{ message: "bad" }] });
-		setHttpClient(client);
-		await expect(fetchChoiceData({ table: "t", field: "f" })).rejects.toThrow(
-			"GraphQL error",
-		);
+		await expect(
+			fetchChoiceData({
+				table: "t",
+				field: "f",
+				instance: { httpClient: client },
+			}),
+		).rejects.toThrow("GraphQL error");
 	});
 
 	it("throws when choiceDataRetriever is missing from response", async () => {
 		const { client } = fakeClient({ data: { GlideLayout_Query: {} } });
-		setHttpClient(client);
-		await expect(fetchChoiceData({ table: "t", field: "f" })).rejects.toThrow(
-			"missing choiceDataRetriever",
-		);
+		await expect(
+			fetchChoiceData({
+				table: "t",
+				field: "f",
+				instance: { httpClient: client },
+			}),
+		).rejects.toThrow("missing choiceDataRetriever");
 	});
 });
 
@@ -661,8 +739,11 @@ describe("fetchChoiceData", () => {
 describe("fetchTableChoiceOptions", () => {
 	it("GETs sys_choice scoped to the exact table and field, ordered by sequence", async () => {
 		const { client, calls } = fakeClient({ result: [] });
-		setHttpClient(client);
-		await fetchTableChoiceOptions({ table: "incident", field: "state" });
+		await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toBe("/api/now/table/sys_choice");
 		expect(calls[0].method).toBe("GET");
 		expect((calls[0].opts as any).params.sysparm_query).toBe(
@@ -677,10 +758,10 @@ describe("fetchTableChoiceOptions", () => {
 				{ value: "7", label: "Closed" },
 			],
 		});
-		setHttpClient(client);
 		const options = await fetchTableChoiceOptions({
 			table: "incident",
 			field: "state",
+			instance: { httpClient: client },
 		});
 		expect(options).toEqual([
 			{ value: "1", label: "New" },
@@ -690,10 +771,10 @@ describe("fetchTableChoiceOptions", () => {
 
 	it("returns an empty array when the table has no choice-list override", async () => {
 		const { client } = fakeClient({ result: [] });
-		setHttpClient(client);
 		const options = await fetchTableChoiceOptions({
 			table: "incident",
 			field: "priority",
+			instance: { httpClient: client },
 		});
 		expect(options).toEqual([]);
 	});
@@ -716,10 +797,10 @@ describe("fetchListFilterChoiceOptions", () => {
 				throw new Error("should not fall back to GraphQL");
 			},
 		};
-		setHttpClient(client);
 		const options = await fetchListFilterChoiceOptions({
 			table: "incident",
 			field: "state",
+			instance: { httpClient: client },
 		});
 		expect(options).toEqual([{ value: "7", label: "Closed" }]);
 		expect(calls).toHaveLength(1);
@@ -749,10 +830,10 @@ describe("fetchListFilterChoiceOptions", () => {
 				};
 			},
 		};
-		setHttpClient(client);
 		const options = await fetchListFilterChoiceOptions({
 			table: "incident",
 			field: "priority",
+			instance: { httpClient: client },
 		});
 		expect(options).toEqual([{ value: "1", label: "1 - Critical" }]);
 		expect(calls.map((c) => c.url)).toEqual([
@@ -767,10 +848,10 @@ describe("fetchListFilterChoiceOptions", () => {
 describe("fetchTableChoiceOptionsBatch", () => {
 	it("GETs sys_choice once for every field via elementIN, ordered by element then sequence", async () => {
 		const { client, calls } = fakeClient({ result: [] });
-		setHttpClient(client);
 		await fetchTableChoiceOptionsBatch({
 			table: "incident",
 			fields: ["state", "priority"],
+			instance: { httpClient: client },
 		});
 		expect(calls).toHaveLength(1);
 		expect(calls[0].url).toBe("/api/now/table/sys_choice");
@@ -788,10 +869,10 @@ describe("fetchTableChoiceOptionsBatch", () => {
 				{ element: "priority", value: "1", label: "1 - Critical" },
 			],
 		});
-		setHttpClient(client);
 		const byField = await fetchTableChoiceOptionsBatch({
 			table: "incident",
 			fields: ["state", "priority", "category"],
+			instance: { httpClient: client },
 		});
 		expect(byField).toEqual({
 			state: [
@@ -807,10 +888,10 @@ describe("fetchTableChoiceOptionsBatch", () => {
 
 	it("skips the request entirely for an empty field list", async () => {
 		const { client, calls } = fakeClient({ result: [] });
-		setHttpClient(client);
 		const byField = await fetchTableChoiceOptionsBatch({
 			table: "incident",
 			fields: [],
+			instance: { httpClient: client },
 		});
 		expect(byField).toEqual({});
 		expect(calls).toHaveLength(0);
@@ -829,10 +910,10 @@ describe("fetchChoiceDataBatch", () => {
 				},
 			},
 		});
-		setHttpClient(client);
 		const byField = await fetchChoiceDataBatch({
 			table: "incident",
 			fields: ["subcategory", "category"],
+			instance: { httpClient: client },
 		});
 		expect(calls).toHaveLength(1);
 		const data = (calls[0].opts as any).data;
@@ -847,10 +928,10 @@ describe("fetchChoiceDataBatch", () => {
 
 	it("skips the request entirely for an empty field list", async () => {
 		const { client, calls } = fakeClient({ data: { GlideLayout_Query: {} } });
-		setHttpClient(client);
 		const byField = await fetchChoiceDataBatch({
 			table: "incident",
 			fields: [],
+			instance: { httpClient: client },
 		});
 		expect(byField).toEqual({});
 		expect(calls).toHaveLength(0);
@@ -858,9 +939,12 @@ describe("fetchChoiceDataBatch", () => {
 
 	it("throws on GraphQL errors", async () => {
 		const { client } = fakeClient({ errors: [{ message: "bad" }] });
-		setHttpClient(client);
 		await expect(
-			fetchChoiceDataBatch({ table: "t", fields: ["f"] }),
+			fetchChoiceDataBatch({
+				table: "t",
+				fields: ["f"],
+				instance: { httpClient: client },
+			}),
 		).rejects.toThrow("GraphQL error");
 	});
 });
@@ -895,10 +979,10 @@ describe("fetchListFilterChoiceOptionsBatch", () => {
 				};
 			},
 		};
-		setHttpClient(client);
 		await fetchListFilterChoiceOptionsBatch({
 			table: "incident",
 			fields: ["priority", "state"],
+			instance: { httpClient: client },
 		});
 		expect(calls).toHaveLength(2);
 		const graphqlCall = calls.find((c) => c.url === "/api/now/graphql");
@@ -933,10 +1017,10 @@ describe("fetchListFilterChoiceOptionsBatch", () => {
 				};
 			},
 		};
-		setHttpClient(client);
 		const byField = await fetchListFilterChoiceOptionsBatch({
 			table: "incident",
 			fields: ["state"],
+			instance: { httpClient: client },
 		});
 		expect(byField).toEqual({ state: [{ value: "7", label: "Closed" }] });
 	});
@@ -965,10 +1049,10 @@ describe("fetchListFilterChoiceOptionsBatch", () => {
 				};
 			},
 		};
-		setHttpClient(client);
 		const byField = await fetchListFilterChoiceOptionsBatch({
 			table: "incident",
 			fields: ["state", "priority", "impact"],
+			instance: { httpClient: client },
 		});
 		expect(byField).toEqual({
 			state: [{ value: "7", label: "Closed" }],
@@ -979,10 +1063,10 @@ describe("fetchListFilterChoiceOptionsBatch", () => {
 
 	it("returns an empty map without any request for an empty field list", async () => {
 		const { client, calls } = fakeClient({ result: [] });
-		setHttpClient(client);
 		const byField = await fetchListFilterChoiceOptionsBatch({
 			table: "incident",
 			fields: [],
+			instance: { httpClient: client },
 		});
 		expect(byField).toEqual({});
 		expect(calls).toHaveLength(0);
@@ -1014,11 +1098,11 @@ describe("fetchReferenceData", () => {
 
 	it("POSTs with the reference data operation name", async () => {
 		const { client, calls } = fakeClient(REF_GQL);
-		setHttpClient(client);
 		await fetchReferenceData({
 			table: "incident",
 			field: "caller_id",
 			chars: "ab",
+			instance: { httpClient: client },
 		});
 		expect((calls[0].opts as any).data.operationName).toBe(
 			SN_REFERENCE_DATA_OPERATION_NAME,
@@ -1027,28 +1111,36 @@ describe("fetchReferenceData", () => {
 
 	it("returns the referenceDataRetriever payload", async () => {
 		const { client } = fakeClient(REF_GQL);
-		setHttpClient(client);
 		const result = await fetchReferenceData({
 			table: "incident",
 			field: "caller_id",
 			chars: "ab",
+			instance: { httpClient: client },
 		});
 		expect(result.referenceDataList).toHaveLength(1);
 	});
 
 	it("throws on GraphQL errors", async () => {
 		const { client } = fakeClient({ errors: [{ message: "bad" }] });
-		setHttpClient(client);
 		await expect(
-			fetchReferenceData({ table: "t", field: "f", chars: "x" }),
+			fetchReferenceData({
+				table: "t",
+				field: "f",
+				chars: "x",
+				instance: { httpClient: client },
+			}),
 		).rejects.toThrow("GraphQL error");
 	});
 
 	it("throws when referenceDataRetriever is missing", async () => {
 		const { client } = fakeClient({ data: { GlideLayout_Query: {} } });
-		setHttpClient(client);
 		await expect(
-			fetchReferenceData({ table: "t", field: "f", chars: "x" }),
+			fetchReferenceData({
+				table: "t",
+				field: "f",
+				chars: "x",
+				instance: { httpClient: client },
+			}),
 		).rejects.toThrow("missing referenceDataRetriever");
 	});
 });
@@ -1107,8 +1199,10 @@ describe("fetchRecordList", () => {
 
 	it("POSTs with the record list operation name (ungrouped)", async () => {
 		const { client, calls } = fakeClient(LIST_GQL);
-		setHttpClient(client);
-		await fetchRecordList({ table: "incident" });
+		await fetchRecordList({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect((calls[0].opts as any).data.operationName).toBe(
 			SN_RECORD_LIST_OPERATION_NAME,
 		);
@@ -1135,8 +1229,11 @@ describe("fetchRecordList", () => {
 			},
 		};
 		const { client, calls } = fakeClient(groupedGql);
-		setHttpClient(client);
-		await fetchRecordList({ table: "incident", groupBy: "state" });
+		await fetchRecordList({
+			table: "incident",
+			groupBy: "state",
+			instance: { httpClient: client },
+		});
 		expect((calls[0].opts as any).data.operationName).toBe(
 			SN_RECORD_LIST_GROUPED_OPERATION_NAME,
 		);
@@ -1144,8 +1241,10 @@ describe("fetchRecordList", () => {
 
 	it("returns normalized records, columns, total, and defaultSort", async () => {
 		const { client } = fakeClient(LIST_GQL);
-		setHttpClient(client);
-		const result = await fetchRecordList({ table: "incident" });
+		const result = await fetchRecordList({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(result.records).toHaveLength(1);
 		expect(result.records[0].sysId).toBe("row1");
 		expect(result.records[0].fields.number.value).toBe("INC0001");
@@ -1157,11 +1256,11 @@ describe("fetchRecordList", () => {
 
 	it("folds an ORDERBY clause into the query when orderBy is specified", async () => {
 		const { client, calls } = fakeClient(LIST_GQL);
-		setHttpClient(client);
 		await fetchRecordList({
 			table: "incident",
 			query: "active=true",
 			orderBy: "number",
+			instance: { httpClient: client },
 		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.query).toContain("ORDERBYnumber");
@@ -1169,7 +1268,6 @@ describe("fetchRecordList", () => {
 
 	it("composes filters into the query before GROUPBY/ORDERBY", async () => {
 		const { client, calls } = fakeClient(LIST_GQL);
-		setHttpClient(client);
 		await fetchRecordList({
 			table: "incident",
 			query: "active=true",
@@ -1177,6 +1275,7 @@ describe("fetchRecordList", () => {
 			filters: {
 				short_description: { operator: "contains", value: "email" },
 			},
+			instance: { httpClient: client },
 		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.query).toBe(
@@ -1186,11 +1285,11 @@ describe("fetchRecordList", () => {
 
 	it("ignores blank-value filters when composing the query", async () => {
 		const { client, calls } = fakeClient(LIST_GQL);
-		setHttpClient(client);
 		await fetchRecordList({
 			table: "incident",
 			query: "active=true",
 			filters: { short_description: { operator: "contains", value: "" } },
+			instance: { httpClient: client },
 		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.query).toBe("active=true");
@@ -1237,10 +1336,10 @@ describe("fetchRecordList", () => {
 				},
 			},
 		});
-		setHttpClient(client);
 		const result = await fetchRecordList({
 			table: "incident",
 			groupBy: "state",
+			instance: { httpClient: client },
 		});
 		expect(result.groups).toHaveLength(1);
 		expect(result.groups?.[0].value).toBe("1");
@@ -1292,10 +1391,10 @@ describe("fetchRecordList", () => {
 				},
 			},
 		});
-		setHttpClient(client);
 		const result = await fetchRecordList({
 			table: "incident",
 			groupBy: "state",
+			instance: { httpClient: client },
 		});
 		expect(result.groups).toHaveLength(1);
 		expect(result.records).toHaveLength(2);
@@ -1304,20 +1403,18 @@ describe("fetchRecordList", () => {
 
 	it("throws on GraphQL errors", async () => {
 		const { client } = fakeClient({ errors: [{ message: "bad" }] });
-		setHttpClient(client);
-		await expect(fetchRecordList({ table: "t" })).rejects.toThrow(
-			"GraphQL error",
-		);
+		await expect(
+			fetchRecordList({ table: "t", instance: { httpClient: client } }),
+		).rejects.toThrow("GraphQL error");
 	});
 
 	it("throws when getListLayout is missing", async () => {
 		const { client } = fakeClient({
 			data: { GlideListLayout_Query: {} },
 		});
-		setHttpClient(client);
-		await expect(fetchRecordList({ table: "t" })).rejects.toThrow(
-			"missing getListLayout",
-		);
+		await expect(
+			fetchRecordList({ table: "t", instance: { httpClient: client } }),
+		).rejects.toThrow("missing getListLayout");
 	});
 });
 
@@ -1348,8 +1445,10 @@ describe("fetchAvailableColumns", () => {
 
 	it("POSTs the snListSelector operation, with table as referenceFieldTableName and tableName blank", async () => {
 		const { client, calls } = fakeClient(FIELD_LIST_GQL);
-		setHttpClient(client);
-		await fetchAvailableColumns({ table: "incident" });
+		await fetchAvailableColumns({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toBe("/api/now/graphql");
 		expect(calls[0].method).toBe("POST");
 		const data = (calls[0].opts as any).data;
@@ -1363,10 +1462,10 @@ describe("fetchAvailableColumns", () => {
 
 	it("sends allowExtendedFields: false when explicitly opted out", async () => {
 		const { client, calls } = fakeClient(FIELD_LIST_GQL);
-		setHttpClient(client);
 		await fetchAvailableColumns({
 			table: "incident",
 			allowExtendedFields: false,
+			instance: { httpClient: client },
 		});
 		expect((calls[0].opts as any).data.variables.allowExtendedFields).toBe(
 			false,
@@ -1375,8 +1474,10 @@ describe("fetchAvailableColumns", () => {
 
 	it("maps each field, flattening across fieldGlideList entries", async () => {
 		const { client } = fakeClient(FIELD_LIST_GQL);
-		setHttpClient(client);
-		const columns = await fetchAvailableColumns({ table: "incident" });
+		const columns = await fetchAvailableColumns({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(columns).toEqual([
 			{ field: "number", label: "Number", isReference: false },
 			{
@@ -1400,8 +1501,10 @@ describe("fetchAvailableColumns", () => {
 				},
 			},
 		});
-		setHttpClient(client);
-		const columns = await fetchAvailableColumns({ table: "incident" });
+		const columns = await fetchAvailableColumns({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(columns[0]).toEqual({
 			field: "number",
 			label: "number",
@@ -1413,16 +1516,22 @@ describe("fetchAvailableColumns", () => {
 		const { client } = fakeClient({
 			data: { GlideLayout_Query: { fieldNameListDataRetriever: {} } },
 		});
-		setHttpClient(client);
-		expect(await fetchAvailableColumns({ table: "incident" })).toEqual([]);
+		expect(
+			await fetchAvailableColumns({
+				table: "incident",
+				instance: { httpClient: client },
+			}),
+		).toEqual([]);
 	});
 
 	it("throws on GraphQL errors", async () => {
 		const { client } = fakeClient({ errors: [{ message: "bad" }] });
-		setHttpClient(client);
-		await expect(fetchAvailableColumns({ table: "incident" })).rejects.toThrow(
-			"GraphQL error",
-		);
+		await expect(
+			fetchAvailableColumns({
+				table: "incident",
+				instance: { httpClient: client },
+			}),
+		).rejects.toThrow("GraphQL error");
 	});
 });
 
@@ -1431,10 +1540,10 @@ describe("fetchAvailableColumns", () => {
 describe("saveListColumns", () => {
 	it("PATCHes the personalize_columns endpoint for the table", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
 		await saveListColumns({
 			table: "incident",
 			fields: ["number", "short_description"],
+			instance: { httpClient: client },
 		});
 		expect(calls[0].url).toBe("/api/now/ui/personalize_columns/incident");
 		expect(calls[0].method).toBe("PATCH");
@@ -1442,10 +1551,10 @@ describe("saveListColumns", () => {
 
 	it("comma-joins fields (in order) as sysparm_fields, and defaults sysparm_view to empty", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
 		await saveListColumns({
 			table: "incident",
 			fields: ["number", "short_description"],
+			instance: { httpClient: client },
 		});
 		expect((calls[0].opts as any).params).toEqual({
 			sysparm_fields: "number,short_description",
@@ -1456,19 +1565,22 @@ describe("saveListColumns", () => {
 
 	it("sends the view when provided", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
 		await saveListColumns({
 			table: "incident",
 			fields: ["number"],
 			view: "itam_workspace",
+			instance: { httpClient: client },
 		});
 		expect((calls[0].opts as any).params.sysparm_view).toBe("itam_workspace");
 	});
 
 	it("URL-encodes the table name", async () => {
 		const { client, calls } = fakeClient({});
-		setHttpClient(client);
-		await saveListColumns({ table: "my table", fields: [] });
+		await saveListColumns({
+			table: "my table",
+			fields: [],
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toContain("my%20table");
 	});
 });

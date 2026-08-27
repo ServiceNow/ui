@@ -20,9 +20,10 @@
  * `records` is `null` only until the first response arrives. Options are
  * compared by value, so an inline object won't re-fetch every render.
  *
- * Note: `loadGlideList` relies on the HTTP client installed on core. In a
- * plain-Node CLI, install a fetch-based client via `setHttpClient` first (see
- * the `user-profile-cli` example's `connect()`).
+ * Note: `loadGlideList` requests relative paths against the page's own origin
+ * by default. Off-platform, point it at the instance with
+ * `configureInstance({ baseUrl, getAuthHeaders })`, or replace the transport
+ * with `setHttpClient` (see the `user-profile-cli` example's `connect()`).
  */
 
 import {
@@ -33,6 +34,7 @@ import {
 	loadGlideList,
 } from "@servicenow/core-components";
 import { useEffect, useState } from "react";
+import { useInstanceOptions } from "../components/InstanceProvider";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
 
@@ -57,6 +59,7 @@ export function useGlideList(
 	table: string,
 	options: LoadGlideListOptions = {},
 ): UseGlideListState {
+	const instance = useInstanceOptions();
 	const [records, setRecords] = useState<ListRecord[] | null>(null);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [columns, setColumns] = useState<ListColumn[]>([]);
@@ -78,7 +81,10 @@ export function useGlideList(
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
 		setError(null);
-		loadGlideList(table, JSON.parse(optionsKey) as LoadGlideListOptions)
+		loadGlideList(table, {
+			...(JSON.parse(optionsKey) as LoadGlideListOptions),
+			instance,
+		})
 			.then((result) => {
 				if (cancelled) return;
 				setRecords(result.records);
@@ -98,7 +104,7 @@ export function useGlideList(
 		return () => {
 			cancelled = true;
 		};
-	}, [table, optionsKey]);
+	}, [table, optionsKey, instance]);
 
 	return {
 		records,

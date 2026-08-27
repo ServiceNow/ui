@@ -11,16 +11,29 @@
  * `X-UserToken` from `window.g_ck` against same-origin relative URLs — the
  * right thing inside a ServiceNow UI page.
  *
- * Off-platform (a Node CLI, a Vue/Angular app, tests) there's no `window`
- * and the instance is cross-origin. Call `setHttpClient` with your own
- * client to take over transport + auth. Your client receives the same
- * relative paths (`/api/now/graphql`, …) and is responsible for resolving
- * them against the instance base URL and attaching credentials. See the
- * `user-profile-cli` example for a fetch-based client built from now-sdk's
- * stored credentials.
+ * Every request is an instance-relative path issued through
+ * {@link instanceRequest}, which resolves it against the configured base URL
+ * and attaches the configured auth headers. Off-platform (a standalone SPA, a
+ * dev server, a Node CLI), set those via `<NowInstanceProvider>` (React) or by
+ * passing `instance` options directly to core functions — see `./config`.
+ *
+ * For a custom HTTP client (e.g. a `fetch` wrapper with its own cookie jar or
+ * interceptors), pass `instance: { httpClient }` — the custom client still
+ * receives resolved URLs and headers. See the `user-profile-cli` example for a
+ * fetch-based client built from now-sdk's stored credentials.
  */
 
 import type { ValidationFormMessage } from "../validation/engine";
+import {
+	type HttpMethod,
+	type InstanceConfig,
+	type InstanceOptions,
+	type RequestOptions,
+	resolveAuthHeaders,
+	resolveInitialUserToken,
+	resolveInstanceConfig,
+	resolveInstanceUrl,
+} from "./config";
 import { throwGlideWriteError } from "./errors";
 import { buildFilterQuery, type ListFilters } from "./filters";
 import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
@@ -73,43 +86,69 @@ import type {
 export type SnHttpClient = {
 	request: (
 		url: string,
-		method: "GET" | "POST" | "PUT" | "DELETE" | "PATCH",
-		options: {
-			headers?: Record<string, unknown>;
-			params?: Record<string, unknown>;
-			data?: unknown;
-		},
+		method: HttpMethod,
+		options: SnHttpRequestOptions,
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	) => Promise<any>;
 };
 
+/** Per-request options handed to the client. */
+export type SnHttpRequestOptions = {
+	headers?: Record<string, unknown>;
+	params?: Record<string, unknown>;
+	data?: unknown;
+	/** Send cookies cross-origin — `fetch`'s `credentials: 'include'`. */
+	withCredentials?: boolean;
+};
+
 type SnHttpFactoryOptions = { xsrfToken?: string; batching?: boolean };
 
-// Lazy import — factory and module-load happen on first use so consumers
-// (e.g. the playground bundling core into a static page) don't fail at
-// import time when `window.g_ck` isn't defined.
-let _http: SnHttpClient | null = null;
-
 /**
- * Override the HTTP client used for every instance call. Pass a custom
- * client (e.g. a `fetch` wrapper that targets a remote instance with
- * explicit auth headers) to run off-platform; pass `null` to fall back to
- * the default `sn-http-request` transport.
+ * The transport for one request: the config's own client, else a lazily-created
+ * default one. Lazy import happens on first use so consumers (e.g. a playground
+ * bundling core into a static page) don't fail at import time when
+ * `window.g_ck` isn't defined.
  */
-export function setHttpClient(client: SnHttpClient | null): void {
-	_http = client;
-}
-
-async function getHttp(): Promise<SnHttpClient> {
-	if (_http) return _http;
+async function resolveHttpClient(
+	config: Readonly<InstanceConfig>,
+): Promise<SnHttpClient> {
+	if (config.httpClient) return config.httpClient;
 	const mod: { snHttpFactory: (opts: SnHttpFactoryOptions) => SnHttpClient } =
 		await import("sn-http-request");
-	_http = mod.snHttpFactory({
-		xsrfToken:
-			typeof window !== "undefined" ? ((window as any).g_ck ?? "") : "",
+	return mod.snHttpFactory({
+		xsrfToken: await resolveInitialUserToken(config),
 		batching: false,
 	});
-	return _http;
+}
+
+/**
+ * Issue one instance request: resolve `path` against the configured base URL,
+ * attach the configured auth headers, and hand it to the transport.
+ *
+ * `instance` overrides the base URL, auth, and HTTP client for this request;
+ * omitted, defaults apply. A header in `options` wins over the auth hooks.
+ */
+async function instanceRequest(
+	path: string,
+	method: HttpMethod,
+	options: SnHttpRequestOptions = {},
+	instance?: InstanceOptions,
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+): Promise<any> {
+	const config = resolveInstanceConfig(instance);
+	const http = await resolveHttpClient(config);
+	const url = resolveInstanceUrl(path, config);
+	const authHeaders = await resolveAuthHeaders({ path, url, method }, config);
+	const { withCredentials } = config;
+	const headers = { ...authHeaders, ...options.headers };
+	return http.request(url, method, {
+		...options,
+		// Omit both keys when there's nothing to send: a client that checks for
+		// the key rather than its value would read an empty `headers` or an
+		// undefined `withCredentials` as a deliberate value.
+		...(Object.keys(headers).length > 0 ? { headers } : {}),
+		...(withCredentials === undefined ? {} : { withCredentials }),
+	});
 }
 
 export type FormQueryVariables = {
@@ -121,7 +160,7 @@ export type FormQueryVariables = {
 	parentRecordSysId?: string;
 	expandGlideVars?: boolean;
 	skipRelatedListEval?: boolean;
-};
+} & RequestOptions;
 
 /** Combined result of one form round-trip: the layout plus data-lookup fields. */
 export type FetchFormDataResult = {
@@ -145,37 +184,41 @@ export type FetchFormDataResult = {
 export async function fetchFormData(
 	variables: FormQueryVariables,
 ): Promise<FetchFormDataResult> {
-	const http = await getHttp();
-
+	const { instance, ...params } = variables;
 	const requestVariables = {
-		table: variables.table,
-		view: variables.view ?? "default",
+		table: params.table,
+		view: params.view ?? "default",
 		// The form layout and the actions sub-query use SEPARATE sysId args:
 		//  - `layoutSysId` keeps the layout's historical new-record value ("")
 		//    so the empty-form layout is unchanged.
 		//  - `sysId` feeds the actions sub-query, which needs "-1" to evaluate a
 		//    new-record draft (an empty string drops create-mode actions like
 		//    "Assign to me"). Both are the real sys_id for an existing record.
-		layoutSysId: variables.sysId ?? "",
-		sysId: variables.sysId?.length ? variables.sysId : "-1",
-		query: variables.query ?? "",
+		layoutSysId: params.sysId ?? "",
+		sysId: params.sysId?.length ? params.sysId : "-1",
+		query: params.query ?? "",
 		// Initial load has no in-progress edits, so actions evaluate against the
 		// persisted record.
 		encodedRecord: "",
-		parentTable: variables.parentTable ?? "",
-		parentRecordSysId: variables.parentRecordSysId ?? "",
-		expandGlideVars: variables.expandGlideVars ?? true,
-		skipRelatedListEval: variables.skipRelatedListEval ?? true,
+		parentTable: params.parentTable ?? "",
+		parentRecordSysId: params.parentRecordSysId ?? "",
+		expandGlideVars: params.expandGlideVars ?? true,
+		skipRelatedListEval: params.skipRelatedListEval ?? true,
 	};
 
 	const post = async (query: string): Promise<GraphQLFormLayoutResponse> => {
-		const response = await http.request("/api/now/graphql", "POST", {
-			data: {
-				operationName: NOW_UI_FORM_OPERATION_NAME,
-				query,
-				variables: requestVariables,
+		const response = await instanceRequest(
+			"/api/now/graphql",
+			"POST",
+			{
+				data: {
+					operationName: NOW_UI_FORM_OPERATION_NAME,
+					query,
+					variables: requestVariables,
+				},
 			},
-		});
+			instance,
+		);
 		// sn-http-request follows axios-style: response.data is the parsed body.
 		// Some wrappers return the body directly — fall through if so.
 		return response?.data ?? response;
@@ -259,7 +302,7 @@ export type RunDataLookupParams = {
 	fields: SerializedFormField[];
 	/** The record's encoded state, from the form layout's `encodedRecord`. */
 	encodedRecord?: string;
-};
+} & RequestOptions;
 
 /**
  * Evaluate a single data-lookup definition against the current form state and
@@ -270,20 +313,21 @@ export type RunDataLookupParams = {
 export async function runDataLookup(
 	params: RunDataLookupParams,
 ): Promise<DataLookupResult[]> {
-	const http = await getHttp();
-	const response = await http.request(
-		`/api/now/ui/datalookup/${encodeURIComponent(params.definitionSysId)}`,
+	const { instance, ...opts } = params;
+	const response = await instanceRequest(
+		`/api/now/ui/datalookup/${encodeURIComponent(opts.definitionSysId)}`,
 		"POST",
 		{
 			params: {
-				sysparm_table: params.table,
-				sysparm_sys_id: params.sysId?.length ? params.sysId : "-1",
+				sysparm_table: opts.table,
+				sysparm_sys_id: opts.sysId?.length ? opts.sysId : "-1",
 			},
 			data: {
-				fields: params.fields,
-				encoded_record: params.encodedRecord ?? "",
+				fields: opts.fields,
+				encoded_record: opts.encodedRecord ?? "",
 			},
 		},
+		instance,
 	);
 	const body = response?.data ?? response;
 	return (body?.result as DataLookupResult[] | undefined) ?? [];
@@ -302,6 +346,14 @@ function assertWriteSucceeded(body: unknown): void {
 		throwGlideWriteError(body);
 }
 
+/* ─── single-record writes ─── */
+
+export type UpdateRecordOptions = {
+	table: string;
+	sysId: string;
+	payload: Record<string, unknown>;
+} & RequestOptions;
+
 /**
  * Update a record. Still uses the REST GlideRecord endpoint — we'll
  * migrate to a GraphQL mutation in a later PR when we have a sample.
@@ -318,16 +370,15 @@ function assertWriteSucceeded(body: unknown): void {
  * `readSessionMessages`, or let {@link saveRecord} do it.
  */
 export async function updateRecord(
-	table: string,
-	sysId: string,
-	payload: Record<string, unknown>,
+	options: UpdateRecordOptions,
 ): Promise<unknown> {
-	const http = await getHttp();
+	const { instance, table, sysId, payload } = options;
 	try {
-		const response = await http.request(
+		const response = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"PUT",
 			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
+			instance,
 		);
 		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
@@ -336,6 +387,11 @@ export async function updateRecord(
 		throwGlideWriteError(err);
 	}
 }
+
+export type InsertRecordOptions = {
+	table: string;
+	payload: Record<string, unknown>;
+} & RequestOptions;
 
 /**
  * Insert a new record. POSTs to the REST GlideRecord collection endpoint
@@ -346,18 +402,18 @@ export async function updateRecord(
  * rules that ran said.
  */
 export async function insertRecord(
-	table: string,
-	payload: Record<string, unknown>,
+	options: InsertRecordOptions,
 ): Promise<{
 	record: { sys_id?: string } & Record<string, unknown>;
 	messages: ValidationFormMessage[];
 }> {
-	const http = await getHttp();
+	const { instance, table, payload } = options;
 	try {
-		const response = await http.request(
+		const response = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
 			"POST",
 			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
+			instance,
 		);
 		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
@@ -370,6 +426,11 @@ export async function insertRecord(
 	}
 }
 
+export type DeleteRecordOptions = {
+	table: string;
+	sysId: string;
+} & RequestOptions;
+
 /**
  * Delete a record. Uses the same REST GlideRecord endpoint as
  * {@link updateRecord}, with the DELETE verb. Resolves with the response body
@@ -381,15 +442,15 @@ export async function insertRecord(
  * body with `readSessionMessages`.
  */
 export async function deleteRecord(
-	table: string,
-	sysId: string,
+	options: DeleteRecordOptions,
 ): Promise<unknown> {
-	const http = await getHttp();
+	const { instance, table, sysId } = options;
 	try {
-		const response = await http.request(
+		const response = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"DELETE",
 			{ headers: { ...SESSION_MESSAGE_HEADERS } },
+			instance,
 		);
 		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
@@ -466,7 +527,7 @@ export type SaveRecordOptions = {
 	 * serve the same purpose.
 	 */
 	baseline?: Record<string, unknown>;
-};
+} & RequestOptions;
 
 /** Dictionary types whose value is stored outside the record's own column. */
 export function isJournalInternalType(
@@ -598,12 +659,13 @@ export async function saveRecord(
 	payload: Record<string, unknown>,
 	options: SaveRecordOptions = {},
 ): Promise<SaveRecordResult> {
+	const { instance, ...opts } = options;
 	if (!sysId || sysId === "-1") {
-		const { record: created, messages } = await insertRecord(table, payload);
+		const { record: created, messages } = await insertRecord({ table, payload, instance });
 		const { fieldErrors, serverValues } = reconcileSubmitted(
 			payload,
 			created,
-			options,
+			opts,
 		);
 		return {
 			...(created.sys_id ? { sysId: created.sys_id } : {}),
@@ -614,7 +676,7 @@ export async function saveRecord(
 		};
 	}
 
-	const body = (await updateRecord(table, sysId, payload)) as
+	const body = (await updateRecord({ table, sysId, payload, instance })) as
 		| { result?: Record<string, unknown> }
 		| undefined;
 	const serverMessages = readSessionMessages(body);
@@ -634,7 +696,7 @@ export async function saveRecord(
 	const { fieldErrors, serverValues } = reconcileSubmitted(
 		payload,
 		stored,
-		options,
+		opts,
 	);
 
 	return {
@@ -686,7 +748,7 @@ export type FormActionsVariables = {
 	query?: string;
 	/** The record's encoded state (from the form layout's `encodedRecord`). */
 	encodedRecord?: string;
-};
+} & RequestOptions;
 
 function normalizeStyle(style: string | undefined): FormActionStyle {
 	if (style === "primary") return "primary";
@@ -757,30 +819,34 @@ function mapUiActionsResult(ui: {
 export async function fetchFormActions(
 	variables: FormActionsVariables,
 ): Promise<FormActionsResult> {
-	const http = await getHttp();
-
+	const { instance, ...params } = variables;
 	const post = async (
 		operationName: string,
 		query: string,
 	): Promise<GraphQLFormActionsResponse> => {
-		const response = await http.request("/api/now/graphql", "POST", {
-			data: {
-				operationName,
-				query,
-				variables: {
-					table: variables.table,
-					view: variables.view ?? "default",
-					// New records must evaluate against the `-1` draft sentinel (same
-					// as the execute path). An empty string yields an incomplete
-					// action set — verified against a live instance: a new incident
-					// returns `Save, Assign to me, Resolve` for `-1` but drops
-					// `Assign to me` for `""`.
-					sysId: variables.sysId?.length ? variables.sysId : "-1",
-					query: variables.query ?? "",
-					encodedRecord: variables.encodedRecord ?? "",
+		const response = await instanceRequest(
+			"/api/now/graphql",
+			"POST",
+			{
+				data: {
+					operationName,
+					query,
+					variables: {
+						table: params.table,
+						view: params.view ?? "default",
+						// New records must evaluate against the `-1` draft sentinel (same
+						// as the execute path). An empty string yields an incomplete
+						// action set — verified against a live instance: a new incident
+						// returns `Save, Assign to me, Resolve` for `-1` but drops
+						// `Assign to me` for `""`.
+						sysId: params.sysId?.length ? params.sysId : "-1",
+						query: params.query ?? "",
+						encodedRecord: params.encodedRecord ?? "",
+					},
 				},
 			},
-		});
+			instance,
+		);
 		return response?.data ?? response;
 	};
 
@@ -839,7 +905,7 @@ export type ExecuteFormActionParams = {
 	fields: SerializedFormField[];
 	/** The record's encoded state, from the form layout's `encodedRecord`. */
 	encodedRecord?: string;
-};
+} & RequestOptions;
 
 /**
  * Execute a server-side UI action against the current form state. POSTs the
@@ -854,20 +920,21 @@ export type ExecuteFormActionParams = {
 export async function executeFormAction(
 	params: ExecuteFormActionParams,
 ): Promise<ExecuteFormActionResult> {
-	const http = await getHttp();
-	const response = await http.request(
-		`/api/now/ui/ui_action/${encodeURIComponent(params.actionId)}`,
+	const { instance, ...opts } = params;
+	const response = await instanceRequest(
+		`/api/now/ui/ui_action/${encodeURIComponent(opts.actionId)}`,
 		"POST",
 		{
 			params: {
-				sysparm_table: params.table,
-				sysparm_sys_id: params.sysId?.length ? params.sysId : "-1",
+				sysparm_table: opts.table,
+				sysparm_sys_id: opts.sysId?.length ? opts.sysId : "-1",
 			},
 			data: {
-				encodedRecord: params.encodedRecord ?? "",
-				fields: params.fields,
+				encodedRecord: opts.encodedRecord ?? "",
+				fields: opts.fields,
 			},
 		},
+		instance,
 	);
 	const body = response?.data ?? response;
 	// The endpoint wraps the outcome in a `result` envelope — verified against a
@@ -930,7 +997,7 @@ export type RecordListVariables = {
 	 * ignored.
 	 */
 	filters?: ListFilters;
-};
+} & RequestOptions;
 
 export type RecordListResult = {
 	records: ListRecord[];
@@ -972,8 +1039,8 @@ export type RecordListResult = {
 export async function fetchRecordList(
 	variables: RecordListVariables,
 ): Promise<RecordListResult> {
-	const http = await getHttp();
 	const {
+		instance,
 		table,
 		fields,
 		query,
@@ -1002,24 +1069,29 @@ export async function fetchRecordList(
 		.filter(Boolean)
 		.join("^");
 
-	const response = await http.request("/api/now/graphql", "POST", {
-		data: {
-			operationName: groupBy
-				? SN_RECORD_LIST_GROUPED_OPERATION_NAME
-				: SN_RECORD_LIST_OPERATION_NAME,
-			query: groupBy ? SN_RECORD_LIST_GROUPED_QUERY : SN_RECORD_LIST_QUERY,
-			variables: {
-				table,
-				columns: fields?.length ? fields.join(",") : null,
-				query: fullQuery,
-				fixedQuery: fixedQuery ?? "",
-				limit,
-				offset,
-				view: view ?? null,
-				queryCategory: queryCategory ?? "list",
+	const response = await instanceRequest(
+		"/api/now/graphql",
+		"POST",
+		{
+			data: {
+				operationName: groupBy
+					? SN_RECORD_LIST_GROUPED_OPERATION_NAME
+					: SN_RECORD_LIST_OPERATION_NAME,
+				query: groupBy ? SN_RECORD_LIST_GROUPED_QUERY : SN_RECORD_LIST_QUERY,
+				variables: {
+					table,
+					columns: fields?.length ? fields.join(",") : null,
+					query: fullQuery,
+					fixedQuery: fixedQuery ?? "",
+					limit,
+					offset,
+					view: view ?? null,
+					queryCategory: queryCategory ?? "list",
+				},
 			},
 		},
-	});
+		instance,
+	);
 
 	const body: GraphQLRecordListResponse = response?.data ?? response;
 
@@ -1165,7 +1237,7 @@ export type FetchAvailableColumnsVariables = {
 	 * @default true
 	 */
 	allowExtendedFields?: boolean;
-};
+} & RequestOptions;
 
 /**
  * Fetch every field available on a table, independent of what the current
@@ -1178,18 +1250,22 @@ export type FetchAvailableColumnsVariables = {
 export async function fetchAvailableColumns(
 	variables: FetchAvailableColumnsVariables,
 ): Promise<AvailableColumn[]> {
-	const http = await getHttp();
-	const response = await http.request("/api/now/graphql", "POST", {
-		data: {
-			operationName: SN_FIELD_NAME_LIST_OPERATION_NAME,
-			query: SN_FIELD_NAME_LIST_QUERY,
-			variables: {
-				tableName: "",
-				referenceFieldTableName: variables.table,
-				allowExtendedFields: variables.allowExtendedFields ?? true,
+	const response = await instanceRequest(
+		"/api/now/graphql",
+		"POST",
+		{
+			data: {
+				operationName: SN_FIELD_NAME_LIST_OPERATION_NAME,
+				query: SN_FIELD_NAME_LIST_QUERY,
+				variables: {
+					tableName: "",
+					referenceFieldTableName: variables.table,
+					allowExtendedFields: variables.allowExtendedFields ?? true,
+				},
 			},
 		},
-	});
+		variables.instance,
+	);
 
 	const body: GraphQLFieldNameListResponse = response?.data ?? response;
 	if (body.errors?.length) {
@@ -1218,7 +1294,7 @@ export type SaveListColumnsVariables = {
 	fields: string[];
 	/** List view the preference applies to. */
 	view?: string;
-};
+} & RequestOptions;
 
 /**
  * Persist a table's selected column set as the current user's personalized
@@ -1230,8 +1306,7 @@ export type SaveListColumnsVariables = {
 export async function saveListColumns(
 	variables: SaveListColumnsVariables,
 ): Promise<void> {
-	const http = await getHttp();
-	await http.request(
+	await instanceRequest(
 		`/api/now/ui/personalize_columns/${encodeURIComponent(variables.table)}`,
 		"PATCH",
 		{
@@ -1241,6 +1316,7 @@ export async function saveListColumns(
 				sysparm_relationship_id: "",
 			},
 		},
+		variables.instance,
 	);
 }
 
@@ -1274,7 +1350,7 @@ export type ReferenceDataVariables = {
 	/** Unsaved field changes on the parent record, serialized. */
 	serializedChanges?: string;
 	encodedRecord?: string;
-};
+} & RequestOptions;
 
 /**
  * Run the reference field lookup. Returns the raw `referenceDataRetriever`
@@ -1284,30 +1360,34 @@ export type ReferenceDataVariables = {
 export async function fetchReferenceData(
 	variables: ReferenceDataVariables,
 ): Promise<ReferenceDataRetriever> {
-	const http = await getHttp();
-
-	const response = await http.request("/api/now/graphql", "POST", {
-		data: {
-			operationName: SN_REFERENCE_DATA_OPERATION_NAME,
-			query: SN_REFERENCE_DATA_QUERY,
-			variables: {
-				table: variables.table,
-				field: variables.field,
-				chars: variables.chars,
-				sys_id: variables.sysId ?? "",
-				encodedRecord: variables.encodedRecord ?? "",
-				serializedChanges: variables.serializedChanges ?? "{}",
-				ignoreRefQual: variables.ignoreRefQual ?? false,
-				paginationLimit: variables.limit ?? 25,
-				paginationOffset: variables.offset ?? 0,
-				sortBy: variables.sortBy ?? "",
-				referenceKey: variables.referenceKey ?? "",
-				overrideReferenceTable: variables.overrideReferenceTable ?? "",
-				query: variables.query ?? "",
-				orderByDisplayColumn: variables.orderByDisplayColumn ?? true,
+	const { instance, ...params } = variables;
+	const response = await instanceRequest(
+		"/api/now/graphql",
+		"POST",
+		{
+			data: {
+				operationName: SN_REFERENCE_DATA_OPERATION_NAME,
+				query: SN_REFERENCE_DATA_QUERY,
+				variables: {
+					table: params.table,
+					field: params.field,
+					chars: params.chars,
+					sys_id: params.sysId ?? "",
+					encodedRecord: params.encodedRecord ?? "",
+					serializedChanges: params.serializedChanges ?? "{}",
+					ignoreRefQual: params.ignoreRefQual ?? false,
+					paginationLimit: params.limit ?? 25,
+					paginationOffset: params.offset ?? 0,
+					sortBy: params.sortBy ?? "",
+					referenceKey: params.referenceKey ?? "",
+					overrideReferenceTable: params.overrideReferenceTable ?? "",
+					query: params.query ?? "",
+					orderByDisplayColumn: params.orderByDisplayColumn ?? true,
+				},
 			},
 		},
-	});
+		instance,
+	);
 
 	const body: GraphQLReferenceDataResponse = response?.data ?? response;
 
@@ -1341,7 +1421,7 @@ export type ChoiceDataVariables = {
 	 * e.g. `{"category":"software"}`. Omit for a field with no dependency.
 	 */
 	serializedChanges?: string;
-};
+} & RequestOptions;
 
 /**
  * Fetch the choice list for a field, filtered by the controlling field's
@@ -1352,20 +1432,24 @@ export type ChoiceDataVariables = {
 export async function fetchChoiceData(
 	variables: ChoiceDataVariables,
 ): Promise<ChoiceDataOption[]> {
-	const http = await getHttp();
-
-	const response = await http.request("/api/now/graphql", "POST", {
-		data: {
-			operationName: SN_CHOICE_DATA_OPERATION_NAME,
-			query: SN_CHOICE_DATA_QUERY,
-			variables: {
-				table: variables.table,
-				field: variables.field,
-				sysId: variables.sysId ?? "",
-				serializedChanges: variables.serializedChanges ?? "{}",
+	const { instance, ...params } = variables;
+	const response = await instanceRequest(
+		"/api/now/graphql",
+		"POST",
+		{
+			data: {
+				operationName: SN_CHOICE_DATA_OPERATION_NAME,
+				query: SN_CHOICE_DATA_QUERY,
+				variables: {
+					table: params.table,
+					field: params.field,
+					sysId: params.sysId ?? "",
+					serializedChanges: params.serializedChanges ?? "{}",
+				},
 			},
 		},
-	});
+		instance,
+	);
 
 	const body: GraphQLChoiceDataResponse = response?.data ?? response;
 
@@ -1389,7 +1473,7 @@ export type TableChoiceOptionsVariables = {
 	table: string;
 	/** The choice field's name (e.g. `state`). */
 	field: string;
-};
+} & RequestOptions;
 
 /**
  * Fetch a field's choice list straight from `sys_choice`, scoped to the exact
@@ -1410,13 +1494,18 @@ export type TableChoiceOptionsVariables = {
 export async function fetchTableChoiceOptions(
 	variables: TableChoiceOptionsVariables,
 ): Promise<ChoiceDataOption[]> {
-	const http = await getHttp();
-	const response = await http.request("/api/now/table/sys_choice", "GET", {
-		params: {
-			sysparm_query: `name=${variables.table}^element=${variables.field}^inactive=false^ORDERBYsequence`,
-			sysparm_fields: "value,label",
+	const { instance, ...params } = variables;
+	const response = await instanceRequest(
+		"/api/now/table/sys_choice",
+		"GET",
+		{
+			params: {
+				sysparm_query: `name=${params.table}^element=${params.field}^inactive=false^ORDERBYsequence`,
+				sysparm_fields: "value,label",
+			},
 		},
-	});
+		instance,
+	);
 	const body = response?.data ?? response;
 	const rows: { value?: string; label?: string }[] = body?.result ?? [];
 	return rows.map((r) => ({ value: r.value ?? "", label: r.label ?? "" }));
@@ -1442,7 +1531,7 @@ export type TableChoiceOptionsBatchVariables = {
 	table: string;
 	/** Field names to fetch choices for, e.g. every filterable list column. */
 	fields: string[];
-};
+} & RequestOptions;
 
 /**
  * Batched form of {@link fetchTableChoiceOptions}: one `sys_choice` REST call
@@ -1453,17 +1542,22 @@ export type TableChoiceOptionsBatchVariables = {
 export async function fetchTableChoiceOptionsBatch(
 	variables: TableChoiceOptionsBatchVariables,
 ): Promise<Record<string, ChoiceDataOption[]>> {
+	const { instance, ...params } = variables;
 	const result: Record<string, ChoiceDataOption[]> = {};
-	for (const field of variables.fields) result[field] = [];
-	if (variables.fields.length === 0) return result;
+	for (const field of params.fields) result[field] = [];
+	if (params.fields.length === 0) return result;
 
-	const http = await getHttp();
-	const response = await http.request("/api/now/table/sys_choice", "GET", {
-		params: {
-			sysparm_query: `name=${variables.table}^elementIN${variables.fields.join(",")}^inactive=false^ORDERBYelement^ORDERBYsequence`,
-			sysparm_fields: "element,value,label",
+	const response = await instanceRequest(
+		"/api/now/table/sys_choice",
+		"GET",
+		{
+			params: {
+				sysparm_query: `name=${params.table}^elementIN${params.fields.join(",")}^inactive=false^ORDERBYelement^ORDERBYsequence`,
+				sysparm_fields: "element,value,label",
+			},
 		},
-	});
+		instance,
+	);
 	const body = response?.data ?? response;
 	const rows: { element?: string; value?: string; label?: string }[] =
 		body?.result ?? [];
@@ -1483,7 +1577,7 @@ export type ChoiceDataBatchVariables = {
 	sysId?: string;
 	/** Serialized field changes — see {@link ChoiceDataVariables.serializedChanges}. */
 	serializedChanges?: string;
-};
+} & RequestOptions;
 
 /**
  * Batched form of {@link fetchChoiceData}: aliases one `choiceDataRetriever`
@@ -1493,16 +1587,16 @@ export type ChoiceDataBatchVariables = {
 export async function fetchChoiceDataBatch(
 	variables: ChoiceDataBatchVariables,
 ): Promise<Record<string, ChoiceDataOption[]>> {
+	const { instance, ...params } = variables;
 	const result: Record<string, ChoiceDataOption[]> = {};
-	for (const field of variables.fields) result[field] = [];
-	if (variables.fields.length === 0) return result;
+	for (const field of params.fields) result[field] = [];
+	if (params.fields.length === 0) return result;
 
-	const http = await getHttp();
 	const alias = (i: number) => `f${i}`;
-	const fieldArgs = variables.fields
+	const fieldArgs = params.fields
 		.map((_, i) => `$field${i}: String!`)
 		.join("\n        ");
-	const selections = variables.fields
+	const selections = params.fields
 		.map(
 			(_, i) => `            ${alias(i)}: choiceDataRetriever(
                 tableName: $table
@@ -1527,21 +1621,26 @@ ${selections}
     }`;
 
 	const gqlVariables: Record<string, unknown> = {
-		table: variables.table,
-		sysId: variables.sysId ?? "",
-		serializedChanges: variables.serializedChanges ?? "{}",
+		table: params.table,
+		sysId: params.sysId ?? "",
+		serializedChanges: params.serializedChanges ?? "{}",
 	};
-	variables.fields.forEach((field, i) => {
+	params.fields.forEach((field, i) => {
 		gqlVariables[`field${i}`] = field;
 	});
 
-	const response = await http.request("/api/now/graphql", "POST", {
-		data: {
-			operationName: SN_CHOICE_DATA_BATCH_OPERATION_NAME,
-			query,
-			variables: gqlVariables,
+	const response = await instanceRequest(
+		"/api/now/graphql",
+		"POST",
+		{
+			data: {
+				operationName: SN_CHOICE_DATA_BATCH_OPERATION_NAME,
+				query,
+				variables: gqlVariables,
+			},
 		},
-	});
+		instance,
+	);
 
 	const body: GraphQLChoiceDataBatchResponse = response?.data ?? response;
 	if (body.errors?.length) {
@@ -1550,7 +1649,7 @@ ${selections}
 		);
 	}
 	const layer = body.data?.GlideLayout_Query ?? {};
-	variables.fields.forEach((field, i) => {
+	params.fields.forEach((field, i) => {
 		result[field] = layer[alias(i)]?.choice ?? [];
 	});
 	return result;
@@ -1580,7 +1679,11 @@ export async function fetchListFilterChoiceOptionsBatch(
 	if (variables.fields.length === 0) return {};
 	const [own, fallback] = await Promise.all([
 		fetchTableChoiceOptionsBatch(variables),
-		fetchChoiceDataBatch({ table: variables.table, fields: variables.fields }),
+		fetchChoiceDataBatch({
+			table: variables.table,
+			fields: variables.fields,
+			instance: variables.instance,
+		}),
 	]);
 	const merged: Record<string, ChoiceDataOption[]> = {};
 	for (const field of variables.fields) {

@@ -135,6 +135,7 @@ describe("useDependentChoices", () => {
 					field: "subcategory",
 					sysId: "rec1",
 					serializedChanges: JSON.stringify({ category: "software" }),
+					instance: undefined,
 				}),
 			);
 		});

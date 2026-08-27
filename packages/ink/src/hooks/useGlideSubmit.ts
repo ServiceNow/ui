@@ -7,6 +7,7 @@
 
 import { updateRecord } from "@servicenow/core-components";
 import { useCallback, useState } from "react";
+import { useInstanceOptions } from "../components/InstanceProvider";
 
 export type SubmitStatus = "idle" | "saving" | "error";
 
@@ -20,6 +21,7 @@ export function useGlideSubmit(
 	table: string,
 	sysId: string,
 ): UseGlideSubmitResult {
+	const instance = useInstanceOptions();
 	const [status, setStatus] = useState<SubmitStatus>("idle");
 	const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +30,7 @@ export function useGlideSubmit(
 			setStatus("saving");
 			setError(null);
 			try {
-				await updateRecord(table, sysId, data);
+				await updateRecord({ table, sysId, payload: data, instance });
 				setStatus("idle");
 			} catch (e: unknown) {
 				setStatus("error");
@@ -36,7 +38,7 @@ export function useGlideSubmit(
 				throw e;
 			}
 		},
-		[table, sysId],
+		[table, sysId, instance],
 	);
 
 	return { submit, status, error };

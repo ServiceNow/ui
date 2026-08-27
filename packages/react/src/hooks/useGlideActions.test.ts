@@ -25,13 +25,16 @@ describe("useGlideActions", () => {
 		);
 		await waitFor(() => expect(result.current.actions).toBe(RESULT));
 		expect(result.current.error).toBeNull();
-		expect(vi.mocked(fetchFormActions)).toHaveBeenCalledWith({
-			table: "incident",
-			sysId: "abc123",
-			view: "default",
-			query: undefined,
-			encodedRecord: undefined,
-		});
+		expect(vi.mocked(fetchFormActions)).toHaveBeenCalledWith(
+			expect.objectContaining({
+				table: "incident",
+				sysId: "abc123",
+				view: "default",
+				query: undefined,
+				encodedRecord: undefined,
+				instance: undefined,
+			}),
+		);
 	});
 
 	it("does not fetch when enabled is false", () => {
@@ -182,7 +185,11 @@ describe("useGlideActions", () => {
 		renderHook(() => useGlideActions("incident", null));
 		await waitFor(() =>
 			expect(vi.mocked(fetchFormActions)).toHaveBeenCalledWith(
-				expect.objectContaining({ table: "incident", sysId: undefined }),
+				expect.objectContaining({
+					table: "incident",
+					sysId: undefined,
+					instance: undefined,
+				}),
 			),
 		);
 	});

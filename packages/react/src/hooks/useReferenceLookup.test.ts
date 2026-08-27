@@ -150,6 +150,7 @@ describe("useReferenceLookup", () => {
 						sysId: "rec123",
 						limit: 10,
 						chars: "Bob",
+						instance: undefined,
 					}),
 				),
 			);
@@ -254,7 +255,7 @@ describe("useReferenceLookup", () => {
 			});
 			expect(vi.mocked(lookupReferences)).toHaveBeenCalledOnce();
 			expect(vi.mocked(lookupReferences)).toHaveBeenCalledWith(
-				expect.objectContaining({ chars: "Ali" }),
+				expect.objectContaining({ chars: "Ali", instance: undefined }),
 			);
 			vi.useRealTimers();
 		});

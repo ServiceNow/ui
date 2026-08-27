@@ -5,6 +5,9 @@
 /* ─── shared core re-exports for convenience ─── */
 export type {
 	FieldSpec,
+	InstanceConfig,
+	InstanceOptions,
+	InstanceRequest,
 	ListColumn,
 	ListFieldValue,
 	ListRecord,
@@ -32,6 +35,8 @@ export {
 	matchUiWidget,
 	optionsOf,
 	placeholderOf,
+	resolveInstanceUrl,
+	type SnHttpClient,
 } from "@servicenow/core-components";
 export * from "./components/Accordion";
 export * from "./components/AlertDialog";
@@ -114,6 +119,11 @@ export {
 	type FormActionContext,
 	type FormMode,
 } from "./components/unstyled/formActions";
+export {
+	NowInstanceProvider,
+	type NowInstanceProviderProps,
+	useInstanceOptions,
+} from "./components/unstyled/NowInstanceProvider";
 export { useBeforeUnload } from "./hooks/useBeforeUnload";
 export {
 	type DataLookupUpdates,

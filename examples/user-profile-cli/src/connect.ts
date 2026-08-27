@@ -12,23 +12,25 @@
  *     exchanged for the same cookie/token pair.
  *   - `getAuthCookie(session)` → the `Cookie` header string for the instance.
  *
- * In the browser, `sn-http-request` gets these for free (same-origin cookies +
- * `window.g_ck`). Off-platform we reproduce them: build a `fetch` client that
- * targets the instance base URL and attaches `Cookie` + `X-UserToken`, then
- * hand it to core via `setHttpClient`.
- *
  * The auth API lives at a deep, unpublished path — there's no public export
  * for it yet — so the import is intentionally quarantined to this file.
  */
 
-import { type SnHttpClient, setHttpClient } from "@servicenow/core-components";
+import type {
+	InstanceOptions,
+	SnHttpClient,
+} from "@servicenow/core-components";
 import * as sdkCliAuth from "@servicenow/sdk-cli/dist/auth/index.js";
 
 export type Connection = {
-	instanceUrl: string;
-	alias: string;
-	/** 'basic' or 'oauth' — the stored credential type backing the session. */
-	authType: string;
+	/** Instance options ready to pass to <InstanceProvider> or core calls. */
+	instance: InstanceOptions;
+	/** Metadata for display only. */
+	meta: {
+		alias: string;
+		/** 'basic' or 'oauth' — the stored credential type backing the session. */
+		authType: string;
+	};
 };
 
 type Creds = { instanceUrl: string; type: string } & Record<string, unknown>;
@@ -70,9 +72,9 @@ function captureLogger() {
 }
 
 /**
- * Resolve credentials (default or a named alias), log in, and install a
- * fetch-based HTTP client on core. Throws with an actionable message when no
- * credentials are stored or the login fails.
+ * Resolve credentials (default or a named alias), log in, and return the
+ * instance options ready to pass to <InstanceProvider>. Throws with an
+ * actionable message when no credentials are stored or the login fails.
  */
 export async function connect(alias?: string): Promise<Connection> {
 	let creds: Creds | undefined;
@@ -110,50 +112,35 @@ export async function connect(alias?: string): Promise<Connection> {
 	if (cookie) headers.Cookie = cookie;
 	if (session.userToken) headers["X-UserToken"] = session.userToken;
 
-	setHttpClient(makeFetchClient(creds.instanceUrl, headers));
-
 	return {
-		instanceUrl: creds.instanceUrl,
-		alias: resolvedAlias,
-		authType: creds.type,
+		instance: {
+			baseUrl: creds.instanceUrl,
+			getAuthHeaders: () => headers,
+			httpClient: makeFetchClient(),
+		},
+		meta: { alias: resolvedAlias, authType: creds.type },
 	};
 }
 
 /**
- * A core-compatible HTTP client backed by global `fetch`. Resolves core's
- * relative paths against the instance base URL and attaches the auth headers.
- * Returns `{ data }` (axios-shaped) since core reads `response.data`.
+ * HTTP client for Node.js that maps core's request shape to fetch.
  */
-function makeFetchClient(
-	instanceUrl: string,
-	authHeaders: Record<string, string>,
-): SnHttpClient {
-	const base = instanceUrl.replace(/\/+$/, "");
+function makeFetchClient(): SnHttpClient {
 	return {
 		async request(url, method, options = {}) {
-			const target = new URL(/^https?:\/\//.test(url) ? url : `${base}${url}`);
+			const target = new URL(url);
 			for (const [key, value] of Object.entries(options.params ?? {})) {
 				if (value != null) target.searchParams.set(key, String(value));
 			}
 			const res = await fetch(target, {
 				method,
 				headers: {
-					Accept: "application/json",
 					"Content-Type": "application/json",
-					...authHeaders,
 					...((options.headers as Record<string, string>) ?? {}),
 				},
-				body: options.data != null ? JSON.stringify(options.data) : undefined,
+				body: options.data ? JSON.stringify(options.data) : undefined,
 			});
-			const text = await res.text();
-			// GraphQL returns 200 with an `errors` array, which core handles;
-			// a non-2xx here is a transport/auth failure worth surfacing.
-			if (!res.ok) {
-				throw new Error(
-					`HTTP ${res.status} ${res.statusText} for ${target.pathname}${text ? ` — ${text.slice(0, 200)}` : ""}`,
-				);
-			}
-			return { data: text ? JSON.parse(text) : undefined };
+			return { data: await res.json() };
 		},
 	};
 }
