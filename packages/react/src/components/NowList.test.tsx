@@ -42,6 +42,16 @@ function makeRecord(
 	return { sysId, fields };
 }
 
+/**
+ * Asserts a queried element exists before narrowing it to `HTMLElement`, so
+ * a selector that stops matching fails with a clear assertion error instead
+ * of a null-deref downstream.
+ */
+function assertElement(el: Element | null | undefined): HTMLElement {
+	expect(el).toBeTruthy();
+	return el as HTMLElement;
+}
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.mocked(useGlideList).mockReturnValue(makeUseGlideListResult());
@@ -1462,7 +1472,7 @@ describe("NowList — cell actions", () => {
 		const { container } = render(
 			<NowList records={records} columns={[{ field: "number" }]} />,
 		);
-		const cell = container.querySelector(".ds-list__cell") as HTMLElement;
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
 		expect(
 			within(cell).getByRole("button", { name: /cell actions/i }),
 		).toBeInTheDocument();
@@ -1475,7 +1485,7 @@ describe("NowList — cell actions", () => {
 				columns={[{ field: "number", filterable: false }]}
 			/>,
 		);
-		const cell = container.querySelector(".ds-list__cell") as HTMLElement;
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
 		expect(
 			within(cell).queryByRole("button", { name: /cell actions/i }),
 		).toBeNull();
@@ -1493,12 +1503,12 @@ describe("NowList — cell actions", () => {
 		);
 		const cells = container.querySelectorAll(".ds-list__cell");
 		expect(
-			within(cells[0] as HTMLElement).getByRole("button", {
+			within(assertElement(cells[0])).getByRole("button", {
 				name: /cell actions/i,
 			}),
 		).toBeInTheDocument();
 		expect(
-			within(cells[1] as HTMLElement).queryByRole("button", {
+			within(assertElement(cells[1])).queryByRole("button", {
 				name: /cell actions/i,
 			}),
 		).toBeNull();
@@ -1524,7 +1534,7 @@ describe("NowList — cell actions", () => {
 		);
 		const descCell = container.querySelectorAll(".ds-list__cell")[1];
 		await userEvent.click(
-			within(descCell as HTMLElement).getByRole("button", {
+			within(assertElement(descCell)).getByRole("button", {
 				name: /cell actions/i,
 			}),
 		);
@@ -1548,7 +1558,7 @@ describe("NowList — cell actions", () => {
 		);
 		const descCell = container.querySelectorAll(".ds-list__cell")[1];
 		await userEvent.click(
-			within(descCell as HTMLElement).getByRole("button", {
+			within(assertElement(descCell)).getByRole("button", {
 				name: /cell actions/i,
 			}),
 		);
@@ -1572,13 +1582,36 @@ describe("NowList — cell actions", () => {
 				onRowClick={onRowClick}
 			/>,
 		);
-		const cell = container.querySelector(".ds-list__cell") as HTMLElement;
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
 		await userEvent.click(
 			within(cell).getByRole("button", { name: /cell actions/i }),
 		);
 		await userEvent.click(
 			screen.getByRole("menuitem", { name: /show matching/i }),
 		);
+		expect(onRowClick).not.toHaveBeenCalled();
+	});
+
+	it("does not trigger onRowClick when a cell action is opened/selected via keyboard", async () => {
+		// Opening the trigger and selecting an item with Enter are keydown
+		// events, not clicks — a separate bubbling path from the click case
+		// above, so it needs its own stopPropagation and its own test.
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const onRowClick = vi.fn();
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "number" }]}
+				onRowClick={onRowClick}
+			/>,
+		);
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		const trigger = within(cell).getByRole("button", {
+			name: /cell actions/i,
+		});
+		trigger.focus();
+		await userEvent.keyboard("{Enter}"); // opens the menu
+		await userEvent.keyboard("{Enter}"); // selects the focused "Show matching" item
 		expect(onRowClick).not.toHaveBeenCalled();
 	});
 });
@@ -1616,7 +1649,7 @@ describe("NowList — table mode cell actions", () => {
 	it("sends an equality filter to the loader when Show matching is selected", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		const { container } = renderList();
-		const cell = container.querySelector(".ds-list__cell") as HTMLElement;
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
 		await userEvent.click(
 			within(cell).getByRole("button", { name: /cell actions/i }),
 		);
@@ -1636,7 +1669,7 @@ describe("NowList — table mode cell actions", () => {
 	it("sends a not-equal filter to the loader when Filter out is selected", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		const { container } = renderList();
-		const cell = container.querySelector(".ds-list__cell") as HTMLElement;
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
 		await userEvent.click(
 			within(cell).getByRole("button", { name: /cell actions/i }),
 		);
@@ -1669,7 +1702,7 @@ describe("NowList — table mode cell actions", () => {
 				},
 			}),
 		);
-		const cell = container.querySelector(".ds-list__cell") as HTMLElement;
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
 		await userEvent.click(
 			within(cell).getByRole("button", { name: /cell actions/i }),
 		);

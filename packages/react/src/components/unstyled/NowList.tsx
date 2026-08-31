@@ -702,10 +702,12 @@ function ColumnHeaderMenu({
  * applies an equality filter; "Filter out" applies a not-equal filter.
  * Replaces any existing filter on the same field.
  *
- * Stops the trigger's and the menu's click events from bubbling — otherwise
- * they'd also fire the row's `onRowClick` (a `<tr>` ancestor) when the list
- * is clickable, since React bubbles portaled content along the component
- * tree regardless of where it renders in the DOM.
+ * Stops the trigger's and the menu's click/keydown events from bubbling —
+ * otherwise they'd also fire the row's `onRowClick` (a `<tr onClick>` /
+ * `<tr onKeyDown>` ancestor) when the list is clickable: click bubbling
+ * because React bubbles portaled content along the component tree regardless
+ * of where it renders in the DOM, and keydown bubbling because opening the
+ * trigger or selecting an item with Enter is a keydown, not a click.
  */
 function CellActionsMenu({
 	value,
@@ -714,16 +716,18 @@ function CellActionsMenu({
 	value: string;
 	onFilter: (filter: NowListFilter) => void;
 }) {
+	const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__cell-menu"
 				aria-label="Cell actions"
-				onClick={(e) => e.stopPropagation()}
+				onClick={stop}
+				onKeyDown={stop}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+			<DropdownMenuContent align="end" onClick={stop} onKeyDown={stop}>
 				<DropdownMenuItem onSelect={() => onFilter({ operator: "is", value })}>
 					Show matching
 				</DropdownMenuItem>
@@ -1205,9 +1209,7 @@ function ListView({
 						className="ds-list__cell"
 						data-align={col.align}
 						// Reference fields carry a link; render them link-coloured.
-						data-reference={
-							!col.render && record.fields[col.field]?.link ? true : undefined
-						}
+						data-reference={!col.render && fv?.link ? true : undefined}
 						style={col.width != null ? { width: col.width } : undefined}
 					>
 						<span className="ds-list__cell-inner">

@@ -252,6 +252,11 @@
 
 .ds-list__cell-text {
 	display: block;
+	/* Fill the row so `data-align` centering/end-alignment still works, and
+	   shrink below its content size so long unbroken text still wraps
+	   (overflow-wrap) instead of stretching the flex row past max-width. */
+	flex: 1;
+	min-width: 0;
 }
 
 /* Quick-filter menu ("Show matching" / "Filter out"). Hidden until the cell
@@ -270,6 +275,7 @@
 	color: var(--ds-text-tertiary);
 	cursor: pointer;
 	opacity: 0;
+	pointer-events: none;
 	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
@@ -277,6 +283,7 @@
 .ds-list__cell-menu:focus-visible,
 .ds-list__cell-menu[data-state="open"] {
 	opacity: 1;
+	pointer-events: auto;
 }
 
 .ds-list__cell-menu:hover {
