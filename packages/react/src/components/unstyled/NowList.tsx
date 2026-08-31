@@ -529,10 +529,20 @@ function GlideBackedList(props: NowListTableProps) {
 	): Promise<void> {
 		let defaultPrevented = false;
 		if (onColumnsChange) {
-			const newColumns: NowListColumn[] = fields.map((field) => ({
-				field,
-				label: metaByField.get(field)?.label ?? field,
-			}));
+			// Preserve each field's existing column definition (`render`,
+			// `width`, `align`, …) rather than rebuilding a bare {field, label} —
+			// the docs recommend `setColumns(newColumns)` in this callback, which
+			// would otherwise silently drop a custom cell renderer or width.
+			const currentByField = new Map(
+				(effectiveColumns ?? []).map((col) => [col.field, col]),
+			);
+			const newColumns: NowListColumn[] = fields.map(
+				(field) =>
+					currentByField.get(field) ?? {
+						field,
+						label: metaByField.get(field)?.label ?? field,
+					},
+			);
 			await onColumnsChange(newColumns, {
 				preventDefault: () => {
 					defaultPrevented = true;

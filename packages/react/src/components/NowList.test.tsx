@@ -2451,7 +2451,13 @@ describe("NowList — table mode edit columns", () => {
 				refetch,
 			}),
 		);
-		const { userEvent, dialog } = await openDialog({ onColumnsChange });
+		const numberRender = () => null;
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number", width: 120, render: numberRender },
+			],
+			onColumnsChange,
+		});
 		await userEvent.click(
 			await dialog.findByRole("option", { name: "Short description" }),
 		);
@@ -2461,10 +2467,20 @@ describe("NowList — table mode edit columns", () => {
 		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
 
 		expect(onColumnsChange).toHaveBeenCalledTimes(1);
-		expect(onColumnsChange.mock.calls[0][0]).toEqual([
-			{ field: "number", label: "Number" },
-			{ field: "short_description", label: "Short description" },
-		]);
+		const [newColumns] = onColumnsChange.mock.calls[0];
+		// "Number" was already in `columns`, with a custom render/width — that
+		// must survive, not get rebuilt into a bare {field, label}.
+		expect(newColumns[0]).toMatchObject({
+			field: "number",
+			width: 120,
+			render: numberRender,
+		});
+		// "Short description" is newly picked, with no prior definition to
+		// carry over.
+		expect(newColumns[1]).toEqual({
+			field: "short_description",
+			label: "Short description",
+		});
 		expect(saveListColumns).not.toHaveBeenCalled();
 		expect(refetch).not.toHaveBeenCalled();
 		expect(screen.queryByRole("dialog")).toBeNull();

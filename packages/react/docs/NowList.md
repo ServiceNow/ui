@@ -214,7 +214,10 @@ Pass `onColumnsChange` to observe the change, or call `event.preventDefault()`
 to take over persistence yourself (e.g. to save it somewhere other than the
 platform's personalization store). Either way, an explicit `columns` prop
 still wins over whatever the dialog selected — update it in the callback if
-you want the new selection to actually render:
+you want the new selection to actually render. A field that was already in
+`columns` keeps its existing definition (`render`, `width`, `align`, …) in
+`newColumns`; only a field newly added from the dialog gets a bare
+`{ field, label }`:
 
 ```tsx
 <NowList
