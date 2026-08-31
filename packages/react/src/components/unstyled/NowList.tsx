@@ -1660,6 +1660,15 @@ const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
 			setFocused(items[0]?.field ?? null);
 		}, [items, focused]);
 
+		// Keep the active option in view as Up/Down move it past the edge of a
+		// scrolled listbox.
+		React.useEffect(() => {
+			if (!focused) return;
+			boxRef.current
+				?.querySelector(`#${CSS.escape(`${baseId}-${focused}`)}`)
+				?.scrollIntoView({ block: "nearest" });
+		}, [focused, baseId]);
+
 		React.useImperativeHandle(
 			ref,
 			() => ({

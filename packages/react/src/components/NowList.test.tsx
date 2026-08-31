@@ -2240,6 +2240,46 @@ describe("NowList — table mode edit columns", () => {
 		).toBeInTheDocument();
 	});
 
+	it("scrolls the active option into view as arrow navigation moves it", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const scrollIntoView = vi.spyOn(
+			Element.prototype,
+			"scrollIntoView",
+		) as unknown as ReturnType<typeof vi.fn>;
+		try {
+			const { userEvent, dialog } = await openDialog();
+			const available = dialog.getByRole("listbox", {
+				name: "Available columns",
+			});
+			await within(available).findByRole("option", {
+				name: "Short description",
+			});
+
+			await userEvent.click(available);
+			scrollIntoView.mockClear();
+			await userEvent.keyboard("{ArrowDown}");
+
+			expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+			const scrolledOption = scrollIntoView.mock.contexts[0] as HTMLElement;
+			expect(scrolledOption).toBe(
+				within(available).getByRole("option", { name: "Short description" }),
+			);
+		} finally {
+			scrollIntoView.mockRestore();
+		}
+	});
+
 	it("moves focus into the destination listbox, onto the transferred item, on every transfer path", async () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
