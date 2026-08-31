@@ -1904,6 +1904,23 @@ function EditColumnsDialog({
 		label: labelOf(field),
 	}));
 
+	// `availablePicked` can otherwise hold a field the search box (or a
+	// transfer) has since hidden from `availableItems` — drop it as soon as
+	// that happens, so the "Add" button's enabled state always matches what a
+	// click would actually move, instead of silently moving nothing.
+	const availableFields = React.useMemo(
+		() => new Set(availableItems.map((item) => item.field)),
+		[availableItems],
+	);
+	React.useEffect(() => {
+		setAvailablePicked((prev) => {
+			const next = new Set(
+				[...prev].filter((field) => availableFields.has(field)),
+			);
+			return next.size === prev.size ? prev : next;
+		});
+	}, [availableFields]);
+
 	function addPicked() {
 		if (availablePicked.size === 0) return;
 		const toAdd = availableItems

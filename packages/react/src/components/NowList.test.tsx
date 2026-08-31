@@ -2434,6 +2434,50 @@ describe("NowList — table mode edit columns", () => {
 		expect(available.queryByRole("option", { name: "State" })).toBeNull();
 	});
 
+	it("disables Add and drops a pick from Available once the search box filters it out of view", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.click(
+			dialog.getByRole("option", { name: "Short description" }),
+		);
+		const addButton = dialog.getByRole("button", {
+			name: /add to selected columns/i,
+		});
+		expect(addButton).toBeEnabled();
+
+		// The search hides "Short description" without the user ever clicking
+		// Add — the stale pick should be dropped, not silently carried until a
+		// click that would move nothing.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"state",
+		);
+		expect(
+			dialog.queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+		expect(addButton).toBeDisabled();
+
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "false");
+	});
+
 	it("shows an inline error instead of the Available list when the field list fails to load", async () => {
 		vi.mocked(fetchAvailableColumns).mockRejectedValue(
 			new Error("network down"),
