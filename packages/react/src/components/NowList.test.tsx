@@ -1948,6 +1948,44 @@ describe("NowList — table mode edit columns", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
+	it("keeps a render-only column (no backing table field) out of the persisted save payload", async () => {
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number" },
+				{
+					field: "actions",
+					label: "Actions",
+					render: () => null,
+				},
+			],
+		});
+		await dialog.findByRole("option", { name: "Short description" });
+
+		// The dialog still shows it — removing it isn't the fix here, sending
+		// its (nonexistent) field name to the platform is.
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Selected columns" }),
+			).getByRole("option", { name: "Actions" }),
+		).toBeInTheDocument();
+
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		expect(vi.mocked(saveListColumns).mock.calls[0][0].fields).toEqual([
+			"number",
+		]);
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+
 	it("moves a field back to Available with the remove button, disabling Save once nothing is picked", async () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),

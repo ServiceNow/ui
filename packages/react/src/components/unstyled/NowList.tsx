@@ -525,6 +525,7 @@ function GlideBackedList(props: NowListTableProps) {
 	async function handleColumnsSave(
 		fields: string[],
 		metaByField: Map<string, AvailableColumn>,
+		realFields: ReadonlySet<string> | null,
 	): Promise<void> {
 		let defaultPrevented = false;
 		if (onColumnsChange) {
@@ -542,7 +543,13 @@ function GlideBackedList(props: NowListTableProps) {
 			setColumnsDialogOpen(false);
 			return;
 		}
-		await saveListColumns({ table, view, fields });
+		// A render-only column (e.g. an "actions" column with no backing table
+		// field) isn't known to the platform — drop it rather than PATCH a
+		// field name personalize_columns can't resolve.
+		const persistedFields = realFields
+			? fields.filter((field) => realFields.has(field))
+			: fields;
+		await saveListColumns({ table, view, fields: persistedFields });
 		setColumnsDialogOpen(false);
 		refetch();
 	}
@@ -1815,10 +1822,17 @@ type EditColumnsDialogProps = {
 	table: string;
 	/** The columns currently rendered — seeds the dialog's initial picks. */
 	currentColumns: NowListColumn[];
-	/** The picked fields, top-to-bottom as arranged in the dialog. */
+	/**
+	 * The picked fields, top-to-bottom as arranged in the dialog. `realFields`
+	 * is the set of fields `fetchAvailableColumns` actually reported for the
+	 * table — `null` if that fetch hasn't resolved — for telling a real column
+	 * apart from a render-only one (e.g. an "actions" column) that has no
+	 * server-known field to persist.
+	 */
 	onSave: (
 		fields: string[],
 		metaByField: Map<string, AvailableColumn>,
+		realFields: ReadonlySet<string> | null,
 	) => void | Promise<void>;
 };
 
@@ -1905,6 +1919,13 @@ function EditColumnsDialog({
 		return map;
 	}, [available, currentColumns]);
 	const labelOf = (field: string) => metaByField.get(field)?.label ?? field;
+	// Unlike `metaByField`, this doesn't carry the synthetic fallback entries
+	// above — it's specifically the fields the table actually has, for telling
+	// a real column apart from a render-only one when saving.
+	const realFields = React.useMemo(
+		() => (available ? new Set(available.map((col) => col.field)) : null),
+		[available],
+	);
 
 	const pickedSet = React.useMemo(() => new Set(pickedFields), [pickedFields]);
 	const needle = search.trim().toLowerCase();
@@ -1977,7 +1998,7 @@ function EditColumnsDialog({
 		setSaving(true);
 		setSaveError(null);
 		try {
-			await onSave(pickedFields, metaByField);
+			await onSave(pickedFields, metaByField, realFields);
 		} catch (e) {
 			setSaveError(e instanceof Error ? e.message : String(e));
 		} finally {
