@@ -1695,7 +1695,14 @@ const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
 		}
 
 		function selectRange(field: string) {
-			const from = indexOf(anchor ?? field);
+			// A stale anchor (removed by search or a transfer since it was set)
+			// resolves to -1 and would slice from the wrong end — fall back to a
+			// single selection instead of ranging from a nonexistent item.
+			const from = anchor ? indexOf(anchor) : -1;
+			if (from === -1) {
+				selectOnly(field);
+				return;
+			}
 			const to = indexOf(field);
 			const [lo, hi] = from <= to ? [from, to] : [to, from];
 			onSelectedChange(new Set(items.slice(lo, hi + 1).map((i) => i.field)));

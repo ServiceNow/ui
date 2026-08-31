@@ -2113,6 +2113,70 @@ describe("NowList — table mode edit columns", () => {
 		);
 	});
 
+	it("shift-clicks a single field instead of ranging, once the anchor is filtered out of view", async () => {
+		// "Bravo" and "Charlie" share an "r" that "Alpha" and "Delta" don't —
+		// searching "r" hides the anchor ("Alpha") while leaving 2+ items
+		// visible, with the clicked field ("Bravo") not last in that filtered
+		// list. That combination is what exposes the bug: a stale anchor
+		// resolves to index -1, and slicing from -1 up to a non-last index
+		// silently produces an empty range instead of the clicked field.
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{ field: "alpha", label: "Alpha", isReference: false },
+			{ field: "bravo", label: "Bravo", isReference: false },
+			{ field: "charlie", label: "Charlie", isReference: false },
+			{ field: "delta", label: "Delta", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Alpha" });
+
+		// Plain click sets the range anchor to "Alpha".
+		await userEvent.click(dialog.getByRole("option", { name: "Alpha" }));
+
+		// Search hides the anchor from the rendered items, without clearing it,
+		// leaving "Bravo" (not last) and "Charlie" visible.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"r",
+		);
+		expect(dialog.queryByRole("option", { name: "Alpha" })).toBeNull();
+		expect(dialog.getByRole("option", { name: "Bravo" })).toBeInTheDocument();
+		expect(dialog.getByRole("option", { name: "Charlie" })).toBeInTheDocument();
+
+		// Shift-clicking "Bravo" now has no valid anchor to range from — it
+		// should fall back to selecting just "Bravo", not an empty slice.
+		fireEvent.click(dialog.getByRole("option", { name: "Bravo" }), {
+			shiftKey: true,
+		});
+		expect(dialog.getByRole("option", { name: "Bravo" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(dialog.getByRole("option", { name: "Bravo" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(dialog.getByRole("option", { name: "Alpha" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+		expect(dialog.getByRole("option", { name: "Charlie" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+		expect(dialog.getByRole("option", { name: "Delta" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+	});
+
 	it("navigates and selects with the keyboard (arrows, space, enter)", async () => {
 		vi.mocked(fetchAvailableColumns).mockResolvedValue([
 			{ field: "number", label: "Number", isReference: false },
