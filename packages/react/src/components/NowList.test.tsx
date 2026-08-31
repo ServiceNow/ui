@@ -2556,6 +2556,49 @@ describe("NowList — table mode edit columns", () => {
 		expect(refetch).not.toHaveBeenCalled();
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});
+
+	it("reseeds the Selected list if the consumer's columns change while the dialog is open", async () => {
+		const { waitFor } = await import("@testing-library/react");
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { rerender } = render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		const dialog = within(screen.getByRole("dialog"));
+		const selected = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }));
+		expect(
+			await selected().findByRole("option", { name: "Number" }),
+		).toBeInTheDocument();
+
+		// The consumer swaps its `columns` prop for a different field set while
+		// the dialog stays open — the dialog shouldn't keep showing the stale
+		// "Number" pick.
+		rerender(
+			<NowList
+				table="incident"
+				columns={[{ field: "state", label: "State" }]}
+			/>,
+		);
+
+		await waitFor(() =>
+			expect(
+				selected().getByRole("option", { name: "State" }),
+			).toBeInTheDocument(),
+		);
+		expect(selected().queryByRole("option", { name: "Number" })).toBeNull();
+	});
 });
 
 /* ─── table mode filtering: choice-backed columns ─── */

@@ -1852,13 +1852,21 @@ function EditColumnsDialog({
 		ReadonlySet<string>
 	>(new Set());
 
-	// Re-seed the picks and re-fetch the field list every time the dialog
-	// opens, so a stale pick from a previous open (or a column changed
-	// elsewhere while it was closed) never lingers.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `currentColumns` intentionally excluded — a fresh array every render would re-run this on every keystroke; only re-seed when the dialog (re)opens.
+	// `currentColumns` is a fresh array every render — key on its field list's
+	// content instead of the array itself, so the reseed below only reruns
+	// when the fields actually change (dialog open, or the consumer's columns
+	// changing under it) rather than on every keystroke.
+	const currentFieldsKey = React.useMemo(
+		() => JSON.stringify(currentColumns.map((col) => col.field)),
+		[currentColumns],
+	);
+
+	// Re-seed the picks and re-fetch the field list whenever the dialog opens
+	// or the current fields change, so a stale pick (from a previous open, or
+	// a column changed elsewhere) never lingers.
 	React.useEffect(() => {
 		if (!open) return;
-		setPickedFields(currentColumns.map((col) => col.field));
+		setPickedFields(JSON.parse(currentFieldsKey));
 		setSearch("");
 		setSaveError(null);
 		setAvailable(null);
@@ -1877,7 +1885,7 @@ function EditColumnsDialog({
 		return () => {
 			cancelled = true;
 		};
-	}, [open, table]);
+	}, [open, table, currentFieldsKey]);
 
 	// `available` may not know about a field that's currently shown (e.g. the
 	// consumer's own `columns` prop names one the picker doesn't offer) — keep
