@@ -1911,23 +1911,35 @@ function EditColumnsDialog({
 		};
 	}, [open, table, currentFieldsKey]);
 
+	// Only the [field, label] pairs the fallback below reads — content-keyed
+	// so this (and `metaByField`) don't rebuild every time `GlideBackedList`
+	// re-renders for an unrelated reason (sort, filter, paging, …), since
+	// `currentColumns` is a fresh array on every one of those renders even
+	// when its actual fields and labels haven't changed.
+	const currentColumnsLabelKey = React.useMemo(
+		() =>
+			JSON.stringify(
+				currentColumns.map((col) => [col.field, columnLabelText(col)]),
+			),
+		[currentColumns],
+	);
+
 	// `available` may not know about a field that's currently shown (e.g. the
 	// consumer's own `columns` prop names one the picker doesn't offer) — keep
 	// it as its own entry instead of letting it silently vanish.
 	const metaByField = React.useMemo(() => {
 		const map = new Map<string, AvailableColumn>();
 		for (const col of available ?? []) map.set(col.field, col);
-		for (const col of currentColumns) {
-			if (!map.has(col.field)) {
-				map.set(col.field, {
-					field: col.field,
-					label: columnLabelText(col),
-					isReference: false,
-				});
+		const currentFieldLabels: [string, string][] = JSON.parse(
+			currentColumnsLabelKey,
+		);
+		for (const [field, label] of currentFieldLabels) {
+			if (!map.has(field)) {
+				map.set(field, { field, label, isReference: false });
 			}
 		}
 		return map;
-	}, [available, currentColumns]);
+	}, [available, currentColumnsLabelKey]);
 	const labelOf = (field: string) => metaByField.get(field)?.label ?? field;
 	// Unlike `metaByField`, this doesn't carry the synthetic fallback entries
 	// above — it's specifically the fields the table actually has, for telling

@@ -2653,6 +2653,44 @@ describe("NowList — table mode edit columns", () => {
 		);
 		expect(selected().queryByRole("option", { name: "Number" })).toBeNull();
 	});
+
+	it("doesn't redo metaByField's fallback pass on a render that doesn't change the picked fields or their labels", async () => {
+		// `metaByField` derives its fallback entries from a JSON.parse of a
+		// memoized [field, label] key — a spy on JSON.parse, filtered to that
+		// exact key, tells us whether the memo actually skipped recomputing,
+		// which isn't otherwise observable from outside the component.
+		const parseSpy = vi.spyOn(JSON, "parse");
+		try {
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+			);
+			const { dialog } = await openDialog();
+			await dialog.findByRole("option", { name: "Short description" });
+
+			const expectedKey = JSON.stringify([["number", "Number"]]);
+			const callsForKey = () =>
+				parseSpy.mock.calls.filter((call) => call[0] === expectedKey).length;
+			const before = callsForKey();
+			// Sanity check: the memo actually ran (via this key) at least once
+			// while opening the dialog — otherwise the assertion below would
+			// pass vacuously.
+			expect(before).toBeGreaterThan(0);
+
+			// Sorting the underlying list re-renders GlideBackedList — and with
+			// it, rebuilds `effectiveColumns` as a brand-new array — without
+			// changing any picked field or label. metaByField shouldn't redo its
+			// fallback pass for that. The sort button sits in the table behind
+			// the open dialog, which Radix marks `aria-hidden` — query the raw
+			// DOM node instead of by role.
+			const sortButton = document.querySelector(".ds-list__sort");
+			if (!sortButton) throw new Error("sort button not found");
+			fireEvent.click(sortButton);
+
+			expect(callsForKey()).toBe(before);
+		} finally {
+			parseSpy.mockRestore();
+		}
+	});
 });
 
 /* ─── table mode filtering: choice-backed columns ─── */
