@@ -213,11 +213,12 @@ export type NowListCommonProps = {
 	defaultGroupBy?: string;
 	/**
 	 * Hide per-column filtering. By default the list shows a filter row below the
-	 * header (toggleable via the toolbar button) where each column gets an
-	 * operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button
-	 * once applied. Filtering is server-side in table mode (composed into the
-	 * query) and client-side in data mode. Set `hideFilter` to drop the filter UI
-	 * entirely; opt individual columns out with `column.filterable: false`.
+	 * header (toggleable via "Show/Hide filters" in the list actions menu) where
+	 * each column gets an operator (`is`, `contains`, `is empty`, …) and a value,
+	 * plus a remove button once applied. Filtering is server-side in table mode
+	 * (composed into the query) and client-side in data mode. Set `hideFilter` to
+	 * drop the filter UI entirely; opt individual columns out with
+	 * `column.filterable: false`.
 	 *
 	 * @default false
 	 */
@@ -1069,7 +1070,8 @@ function ListView({
 	);
 
 	// The filter row's visibility is a pure UI toggle (the filter values persist
-	// regardless). Shown by default; the toolbar button hides/reveals it.
+	// regardless). Shown by default; "Show/Hide filters" in the list actions
+	// menu toggles it.
 	const appliedFilterCount = activeFilterCount(filters);
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
 
@@ -1158,11 +1160,11 @@ function ListView({
 	);
 
 	const isEmpty = records.length === 0;
-	// When filtering is on, keep the header + filter row visible even with zero
-	// matches (so the user can adjust or clear the filter that emptied the list);
-	// the empty message moves into a spanning body row. Otherwise the empty state
-	// replaces the table entirely, as before.
-	const showTable = !isEmpty || filtersEnabled;
+	// When filtering or refresh is available, keep the header + gutter visible
+	// even with zero matches (so the user can adjust/clear a filter, or refresh,
+	// without the table disappearing); the empty message moves into a spanning
+	// body row. Otherwise the empty state replaces the table entirely, as before.
+	const showTable = !isEmpty || actionsEnabled;
 	const emptyRow = (
 		<tr>
 			<td

@@ -1482,6 +1482,26 @@ describe("NowList — table mode refresh", () => {
 		);
 		expect(screen.queryByRole("button", { name: /list actions/i })).toBeNull();
 	});
+
+	it("keeps the list actions menu reachable when hideFilter is set and the list is empty", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 0, columns, refetch }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+				hideFilter
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /refresh/i }));
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
 });
 
 /* ─── table mode filtering: choice-backed columns ─── */
