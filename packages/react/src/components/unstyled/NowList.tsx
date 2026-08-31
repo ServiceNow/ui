@@ -1075,6 +1075,14 @@ function ListView({
 	const appliedFilterCount = activeFilterCount(filters);
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
 
+	// The gear trigger doubles as both the DropdownMenu's and the Tooltip's
+	// trigger. Radix returns focus to it when the menu closes (e.g. after
+	// picking a menu item), which would otherwise re-open the tooltip via its
+	// own focus handler. `Tooltip` is controlled here so that one re-open
+	// request — armed by the menu's onOpenChange(false) — can be swallowed.
+	const [actionsTooltipOpen, setActionsTooltipOpen] = React.useState(false);
+	const suppressActionsTooltipReopen = React.useRef(false);
+
 	// Tracks which groups are *expanded* — groups default to collapsed, so a
 	// freshly applied grouping starts fully collapsed.
 	const [expandedGroups, setExpandedGroups] = React.useState<
@@ -1216,8 +1224,24 @@ function ListView({
 													delayDuration={300}
 													disableHoverableContent
 												>
-													<Tooltip>
-														<DropdownMenu>
+													<Tooltip
+														open={actionsTooltipOpen}
+														onOpenChange={(open) => {
+															if (
+																open &&
+																suppressActionsTooltipReopen.current
+															) {
+																suppressActionsTooltipReopen.current = false;
+																return;
+															}
+															setActionsTooltipOpen(open);
+														}}
+													>
+														<DropdownMenu
+															onOpenChange={(open) => {
+																suppressActionsTooltipReopen.current = !open;
+															}}
+														>
 															<TooltipTrigger asChild>
 																<DropdownMenuTrigger
 																	className="ds-list__actions-toggle"

@@ -1504,6 +1504,41 @@ describe("NowList — table mode refresh", () => {
 	});
 });
 
+/* ─── list actions gear trigger: DropdownMenu + Tooltip composition ─── */
+
+describe("NowList — list actions gear trigger", () => {
+	const records = [
+		makeRecord("1", {
+			short_description: {
+				value: "Email server down",
+				displayValue: "Email server down",
+			},
+		}),
+	];
+	const columns = [{ field: "short_description", label: "Short description" }];
+
+	it("reflects the menu's open state via aria-expanded, not the tooltip's", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(<NowList records={records} columns={columns} />);
+		const trigger = screen.getByRole("button", { name: /list actions/i });
+		expect(trigger).toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(trigger);
+		expect(trigger).toHaveAttribute("aria-expanded", "true");
+	});
+
+	it("does not reopen the tooltip when focus returns to the trigger after selecting a menu item", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(<NowList records={records} columns={columns} />);
+		const trigger = screen.getByRole("button", { name: /list actions/i });
+		await userEvent.click(trigger);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /hide filters/i }),
+		);
+		// Radix returns focus to the trigger by default once the menu closes.
+		expect(screen.queryByRole("tooltip")).toBeNull();
+	});
+});
+
 /* ─── table mode filtering: choice-backed columns ─── */
 //
 // A choice field's stored value (e.g. incident `priority` stores `1`) differs

@@ -28,8 +28,12 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Open (menu showing): filled neutral chip. */
-.ds-list__actions-toggle[data-state="open"] {
+/* Open (menu showing): filled neutral chip. `aria-expanded` (not
+   `data-state`) because this trigger is also wrapped by a Tooltip's
+   asChild, which clobbers `data-state` on the rendered button with its
+   own open/closed value; `aria-expanded` is untouched by that and always
+   reflects the dropdown menu's own state. */
+.ds-list__actions-toggle[aria-expanded="true"] {
 	background: var(--ds-bg-active);
 	color: var(--ds-text-primary);
 	border-color: var(--ds-border-default);
