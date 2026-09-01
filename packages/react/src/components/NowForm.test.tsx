@@ -1406,6 +1406,50 @@ describe("NowForm — table mode", () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("keeps the replaced-fields warning through a field edit that clears the last field error", async () => {
+		const submit = vi.fn().mockResolvedValue(
+			submitResult({
+				status: "partial",
+				fieldErrors: { name: ["The server saved a different value."] },
+				fieldWriteErrors: [
+					{
+						field: "name",
+						message: "The server saved a different value.",
+						value: "SET BY RULE",
+						submitted: "Ada",
+					},
+				],
+				serverValues: { name: "SET BY RULE" },
+			}),
+		);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		submitForm(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText(/Saved, but the server replaced what you entered for/),
+			).toBeInTheDocument(),
+		);
+
+		// Editing the one field with an error empties fieldErrors, which is what
+		// triggers setValue's edit-time clear.
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Ada again" },
+		});
+		expect(
+			screen.getByText(/Saved, but the server replaced what you entered for/),
+		).toBeInTheDocument();
+	});
+
 	it("stays quiet when the server kept everything it was sent", async () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),

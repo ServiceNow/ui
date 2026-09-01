@@ -1130,10 +1130,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							mergeFieldErrors(outcome.fieldErrors);
 						addSessionMessages(outcome.serverMessages);
 						if (outcome.replacedFields.length > 0) {
-							appendFormMessages([
+							addMessages("action", [
 								{
+									operation: "save",
 									level: "warning",
-									message: `Saved, but the server replaced what you entered for: ${outcome.replacedFields
+									text: `Saved, but the server replaced what you entered for: ${outcome.replacedFields
 										.map((name) => labelForField(validationFields, name))
 										.join(", ")}`,
 								},
