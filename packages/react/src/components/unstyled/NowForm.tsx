@@ -1275,9 +1275,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		async (action: FormAction) => {
 			if (!action.onClick) return;
 			setBusyAction(action.name);
-			// A new attempt supersedes the last one's outcome, so a repeated
-			// failure shows one card rather than a growing pile.
-			setMessages("action", []);
+			// A new attempt supersedes the last action's outcome, so a repeated
+			// failure shows one card rather than a growing pile. Scoped to
+			// `ui-action` rather than the whole bucket: a validation summary or a
+			// save's outcome isn't this action's business to clear.
+			removeMessages("action", (m) => m.operation === "ui-action");
 			try {
 				await action.onClick(actionCtx);
 			} catch (err) {
@@ -1298,7 +1300,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				setBusyAction(null);
 			}
 		},
-		[actionCtx, addSessionMessages, addMessages, setMessages],
+		[actionCtx, addSessionMessages, addMessages, removeMessages],
 	);
 
 	// The action awaiting confirmation (drives the <AlertDialog> below). An

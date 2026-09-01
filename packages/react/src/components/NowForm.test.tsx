@@ -3071,6 +3071,34 @@ describe("NowForm — validation", () => {
 		).toBeInTheDocument();
 	});
 
+	it("keeps an open validation summary through an unrelated action's outcome", async () => {
+		const onRefresh = vi.fn();
+		const { container } = render(
+			<NowForm
+				schema={requiredSchema}
+				data={{ name: "", email: "" }}
+				onChange={vi.fn()}
+				onSubmit={vi.fn()}
+				actions={[{ name: "refresh", label: "Refresh", onClick: onRefresh }]}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText(/mandatory fields are not filled in: Name/),
+			).toBeInTheDocument(),
+		);
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+		});
+		await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
+		// The field is still empty — the summary shouldn't have looked resolved.
+		expect(
+			screen.getByText(/mandatory fields are not filled in: Name/),
+		).toBeInTheDocument();
+	});
+
 	it("merges independent setFieldErrors calls instead of the second clobbering the first", async () => {
 		const onSubmit = vi.fn(
 			(e: {
