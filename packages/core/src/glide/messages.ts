@@ -46,6 +46,9 @@ export function stripMessageHtml(html: string): string {
 	return stripHtml(html).result;
 }
 
+/** Default `stripMarkup`: server text may carry markup unless opted out. */
+export const STRIP_MARKUP_DEFAULT = true;
+
 /**
  * One entry in the response's `session.notifications` array. Not every entry is
  * a message: the platform also puts client-facing control signals here, which

@@ -8,7 +8,10 @@
  * that slot so the service knows what exists.
  */
 
-import { stripMessageHtml } from "@servicenow/core-components";
+import {
+	STRIP_MARKUP_DEFAULT,
+	stripMessageHtml,
+} from "@servicenow/core-components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /** Which kind of message it is. Selects the options and the default slot. */
@@ -99,9 +102,9 @@ export const FALLBACK: Record<MessageBucket, readonly MessageSlot[]> = {
 };
 
 const STRIP_BY_DEFAULT: Record<MessageBucket, boolean> = {
-	// A scope conflict names the application as an anchor, and a rule may pass
-	// markup to gs.addInfoMessage — either way we render text.
-	load: true,
+	// Same default as `toFormMessages` in core — keep them equal.
+	load: STRIP_MARKUP_DEFAULT,
+	// A rule may pass markup to gs.addInfoMessage.
 	session: true,
 	// Ours, or the platform's plain abort text.
 	action: false,

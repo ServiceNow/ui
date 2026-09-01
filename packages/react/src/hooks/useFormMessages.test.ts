@@ -81,6 +81,14 @@ describe("publish", () => {
 			expect(state.messages[0].text).toBe("claim queued");
 		});
 
+		// Same default as `toFormMessages` in core (see load.test.ts).
+		it("strips load text by default", () => {
+			const state = publish(EMPTY_STATE, "load", [
+				{ text: "<b>scope conflict</b>" },
+			]);
+			expect(state.messages[0].text).toBe("scope conflict");
+		});
+
 		it("leaves other buckets alone by default", () => {
 			const state = publish(EMPTY_STATE, "action", [{ text: "<b>a</b>" }]);
 			expect(state.messages[0].text).toBe("<b>a</b>");

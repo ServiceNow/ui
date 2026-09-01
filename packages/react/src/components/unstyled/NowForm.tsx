@@ -1275,10 +1275,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		async (action: FormAction) => {
 			if (!action.onClick) return;
 			setBusyAction(action.name);
-			// A new attempt supersedes the last action's outcome, so a repeated
-			// failure shows one card rather than a growing pile. Scoped to
-			// `ui-action` rather than the whole bucket: a validation summary or a
-			// save's outcome isn't this action's business to clear.
+			// A new attempt supersedes the last ui-action outcome, not a
+			// validation summary or a save's — those aren't this action's to clear.
 			removeMessages("action", (m) => m.operation === "ui-action");
 			try {
 				await action.onClick(actionCtx);

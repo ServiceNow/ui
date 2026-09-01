@@ -24,7 +24,11 @@ import {
 	fetchFormData,
 } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
-import { stripMessageHtml, toMessageLevel } from "./messages";
+import {
+	STRIP_MARKUP_DEFAULT,
+	stripMessageHtml,
+	toMessageLevel,
+} from "./messages";
 import {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
@@ -123,7 +127,7 @@ export function toFormMessages(
 	result: LoadGlideFormResult,
 	options: ToFormMessagesOptions = {},
 ): ValidationFormMessage[] {
-	const { stripMarkup = true } = options;
+	const { stripMarkup = STRIP_MARKUP_DEFAULT } = options;
 	const reduce = (raw: string) =>
 		stripMarkup ? stripMessageHtml(raw) : raw.trim();
 	const messages: ValidationFormMessage[] = [];

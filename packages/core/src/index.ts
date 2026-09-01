@@ -97,6 +97,7 @@ export {
 export {
 	readSessionMessages,
 	SESSION_MESSAGE_HEADERS,
+	STRIP_MARKUP_DEFAULT,
 	stripMessageHtml,
 } from "./glide/messages";
 export {
