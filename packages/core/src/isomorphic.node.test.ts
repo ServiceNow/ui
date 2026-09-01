@@ -6,7 +6,7 @@
  * lazy or environment-gated so the package is safe to use in Node CLIs and
  * SSR pipelines.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 describe("core imports are safe in Node (no window/document required)", () => {
 	it("imports schema helpers without throwing", async () => {
@@ -41,9 +41,18 @@ describe("core imports are safe in Node (no window/document required)", () => {
 		await expect(import("./glide/reference")).resolves.toBeDefined();
 	});
 
-	it("imports glide/api without throwing (lazy transport)", async () => {
+	it("imports glide/api without throwing, and does not eagerly load sn-http-request", async () => {
+		const loaded = vi.fn();
+		vi.doMock("sn-http-request", () => {
+			loaded();
+			throw new Error("sn-http-request must not be imported eagerly");
+		});
+
 		const api = await import("./glide/api");
-		expect(api).toBeDefined();
+		expect(api.fetchFormData).toBeTypeOf("function");
+		expect(loaded).not.toHaveBeenCalled();
+
+		vi.doUnmock("sn-http-request");
 	});
 
 	it("imports glide/load without throwing", async () => {

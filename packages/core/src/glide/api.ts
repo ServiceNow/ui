@@ -103,22 +103,24 @@ export type SnHttpRequestOptions = {
 
 type SnHttpFactoryOptions = { xsrfToken?: string; batching?: boolean };
 
+let _defaultHttp: SnHttpClient | null = null;
+
 /**
  * The transport for one request: the config's own client, else a lazily-created
- * default one. Lazy import happens on first use so consumers (e.g. a playground
- * bundling core into a static page) don't fail at import time when
- * `window.g_ck` isn't defined.
+ * default one shared across all requests that don't supply their own.
  */
 async function resolveHttpClient(
 	config: Readonly<InstanceConfig>,
 ): Promise<SnHttpClient> {
 	if (config.httpClient) return config.httpClient;
+	if (_defaultHttp) return _defaultHttp;
 	const mod: { snHttpFactory: (opts: SnHttpFactoryOptions) => SnHttpClient } =
 		await import("sn-http-request");
-	return mod.snHttpFactory({
+	_defaultHttp = mod.snHttpFactory({
 		xsrfToken: await resolveInitialUserToken(config),
 		batching: false,
 	});
+	return _defaultHttp;
 }
 
 /**
@@ -401,9 +403,7 @@ export type InsertRecordOptions = {
  * Returns the created record (`record.sys_id` is the new id) *and* what the
  * rules that ran said.
  */
-export async function insertRecord(
-	options: InsertRecordOptions,
-): Promise<{
+export async function insertRecord(options: InsertRecordOptions): Promise<{
 	record: { sys_id?: string } & Record<string, unknown>;
 	messages: ValidationFormMessage[];
 }> {
@@ -661,7 +661,11 @@ export async function saveRecord(
 ): Promise<SaveRecordResult> {
 	const { instance, ...opts } = options;
 	if (!sysId || sysId === "-1") {
-		const { record: created, messages } = await insertRecord({ table, payload, instance });
+		const { record: created, messages } = await insertRecord({
+			table,
+			payload,
+			instance,
+		});
 		const { fieldErrors, serverValues } = reconcileSubmitted(
 			payload,
 			created,

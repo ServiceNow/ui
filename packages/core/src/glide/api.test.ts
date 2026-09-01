@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	deleteRecord,
 	executeFormAction,
@@ -29,6 +29,15 @@ import {
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_REFERENCE_DATA_OPERATION_NAME,
 } from "./queries";
+
+const snHttpFactory = vi.fn(() => ({
+	request: vi.fn(async () => ({
+		data: {
+			data: { GlideDataLookupQuery_Query: { dataLookup: { fields: [] } } },
+		},
+	})),
+}));
+vi.mock("sn-http-request", () => ({ snHttpFactory }));
 
 /* ─── helpers ─────────────────────────────────────────────────────────── */
 
@@ -1582,5 +1591,16 @@ describe("saveListColumns", () => {
 			instance: { httpClient: client },
 		});
 		expect(calls[0].url).toContain("my%20table");
+	});
+});
+
+/* ─── default transport (no instance.httpClient) ─── */
+
+describe("default transport", () => {
+	it("creates the sn-http-request client once and reuses it across requests", async () => {
+		snHttpFactory.mockClear();
+		await fetchFormData({ table: "incident" }).catch(() => {});
+		await fetchFormData({ table: "incident" }).catch(() => {});
+		expect(snHttpFactory).toHaveBeenCalledTimes(1);
 	});
 });
