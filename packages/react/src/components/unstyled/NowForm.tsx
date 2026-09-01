@@ -118,7 +118,7 @@ export type {
 	MessageBucket,
 	MessageLevel,
 	MessageOperation,
-	MessageSlot,
+	MessagePlacement,
 } from "../../hooks/useFormMessages";
 export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
 // Same-entry rule as the action bar above: <FormMessages> reads a React context
@@ -126,7 +126,7 @@ export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
 export {
 	FormMessages,
 	type FormMessagesProps,
-	type OfferedSlot,
+	type OfferedPlacement,
 } from "./FormMessages";
 // Re-exported from the form's own entry so the action bar and its provider are
 // bundled with <NowForm> — they share one React context only when they
@@ -855,7 +855,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
 	// One service per form, holding every form-level message and deciding which
-	// slot it renders in.
+	// placement it renders in.
 	const messages = useFormMessages(messageOptions);
 	// The publishers are stable; `messages` changes on every publish, so an
 	// effect that publishes must depend on these instead.
@@ -1467,7 +1467,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							onSubmit={handleSubmit}
 							noValidate
 						>
-							{/* One renderer per slot; the service decides what lands where. */}
+							{/* One renderer per placement; the service decides what lands where. */}
 							<FormMessages offers="top" className="ds-form__messages" />
 							{sections ? (
 								<>

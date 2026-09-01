@@ -1,14 +1,14 @@
 # FormMessages
 
 Where a form's messages go. `<NowForm>` holds one message service, sorts
-everything it has to say into three buckets, and renders each bucket in the slot
+everything it has to say into three buckets, and renders each bucket in the placement
 you choose.
 
 ```ts
 import { FormMessages } from "@servicenow/react-components/NowForm";
 ```
 
-`<FormMessages>` itself is only needed when you want to host a slot somewhere
+`<FormMessages>` itself is only needed when you want to host a placement somewhere
 the form isn't — a custom header, a side panel. The form already mounts `top`,
 `bottom` and `toast` internally, and `<NowFormActions>` mounts `actionbar`, so
 most forms configure placement through
@@ -17,9 +17,9 @@ most forms configure placement through
 ## Buckets
 
 Every form-level message belongs to exactly one bucket, which decides its
-default slot and which options apply.
+default placement and which options apply.
 
-| Bucket | What it holds | Default slot |
+| Bucket | What it holds | Default placement |
 | --- | --- | --- |
 | `load` | What came back with the record — a scope conflict, the record's last error | `top` |
 | `action` | What happened when the user acted — a blocked save, the mandatory-field rollup, a UI Action failing, "the server replaced what you entered" | `actionbar` |
@@ -32,7 +32,7 @@ are unaffected by any of this.
 the read path by `toFormMessages`, which is why a scope conflict arrives as text
 already; turn it off to keep the anchor markup the platform sent.
 
-## Slots
+## Placements
 
 `top` and `bottom` sit inside the `<form>`, above and below the fields.
 `actionbar` is inside `<NowFormActions>`, so it follows the bar if you move it
@@ -44,13 +44,13 @@ content, so it needs an exit — an inline one scrolls away with the page. That
 also means a mandatory-field rollup can't be closed while the save it explains
 is still blocked, which is the point.
 
-`hidden` is the fifth value `display` accepts. It isn't a slot: nothing renders,
+`hidden` is the fifth value `display` accepts. It isn't a placement: nothing renders,
 though `onMessage` still fires, so it's the way to route messages into your own
 UI while keeping the form's default save.
 
-### If a slot isn't mounted
+### If a placement isn't mounted
 
-A bucket whose slot has no renderer falls through to the next mounted one:
+A bucket whose placement has no renderer falls through to the next mounted one:
 
 ```
 action   → actionbar, bottom, top, toast
@@ -76,7 +76,7 @@ import {
 export default function Example() {
 	return (
 		<NowFormProvider>
-			{/* A custom header taking the `actionbar` slot, so a save's outcome
+			{/* A custom header taking the `actionbar` placement, so a save's outcome
 			    appears up here instead of at the bottom of the form. */}
 			<header style={{ display: "flex", flexDirection: "column", gap: 8 }}>
 				<h2>Incident</h2>
@@ -104,7 +104,7 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Reaching a slot outside the form
+## Reaching a placement outside the form
 
 An app header is a *sibling* of the form, so it can't read a context the form
 provides to its descendants. Wrap the region in a `<NowFormProvider>` — the
@@ -120,7 +120,7 @@ to the nearest form:
 </NowFormProvider>
 ```
 
-One renderer per slot per form. Two mounts offering the same slot would both
+One renderer per placement per form. Two mounts offering the same placement would both
 claim its messages and render them twice.
 
 ## `onMessage`
@@ -152,23 +152,23 @@ whole thing, not just its diagnostic tail.
 <!-- The below content is automatically added from ./generated/FormMessages.props.generated.md -->
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `offers` | `OfferedSlot` | Yes | - | Which slot this renderer offers. One renderer per slot per form. |
+| `offers` | `OfferedPlacement` | Yes | - | Which placement this renderer offers. One renderer per placement per form. |
 | `className` | `string` | No | - | Extra class on the stack element. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
 
-The buckets, slots and options, as configured through `messageOptions`:
+The buckets, placements and options, as configured through `messageOptions`:
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/useFormMessages.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/useFormMessages.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `MessageBucket` | `'load' \| 'action' \| 'session'` | Which kind of message it is. Selects the options and the default slot. |
-| `MessageSlot` | `'top' \| 'bottom' \| 'actionbar' \| 'toast' \| 'hidden'` | Where a message renders. `'hidden'` means no renderer receives it. |
+| `MessageBucket` | `'load' \| 'action' \| 'session'` | Which kind of message it is. Selects the options and the default placement. |
+| `MessagePlacement` | `'top' \| 'bottom' \| 'actionbar' \| 'toast' \| 'hidden'` | Where a message renders. `'hidden'` means no renderer receives it. |
 | `MessageLevel` | `'info' \| 'warning' \| 'error'` |  |
-| `MessageOperation` | `'load' \| 'validate' \| 'save' \| 'delete' \| 'ui-action'` | What produced a message. Not used to pick a slot — it's the handle `onMessage` matches on. |
-| `FormMessageEvent` | `FormMessage & { preventDefault: () => void; setDisplay: (slot: MessageSlot) => void }` | Passed to `onMessage` once per published message. |
+| `MessageOperation` | `'load' \| 'validate' \| 'save' \| 'delete' \| 'ui-action'` | What produced a message. Not used to pick a placement — it's the handle `onMessage` matches on. |
+| `FormMessageEvent` | `FormMessage & { preventDefault: () => void; setDisplay: (placement: MessagePlacement) => void }` | Passed to `onMessage` once per published message. |
 
 ### `MessageInput`
 
@@ -193,13 +193,13 @@ A message as stored and returned: render-ready.
 | `level` | `MessageLevel` | Yes | - |  |
 | `text` | `string` | Yes | - |  |
 | `detail` | `string` | No | - |  |
-| `displayOverride` | `MessageSlot` | No | - | Set by `onMessage`; wins over the bucket's `display` option. |
+| `displayOverride` | `MessagePlacement` | No | - | Set by `onMessage`; wins over the bucket's `display` option. |
 
 ### `BucketOptions`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `display` | `MessageSlot` | No | - | Where this bucket's messages go. Defaults to the head of its fallback chain. |
+| `display` | `MessagePlacement` | No | - | Where this bucket's messages go. Defaults to the head of its fallback chain. |
 | `stripMarkup` | `boolean` | No | - | Reduce message text to its text content before storing it. |
 
 ### `FormMessageOptions`
@@ -226,8 +226,8 @@ A message as stored and returned: render-ready.
 | `add` | `(bucket: MessageBucket, messages: readonly MessageInput[]) => void` | Yes | - | Add to the bucket's current batch. |
 | `remove` | `(bucket: MessageBucket, match: (message: FormMessage) => boolean) => void` | Yes | - | Drop the messages in a bucket that `match` accepts. For when something invalidates part of what a bucket holds but not all of it; `set(bucket, [])` drops the lot. |
 | `dismiss` | `(id: number) => void` | Yes | - | Hide one message. Only the toast renderer offers this to the user. |
-| `messagesFor` | `(slot: MessageSlot) => readonly FormMessage[]` | Yes | - | What a renderer offering `slot` should show. Stable, ordered oldest-first. |
-| `register` | `(slot: MessageSlot) => () => void` | Yes | - | Announce that a renderer for `slot` is mounted; returns its cleanup. Call from an effect — resolution falls back to another slot while a slot is unregistered. |
+| `messagesFor` | `(placement: MessagePlacement) => readonly FormMessage[]` | Yes | - | What a renderer offering `placement` should show. Stable, ordered oldest-first. |
+| `register` | `(placement: MessagePlacement) => () => void` | Yes | - | Announce that a renderer for `placement` is mounted; returns its cleanup. Call from an effect — resolution falls back to another placement while a placement is unregistered. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 And this component's own:
@@ -236,7 +236,7 @@ And this component's own:
 <!-- The below content is automatically added from ./generated/FormMessages.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `OfferedSlot` | `Exclude<MessageSlot, 'hidden'>` | A slot a renderer can actually offer. `'hidden'` is an absence, not a place. |
+| `OfferedPlacement` | `Exclude<MessagePlacement, 'hidden'>` | A placement a renderer can actually offer. `'hidden'` is an absence, not a place. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Accessibility

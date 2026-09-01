@@ -44,7 +44,7 @@ describe("FormMessages", () => {
 		expect(container).toBeEmptyDOMElement();
 	});
 
-	it("renders nothing when no message resolved to its slot", () => {
+	it("renders nothing when no message resolved to its placement", () => {
 		const { container } = render(
 			<Harness>
 				<FormMessages offers="top" />
@@ -56,7 +56,7 @@ describe("FormMessages", () => {
 		expect(screen.getByText("queued")).toBeInTheDocument();
 	});
 
-	it("renders the messages that resolved to its slot", () => {
+	it("renders the messages that resolved to its placement", () => {
 		render(
 			<Harness>
 				<FormMessages offers="top" />
@@ -92,8 +92,8 @@ describe("FormMessages", () => {
 	});
 
 	describe("registration", () => {
-		/** Mounting is what makes a slot available to the fallback chain. */
-		it("takes its bucket's messages once its slot is mounted", () => {
+		/** Mounting is what makes a placement available to the fallback chain. */
+		it("takes its bucket's messages once its placement is mounted", () => {
 			const { container } = render(
 				<Harness>
 					<FormMessages offers="bottom" className="at-bottom" />
@@ -107,7 +107,7 @@ describe("FormMessages", () => {
 			);
 		});
 
-		it("falls back to another mounted slot when its own is absent", () => {
+		it("falls back to another mounted placement when its own is absent", () => {
 			const { container } = render(
 				<Harness>
 					<FormMessages offers="bottom" className="at-bottom" />
@@ -142,7 +142,7 @@ describe("FormMessages", () => {
 			);
 		});
 
-		it("shows a message that had nowhere to go once a slot appears", () => {
+		it("shows a message that had nowhere to go once a placement appears", () => {
 			const { rerender } = render(
 				<Harness>
 					<span />
@@ -187,7 +187,7 @@ describe("FormMessages", () => {
 			expect(screen.getByText("b")).toBeInTheDocument();
 		});
 
-		it("offers no close button in an inline slot", () => {
+		it("offers no close button in an inline placement", () => {
 			render(
 				<Harness>
 					<FormMessages offers="top" />
@@ -199,7 +199,7 @@ describe("FormMessages", () => {
 	});
 
 	describe("placement", () => {
-		it("portals the toast slot out of the caller's tree", () => {
+		it("portals the toast placement out of the caller's tree", () => {
 			const { container } = render(
 				<Harness>
 					<FormMessages offers="toast" />
@@ -213,7 +213,7 @@ describe("FormMessages", () => {
 			expect(container.contains(stack)).toBe(false);
 		});
 
-		it("keeps every other slot inline", () => {
+		it("keeps every other placement inline", () => {
 			const { container } = render(
 				<Harness>
 					<FormMessages offers="top" />

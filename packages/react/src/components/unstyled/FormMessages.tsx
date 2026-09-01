@@ -1,5 +1,5 @@
 /**
- * Renders whichever of the nearest form's messages belong in one slot.
+ * Renders whichever of the nearest form's messages belong in one placement.
  *
  *     <form>
  *       <FormMessages offers="top" />
@@ -8,22 +8,22 @@
  *     </form>
  *     <FormMessages offers="toast" />
  *
- * Each mount registers its slot with the service, so a bucket whose preferred
- * slot isn't mounted falls back rather than losing its messages. Renders
+ * Each mount registers its placement with the service, so a bucket whose preferred
+ * placement isn't mounted falls back rather than losing its messages. Renders
  * nothing when there's no form bound, or when no message resolved here.
  */
 
 import { useEffect } from "react";
-import type { MessageSlot } from "../../hooks/useFormMessages";
+import type { MessagePlacement } from "../../hooks/useFormMessages";
 import { useFormMessagesService } from "./FormMessagesContext";
 import { NotificationMessage, NotificationStack } from "./NotificationMessage";
 
-/** A slot a renderer can actually offer. `'hidden'` is an absence, not a place. */
-export type OfferedSlot = Exclude<MessageSlot, "hidden">;
+/** A placement a renderer can actually offer. `'hidden'` is an absence, not a place. */
+export type OfferedPlacement = Exclude<MessagePlacement, "hidden">;
 
 export type FormMessagesProps = {
-	/** Which slot this renderer offers. One renderer per slot per form. */
-	offers: OfferedSlot;
+	/** Which placement this renderer offers. One renderer per placement per form. */
+	offers: OfferedPlacement;
 	/** Extra class on the stack element. */
 	className?: string;
 };

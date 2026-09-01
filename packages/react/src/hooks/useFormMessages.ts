@@ -1,11 +1,11 @@
 /**
  * The message service behind a form's notifications — one instance per
- * `<NowForm>`. Holds every form-level message and decides which slot each one
+ * `<NowForm>`. Holds every form-level message and decides which placement each one
  * belongs to.
  *
  * Publishers push with `set` (start a batch) and `add` (contribute to it).
- * Renderers pull with `messagesFor`, naming the slot they offer, and register
- * that slot so the service knows what exists.
+ * Renderers pull with `messagesFor`, naming the placement they offer, and register
+ * that placement so the service knows what exists.
  */
 
 import {
@@ -14,16 +14,21 @@ import {
 } from "@servicenow/core-components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-/** Which kind of message it is. Selects the options and the default slot. */
+/** Which kind of message it is. Selects the options and the default placement. */
 export type MessageBucket = "load" | "action" | "session";
 
 /** Where a message renders. `'hidden'` means no renderer receives it. */
-export type MessageSlot = "top" | "bottom" | "actionbar" | "toast" | "hidden";
+export type MessagePlacement =
+	| "top"
+	| "bottom"
+	| "actionbar"
+	| "toast"
+	| "hidden";
 
 export type MessageLevel = "info" | "warning" | "error";
 
 /**
- * What produced a message. Not used to pick a slot — it's the handle
+ * What produced a message. Not used to pick a placement — it's the handle
  * {@link FormMessageOptions.onMessage} matches on.
  */
 export type MessageOperation =
@@ -53,20 +58,20 @@ export type FormMessage = {
 	text: string;
 	detail?: string;
 	/** Set by `onMessage`; wins over the bucket's `display` option. */
-	displayOverride?: MessageSlot;
+	displayOverride?: MessagePlacement;
 };
 
 /** Passed to `onMessage` once per published message. */
 export type FormMessageEvent = FormMessage & {
 	/** Drop the message. It is never stored and no renderer sees it. */
 	preventDefault: () => void;
-	/** Send it somewhere other than its bucket's slot. */
-	setDisplay: (slot: MessageSlot) => void;
+	/** Send it somewhere other than its bucket's placement. */
+	setDisplay: (placement: MessagePlacement) => void;
 };
 
 export type BucketOptions = {
 	/** Where this bucket's messages go. Defaults to the head of its fallback chain. */
-	display?: MessageSlot;
+	display?: MessagePlacement;
 	/** Reduce message text to its text content before storing it. */
 	stripMarkup?: boolean;
 };
@@ -91,11 +96,11 @@ export type FormMessageOptions = {
 };
 
 /**
- * Each bucket's slot preference, most wanted first. The head is the bucket's
- * default; the rest is where a message goes when nothing offers the slot it
+ * Each bucket's placement preference, most wanted first. The head is the bucket's
+ * default; the rest is where a message goes when nothing offers the placement it
  * asked for.
  */
-export const FALLBACK: Record<MessageBucket, readonly MessageSlot[]> = {
+export const FALLBACK: Record<MessageBucket, readonly MessagePlacement[]> = {
 	load: ["top", "bottom", "actionbar", "toast"],
 	action: ["actionbar", "bottom", "top", "toast"],
 	session: ["toast", "top", "bottom", "actionbar"],
@@ -118,10 +123,10 @@ export type MessagesState = {
 export const EMPTY_STATE: MessagesState = { messages: [], nextId: 1 };
 
 const NO_MESSAGES: readonly FormMessage[] = [];
-const NO_SLOTS: ReadonlySet<MessageSlot> = new Set();
+const NO_PLACEMENTS: ReadonlySet<MessagePlacement> = new Set();
 const NO_DISMISSALS: ReadonlySet<number> = new Set();
 
-/* ─── pure core: `publish` / `resolveSlot` / `partition` need no React ─── */
+/* ─── pure core: `publish` / `resolvePlacement` / `partition` need no React ─── */
 
 /**
  * Store `inputs` under `bucket`. `"set"` drops whatever the bucket held first;
@@ -170,14 +175,14 @@ export function publish(
 		};
 
 		let prevented = false;
-		let override: MessageSlot | undefined;
+		let override: MessagePlacement | undefined;
 		options.onMessage?.({
 			...message,
 			preventDefault: () => {
 				prevented = true;
 			},
-			setDisplay: (slot) => {
-				override = slot;
+			setDisplay: (placement) => {
+				override = placement;
 			},
 		});
 		if (prevented) continue;
@@ -205,27 +210,30 @@ export function removeFrom(
 }
 
 /**
- * The slot a message renders in, or `null` when nothing will show it — either
+ * The placement a message renders in, or `null` when nothing will show it — either
  * because it asked to be hidden, or because no renderer in its bucket's chain
  * is mounted.
  */
-export function resolveSlot(
+export function resolvePlacement(
 	message: FormMessage,
 	options: FormMessageOptions,
-	registered: ReadonlySet<MessageSlot>,
-): MessageSlot | null {
-	const wanted = wantedSlot(message, options);
+	registered: ReadonlySet<MessagePlacement>,
+): MessagePlacement | null {
+	const wanted = wantedPlacement(message, options);
 	// An explicit `hidden` is a choice, not an absence — never fall back from it.
 	if (wanted === "hidden") return null;
 	if (registered.has(wanted)) return wanted;
-	return FALLBACK[message.bucket].find((slot) => registered.has(slot)) ?? null;
+	return (
+		FALLBACK[message.bucket].find((placement) => registered.has(placement)) ??
+		null
+	);
 }
 
-/** The slot a message asks for, before checking whether anything offers it. */
-export function wantedSlot(
+/** The placement a message asks for, before checking whether anything offers it. */
+export function wantedPlacement(
 	message: FormMessage,
 	options: FormMessageOptions,
-): MessageSlot {
+): MessagePlacement {
 	return (
 		message.displayOverride ??
 		options[message.bucket]?.display ??
@@ -234,41 +242,41 @@ export function wantedSlot(
 }
 
 /**
- * Messages that will never be seen: they asked for a real slot, and nothing in
+ * Messages that will never be seen: they asked for a real placement, and nothing in
  * their bucket's chain is mounted. `'hidden'` messages are excluded — those were
  * suppressed on purpose.
  */
 export function unclaimedMessages(
 	state: MessagesState,
 	options: FormMessageOptions,
-	registered: ReadonlySet<MessageSlot>,
+	registered: ReadonlySet<MessagePlacement>,
 	dismissed: ReadonlySet<number>,
 ): FormMessage[] {
 	return state.messages.filter(
 		(m) =>
 			!dismissed.has(m.id) &&
-			wantedSlot(m, options) !== "hidden" &&
-			resolveSlot(m, options, registered) === null,
+			wantedPlacement(m, options) !== "hidden" &&
+			resolvePlacement(m, options, registered) === null,
 	);
 }
 
 /**
- * Group every live message by the slot that will render it. Messages come back
+ * Group every live message by the placement that will render it. Messages come back
  * render-ready: dismissed ones are gone, and `detail` is present only where the
  * options asked for it.
  */
 export function partition(
 	state: MessagesState,
 	options: FormMessageOptions,
-	registered: ReadonlySet<MessageSlot>,
+	registered: ReadonlySet<MessagePlacement>,
 	dismissed: ReadonlySet<number>,
-): Map<MessageSlot, FormMessage[]> {
-	const bySlot = new Map<MessageSlot, FormMessage[]>();
+): Map<MessagePlacement, FormMessage[]> {
+	const byPlacement = new Map<MessagePlacement, FormMessage[]>();
 	const showActionDetail = options.action?.showDetail ?? false;
 	for (const message of state.messages) {
 		if (dismissed.has(message.id)) continue;
-		const slot = resolveSlot(message, options, registered);
-		if (!slot) continue;
+		const placement = resolvePlacement(message, options, registered);
+		if (!placement) continue;
 		// `showDetail` is an `action`-bucket option; a `load`/`session` message
 		// with a `detail` (none exist today) always shows it.
 		const showDetail = message.bucket !== "action" || showActionDetail;
@@ -276,11 +284,11 @@ export function partition(
 			message.detail && !showDetail
 				? { ...message, detail: undefined }
 				: message;
-		const group = bySlot.get(slot);
+		const group = byPlacement.get(placement);
 		if (group) group.push(ready);
-		else bySlot.set(slot, [ready]);
+		else byPlacement.set(placement, [ready]);
 	}
-	return bySlot;
+	return byPlacement;
 }
 
 /* ─── the hook ─── */
@@ -301,14 +309,14 @@ export type FormMessagesService = {
 	) => void;
 	/** Hide one message. Only the toast renderer offers this to the user. */
 	dismiss: (id: number) => void;
-	/** What a renderer offering `slot` should show. Stable, ordered oldest-first. */
-	messagesFor: (slot: MessageSlot) => readonly FormMessage[];
+	/** What a renderer offering `placement` should show. Stable, ordered oldest-first. */
+	messagesFor: (placement: MessagePlacement) => readonly FormMessage[];
 	/**
-	 * Announce that a renderer for `slot` is mounted; returns its cleanup. Call
-	 * from an effect — resolution falls back to another slot while a slot is
+	 * Announce that a renderer for `placement` is mounted; returns its cleanup. Call
+	 * from an effect — resolution falls back to another placement while a placement is
 	 * unregistered.
 	 */
-	register: (slot: MessageSlot) => () => void;
+	register: (placement: MessagePlacement) => () => void;
 };
 
 export function useFormMessages(
@@ -316,7 +324,7 @@ export function useFormMessages(
 ): FormMessagesService {
 	const [state, setState] = useState<MessagesState>(EMPTY_STATE);
 	const [registered, setRegistered] =
-		useState<ReadonlySet<MessageSlot>>(NO_SLOTS);
+		useState<ReadonlySet<MessagePlacement>>(NO_PLACEMENTS);
 	const [dismissed, setDismissed] =
 		useState<ReadonlySet<number>>(NO_DISMISSALS);
 
@@ -352,13 +360,15 @@ export function useFormMessages(
 		setDismissed((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
 	}, []);
 
-	const register = useCallback((slot: MessageSlot) => {
-		setRegistered((prev) => (prev.has(slot) ? prev : new Set(prev).add(slot)));
+	const register = useCallback((placement: MessagePlacement) => {
+		setRegistered((prev) =>
+			prev.has(placement) ? prev : new Set(prev).add(placement),
+		);
 		return () =>
 			setRegistered((prev) => {
-				if (!prev.has(slot)) return prev;
+				if (!prev.has(placement)) return prev;
 				const next = new Set(prev);
-				next.delete(slot);
+				next.delete(placement);
 				return next;
 			});
 	}, []);
@@ -379,14 +389,14 @@ export function useFormMessages(
 		[loadDisplay, actionDisplay, actionShowDetail, sessionDisplay],
 	);
 
-	const bySlot = useMemo(
+	const byPlacement = useMemo(
 		() => partition(state, displayOptions, registered, dismissed),
 		[state, displayOptions, registered, dismissed],
 	);
 
 	const messagesFor = useCallback(
-		(slot: MessageSlot) => bySlot.get(slot) ?? NO_MESSAGES,
-		[bySlot],
+		(placement: MessagePlacement) => byPlacement.get(placement) ?? NO_MESSAGES,
+		[byPlacement],
 	);
 
 	// Warn once per message, not once per render: this effect reruns whenever the
@@ -403,7 +413,7 @@ export function useFormMessages(
 			warned.current.add(message.id);
 			const from = message.operation ? ` from ${message.operation}` : "";
 			console.warn(
-				`[ui-components] A "${message.bucket}" message${from} asked for the "${wantedSlot(message, displayOptions)}" slot and has nowhere to render — no <FormMessages> offers any of ${FALLBACK[message.bucket].join(", ")}.`,
+				`[ui-components] A "${message.bucket}" message${from} asked for the "${wantedPlacement(message, displayOptions)}" placement and has nowhere to render — no <FormMessages> offers any of ${FALLBACK[message.bucket].join(", ")}.`,
 			);
 		}
 	}, [state, displayOptions, registered, dismissed]);

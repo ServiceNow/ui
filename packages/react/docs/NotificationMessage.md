@@ -23,9 +23,9 @@ owns. Reach for [AlertDialog](./AlertDialog.md) when the user has to answer
 before anything else can happen; a notification never blocks.
 
 `<NowForm>` already renders its own messages through these, placed by its
-[`messageOptions`](./FormMessages.md) — one `display` slot per message bucket,
-so `load`, `action` and `session` messages can each land somewhere different.
-You only need them directly for surfaces outside a form.
+[`messageOptions`](./FormMessages.md) — one `display` placement per bucket, so
+`load`, `action` and `session` messages can each land somewhere different. You
+only need them directly for surfaces outside a form.
 
 ## Basic usage
 

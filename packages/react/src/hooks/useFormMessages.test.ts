@@ -5,25 +5,27 @@ import {
 	FALLBACK,
 	type FormMessage,
 	type FormMessageOptions,
-	type MessageSlot,
+	type MessagePlacement,
 	partition,
 	publish,
 	removeFrom,
-	resolveSlot,
+	resolvePlacement,
 	unclaimedMessages,
 	useFormMessages,
-	wantedSlot,
+	wantedPlacement,
 } from "./useFormMessages";
 
-/** Every slot mounted — the normal case inside <NowForm>. */
-const ALL: ReadonlySet<MessageSlot> = new Set([
+/** Every placement mounted — the normal case inside <NowForm>. */
+const ALL: ReadonlySet<MessagePlacement> = new Set([
 	"top",
 	"bottom",
 	"actionbar",
 	"toast",
 ]);
 
-function slots(...names: MessageSlot[]): ReadonlySet<MessageSlot> {
+function placements(
+	...names: MessagePlacement[]
+): ReadonlySet<MessagePlacement> {
 	return new Set(names);
 }
 
@@ -160,7 +162,7 @@ describe("publish", () => {
 				onMessage: (e) => e.setDisplay("toast"),
 			});
 			expect(state.messages[0].displayOverride).toBe("toast");
-			expect(resolveSlot(state.messages[0], {}, ALL)).toBe("toast");
+			expect(resolvePlacement(state.messages[0], {}, ALL)).toBe("toast");
 		});
 
 		it("sees the operation it can branch on", () => {
@@ -222,7 +224,7 @@ describe("removeFrom", () => {
 	});
 });
 
-describe("resolveSlot", () => {
+describe("resolvePlacement", () => {
 	const message = (over: Partial<FormMessage> = {}): FormMessage => ({
 		id: 1,
 		bucket: "action",
@@ -232,11 +234,13 @@ describe("resolveSlot", () => {
 	});
 
 	it("sends each bucket to the head of its chain by default", () => {
-		expect(resolveSlot(message({ bucket: "load" }), {}, ALL)).toBe("top");
-		expect(resolveSlot(message({ bucket: "action" }), {}, ALL)).toBe(
+		expect(resolvePlacement(message({ bucket: "load" }), {}, ALL)).toBe("top");
+		expect(resolvePlacement(message({ bucket: "action" }), {}, ALL)).toBe(
 			"actionbar",
 		);
-		expect(resolveSlot(message({ bucket: "session" }), {}, ALL)).toBe("toast");
+		expect(resolvePlacement(message({ bucket: "session" }), {}, ALL)).toBe(
+			"toast",
+		);
 	});
 
 	it("uses the chain head as the documented default", () => {
@@ -247,24 +251,24 @@ describe("resolveSlot", () => {
 
 	it("lets the bucket option win over the default", () => {
 		const options: FormMessageOptions = { action: { display: "bottom" } };
-		expect(resolveSlot(message(), options, ALL)).toBe("bottom");
+		expect(resolvePlacement(message(), options, ALL)).toBe("bottom");
 	});
 
 	it("lets an override win over the option", () => {
 		const options: FormMessageOptions = { action: { display: "bottom" } };
-		expect(resolveSlot(message({ displayOverride: "top" }), options, ALL)).toBe(
-			"top",
-		);
+		expect(
+			resolvePlacement(message({ displayOverride: "top" }), options, ALL),
+		).toBe("top");
 	});
 
 	it("resolves nowhere when hidden", () => {
 		const options: FormMessageOptions = { action: { display: "hidden" } };
-		expect(resolveSlot(message(), options, ALL)).toBeNull();
+		expect(resolvePlacement(message(), options, ALL)).toBeNull();
 	});
 
-	it("never falls back from hidden, even with every slot mounted", () => {
+	it("never falls back from hidden, even with every placement mounted", () => {
 		expect(
-			resolveSlot(message({ displayOverride: "hidden" }), {}, ALL),
+			resolvePlacement(message({ displayOverride: "hidden" }), {}, ALL),
 		).toBeNull();
 	});
 
@@ -272,36 +276,44 @@ describe("resolveSlot", () => {
 		// The case that matters: hideActions with no external bar. An action
 		// message carries "blocked by a rule", so dropping it is not an option.
 		it("moves an action message to the bottom when no action bar is mounted", () => {
-			expect(resolveSlot(message(), {}, slots("top", "bottom", "toast"))).toBe(
-				"bottom",
-			);
+			expect(
+				resolvePlacement(message(), {}, placements("top", "bottom", "toast")),
+			).toBe("bottom");
 		});
 
 		it("walks the chain in order", () => {
-			expect(resolveSlot(message(), {}, slots("top", "toast"))).toBe("top");
-			expect(resolveSlot(message(), {}, slots("toast"))).toBe("toast");
+			expect(resolvePlacement(message(), {}, placements("top", "toast"))).toBe(
+				"top",
+			);
+			expect(resolvePlacement(message(), {}, placements("toast"))).toBe(
+				"toast",
+			);
 		});
 
 		it("falls back per bucket, not globally", () => {
-			const only = slots("bottom");
-			expect(resolveSlot(message({ bucket: "load" }), {}, only)).toBe("bottom");
-			expect(resolveSlot(message({ bucket: "session" }), {}, only)).toBe(
+			const only = placements("bottom");
+			expect(resolvePlacement(message({ bucket: "load" }), {}, only)).toBe(
+				"bottom",
+			);
+			expect(resolvePlacement(message({ bucket: "session" }), {}, only)).toBe(
 				"bottom",
 			);
 		});
 
 		it("falls back from an explicit option too", () => {
 			const options: FormMessageOptions = { action: { display: "top" } };
-			expect(resolveSlot(message(), options, slots("bottom"))).toBe("bottom");
+			expect(resolvePlacement(message(), options, placements("bottom"))).toBe(
+				"bottom",
+			);
 		});
 
 		it("drops the message when nothing in the chain is mounted", () => {
-			expect(resolveSlot(message(), {}, slots())).toBeNull();
+			expect(resolvePlacement(message(), {}, placements())).toBeNull();
 		});
 	});
 });
 
-describe("wantedSlot", () => {
+describe("wantedPlacement", () => {
 	it("reports what was asked for, mounted or not", () => {
 		const msg: FormMessage = {
 			id: 1,
@@ -309,9 +321,11 @@ describe("wantedSlot", () => {
 			level: "error",
 			text: "x",
 		};
-		expect(wantedSlot(msg, {})).toBe("actionbar");
-		expect(wantedSlot(msg, { action: { display: "hidden" } })).toBe("hidden");
-		expect(wantedSlot({ ...msg, displayOverride: "top" }, {})).toBe("top");
+		expect(wantedPlacement(msg, {})).toBe("actionbar");
+		expect(wantedPlacement(msg, { action: { display: "hidden" } })).toBe(
+			"hidden",
+		);
+		expect(wantedPlacement({ ...msg, displayOverride: "top" }, {})).toBe("top");
 	});
 });
 
@@ -319,15 +333,15 @@ describe("unclaimedMessages", () => {
 	const built = () => publish(EMPTY_STATE, "action", [{ text: "blocked" }]);
 
 	it("finds a message whose whole chain is unmounted", () => {
-		expect(texts(unclaimedMessages(built(), {}, slots(), new Set()))).toEqual([
-			"blocked",
-		]);
+		expect(
+			texts(unclaimedMessages(built(), {}, placements(), new Set())),
+		).toEqual(["blocked"]);
 	});
 
-	it("finds nothing once any slot in the chain is mounted", () => {
-		expect(unclaimedMessages(built(), {}, slots("toast"), new Set())).toEqual(
-			[],
-		);
+	it("finds nothing once any placement in the chain is mounted", () => {
+		expect(
+			unclaimedMessages(built(), {}, placements("toast"), new Set()),
+		).toEqual([]);
 	});
 
 	it("ignores a bucket the consumer hid", () => {
@@ -335,7 +349,7 @@ describe("unclaimedMessages", () => {
 			unclaimedMessages(
 				built(),
 				{ action: { display: "hidden" } },
-				slots(),
+				placements(),
 				new Set(),
 			),
 		).toEqual([]);
@@ -344,7 +358,12 @@ describe("unclaimedMessages", () => {
 	it("ignores a dismissed message", () => {
 		const state = built();
 		expect(
-			unclaimedMessages(state, {}, slots(), new Set([state.messages[0].id])),
+			unclaimedMessages(
+				state,
+				{},
+				placements(),
+				new Set([state.messages[0].id]),
+			),
 		).toEqual([]);
 	});
 });
@@ -357,23 +376,25 @@ describe("partition", () => {
 		return s;
 	};
 
-	it("groups every message by the slot that will render it", () => {
-		const bySlot = partition(build(), {}, ALL, new Set());
-		expect(texts(bySlot.get("top") ?? [])).toEqual(["scope conflict"]);
-		expect(texts(bySlot.get("actionbar") ?? [])).toEqual(["blocked"]);
-		expect(texts(bySlot.get("toast") ?? [])).toEqual(["queued for review"]);
-		expect(bySlot.get("bottom")).toBeUndefined();
+	it("groups every message by the placement that will render it", () => {
+		const byPlacement = partition(build(), {}, ALL, new Set());
+		expect(texts(byPlacement.get("top") ?? [])).toEqual(["scope conflict"]);
+		expect(texts(byPlacement.get("actionbar") ?? [])).toEqual(["blocked"]);
+		expect(texts(byPlacement.get("toast") ?? [])).toEqual([
+			"queued for review",
+		]);
+		expect(byPlacement.get("bottom")).toBeUndefined();
 	});
 
 	/** Nothing may render twice, or three renderers would each show it. */
-	it("puts each message in exactly one slot", () => {
-		const bySlot = partition(build(), {}, ALL, new Set());
-		const ids = [...bySlot.values()].flat().map((m) => m.id);
+	it("puts each message in exactly one placement", () => {
+		const byPlacement = partition(build(), {}, ALL, new Set());
+		const ids = [...byPlacement.values()].flat().map((m) => m.id);
 		expect(new Set(ids).size).toBe(ids.length);
 		expect(ids).toHaveLength(3);
 	});
 
-	it("keeps publish order within a slot, oldest first", () => {
+	it("keeps publish order within a placement, oldest first", () => {
 		let s = publish(EMPTY_STATE, "action", [{ text: "first" }]);
 		s = publish(s, "action", [{ text: "second" }], {}, "add");
 		expect(
@@ -383,9 +404,14 @@ describe("partition", () => {
 
 	it("omits dismissed messages", () => {
 		const state = build();
-		const bySlot = partition(state, {}, ALL, new Set([state.messages[0].id]));
-		expect(bySlot.get("top")).toBeUndefined();
-		expect(bySlot.get("actionbar")).toHaveLength(1);
+		const byPlacement = partition(
+			state,
+			{},
+			ALL,
+			new Set([state.messages[0].id]),
+		);
+		expect(byPlacement.get("top")).toBeUndefined();
+		expect(byPlacement.get("actionbar")).toHaveLength(1);
 	});
 
 	it("hides the detail unless showDetail is on", () => {
@@ -413,24 +439,24 @@ describe("partition", () => {
 	});
 
 	it("drops a hidden bucket entirely", () => {
-		const bySlot = partition(
+		const byPlacement = partition(
 			build(),
 			{ session: { display: "hidden" } },
 			ALL,
 			new Set(),
 		);
-		expect(bySlot.get("toast")).toBeUndefined();
-		expect([...bySlot.values()].flat()).toHaveLength(2);
+		expect(byPlacement.get("toast")).toBeUndefined();
+		expect([...byPlacement.values()].flat()).toHaveLength(2);
 	});
 
-	it("collects two buckets pointed at the same slot", () => {
-		const bySlot = partition(
+	it("collects two buckets pointed at the same placement", () => {
+		const byPlacement = partition(
 			build(),
 			{ session: { display: "actionbar" } },
 			ALL,
 			new Set(),
 		);
-		expect(texts(bySlot.get("actionbar") ?? [])).toEqual([
+		expect(texts(byPlacement.get("actionbar") ?? [])).toEqual([
 			"blocked",
 			"queued for review",
 		]);
@@ -438,7 +464,7 @@ describe("partition", () => {
 });
 
 describe("useFormMessages", () => {
-	it("routes published messages to the slot that offers them", () => {
+	it("routes published messages to the placement that offers them", () => {
 		const { result } = renderHook(() => useFormMessages());
 		act(() => {
 			result.current.register("toast");
@@ -448,7 +474,7 @@ describe("useFormMessages", () => {
 		expect(result.current.messagesFor("top")).toEqual([]);
 	});
 
-	it("returns a stable empty array for a slot with nothing in it", () => {
+	it("returns a stable empty array for a placement with nothing in it", () => {
 		const { result } = renderHook(() => useFormMessages());
 		expect(result.current.messagesFor("top")).toBe(
 			result.current.messagesFor("bottom"),
@@ -524,7 +550,7 @@ describe("useFormMessages", () => {
 	});
 
 	describe("register", () => {
-		it("falls back while a slot is unregistered", () => {
+		it("falls back while a placement is unregistered", () => {
 			const { result } = renderHook(() => useFormMessages());
 			act(() => {
 				result.current.register("bottom");
@@ -533,7 +559,7 @@ describe("useFormMessages", () => {
 			expect(texts(result.current.messagesFor("bottom"))).toEqual(["blocked"]);
 		});
 
-		it("relocates a live message when its slot mounts", () => {
+		it("relocates a live message when its placement mounts", () => {
 			const { result } = renderHook(() => useFormMessages());
 			act(() => {
 				result.current.register("bottom");
@@ -549,7 +575,7 @@ describe("useFormMessages", () => {
 		});
 
 		// A header that collapses on scroll: the message moves rather than vanishing.
-		it("relocates a live message when its slot unmounts", () => {
+		it("relocates a live message when its placement unmounts", () => {
 			const { result } = renderHook(() => useFormMessages());
 			let release: () => void = () => {};
 			act(() => {
@@ -564,7 +590,7 @@ describe("useFormMessages", () => {
 			expect(texts(result.current.messagesFor("bottom"))).toEqual(["blocked"]);
 		});
 
-		it("holds a message with nowhere to go, and shows it once a slot appears", () => {
+		it("holds a message with nowhere to go, and shows it once a placement appears", () => {
 			const { result } = renderHook(() => useFormMessages());
 			act(() => result.current.add("action", [{ text: "blocked" }]));
 			expect(result.current.messagesFor("actionbar")).toEqual([]);
@@ -621,10 +647,10 @@ describe("useFormMessages", () => {
 			]),
 		);
 		expect(warn).toHaveBeenCalledTimes(1);
-		// Names the bucket, the operation and the slot it wanted, so the layout
+		// Names the bucket, the operation and the placement it wanted, so the layout
 		// bug is findable — but never the text, which may relay server content.
 		expect(warn.mock.calls[0][0]).toMatch(
-			/"action" message from save asked for the "actionbar" slot/,
+			/"action" message from save asked for the "actionbar" placement/,
 		);
 		expect(warn.mock.calls[0][0]).not.toMatch(/salary/);
 
@@ -636,7 +662,7 @@ describe("useFormMessages", () => {
 		warn.mockRestore();
 	});
 
-	it("stays quiet once a slot is registered", () => {
+	it("stays quiet once a placement is registered", () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		const { result } = renderHook(() => useFormMessages());
 		act(() => {

@@ -185,7 +185,7 @@
 	border-top: 1px solid var(--ds-border-subtle);
 }
 
-/* The `actionbar` slot: a save's or a UI Action's outcome, on its own full-width
+/* The `actionbar` placement: a save's or a UI Action's outcome, on its own full-width
    line under the buttons that produced it. */
 .ds-form__actions-messages {
 	flex-basis: 100%;

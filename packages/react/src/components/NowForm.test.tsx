@@ -217,7 +217,7 @@ describe("NowForm — schema mode", () => {
 		it("calls dispatchWidget for each field", () => {
 			render(<NowForm schema={simpleSchema} />);
 			// By the schemas dispatched, not the call count: the form commits twice
-			// on mount (the message renderers register their slots), so a count
+			// on mount (the message renderers register their placements), so a count
 			// would be asserting render passes rather than coverage.
 			const dispatched = new Set(
 				vi.mocked(dispatchWidget).mock.calls.map((call) => call[0]?.title),
@@ -2138,8 +2138,8 @@ describe("NowForm — table mode", () => {
 			});
 		}
 
-		/** The stack a message ended up in, by the slot renderer that owns it. */
-		function slotOf(text: string): Element | null {
+		/** The stack a message ended up in, by the placement renderer that owns it. */
+		function placementOf(text: string): Element | null {
 			return screen.getByText(text).closest(".ds-notification-stack");
 		}
 
@@ -2155,7 +2155,7 @@ describe("NowForm — table mode", () => {
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
 			const { container } = render(<NowForm table="incident" sysId="abc123" />);
-			const stack = slotOf("Read failed: no access");
+			const stack = placementOf("Read failed: no access");
 			const form = required(container, "form");
 			expect(form.contains(stack)).toBe(true);
 			// Ahead of the fields, and not in the action bar.
@@ -2176,9 +2176,9 @@ describe("NowForm — table mode", () => {
 				).toBeInTheDocument(),
 			);
 			expect(
-				slotOf("This change was blocked by a rule on the server.")?.closest(
-					".ds-form__actions",
-				),
+				placementOf(
+					"This change was blocked by a rule on the server.",
+				)?.closest(".ds-form__actions"),
 			).toBeInTheDocument();
 		});
 
@@ -2190,7 +2190,7 @@ describe("NowForm — table mode", () => {
 				expect(screen.getByText("this claim is locked")).toBeInTheDocument(),
 			);
 			// Portaled out of the form, unlike the save's own outcome above.
-			const toast = slotOf("this claim is locked");
+			const toast = placementOf("this claim is locked");
 			expect(toast).toHaveClass("ds-notification-stack--toast");
 			expect(container.contains(toast)).toBe(false);
 
@@ -2286,7 +2286,7 @@ describe("NowForm — table mode", () => {
 					messageOptions={{ load: { display: "toast" } }}
 				/>,
 			);
-			const stack = slotOf("Read failed: no access");
+			const stack = placementOf("Read failed: no access");
 			expect(stack).toHaveClass("ds-notification-stack--toast");
 			expect(container.contains(stack)).toBe(false);
 		});
@@ -2339,13 +2339,13 @@ describe("NowForm — table mode", () => {
 						),
 					).toBeInTheDocument(),
 				);
-				const moved = slotOf(
+				const moved = placementOf(
 					"This change was blocked by a rule on the server.",
 				);
 				expect(moved?.closest(".ds-form__actions")).toBeNull();
 				expect(required(container, "form").contains(moved)).toBe(true);
 				// The rule's own message was not in that bucket, so it still floats.
-				expect(slotOf("this claim is locked")).toHaveClass(
+				expect(placementOf("this claim is locked")).toHaveClass(
 					"ds-notification-stack--toast",
 				);
 			});
@@ -2366,7 +2366,7 @@ describe("NowForm — table mode", () => {
 						),
 					).toBeInTheDocument(),
 				);
-				const stack = slotOf(
+				const stack = placementOf(
 					"This change was blocked by a rule on the server.",
 				);
 				expect(required(container, "form").contains(stack)).toBe(true);

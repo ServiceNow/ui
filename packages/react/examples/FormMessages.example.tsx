@@ -7,7 +7,7 @@ import {
 export default function Example() {
 	return (
 		<NowFormProvider>
-			{/* A custom header taking the `actionbar` slot, so a save's outcome
+			{/* A custom header taking the `actionbar` placement, so a save's outcome
 			    appears up here instead of at the bottom of the form. */}
 			<header style={{ display: "flex", flexDirection: "column", gap: 8 }}>
 				<h2>Incident</h2>

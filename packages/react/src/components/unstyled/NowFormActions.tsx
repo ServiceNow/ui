@@ -70,7 +70,7 @@ export function NowFormActions({ className }: NowFormActionsProps) {
 					</Button>
 				),
 			)}
-			{/* The bar offers the `actionbar` slot, which is where a save's or a UI
+			{/* The bar offers the `actionbar` placement, which is where a save's or a UI
 			    Action's outcome lands by default. Rendered here rather than in the
 			    form so it travels with the bar into a header. */}
 			<FormMessages offers="actionbar" className="ds-form__actions-messages" />

@@ -1,7 +1,7 @@
 /**
  * Context plumbing for a form's message service, paired the same way as
  * {@link FormActionsContext} and {@link FormDirtyContext}: a `<NowFormActions>`
- * moved into an app header renders the `actionbar` slot from outside the form's
+ * moved into an app header renders the `actionbar` placement from outside the form's
  * subtree, so the form publishes its service up to the nearest
  * `<NowFormProvider>` rather than only down.
  *

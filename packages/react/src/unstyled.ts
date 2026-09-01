@@ -66,7 +66,7 @@ export {
 	type MessageBucket,
 	type MessageLevel,
 	type MessageOperation,
-	type MessageSlot,
+	type MessagePlacement,
 	NowForm,
 	NowFormActions,
 	type NowFormActionsProps,
@@ -75,7 +75,7 @@ export {
 	NowFormProvider,
 	type NowFormSchemaProps,
 	type NowFormTableProps,
-	type OfferedSlot,
+	type OfferedPlacement,
 	useFormActions,
 	useFormDirty,
 } from "./components/unstyled/NowForm";
