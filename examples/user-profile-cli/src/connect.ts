@@ -140,7 +140,15 @@ function makeFetchClient(): SnHttpClient {
 				},
 				body: options.data ? JSON.stringify(options.data) : undefined,
 			});
-			return { data: await res.json() };
+			const text = await res.text();
+			// GraphQL returns 200 with an `errors` array, which core handles;
+			// a non-2xx here is a transport/auth failure worth surfacing.
+			if (!res.ok) {
+				throw new Error(
+					`HTTP ${res.status} ${res.statusText} for ${target.pathname}${text ? ` — ${text.slice(0, 200)}` : ""}`,
+				);
+			}
+			return { data: text ? JSON.parse(text) : undefined };
 		},
 	};
 }
