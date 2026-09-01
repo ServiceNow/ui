@@ -392,6 +392,18 @@ describe("partition", () => {
 		expect(on?.detail).toBe("rule X^c5e3");
 	});
 
+	/**
+	 * `showDetail` is an `action`-bucket option; it must not gate a `detail` on
+	 * a message from another bucket.
+	 */
+	it("shows a non-action bucket's detail regardless of showDetail", () => {
+		const state = publish(EMPTY_STATE, "load", [
+			{ text: "scope conflict", detail: "app: sn_incident" },
+		]);
+		const message = partition(state, {}, ALL, new Set()).get("top")?.[0];
+		expect(message?.detail).toBe("app: sn_incident");
+	});
+
 	it("drops a hidden bucket entirely", () => {
 		const bySlot = partition(
 			build(),

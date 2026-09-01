@@ -261,11 +261,14 @@ export function partition(
 	dismissed: ReadonlySet<number>,
 ): Map<MessageSlot, FormMessage[]> {
 	const bySlot = new Map<MessageSlot, FormMessage[]>();
-	const showDetail = options.action?.showDetail ?? false;
+	const showActionDetail = options.action?.showDetail ?? false;
 	for (const message of state.messages) {
 		if (dismissed.has(message.id)) continue;
 		const slot = resolveSlot(message, options, registered);
 		if (!slot) continue;
+		// `showDetail` is an `action`-bucket option; a `load`/`session` message
+		// with a `detail` (none exist today) always shows it.
+		const showDetail = message.bucket !== "action" || showActionDetail;
 		const ready =
 			message.detail && !showDetail
 				? { ...message, detail: undefined }
