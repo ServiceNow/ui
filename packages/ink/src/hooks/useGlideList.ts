@@ -21,9 +21,9 @@
  * compared by value, so an inline object won't re-fetch every render.
  *
  * Note: `loadGlideList` requests relative paths against the page's own origin
- * by default. Off-platform, point it at the instance with
- * `configureInstance({ baseUrl, getAuthHeaders })`, or replace the transport
- * with `setHttpClient` (see the `user-profile-cli` example's `connect()`).
+ * by default. Off-platform, wrap the tree in
+ * `<InstanceProvider instance={{ baseUrl, getAuthHeaders }}>` (see the
+ * `user-profile-cli` example's `connect()`).
  */
 
 import {

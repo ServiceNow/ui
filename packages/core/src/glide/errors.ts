@@ -95,7 +95,7 @@ function readBody(err: unknown): { detail?: string; message?: string } {
 	if (typeof err !== "object" || err === null) return {};
 	const response = (err as { response?: unknown }).response;
 	// sn-http-request parses the body onto `response.data` (SnHttpError.js);
-	// `response.body` covers fetch-style clients installed via setHttpClient.
+	// `response.body` covers fetch-style clients passed via `instance: { httpClient }`.
 	const candidates = [
 		typeof response === "object" && response !== null
 			? (response as { data?: unknown }).data

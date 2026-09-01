@@ -67,7 +67,8 @@ In `--offline` mode they render read-only.
 
 The browser gets auth for free (session cookie + `window.g_ck`); a Node CLI
 doesn't, so [`src/connect.ts`](./src/connect.ts) reads now-sdk's stored
-credentials, logs in for a cookie jar + `X-UserToken`, and installs a `fetch`
-client on core via `setHttpClient`. From there `<NowForm table sysId>`
+credentials, logs in for a cookie jar + `X-UserToken`, and returns instance
+options — a base URL, auth headers, and a `fetch` client — for
+`<InstanceProvider instance={...}>`. From there `<NowForm table sysId>`
 works exactly as in the browser. `--offline` feeds a bundled sample instead
 (see [`src/sample.ts`](./src/sample.ts)).
