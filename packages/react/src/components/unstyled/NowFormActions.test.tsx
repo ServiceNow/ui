@@ -76,6 +76,28 @@ describe("NowFormActions — cross-tree wiring", () => {
 		expect(form.id).toBeTruthy();
 	});
 
+	it("surfaces a failed action's message in the external bar", async () => {
+		const onClick = vi.fn(() => {
+			throw new Error("Assignment group is required");
+		});
+		render(
+			<NowFormProvider>
+				<NowFormActions />
+				<NowForm
+					schema={schema}
+					hideActions
+					actions={[{ name: "assign", label: "Assign", onClick }]}
+				/>
+			</NowFormProvider>,
+		);
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+		});
+		expect(
+			screen.getByText("Assignment group is required"),
+		).toBeInTheDocument();
+	});
+
 	it("shows the same set in a header and footer when the footer is not hidden", () => {
 		render(
 			<NowFormProvider>

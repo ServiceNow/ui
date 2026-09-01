@@ -29,8 +29,8 @@
  */
 
 import type { GlideWriteError } from "@servicenow/core-components";
-import { createContext, useContext } from "react";
 import type { FormAction, FormActionContext } from "./formActions";
+import { createRegisteredContext, type Registry } from "./registeredContext";
 
 /**
  * A form's live action state, shared by every action bar bound to that form
@@ -63,27 +63,22 @@ export type FormActionsValue = {
 	formId: string;
 };
 
-/** Current form action state for descendant/registered action bars. */
-export const FormActionsContext = createContext<FormActionsValue | null>(null);
+const registered = createRegisteredContext<FormActionsValue>();
 
-export type FormActionsRegistry = {
-	register: (value: FormActionsValue | null) => void;
-};
+/** Current form action state for descendant/registered action bars. */
+export const FormActionsContext = registered.ValueContext;
+
+export type FormActionsRegistry = Registry<FormActionsValue>;
 
 /** Publish channel: a form registers its value into the nearest provider. */
-export const FormActionsRegistryContext =
-	createContext<FormActionsRegistry | null>(null);
+export const FormActionsRegistryContext = registered.RegistryContext;
 
 /**
  * Read the nearest form's action state. Returns `null` when there's no form
  * bound (outside any provider, or before the form has mounted/loaded). Use to
  * build a custom action bar; most consumers render {@link NowFormActions}.
  */
-export function useFormActions(): FormActionsValue | null {
-	return useContext(FormActionsContext);
-}
+export const useFormActions = registered.useValue;
 
 /** Internal: the register callback for the nearest provider (used by the form). */
-export function useFormActionsRegistry(): FormActionsRegistry | null {
-	return useContext(FormActionsRegistryContext);
-}
+export const useFormActionsRegistry = registered.useRegistry;

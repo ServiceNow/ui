@@ -31,67 +31,35 @@
  */
 
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
 import type { FormMessagesService } from "../../hooks/useFormMessages";
 import {
 	FormActionsContext,
-	type FormActionsRegistry,
 	FormActionsRegistryContext,
 	type FormActionsValue,
 } from "./FormActionsContext";
 import {
 	FormDirtyContext,
-	type FormDirtyRegistry,
 	FormDirtyRegistryContext,
 	type FormDirtyValue,
 } from "./FormDirtyContext";
 import {
 	FormMessagesContext,
-	type FormMessagesRegistry,
 	FormMessagesRegistryContext,
 } from "./FormMessagesContext";
+import { useRegistrySlot } from "./registeredContext";
 
 export function NowFormProvider({ children }: { children: ReactNode }) {
-	const [actionsValue, setActionsValue] = useState<FormActionsValue | null>(
-		null,
-	);
-	const registerActions = useCallback(
-		(next: FormActionsValue | null) => setActionsValue(next),
-		[],
-	);
-	const actionsRegistry = useMemo<FormActionsRegistry>(
-		() => ({ register: registerActions }),
-		[registerActions],
-	);
-
-	const [dirtyValue, setDirtyValue] = useState<FormDirtyValue | null>(null);
-	const registerDirty = useCallback(
-		(next: FormDirtyValue | null) => setDirtyValue(next),
-		[],
-	);
-	const dirtyRegistry = useMemo<FormDirtyRegistry>(
-		() => ({ register: registerDirty }),
-		[registerDirty],
-	);
-
-	const [messagesValue, setMessagesValue] =
-		useState<FormMessagesService | null>(null);
-	const registerMessages = useCallback(
-		(next: FormMessagesService | null) => setMessagesValue(next),
-		[],
-	);
-	const messagesRegistry = useMemo<FormMessagesRegistry>(
-		() => ({ register: registerMessages }),
-		[registerMessages],
-	);
+	const actions = useRegistrySlot<FormActionsValue>();
+	const dirty = useRegistrySlot<FormDirtyValue>();
+	const messages = useRegistrySlot<FormMessagesService>();
 
 	return (
-		<FormActionsRegistryContext.Provider value={actionsRegistry}>
-			<FormActionsContext.Provider value={actionsValue}>
-				<FormDirtyRegistryContext.Provider value={dirtyRegistry}>
-					<FormDirtyContext.Provider value={dirtyValue}>
-						<FormMessagesRegistryContext.Provider value={messagesRegistry}>
-							<FormMessagesContext.Provider value={messagesValue}>
+		<FormActionsRegistryContext.Provider value={actions.registry}>
+			<FormActionsContext.Provider value={actions.value}>
+				<FormDirtyRegistryContext.Provider value={dirty.registry}>
+					<FormDirtyContext.Provider value={dirty.value}>
+						<FormMessagesRegistryContext.Provider value={messages.registry}>
+							<FormMessagesContext.Provider value={messages.value}>
 								{children}
 							</FormMessagesContext.Provider>
 						</FormMessagesRegistryContext.Provider>

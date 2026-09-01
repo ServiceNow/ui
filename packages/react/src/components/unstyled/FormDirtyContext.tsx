@@ -22,7 +22,7 @@
  *     }
  */
 
-import { createContext, useContext } from "react";
+import { createRegisteredContext, type Registry } from "./registeredContext";
 
 /** Whether the nearest form's values differ from its baseline. */
 export type FormDirtyValue = {
@@ -37,27 +37,21 @@ export type FormDirtyValue = {
 	dirtyFields: string[];
 };
 
-/** Current form dirty state for descendant/registered consumers. */
-export const FormDirtyContext = createContext<FormDirtyValue | null>(null);
+const registered = createRegisteredContext<FormDirtyValue>();
 
-export type FormDirtyRegistry = {
-	register: (value: FormDirtyValue | null) => void;
-};
+/** Current form dirty state for descendant/registered consumers. */
+export const FormDirtyContext = registered.ValueContext;
+
+export type FormDirtyRegistry = Registry<FormDirtyValue>;
 
 /** Publish channel: a form registers its dirty state into the nearest provider. */
-export const FormDirtyRegistryContext = createContext<FormDirtyRegistry | null>(
-	null,
-);
+export const FormDirtyRegistryContext = registered.RegistryContext;
 
 /**
  * Read the nearest form's dirty state. Returns `null` when there's no form
  * bound (outside any provider, or before the form has mounted/loaded).
  */
-export function useFormDirty(): FormDirtyValue | null {
-	return useContext(FormDirtyContext);
-}
+export const useFormDirty = registered.useValue;
 
 /** Internal: the register callback for the nearest provider (used by the form). */
-export function useFormDirtyRegistry(): FormDirtyRegistry | null {
-	return useContext(FormDirtyRegistryContext);
-}
+export const useFormDirtyRegistry = registered.useRegistry;

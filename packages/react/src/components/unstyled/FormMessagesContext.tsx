@@ -8,31 +8,24 @@
  * The service itself lives in `../../hooks/useFormMessages`.
  */
 
-import { createContext, useContext } from "react";
 import type { FormMessagesService } from "../../hooks/useFormMessages";
+import { createRegisteredContext, type Registry } from "./registeredContext";
+
+const registered = createRegisteredContext<FormMessagesService>();
 
 /** The nearest form's message service, for renderers and publishers. */
-export const FormMessagesContext = createContext<FormMessagesService | null>(
-	null,
-);
+export const FormMessagesContext = registered.ValueContext;
 
-export type FormMessagesRegistry = {
-	register: (service: FormMessagesService | null) => void;
-};
+export type FormMessagesRegistry = Registry<FormMessagesService>;
 
 /** Publish channel: a form registers its service into the nearest provider. */
-export const FormMessagesRegistryContext =
-	createContext<FormMessagesRegistry | null>(null);
+export const FormMessagesRegistryContext = registered.RegistryContext;
 
 /**
  * Read the nearest form's message service. Returns `null` when there's no form
  * bound, which is why `<FormMessages>` renders nothing on its own.
  */
-export function useFormMessagesService(): FormMessagesService | null {
-	return useContext(FormMessagesContext);
-}
+export const useFormMessagesService = registered.useValue;
 
 /** Internal: the register callback for the nearest provider (used by the form). */
-export function useFormMessagesRegistry(): FormMessagesRegistry | null {
-	return useContext(FormMessagesRegistryContext);
-}
+export const useFormMessagesRegistry = registered.useRegistry;
