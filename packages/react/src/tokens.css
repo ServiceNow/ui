@@ -189,8 +189,6 @@
 	--ds-z-overlay: 9000;
 	--ds-z-dialog: 9001;
 	--ds-z-popover: 9100;
-	/* A form's toast messages outrank a popover: a save's verdict must stay
-	   readable over whatever was open when it arrived. */
 	--ds-z-toast: 9150;
 	--ds-z-tooltip: 9200;
 }
