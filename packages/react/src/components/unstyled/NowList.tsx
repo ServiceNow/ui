@@ -698,6 +698,50 @@ function ColumnHeaderMenu({
 }
 
 /**
+ * Per-cell dropdown for quick filtering on the cell's value: "Show matching"
+ * applies an equality filter; "Filter out" applies a not-equal filter.
+ * Replaces any existing filter on the same field.
+ *
+ * Stops the trigger's and the menu's click/keydown events from bubbling —
+ * otherwise they'd also fire the row's `onRowClick` (a `<tr onClick>` /
+ * `<tr onKeyDown>` ancestor) when the list is clickable: click bubbling
+ * because React bubbles portaled content along the component tree regardless
+ * of where it renders in the DOM, and keydown bubbling because opening the
+ * trigger or selecting an item with Enter is a keydown, not a click.
+ */
+function CellActionsMenu({
+	value,
+	onFilter,
+}: {
+	value: string;
+	onFilter: (filter: NowListFilter) => void;
+}) {
+	const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				className="ds-list__cell-menu"
+				aria-label="Cell actions"
+				onClick={stop}
+				onKeyDown={stop}
+			>
+				<DotsVerticalIcon />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" onClick={stop} onKeyDown={stop}>
+				<DropdownMenuItem onSelect={() => onFilter({ operator: "is", value })}>
+					Show matching
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					onSelect={() => onFilter({ operator: "isnot", value })}
+				>
+					Filter out
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
+/**
  * Choice options for every filterable column at once (table mode only), so
  * each column's filter row can offer a dropdown of the field's actual stored
  * values instead of a free-text box. This matters for fields whose stored
@@ -1150,20 +1194,33 @@ function ListView({
 			}
 		>
 			{hasGutter ? <td className="ds-list__gutter-cell" /> : null}
-			{cols.map((col, i) => (
-				<td
-					key={col.field || i}
-					className="ds-list__cell"
-					data-align={col.align}
-					// Reference fields carry a link; render them link-coloured.
-					data-reference={
-						!col.render && record.fields[col.field]?.link ? true : undefined
-					}
-					style={col.width != null ? { width: col.width } : undefined}
-				>
-					<span className="ds-list__cell-text">{cellContent(record, col)}</span>
-				</td>
-			))}
+			{cols.map((col, i) => {
+				const fv = col.field ? record.fields[col.field] : undefined;
+				const cellMenu =
+					canFilter(col) && fv?.value ? (
+						<CellActionsMenu
+							value={fv.value}
+							onFilter={(filter) => onFilterChange?.(col.field, filter)}
+						/>
+					) : null;
+				return (
+					<td
+						key={col.field || i}
+						className="ds-list__cell"
+						data-align={col.align}
+						// Reference fields carry a link; render them link-coloured.
+						data-reference={!col.render && fv?.link ? true : undefined}
+						style={col.width != null ? { width: col.width } : undefined}
+					>
+						<span className="ds-list__cell-inner">
+							<span className="ds-list__cell-text">
+								{cellContent(record, col)}
+							</span>
+							{cellMenu}
+						</span>
+					</td>
+				);
+			})}
 		</tr>
 	);
 

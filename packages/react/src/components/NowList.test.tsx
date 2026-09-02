@@ -1,5 +1,5 @@
 import type { ListGroup, ListRecord } from "@servicenow/core-components";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../hooks/useGlideList", () => ({
@@ -40,6 +40,16 @@ function makeRecord(
 	fields: Record<string, { value: string; displayValue: string }>,
 ): ListRecord {
 	return { sysId, fields };
+}
+
+/**
+ * Asserts a queried element exists before narrowing it to `HTMLElement`, so
+ * a selector that stops matching fails with a clear assertion error instead
+ * of a null-deref downstream.
+ */
+function assertElement(el: Element | null | undefined): HTMLElement {
+	expect(el).toBeTruthy();
+	return el as HTMLElement;
 }
 
 beforeEach(() => {
@@ -1434,6 +1444,278 @@ describe("NowList — table mode filtering", () => {
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({ filters: {} }),
+		);
+	});
+});
+
+/* ─── cell quick-filter actions ─── */
+
+describe("NowList — cell actions", () => {
+	const records: ListRecord[] = [
+		makeRecord("1", {
+			number: { value: "INC001", displayValue: "INC001" },
+			short_description: {
+				value: "Email server down",
+				displayValue: "Email server down",
+			},
+		}),
+		makeRecord("2", {
+			number: { value: "INC002", displayValue: "INC002" },
+			short_description: {
+				value: "Printer offline",
+				displayValue: "Printer offline",
+			},
+		}),
+	];
+
+	it("shows a cell actions trigger for a filterable cell with a value", () => {
+		const { container } = render(
+			<NowList records={records} columns={[{ field: "number" }]} />,
+		);
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		expect(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		).toBeInTheDocument();
+	});
+
+	it("omits the trigger for a column opted out of filtering", () => {
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "number", filterable: false }]}
+			/>,
+		);
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		expect(
+			within(cell).queryByRole("button", { name: /cell actions/i }),
+		).toBeNull();
+	});
+
+	it("omits the trigger when the cell has no value", () => {
+		const rec: ListRecord[] = [
+			makeRecord("1", { name: { value: "Alice", displayValue: "Alice" } }),
+		];
+		const { container } = render(
+			<NowList
+				records={rec}
+				columns={[{ field: "name" }, { field: "missing" }]}
+			/>,
+		);
+		const cells = container.querySelectorAll(".ds-list__cell");
+		expect(
+			within(assertElement(cells[0])).getByRole("button", {
+				name: /cell actions/i,
+			}),
+		).toBeInTheDocument();
+		expect(
+			within(assertElement(cells[1])).queryByRole("button", {
+				name: /cell actions/i,
+			}),
+		).toBeNull();
+	});
+
+	it("omits the trigger entirely when hideFilter is set", () => {
+		const { container } = render(
+			<NowList records={records} columns={[{ field: "number" }]} hideFilter />,
+		);
+		expect(container.querySelector(".ds-list__cell-menu")).toBeNull();
+	});
+
+	it("narrows to matching rows when Show matching is selected", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "number" },
+					{ field: "short_description", label: "Short description" },
+				]}
+			/>,
+		);
+		const descCell = container.querySelectorAll(".ds-list__cell")[1];
+		await userEvent.click(
+			within(assertElement(descCell)).getByRole("button", {
+				name: /cell actions/i,
+			}),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(screen.getByText("INC001")).toBeInTheDocument();
+		expect(screen.queryByText("INC002")).toBeNull();
+	});
+
+	it("excludes matching rows when Filter out is selected", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "number" },
+					{ field: "short_description", label: "Short description" },
+				]}
+			/>,
+		);
+		const descCell = container.querySelectorAll(".ds-list__cell")[1];
+		await userEvent.click(
+			within(assertElement(descCell)).getByRole("button", {
+				name: /cell actions/i,
+			}),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /filter out/i }),
+		);
+		expect(screen.queryByText("INC001")).toBeNull();
+		expect(screen.getByText("INC002")).toBeInTheDocument();
+	});
+
+	it("does not trigger onRowClick when a cell action is selected", async () => {
+		// The trigger and the menu (portaled to <body>) both sit inside the
+		// clickable <tr> in the React tree, so a click on either would also
+		// bubble up to onRowClick without the menu stopping propagation.
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const onRowClick = vi.fn();
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "number" }]}
+				onRowClick={onRowClick}
+			/>,
+		);
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(onRowClick).not.toHaveBeenCalled();
+	});
+
+	it("does not trigger onRowClick when a cell action is opened/selected via keyboard", async () => {
+		// Opening the trigger and selecting an item with Enter are keydown
+		// events, not clicks — a separate bubbling path from the click case
+		// above, so it needs its own stopPropagation and its own test.
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const onRowClick = vi.fn();
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "number" }]}
+				onRowClick={onRowClick}
+			/>,
+		);
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		const trigger = within(cell).getByRole("button", {
+			name: /cell actions/i,
+		});
+		trigger.focus();
+		await userEvent.keyboard("{Enter}"); // opens the menu
+		await userEvent.keyboard("{Enter}"); // selects the focused "Show matching" item
+		expect(onRowClick).not.toHaveBeenCalled();
+	});
+});
+
+describe("NowList — table mode cell actions", () => {
+	const records = [
+		makeRecord("1", {
+			short_description: {
+				value: "Email server down",
+				displayValue: "Email server down",
+			},
+		}),
+	];
+	const columns = [
+		{
+			name: "short_description",
+			label: "Short description",
+			internalType: "string",
+			sortable: true,
+		},
+	];
+
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns }),
+		);
+		return render(
+			<NowList
+				table="incident"
+				columns={[{ field: "short_description", label: "Short description" }]}
+			/>,
+		);
+	}
+
+	it("sends an equality filter to the loader when Show matching is selected", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = renderList();
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					short_description: { operator: "is", value: "Email server down" },
+				},
+			}),
+		);
+	});
+
+	it("sends a not-equal filter to the loader when Filter out is selected", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = renderList();
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /filter out/i }),
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					short_description: { operator: "isnot", value: "Email server down" },
+				},
+			}),
+		);
+	});
+
+	it("replaces rather than merges with an existing filter on the same field", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = renderList();
+		const input = screen.getByRole("textbox", {
+			name: /filter value for short description/i,
+		});
+		fireEvent.change(input, { target: { value: "printer" } });
+		fireEvent.blur(input);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					short_description: { operator: "contains", value: "printer" },
+				},
+			}),
+		);
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					short_description: { operator: "is", value: "Email server down" },
+				},
+			}),
 		);
 	});
 });

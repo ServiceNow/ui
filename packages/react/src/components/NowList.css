@@ -242,8 +242,58 @@
 	color: var(--ds-text-accent);
 }
 
+/* Value on the left, a hover-revealed actions menu on the right. */
+.ds-list__cell-inner {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--ds-space-2);
+}
+
 .ds-list__cell-text {
 	display: block;
+	/* Fill the row so `data-align` centering/end-alignment still works, and
+	   shrink below its content size so long unbroken text still wraps
+	   (overflow-wrap) instead of stretching the flex row past max-width. */
+	flex: 1;
+	min-width: 0;
+}
+
+/* Quick-filter menu ("Show matching" / "Filter out"). Hidden until the cell
+   is hovered/focused, or the menu is open. */
+.ds-list__cell-menu {
+	appearance: none;
+	background: none;
+	border: 0;
+	margin: 0;
+	padding: 2px;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--ds-radius-sm);
+	color: var(--ds-text-tertiary);
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
+}
+
+.ds-list__cell:hover .ds-list__cell-menu,
+.ds-list__cell-menu:focus-visible,
+.ds-list__cell-menu[data-state="open"] {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.ds-list__cell-menu:hover {
+	background: var(--ds-bg-hover);
+	color: var(--ds-text-primary);
+}
+
+.ds-list__cell-menu:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
 }
 
 /* Alignment variants (header + cell). */
