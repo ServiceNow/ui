@@ -58,7 +58,7 @@ import {
 	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
-	MixerHorizontalIcon,
+	GearIcon,
 	StackIcon,
 	TrashIcon,
 } from "@radix-ui/react-icons";
@@ -94,6 +94,12 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "./Select";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from "./Tooltip";
 
 export type NowListColumn = {
 	/** Field name on the record (key into `record.fields`). */
@@ -207,11 +213,12 @@ export type NowListCommonProps = {
 	defaultGroupBy?: string;
 	/**
 	 * Hide per-column filtering. By default the list shows a filter row below the
-	 * header (toggleable via the toolbar button) where each column gets an
-	 * operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button
-	 * once applied. Filtering is server-side in table mode (composed into the
-	 * query) and client-side in data mode. Set `hideFilter` to drop the filter UI
-	 * entirely; opt individual columns out with `column.filterable: false`.
+	 * header (toggleable via "Show/Hide filters" in the list actions menu) where
+	 * each column gets an operator (`is`, `contains`, `is empty`, …) and a value,
+	 * plus a remove button once applied. Filtering is server-side in table mode
+	 * (composed into the query) and client-side in data mode. Set `hideFilter` to
+	 * drop the filter UI entirely; opt individual columns out with
+	 * `column.filterable: false`.
 	 *
 	 * @default false
 	 */
@@ -382,6 +389,7 @@ function GlideBackedList(props: NowListTableProps) {
 		groupCount,
 		loading,
 		error,
+		refetch,
 	} = useGlideList(table, {
 		query,
 		limit: pageSize,
@@ -525,6 +533,7 @@ function GlideBackedList(props: NowListTableProps) {
 			onFilterChange={handleFilterChange}
 			filterDebounceMs={FILTER_DEBOUNCE_MS}
 			table={table}
+			onRefresh={refetch}
 			{...rest}
 		/>
 	);
@@ -605,6 +614,8 @@ type ListViewProps = NowListCommonProps & {
 	 * up choice options per column. Undefined in data mode (no table to query).
 	 */
 	table?: string;
+	/** Re-fetch the list's data (table mode only). Adds "Refresh" to the list actions menu. */
+	onRefresh?: () => void;
 };
 
 /** A run of records sharing the same `groupBy` value. */
@@ -1026,6 +1037,7 @@ function ListView({
 	onFilterChange,
 	filterDebounceMs,
 	table,
+	onRefresh,
 }: ListViewProps) {
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
@@ -1036,6 +1048,8 @@ function ListView({
 	const filtersEnabled = !hideFilter && !!onFilterChange;
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
+	const canRefresh = !!onRefresh;
+	const actionsEnabled = filtersEnabled || canRefresh;
 
 	// Choice options are only worth fetching for columns the layout has already
 	// told us are choice-backed (`isChoice`, from the same list-layout response
@@ -1056,9 +1070,18 @@ function ListView({
 	);
 
 	// The filter row's visibility is a pure UI toggle (the filter values persist
-	// regardless). Shown by default; the toolbar button hides/reveals it.
+	// regardless). Shown by default; "Show/Hide filters" in the list actions
+	// menu toggles it.
 	const appliedFilterCount = activeFilterCount(filters);
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
+
+	// The gear trigger doubles as both the DropdownMenu's and the Tooltip's
+	// trigger. Radix returns focus to it when the menu closes (e.g. after
+	// picking a menu item), which would otherwise re-open the tooltip via its
+	// own focus handler. `Tooltip` is controlled here so that one re-open
+	// request — armed by the menu's onOpenChange(false) — can be swallowed.
+	const [actionsTooltipOpen, setActionsTooltipOpen] = React.useState(false);
+	const suppressActionsTooltipReopen = React.useRef(false);
 
 	// Tracks which groups are *expanded* — groups default to collapsed, so a
 	// freshly applied grouping starts fully collapsed.
@@ -1099,7 +1122,7 @@ function ListView({
 	const grouped = groups != null;
 	// Filtering shares that same leading gutter column with the expand/collapse-all
 	// control (when both are on) rather than adding a second one.
-	const hasGutter = grouped || filtersEnabled;
+	const hasGutter = grouped || actionsEnabled;
 
 	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
 	const groupKeys = groups ? groups.map((g) => g.key) : [];
@@ -1145,11 +1168,11 @@ function ListView({
 	);
 
 	const isEmpty = records.length === 0;
-	// When filtering is on, keep the header + filter row visible even with zero
-	// matches (so the user can adjust or clear the filter that emptied the list);
-	// the empty message moves into a spanning body row. Otherwise the empty state
-	// replaces the table entirely, as before.
-	const showTable = !isEmpty || filtersEnabled;
+	// When filtering or refresh is available, keep the header + gutter visible
+	// even with zero matches (so the user can adjust/clear a filter, or refresh,
+	// without the table disappearing); the empty message moves into a spanning
+	// body row. Otherwise the empty state replaces the table entirely, as before.
+	const showTable = !isEmpty || actionsEnabled;
 	const emptyRow = (
 		<tr>
 			<td
@@ -1196,21 +1219,66 @@ function ListView({
 													)}
 												</button>
 											) : null}
-											{filtersEnabled ? (
-												<button
-													type="button"
-													className="ds-list__filter-toggle"
-													aria-label="Filters"
-													aria-pressed={filtersVisible}
-													onClick={() => setFiltersVisible((v) => !v)}
+											{actionsEnabled ? (
+												<TooltipProvider
+													delayDuration={300}
+													disableHoverableContent
 												>
-													<MixerHorizontalIcon />
-													{appliedFilterCount > 0 ? (
-														<span className="ds-list__filter-badge">
-															{appliedFilterCount}
-														</span>
-													) : null}
-												</button>
+													<Tooltip
+														open={actionsTooltipOpen}
+														onOpenChange={(open) => {
+															if (
+																open &&
+																suppressActionsTooltipReopen.current
+															) {
+																suppressActionsTooltipReopen.current = false;
+																return;
+															}
+															setActionsTooltipOpen(open);
+														}}
+													>
+														<DropdownMenu
+															onOpenChange={(open) => {
+																suppressActionsTooltipReopen.current = !open;
+															}}
+														>
+															<TooltipTrigger asChild>
+																<DropdownMenuTrigger
+																	className="ds-list__actions-toggle"
+																	aria-label="List actions"
+																>
+																	<GearIcon />
+																	{appliedFilterCount > 0 ? (
+																		<span className="ds-list__filter-badge">
+																			{appliedFilterCount}
+																		</span>
+																	) : null}
+																</DropdownMenuTrigger>
+															</TooltipTrigger>
+															<DropdownMenuContent align="start">
+																{filtersEnabled ? (
+																	<DropdownMenuItem
+																		onSelect={() =>
+																			setFiltersVisible((v) => !v)
+																		}
+																	>
+																		{filtersVisible
+																			? "Hide filters"
+																			: "Show filters"}
+																	</DropdownMenuItem>
+																) : null}
+																{canRefresh ? (
+																	<DropdownMenuItem
+																		onSelect={() => onRefresh?.()}
+																	>
+																		Refresh
+																	</DropdownMenuItem>
+																) : null}
+															</DropdownMenuContent>
+														</DropdownMenu>
+														<TooltipContent>List actions</TooltipContent>
+													</Tooltip>
+												</TooltipProvider>
 											) : null}
 										</div>
 									</th>

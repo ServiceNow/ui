@@ -30,6 +30,7 @@ function makeUseGlideListResult(
 		defaultSort: undefined,
 		loading: false,
 		error: null,
+		refetch: vi.fn(),
 		...overrides,
 	};
 }
@@ -1139,10 +1140,10 @@ describe("NowList — data mode filtering", () => {
 		}),
 	];
 
-	it("shows the filter toggle by default", () => {
+	it("shows the list actions toggle by default", () => {
 		render(<NowList records={records} columns={[{ field: "number" }]} />);
 		expect(
-			screen.getByRole("button", { name: /filters/i }),
+			screen.getByRole("button", { name: /list actions/i }),
 		).toBeInTheDocument();
 	});
 
@@ -1154,7 +1155,7 @@ describe("NowList — data mode filtering", () => {
 				hideFilter
 			/>,
 		);
-		expect(screen.queryByRole("button", { name: /filters/i })).toBeNull();
+		expect(screen.queryByRole("button", { name: /list actions/i })).toBeNull();
 		expect(
 			screen.queryByRole("combobox", {
 				name: /filter operator for short description/i,
@@ -1162,7 +1163,8 @@ describe("NowList — data mode filtering", () => {
 		).toBeNull();
 	});
 
-	it("shows the filter row by default and hides it when the toggle is clicked", () => {
+	it("shows the filter row by default and hides it via the list actions menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
 		render(
 			<NowList
 				records={records}
@@ -1175,8 +1177,13 @@ describe("NowList — data mode filtering", () => {
 				name: /filter operator for short description/i,
 			}),
 		).toBeInTheDocument();
-		// …and the toggle hides it.
-		fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+		// …and "Hide filters" in the list actions menu hides it.
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /hide filters/i }),
+		);
 		expect(
 			screen.queryByRole("combobox", {
 				name: /filter operator for short description/i,
@@ -1257,7 +1264,7 @@ describe("NowList — data mode filtering", () => {
 				columns={[{ field: "short_description", label: "Short description" }]}
 			/>,
 		);
-		const toggle = screen.getByRole("button", { name: /filters/i });
+		const toggle = screen.getByRole("button", { name: /list actions/i });
 		expect(toggle).not.toHaveTextContent("1");
 		fireEvent.change(
 			screen.getByRole("textbox", {
@@ -1428,6 +1435,107 @@ describe("NowList — table mode filtering", () => {
 			"incident",
 			expect.objectContaining({ filters: {} }),
 		);
+	});
+});
+
+/* ─── table mode: refresh ─── */
+
+describe("NowList — table mode refresh", () => {
+	const records = [
+		makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
+	];
+	const columns = [
+		{
+			name: "number",
+			label: "Number",
+			internalType: "string",
+			sortable: true,
+		},
+	];
+
+	it("offers a Refresh action that re-runs the loader", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns, refetch }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /refresh/i }));
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("omits the Refresh action in data mode (nothing owned to reload)", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "number", label: "Number" }]}
+				hideFilter
+			/>,
+		);
+		expect(screen.queryByRole("button", { name: /list actions/i })).toBeNull();
+	});
+
+	it("keeps the list actions menu reachable when hideFilter is set and the list is empty", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 0, columns, refetch }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+				hideFilter
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /refresh/i }));
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+});
+
+/* ─── list actions gear trigger: DropdownMenu + Tooltip composition ─── */
+
+describe("NowList — list actions gear trigger", () => {
+	const records = [
+		makeRecord("1", {
+			short_description: {
+				value: "Email server down",
+				displayValue: "Email server down",
+			},
+		}),
+	];
+	const columns = [{ field: "short_description", label: "Short description" }];
+
+	it("reflects the menu's open state via aria-expanded, not the tooltip's", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(<NowList records={records} columns={columns} />);
+		const trigger = screen.getByRole("button", { name: /list actions/i });
+		expect(trigger).toHaveAttribute("aria-expanded", "false");
+		await userEvent.click(trigger);
+		expect(trigger).toHaveAttribute("aria-expanded", "true");
+	});
+
+	it("does not reopen the tooltip when focus returns to the trigger after selecting a menu item", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(<NowList records={records} columns={columns} />);
+		const trigger = screen.getByRole("button", { name: /list actions/i });
+		await userEvent.click(trigger);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /hide filters/i }),
+		);
+		// Radix returns focus to the trigger by default once the menu closes.
+		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
 });
 

@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@servicenow/core-components", async (importOriginal) => {
@@ -161,6 +161,27 @@ describe("useGlideList", () => {
 			rerender({ offset: 25 });
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2),
+			);
+		});
+	});
+
+	describe("refetch", () => {
+		it("re-runs the same fetch with unchanged table/options when called", async () => {
+			const { result } = renderHook(() =>
+				useGlideList("incident", { limit: 25 }),
+			);
+			await waitFor(() =>
+				expect(vi.mocked(loadGlideList)).toHaveBeenCalledOnce(),
+			);
+			act(() => {
+				result.current.refetch();
+			});
+			await waitFor(() =>
+				expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2),
+			);
+			expect(vi.mocked(loadGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ limit: 25 }),
 			);
 		});
 	});
