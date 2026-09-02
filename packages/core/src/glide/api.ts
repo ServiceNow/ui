@@ -31,6 +31,8 @@ import {
 	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_CHOICE_DATA_QUERY,
+	SN_FIELD_NAME_LIST_OPERATION_NAME,
+	SN_FIELD_NAME_LIST_QUERY,
 	SN_FORM_ACTIONS_OPERATION_NAME,
 	SN_FORM_ACTIONS_QUERY,
 	SN_FORM_TRIGGERS_OPERATION_NAME,
@@ -49,6 +51,7 @@ import type {
 	FormLayout,
 	GraphQLChoiceDataBatchResponse,
 	GraphQLChoiceDataResponse,
+	GraphQLFieldNameListResponse,
 	GraphQLFormActionsResponse,
 	GraphQLFormLayoutResponse,
 	GraphQLRecordListResponse,
@@ -1135,6 +1138,107 @@ function toListColumn(def: RecordListColumnDef): ListColumn {
 		groupable: data?.isGroupable ?? true,
 		isChoice: data?.isChoice ?? false,
 	};
+}
+
+/* ─── available columns picker (fieldNameListDataRetriever + personalize_columns) ─── */
+
+/** One field a table's list layout could show, independent of what's currently displayed. */
+export type AvailableColumn = {
+	/** Field name — dot-walked for a related-table field (e.g. `model.display_name`). */
+	field: string;
+	/** Display label. */
+	label: string;
+	/** Whether the field itself is a reference. */
+	isReference: boolean;
+	/** Target table when `isReference`. */
+	referenceTable?: string;
+};
+
+export type FetchAvailableColumnsVariables = {
+	/** Table to list fields for (e.g. `incident`). */
+	table: string;
+	/**
+	 * Include extended fields from related tables (e.g. `ref_alm_license.rights`).
+	 * @default true
+	 */
+	allowExtendedFields?: boolean;
+};
+
+/**
+ * Fetch every field available on a table, independent of what the current
+ * list layout displays.
+ *
+ * POSTs the `snListSelector` operation to `/api/now/graphql`. `table` is sent
+ * as `referenceFieldTableName`, with `tableName` left blank — see
+ * {@link SN_FIELD_NAME_LIST_QUERY}.
+ */
+export async function fetchAvailableColumns(
+	variables: FetchAvailableColumnsVariables,
+): Promise<AvailableColumn[]> {
+	const http = await getHttp();
+	const response = await http.request("/api/now/graphql", "POST", {
+		data: {
+			operationName: SN_FIELD_NAME_LIST_OPERATION_NAME,
+			query: SN_FIELD_NAME_LIST_QUERY,
+			variables: {
+				tableName: "",
+				referenceFieldTableName: variables.table,
+				allowExtendedFields: variables.allowExtendedFields ?? true,
+			},
+		},
+	});
+
+	const body: GraphQLFieldNameListResponse = response?.data ?? response;
+	if (body.errors?.length) {
+		throw new Error(
+			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+		);
+	}
+
+	const lists =
+		body.data?.GlideLayout_Query?.fieldNameListDataRetriever?.fieldGlideList ??
+		[];
+	return lists.flatMap((list) =>
+		(list.fieldNameData ?? []).map((f) => ({
+			field: f.value,
+			label: f.displayValue || f.value,
+			isReference: f.isFieldReferenceType ?? false,
+			referenceTable: f.referenceDataKey ?? undefined,
+		})),
+	);
+}
+
+export type SaveListColumnsVariables = {
+	/** Table whose column preference is being saved. */
+	table: string;
+	/** Field names to persist as the displayed columns, in order. */
+	fields: string[];
+	/** List view the preference applies to. */
+	view?: string;
+};
+
+/**
+ * Persist a table's selected column set as the current user's personalized
+ * list layout. PATCHes `/api/now/ui/personalize_columns/{table}` with the
+ * field list as `sysparm_fields` (comma-joined, order preserved). A later
+ * `getListLayout` fetch with no explicit `columns` override picks up this
+ * preference as its default.
+ */
+export async function saveListColumns(
+	variables: SaveListColumnsVariables,
+): Promise<void> {
+	const http = await getHttp();
+	await http.request(
+		`/api/now/ui/personalize_columns/${encodeURIComponent(variables.table)}`,
+		"PATCH",
+		{
+			params: {
+				sysparm_fields: variables.fields.join(","),
+				sysparm_view: variables.view ?? "",
+				sysparm_relationship_id: "",
+			},
+		},
+	);
 }
 
 /**

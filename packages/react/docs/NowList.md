@@ -140,6 +140,14 @@ Sort state: a field and direction.
 | --- | --- | --- | --- | --- |
 | `field` | `string` | Yes | - | Field name to order by. |
 | `dir` | `'asc' \| 'desc'` | Yes | - | Ascending or descending. |
+
+### `NowListColumnsChangeEvent`
+
+Passed to `onColumnsChange` alongside the new column list. Call `preventDefault()` to skip NowList's default save (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`) and refetch. The default runs whenever `preventDefault()` isn't called, including when `onColumnsChange` itself is omitted.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preventDefault` | `() => void` | Yes | - | Skip the default save + refetch. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Columns
@@ -183,6 +191,48 @@ All four exist in both modes; the difference is only where the work happens.
   group. Data mode groups the rows you passed.
 - **Paging** — table mode only. `defaultLimit` sets the initial page size and
   `pageSizeOptions` fills the selector. `paginated={false}` drops the footer.
+
+## Editing columns
+
+Table mode only. The list actions menu (gear icon) gets an "Edit columns" item
+that opens an Available/Selected transfer list — every field on the table
+(fetched via `fetchAvailableColumns` from `@servicenow/core-components`) on the
+left, the columns currently shown on the right. Click (Ctrl/Cmd- or
+Shift-click for multiple) an item and use the `>`/`<` buttons to move it
+between the two lists, and `↑`/`↓` to reorder the Selected list; double-click
+or Enter transfers the focused item directly.
+
+By default, saving persists the selection server-side (`saveListColumns` —
+PATCH `/api/now/ui/personalize_columns/{table}`) and refetches, so the list
+reflects it immediately:
+
+```tsx
+<NowList table="incident" view="itam_workspace" />
+```
+
+Pass `onColumnsChange` to observe the change, or call `event.preventDefault()`
+to take over persistence yourself (e.g. to save it somewhere other than the
+platform's personalization store). Either way, an explicit `columns` prop
+still wins over whatever the dialog selected — update it in the callback if
+you want the new selection to actually render. A field that was already in
+`columns` keeps its existing definition (`render`, `width`, `align`, …) in
+`newColumns`; only a field newly added from the dialog gets a bare
+`{ field, label }`:
+
+```tsx
+<NowList
+	table="incident"
+	columns={columns}
+	onColumnsChange={(newColumns, event) => {
+		event.preventDefault();
+		setColumns(newColumns);
+	}}
+/>
+```
+
+To build a custom column-selection UI instead of this dialog, call
+`fetchAvailableColumns({ table: "incident" })` directly — it's the same field
+list the dialog uses.
 
 ## Rows
 

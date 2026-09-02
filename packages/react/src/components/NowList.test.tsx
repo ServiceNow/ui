@@ -10,10 +10,19 @@ vi.mock("@servicenow/core-components", async () => {
 	const actual = await vi.importActual<
 		typeof import("@servicenow/core-components")
 	>("@servicenow/core-components");
-	return { ...actual, fetchListFilterChoiceOptionsBatch: vi.fn() };
+	return {
+		...actual,
+		fetchListFilterChoiceOptionsBatch: vi.fn(),
+		fetchAvailableColumns: vi.fn(),
+		saveListColumns: vi.fn(),
+	};
 });
 
-import { fetchListFilterChoiceOptionsBatch } from "@servicenow/core-components";
+import {
+	fetchAvailableColumns,
+	fetchListFilterChoiceOptionsBatch,
+	saveListColumns,
+} from "@servicenow/core-components";
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
 
@@ -58,6 +67,8 @@ beforeEach(() => {
 	// Default: no real choice options, so filter cells fall back to a text
 	// input unless a test explicitly resolves a choice list.
 	vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({});
+	vi.mocked(fetchAvailableColumns).mockResolvedValue([]);
+	vi.mocked(saveListColumns).mockResolvedValue(undefined);
 });
 
 /* ─── data mode ─── */
@@ -1818,6 +1829,867 @@ describe("NowList — list actions gear trigger", () => {
 		);
 		// Radix returns focus to the trigger by default once the menu closes.
 		expect(screen.queryByRole("tooltip")).toBeNull();
+	});
+});
+
+/* ─── table mode: edit columns ─── */
+
+describe("NowList — table mode edit columns", () => {
+	const records = [
+		makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
+	];
+	const layoutColumns = [
+		{
+			name: "number",
+			label: "Number",
+			internalType: "string",
+			sortable: true,
+		},
+	];
+
+	beforeEach(() => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+		]);
+	});
+
+	async function openDialog(extraProps: Record<string, unknown> = {}) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+				{...extraProps}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		return { userEvent, dialog: within(screen.getByRole("dialog")) };
+	}
+
+	it("adds an Edit columns action to the list actions menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		expect(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		).toBeInTheDocument();
+	});
+
+	it("omits the Edit columns action in data mode", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		expect(
+			screen.queryByRole("menuitem", { name: /edit columns/i }),
+		).toBeNull();
+	});
+
+	it("moves a field from Available to Selected with the add button, and saves that order", async () => {
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		const { userEvent, dialog } = await openDialog({ view: "itam_workspace" });
+		await dialog.findByRole("option", { name: "Short description" });
+
+		// "Number" is already picked, so it only shows in Selected.
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Selected columns" }),
+			).getByRole("option", { name: "Number" }),
+		).toBeInTheDocument();
+
+		await userEvent.click(
+			dialog.getByRole("option", { name: "Short description" }),
+		);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /add to selected columns/i }),
+		);
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		expect(saveListColumns).toHaveBeenCalledWith({
+			table: "incident",
+			view: "itam_workspace",
+			fields: ["number", "short_description"],
+		});
+		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("keeps a render-only column (no backing table field) out of the persisted save payload", async () => {
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number" },
+				{
+					field: "actions",
+					label: "Actions",
+					render: () => null,
+				},
+			],
+		});
+		await dialog.findByRole("option", { name: "Short description" });
+
+		// The dialog still shows it — removing it isn't the fix here, sending
+		// its (nonexistent) field name to the platform is.
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Selected columns" }),
+			).getByRole("option", { name: "Actions" }),
+		).toBeInTheDocument();
+
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		expect(vi.mocked(saveListColumns).mock.calls[0][0].fields).toEqual([
+			"number",
+		]);
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("moves a field back to Available with the remove button, disabling Save once nothing is picked", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		const numberOption = await dialog.findByRole("option", {
+			name: "Number",
+		});
+		expect(
+			dialog.getByRole("listbox", { name: "Selected columns" }),
+		).toContainElement(numberOption);
+
+		await userEvent.click(numberOption);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /remove from selected columns/i }),
+		);
+
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Available columns" }),
+			).getByRole("option", { name: "Number" }),
+		).toBeInTheDocument();
+		expect(dialog.getByRole("button", { name: /^save$/i })).toBeDisabled();
+	});
+
+	it("reorders the Selected list with the move up/down buttons", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number" },
+				{ field: "short_description", label: "Short description" },
+				{ field: "state", label: "State" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Number" });
+
+		const selectedLabels = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }))
+				.getAllByRole("option")
+				.map((el) => el.textContent);
+		expect(selectedLabels()).toEqual(["Number", "Short description", "State"]);
+
+		const moveUp = dialog.getByRole("button", { name: /move up/i });
+		const moveDown = dialog.getByRole("button", { name: /move down/i });
+		expect(moveUp).toBeDisabled();
+		expect(moveDown).toBeDisabled();
+
+		await userEvent.click(dialog.getByRole("option", { name: "State" }));
+		expect(moveUp).toBeEnabled();
+		expect(moveDown).toBeDisabled();
+
+		await userEvent.click(moveUp);
+		expect(selectedLabels()).toEqual(["Number", "State", "Short description"]);
+
+		await userEvent.click(moveUp);
+		expect(selectedLabels()).toEqual(["State", "Number", "Short description"]);
+		expect(moveUp).toBeDisabled();
+		expect(moveDown).toBeEnabled();
+
+		await userEvent.click(moveDown);
+		expect(selectedLabels()).toEqual(["Number", "State", "Short description"]);
+	});
+
+	it("transfers multiple Ctrl/Cmd-selected fields at once", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.click(
+			dialog.getByRole("option", { name: "Short description" }),
+		);
+		// user-event's click() doesn't accept a modifier-keys option; fireEvent
+		// lets us set ctrlKey directly on the simulated MouseEvent.
+		fireEvent.click(dialog.getByRole("option", { name: "State" }), {
+			ctrlKey: true,
+		});
+		await userEvent.click(
+			dialog.getByRole("button", { name: /add to selected columns/i }),
+		);
+
+		const selectedBox = dialog.getByRole("listbox", {
+			name: "Selected columns",
+		});
+		const selectedLabels = within(selectedBox)
+			.getAllByRole("option")
+			.map((el) => el.textContent);
+		expect(selectedLabels).toEqual(["Number", "Short description", "State"]);
+
+		// Both moved items stay selected in the destination — not just the
+		// first — so a follow-up transfer (button or arrow key) can move the
+		// whole batch back together in one action.
+		expect(
+			within(selectedBox).getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "true");
+		expect(
+			within(selectedBox).getByRole("option", { name: "State" }),
+		).toHaveAttribute("aria-selected", "true");
+
+		await userEvent.click(
+			dialog.getByRole("button", { name: /remove from selected columns/i }),
+		);
+		const availableLabels = within(
+			dialog.getByRole("listbox", { name: "Available columns" }),
+		)
+			.getAllByRole("option")
+			.map((el) => el.textContent);
+		expect(availableLabels).toEqual(["Short description", "State"]);
+	});
+
+	it("shift-clicks a contiguous range in the Available list", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.click(
+			dialog.getByRole("option", { name: "Short description" }),
+		);
+		// user-event's click() doesn't accept a modifier-keys option; fireEvent
+		// lets us set shiftKey directly on the simulated MouseEvent.
+		fireEvent.click(dialog.getByRole("option", { name: "State" }), {
+			shiftKey: true,
+		});
+
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "true");
+		expect(dialog.getByRole("option", { name: "State" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+	});
+
+	it("shift-clicks a single field instead of ranging, once the anchor is filtered out of view", async () => {
+		// "Bravo" and "Charlie" share an "r" that "Alpha" and "Delta" don't —
+		// searching "r" hides the anchor ("Alpha") while leaving 2+ items
+		// visible, with the clicked field ("Bravo") not last in that filtered
+		// list. That combination is what exposes the bug: a stale anchor
+		// resolves to index -1, and slicing from -1 up to a non-last index
+		// silently produces an empty range instead of the clicked field.
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{ field: "alpha", label: "Alpha", isReference: false },
+			{ field: "bravo", label: "Bravo", isReference: false },
+			{ field: "charlie", label: "Charlie", isReference: false },
+			{ field: "delta", label: "Delta", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Alpha" });
+
+		// Plain click sets the range anchor to "Alpha".
+		await userEvent.click(dialog.getByRole("option", { name: "Alpha" }));
+
+		// Search hides the anchor from the rendered items, without clearing it,
+		// leaving "Bravo" (not last) and "Charlie" visible.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"r",
+		);
+		expect(dialog.queryByRole("option", { name: "Alpha" })).toBeNull();
+		expect(dialog.getByRole("option", { name: "Bravo" })).toBeInTheDocument();
+		expect(dialog.getByRole("option", { name: "Charlie" })).toBeInTheDocument();
+
+		// Shift-clicking "Bravo" now has no valid anchor to range from — it
+		// should fall back to selecting just "Bravo", not an empty slice.
+		fireEvent.click(dialog.getByRole("option", { name: "Bravo" }), {
+			shiftKey: true,
+		});
+		expect(dialog.getByRole("option", { name: "Bravo" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(dialog.getByRole("option", { name: "Bravo" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(dialog.getByRole("option", { name: "Alpha" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+		expect(dialog.getByRole("option", { name: "Charlie" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+		expect(dialog.getByRole("option", { name: "Delta" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+	});
+
+	it("navigates and selects with the keyboard (arrows, space, enter)", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+		const available = dialog.getByRole("listbox", {
+			name: "Available columns",
+		});
+
+		await userEvent.click(available);
+		await userEvent.keyboard("{ArrowDown}"); // focus + select "Short description"
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "true");
+
+		await userEvent.keyboard("{ArrowDown}"); // plain Arrow moves focus AND replaces the selection with "State"
+		expect(dialog.getByRole("option", { name: "State" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "false");
+
+		await userEvent.keyboard(" "); // Space toggles the focused option off
+		expect(dialog.getByRole("option", { name: "State" })).toHaveAttribute(
+			"aria-selected",
+			"false",
+		);
+		await userEvent.keyboard(" "); // …and back on
+		expect(dialog.getByRole("option", { name: "State" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+
+		await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}"); // extends the range back to "Short description"
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "true");
+		expect(dialog.getByRole("option", { name: "State" })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+
+		await userEvent.keyboard("{Enter}"); // activates the focused option ("Short description")
+
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Selected columns" }),
+			).getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+	});
+
+	it("scrolls the active option into view as arrow navigation moves it", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const scrollIntoView = vi.spyOn(
+			Element.prototype,
+			"scrollIntoView",
+		) as unknown as ReturnType<typeof vi.fn>;
+		try {
+			const { userEvent, dialog } = await openDialog();
+			const available = dialog.getByRole("listbox", {
+				name: "Available columns",
+			});
+			await within(available).findByRole("option", {
+				name: "Short description",
+			});
+
+			await userEvent.click(available);
+			scrollIntoView.mockClear();
+			await userEvent.keyboard("{ArrowDown}");
+
+			expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+			const scrolledOption = scrollIntoView.mock.contexts[0] as HTMLElement;
+			expect(scrolledOption).toBe(
+				within(available).getByRole("option", { name: "Short description" }),
+			);
+		} finally {
+			scrollIntoView.mockRestore();
+		}
+	});
+
+	it("moves focus into the destination listbox, onto the transferred item, on every transfer path", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		const available = dialog.getByRole("listbox", {
+			name: "Available columns",
+		});
+		const selected = dialog.getByRole("listbox", { name: "Selected columns" });
+		const activeOptionText = (listbox: HTMLElement) => {
+			const id = listbox.getAttribute("aria-activedescendant");
+			return id ? document.getElementById(id)?.textContent : null;
+		};
+
+		// Button click: Available -> Selected.
+		await userEvent.click(
+			await within(available).findByRole("option", {
+				name: "Short description",
+			}),
+		);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /add to selected columns/i }),
+		);
+		expect(document.activeElement).toBe(selected);
+		expect(activeOptionText(selected)).toBe("Short description");
+
+		// Button click: Selected -> Available (back again).
+		await userEvent.click(
+			within(selected).getByRole("option", { name: "Short description" }),
+		);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /remove from selected columns/i }),
+		);
+		expect(document.activeElement).toBe(available);
+		expect(activeOptionText(available)).toBe("Short description");
+
+		// Double-click: Available -> Selected.
+		await userEvent.dblClick(
+			within(available).getByRole("option", { name: "Short description" }),
+		);
+		expect(document.activeElement).toBe(selected);
+		expect(activeOptionText(selected)).toBe("Short description");
+	});
+
+	it("transfers with ArrowRight/ArrowLeft, contextually per panel", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		const available = dialog.getByRole("listbox", {
+			name: "Available columns",
+		});
+		const selected = dialog.getByRole("listbox", { name: "Selected columns" });
+		await within(available).findByRole("option", {
+			name: "Short description",
+		});
+
+		// ArrowLeft in Available has nowhere to go — a no-op.
+		await userEvent.click(available);
+		await userEvent.keyboard("{ArrowDown}"); // focus + select "Short description"
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(
+			within(available).getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+
+		// ArrowRight transfers the selection to Selected, mirroring the ">" button.
+		await userEvent.keyboard("{ArrowRight}");
+		expect(
+			within(selected).getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+		expect(
+			within(available).queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+
+		// ArrowRight in Selected has nowhere to go — a no-op.
+		await userEvent.click(selected);
+		await userEvent.keyboard("{ArrowDown}{ArrowDown}"); // focus + select "Short description"
+		await userEvent.keyboard("{ArrowRight}");
+		expect(
+			within(selected).getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+
+		// ArrowLeft transfers it back, mirroring the "<" button.
+		await userEvent.keyboard("{ArrowLeft}");
+		expect(
+			within(available).getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+		expect(
+			within(selected).queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+	});
+
+	it("transfers a field directly on double-click", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await userEvent.dblClick(
+			await dialog.findByRole("option", { name: "Short description" }),
+		);
+
+		const selected = within(
+			dialog.getByRole("listbox", { name: "Selected columns" }),
+		);
+		expect(
+			selected.getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+
+		// Double-click also transfers the other way, out of Selected.
+		await userEvent.dblClick(
+			selected.getByRole("option", { name: "Short description" }),
+		);
+		expect(
+			selected.queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Available columns" }),
+			).getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+	});
+
+	it("fires onColumnsChange, and skips the default save when preventDefault is called", async () => {
+		const refetch = vi.fn();
+		const onColumnsChange = vi.fn((_columns, event) => event.preventDefault());
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		const numberRender = () => null;
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number", width: 120, render: numberRender },
+			],
+			onColumnsChange,
+		});
+		await userEvent.click(
+			await dialog.findByRole("option", { name: "Short description" }),
+		);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /add to selected columns/i }),
+		);
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		expect(onColumnsChange).toHaveBeenCalledTimes(1);
+		const [newColumns] = onColumnsChange.mock.calls[0];
+		// "Number" was already in `columns`, with a custom render/width — that
+		// must survive, not get rebuilt into a bare {field, label}.
+		expect(newColumns[0]).toMatchObject({
+			field: "number",
+			width: 120,
+			render: numberRender,
+		});
+		// "Short description" is newly picked, with no prior definition to
+		// carry over.
+		expect(newColumns[1]).toEqual({
+			field: "short_description",
+			label: "Short description",
+		});
+		expect(saveListColumns).not.toHaveBeenCalled();
+		expect(refetch).not.toHaveBeenCalled();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("closes without saving when Cancel is clicked", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+		await userEvent.click(dialog.getByRole("button", { name: /cancel/i }));
+
+		expect(saveListColumns).not.toHaveBeenCalled();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("filters the Available list by the search box", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"short",
+		);
+
+		const available = within(
+			dialog.getByRole("listbox", { name: "Available columns" }),
+		);
+		expect(
+			available.getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+		expect(available.queryByRole("option", { name: "State" })).toBeNull();
+	});
+
+	it("disables Add and drops a pick from Available once the search box filters it out of view", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.click(
+			dialog.getByRole("option", { name: "Short description" }),
+		);
+		const addButton = dialog.getByRole("button", {
+			name: /add to selected columns/i,
+		});
+		expect(addButton).toBeEnabled();
+
+		// The search hides "Short description" without the user ever clicking
+		// Add — the stale pick should be dropped, not silently carried until a
+		// click that would move nothing.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"state",
+		);
+		expect(
+			dialog.queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+		expect(addButton).toBeDisabled();
+
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toHaveAttribute("aria-selected", "false");
+	});
+
+	it("shows an inline error instead of the Available list when the field list fails to load", async () => {
+		vi.mocked(fetchAvailableColumns).mockRejectedValue(
+			new Error("network down"),
+		);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { dialog } = await openDialog();
+
+		expect(await dialog.findByText(/network down/i)).toBeInTheDocument();
+		expect(
+			dialog.queryByRole("listbox", { name: "Available columns" }),
+		).toBeNull();
+		// The Selected list doesn't depend on the fetch, so it still renders.
+		expect(
+			dialog.getByRole("listbox", { name: "Selected columns" }),
+		).toBeInTheDocument();
+	});
+
+	it("shows an inline error and keeps the dialog open when saving fails", async () => {
+		const refetch = vi.fn();
+		vi.mocked(saveListColumns).mockRejectedValue(new Error("save failed"));
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		expect(await dialog.findByText(/save failed/i)).toBeInTheDocument();
+		expect(refetch).not.toHaveBeenCalled();
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+	});
+
+	it("reseeds the Selected list if the consumer's columns change while the dialog is open", async () => {
+		const { waitFor } = await import("@testing-library/react");
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { rerender } = render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number", label: "Number" }]}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /list actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /edit columns/i }),
+		);
+		const dialog = within(screen.getByRole("dialog"));
+		const selected = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }));
+		expect(
+			await selected().findByRole("option", { name: "Number" }),
+		).toBeInTheDocument();
+
+		// The consumer swaps its `columns` prop for a different field set while
+		// the dialog stays open — the dialog shouldn't keep showing the stale
+		// "Number" pick.
+		rerender(
+			<NowList
+				table="incident"
+				columns={[{ field: "state", label: "State" }]}
+			/>,
+		);
+
+		await waitFor(() =>
+			expect(
+				selected().getByRole("option", { name: "State" }),
+			).toBeInTheDocument(),
+		);
+		expect(selected().queryByRole("option", { name: "Number" })).toBeNull();
+	});
+
+	it("doesn't redo metaByField's fallback pass on a render that doesn't change the picked fields or their labels", async () => {
+		// `metaByField` derives its fallback entries from a JSON.parse of a
+		// memoized [field, label] key — a spy on JSON.parse, filtered to that
+		// exact key, tells us whether the memo actually skipped recomputing,
+		// which isn't otherwise observable from outside the component.
+		const parseSpy = vi.spyOn(JSON, "parse");
+		try {
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+			);
+			const { dialog } = await openDialog();
+			await dialog.findByRole("option", { name: "Short description" });
+
+			const expectedKey = JSON.stringify([["number", "Number"]]);
+			const callsForKey = () =>
+				parseSpy.mock.calls.filter((call) => call[0] === expectedKey).length;
+			const before = callsForKey();
+			// Sanity check: the memo actually ran (via this key) at least once
+			// while opening the dialog — otherwise the assertion below would
+			// pass vacuously.
+			expect(before).toBeGreaterThan(0);
+
+			// Sorting the underlying list re-renders GlideBackedList — and with
+			// it, rebuilds `effectiveColumns` as a brand-new array — without
+			// changing any picked field or label. metaByField shouldn't redo its
+			// fallback pass for that. The sort button sits in the table behind
+			// the open dialog, which Radix marks `aria-hidden` — query the raw
+			// DOM node instead of by role.
+			const sortButton = document.querySelector(".ds-list__sort");
+			if (!sortButton) throw new Error("sort button not found");
+			fireEvent.click(sortButton);
+
+			expect(callsForKey()).toBe(before);
+		} finally {
+			parseSpy.mockRestore();
+		}
 	});
 });
 

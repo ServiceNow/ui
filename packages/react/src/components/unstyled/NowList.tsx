@@ -55,6 +55,7 @@ import {
 	ChevronDownIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
+	ChevronUpIcon,
 	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
@@ -63,8 +64,10 @@ import {
 	TrashIcon,
 } from "@radix-ui/react-icons";
 import {
+	type AvailableColumn,
 	type ChoiceDataOption,
 	DEFAULT_LIST_FILTER_OPERATOR,
+	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
 	getListFilterOperator,
 	isListFilterActive,
@@ -75,17 +78,27 @@ import {
 	type ListGroup,
 	type ListRecord,
 	recordMatchesFilters,
+	saveListColumns,
 } from "@servicenow/core-components";
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
 import { cx } from "../../lib/cx";
+import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogTitle,
+} from "./Dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "./DropdownMenu";
+import { Input } from "./Input";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import {
 	Select,
@@ -151,6 +164,18 @@ export type NowListSort = {
 	field: string;
 	/** Ascending or descending. */
 	dir: "asc" | "desc";
+};
+
+/**
+ * Passed to `onColumnsChange` alongside the new column list. Call
+ * `preventDefault()` to skip NowList's default save (`saveListColumns` —
+ * PATCH `/api/now/ui/personalize_columns/{table}`) and refetch. The default
+ * runs whenever `preventDefault()` isn't called, including when
+ * `onColumnsChange` itself is omitted.
+ */
+export type NowListColumnsChangeEvent = {
+	/** Skip the default save + refetch. */
+	preventDefault: () => void;
 };
 
 // The filter model — operators, query building, and record matching — lives in
@@ -262,6 +287,23 @@ export type NowListTableProps = NowListCommonProps & {
 	 * @default [10, 20, 50, 100]
 	 */
 	pageSizeOptions?: number[];
+	/**
+	 * Fired with the new column list when the user saves the "Edit columns"
+	 * dialog (list actions menu, table mode).
+	 *
+	 * By default NowList persists the selection (`saveListColumns` — PATCH
+	 * `/api/now/ui/personalize_columns/{table}`) and refetches. Call
+	 * `event.preventDefault()` to take over persistence yourself. An explicit
+	 * `columns` prop still wins over whatever was selected — update it here if
+	 * you want the new selection to render.
+	 *
+	 * `fetchAvailableColumns` from `@servicenow/core-components` fetches the
+	 * same field list, for building a custom picker.
+	 */
+	onColumnsChange?: (
+		columns: NowListColumn[],
+		event: NowListColumnsChangeEvent,
+	) => void | Promise<void>;
 	records?: never;
 };
 
@@ -280,6 +322,7 @@ export type NowListDataProps = NowListCommonProps & {
 	defaultSort?: never;
 	paginated?: never;
 	pageSizeOptions?: never;
+	onColumnsChange?: never;
 };
 
 export type NowListProps = NowListTableProps | NowListDataProps;
@@ -335,8 +378,11 @@ function GlideBackedList(props: NowListTableProps) {
 		// it thereafter. In table mode grouping is server-side (passed to the
 		// loader below), so the raw prop must not also reach ListView as `groupBy`.
 		defaultGroupBy: initialGroupBy,
+		onColumnsChange,
 		...rest
 	} = props;
+
+	const [columnsDialogOpen, setColumnsDialogOpen] = React.useState(false);
 
 	// `null` means "no explicit sort" — let the platform apply the table's
 	// configured default order, which it reports back as `serverDefaultSort`.
@@ -473,6 +519,51 @@ function GlideBackedList(props: NowListTableProps) {
 		);
 	}
 
+	// Runs the consumer's callback (if any), then — unless it called
+	// `preventDefault()` — persists the selection and refetches. Awaited first
+	// so an async callback can't race the default save.
+	async function handleColumnsSave(
+		fields: string[],
+		metaByField: Map<string, AvailableColumn>,
+		realFields: ReadonlySet<string> | null,
+	): Promise<void> {
+		let defaultPrevented = false;
+		if (onColumnsChange) {
+			// Preserve each field's existing column definition (`render`,
+			// `width`, `align`, …) rather than rebuilding a bare {field, label} —
+			// the docs recommend `setColumns(newColumns)` in this callback, which
+			// would otherwise silently drop a custom cell renderer or width.
+			const currentByField = new Map(
+				(effectiveColumns ?? []).map((col) => [col.field, col]),
+			);
+			const newColumns: NowListColumn[] = fields.map(
+				(field) =>
+					currentByField.get(field) ?? {
+						field,
+						label: metaByField.get(field)?.label ?? field,
+					},
+			);
+			await onColumnsChange(newColumns, {
+				preventDefault: () => {
+					defaultPrevented = true;
+				},
+			});
+		}
+		if (defaultPrevented) {
+			setColumnsDialogOpen(false);
+			return;
+		}
+		// A render-only column (e.g. an "actions" column with no backing table
+		// field) isn't known to the platform — drop it rather than PATCH a
+		// field name personalize_columns can't resolve.
+		const persistedFields = realFields
+			? fields.filter((field) => realFields.has(field))
+			: fields;
+		await saveListColumns({ table, view, fields: persistedFields });
+		setColumnsDialogOpen(false);
+		refetch();
+	}
+
 	if (error) {
 		return (
 			<div className={cx("ds-list", props.className)}>
@@ -519,23 +610,33 @@ function GlideBackedList(props: NowListTableProps) {
 		: undefined;
 
 	return (
-		<ListView
-			records={records}
-			columns={effectiveColumns}
-			sort={activeSort}
-			onSort={handleSort}
-			pagination={pagination}
-			loading={loading}
-			groups={groups}
-			defaultGroupBy={groupBy}
-			onGroupByChange={handleGroupBy}
-			filters={filters}
-			onFilterChange={handleFilterChange}
-			filterDebounceMs={FILTER_DEBOUNCE_MS}
-			table={table}
-			onRefresh={refetch}
-			{...rest}
-		/>
+		<>
+			<ListView
+				records={records}
+				columns={effectiveColumns}
+				sort={activeSort}
+				onSort={handleSort}
+				pagination={pagination}
+				loading={loading}
+				groups={groups}
+				defaultGroupBy={groupBy}
+				onGroupByChange={handleGroupBy}
+				filters={filters}
+				onFilterChange={handleFilterChange}
+				filterDebounceMs={FILTER_DEBOUNCE_MS}
+				table={table}
+				onRefresh={refetch}
+				onEditColumns={() => setColumnsDialogOpen(true)}
+				{...rest}
+			/>
+			<EditColumnsDialog
+				open={columnsDialogOpen}
+				onOpenChange={setColumnsDialogOpen}
+				table={table}
+				currentColumns={effectiveColumns ?? []}
+				onSave={handleColumnsSave}
+			/>
+		</>
 	);
 }
 
@@ -616,6 +717,11 @@ type ListViewProps = NowListCommonProps & {
 	table?: string;
 	/** Re-fetch the list's data (table mode only). Adds "Refresh" to the list actions menu. */
 	onRefresh?: () => void;
+	/**
+	 * Open the "Edit columns" dialog (table mode only). Adds "Edit columns" to
+	 * the list actions menu.
+	 */
+	onEditColumns?: () => void;
 };
 
 /** A run of records sharing the same `groupBy` value. */
@@ -1082,6 +1188,7 @@ function ListView({
 	filterDebounceMs,
 	table,
 	onRefresh,
+	onEditColumns,
 }: ListViewProps) {
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
@@ -1093,7 +1200,8 @@ function ListView({
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
-	const actionsEnabled = filtersEnabled || canRefresh;
+	const canEditColumns = !!onEditColumns;
+	const actionsEnabled = filtersEnabled || canRefresh || canEditColumns;
 
 	// Choice options are only worth fetching for columns the layout has already
 	// told us are choice-backed (`isChoice`, from the same list-layout response
@@ -1331,6 +1439,13 @@ function ListView({
 																		Refresh
 																	</DropdownMenuItem>
 																) : null}
+																{canEditColumns ? (
+																	<DropdownMenuItem
+																		onSelect={() => onEditColumns?.()}
+																	>
+																		Edit columns
+																	</DropdownMenuItem>
+																) : null}
 															</DropdownMenuContent>
 														</DropdownMenu>
 														<TooltipContent>List actions</TooltipContent>
@@ -1496,6 +1611,555 @@ function ListView({
 
 			{pagination ? <Pager {...pagination} /> : null}
 		</div>
+	);
+}
+
+type ColumnListboxItem = { field: string; label: string };
+
+type ColumnListboxProps = {
+	items: ColumnListboxItem[];
+	selected: ReadonlySet<string>;
+	onSelectedChange: (next: ReadonlySet<string>) => void;
+	/** Enter or double-click on an option. */
+	onActivate?: (field: string) => void;
+	/**
+	 * Left/Right arrow pressed while the listbox has focus. Available's
+	 * listbox transfers on `"right"`; Selected's transfers on `"left"` — each
+	 * ignores the direction that doesn't apply to it.
+	 */
+	onArrowTransfer?: (direction: "left" | "right") => void;
+	emptyMessage: string;
+	"aria-label": string;
+};
+
+/** Imperative handle so a transfer can move focus into the destination listbox. */
+type ColumnListboxHandle = {
+	/**
+	 * Give this listbox real DOM focus, mark `fields` as selected (all of
+	 * them — a multi-item transfer keeps every moved item selected, not just
+	 * the first), and the first as the active option.
+	 */
+	focusItems: (fields: string[]) => void;
+};
+
+/**
+ * A multi-select listbox: click selects one, Ctrl/Cmd-click toggles one,
+ * Shift-click (or Shift+Arrow) selects a range — the same model as a native
+ * `<select multiple>`. Up/Down move an `aria-activedescendant` focus (DOM
+ * focus stays on the listbox itself); Left/Right call `onArrowTransfer`;
+ * Enter or a double-click activates an option.
+ */
+const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
+	function ColumnListbox(
+		{
+			items,
+			selected,
+			onSelectedChange,
+			onActivate,
+			onArrowTransfer,
+			emptyMessage,
+			"aria-label": ariaLabel,
+		},
+		ref,
+	) {
+		const baseId = React.useId();
+		const boxRef = React.useRef<HTMLDivElement>(null);
+		const [anchor, setAnchor] = React.useState<string | null>(null);
+		// `null` until the user actually interacts with this listbox — starting
+		// on item 0 would show its focus ring even while, say, the search input
+		// holds real keyboard focus.
+		const [focused, setFocused] = React.useState<string | null>(null);
+		const [hasFocus, setHasFocus] = React.useState(false);
+		// Keep focus on a real item as the item set changes underneath it (search,
+		// a transfer to/from the other list, …) — but only once it's been set.
+		React.useEffect(() => {
+			if (!focused || items.some((item) => item.field === focused)) return;
+			setFocused(items[0]?.field ?? null);
+		}, [items, focused]);
+
+		// Keep the active option in view as Up/Down move it past the edge of a
+		// scrolled listbox.
+		React.useEffect(() => {
+			if (!focused) return;
+			boxRef.current
+				?.querySelector(`#${CSS.escape(`${baseId}-${focused}`)}`)
+				?.scrollIntoView({ block: "nearest" });
+		}, [focused, baseId]);
+
+		React.useImperativeHandle(
+			ref,
+			() => ({
+				focusItems(fields: string[]) {
+					if (fields.length === 0) return;
+					setFocused(fields[0]);
+					setAnchor(fields[0]);
+					// Select every moved item, not just the first — otherwise a
+					// multi-item transfer collapses to one, and (since nothing else
+					// is recorded as picked) a chained transfer right back out finds
+					// nothing to move.
+					onSelectedChange(new Set(fields));
+					boxRef.current?.focus();
+				},
+			}),
+			[onSelectedChange],
+		);
+
+		const indexOf = (field: string) =>
+			items.findIndex((i) => i.field === field);
+
+		function selectOnly(field: string) {
+			onSelectedChange(new Set([field]));
+			setAnchor(field);
+		}
+
+		function toggle(field: string) {
+			const next = new Set(selected);
+			if (next.has(field)) next.delete(field);
+			else next.add(field);
+			onSelectedChange(next);
+			setAnchor(field);
+		}
+
+		function selectRange(field: string) {
+			// A stale anchor (removed by search or a transfer since it was set)
+			// resolves to -1 and would slice from the wrong end — fall back to a
+			// single selection instead of ranging from a nonexistent item.
+			const from = anchor ? indexOf(anchor) : -1;
+			if (from === -1) {
+				selectOnly(field);
+				return;
+			}
+			const to = indexOf(field);
+			const [lo, hi] = from <= to ? [from, to] : [to, from];
+			onSelectedChange(new Set(items.slice(lo, hi + 1).map((i) => i.field)));
+		}
+
+		function handleOptionClick(e: React.MouseEvent, field: string) {
+			boxRef.current?.focus();
+			setFocused(field);
+			if (e.shiftKey) selectRange(field);
+			else if (e.metaKey || e.ctrlKey) toggle(field);
+			else selectOnly(field);
+		}
+
+		function handleKeyDown(e: React.KeyboardEvent) {
+			if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+				e.preventDefault();
+				const current = focused ? indexOf(focused) : -1;
+				const next =
+					items[
+						e.key === "ArrowDown"
+							? Math.min(items.length - 1, current + 1)
+							: Math.max(0, current - 1)
+					];
+				if (!next) return;
+				setFocused(next.field);
+				if (e.shiftKey) selectRange(next.field);
+				else selectOnly(next.field);
+			} else if (e.key === " ") {
+				e.preventDefault();
+				if (focused) toggle(focused);
+			} else if (e.key === "Enter" && focused) {
+				onActivate?.(focused);
+			} else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+				e.preventDefault();
+				onArrowTransfer?.(e.key === "ArrowRight" ? "right" : "left");
+			}
+		}
+
+		return (
+			<div
+				ref={boxRef}
+				className="ds-list-columns__box"
+				role="listbox"
+				aria-multiselectable="true"
+				aria-label={ariaLabel}
+				aria-activedescendant={focused ? `${baseId}-${focused}` : undefined}
+				tabIndex={0}
+				onKeyDown={handleKeyDown}
+				onFocus={() => setHasFocus(true)}
+				onBlur={() => setHasFocus(false)}
+			>
+				{items.map((item) => (
+					<div
+						key={item.field}
+						id={`${baseId}-${item.field}`}
+						role="option"
+						aria-selected={selected.has(item.field)}
+						data-focused={(hasFocus && focused === item.field) || undefined}
+						className="ds-list-columns__option"
+						onClick={(e) => handleOptionClick(e, item.field)}
+						onDoubleClick={() => onActivate?.(item.field)}
+					>
+						{item.label}
+					</div>
+				))}
+				{items.length === 0 ? (
+					<div className="ds-list-columns__status">{emptyMessage}</div>
+				) : null}
+			</div>
+		);
+	},
+);
+
+/** Move every `field in moving` up (or down) past its nearest non-moving neighbor, in one pass — keeps a contiguous block moving together and preserves relative order among non-contiguous picks. */
+function shiftFields(
+	fields: string[],
+	moving: ReadonlySet<string>,
+	direction: "up" | "down",
+): string[] {
+	const next = [...fields];
+	if (direction === "up") {
+		for (let i = 1; i < next.length; i++) {
+			if (moving.has(next[i]) && !moving.has(next[i - 1])) {
+				[next[i - 1], next[i]] = [next[i], next[i - 1]];
+			}
+		}
+	} else {
+		for (let i = next.length - 2; i >= 0; i--) {
+			if (moving.has(next[i]) && !moving.has(next[i + 1])) {
+				[next[i], next[i + 1]] = [next[i + 1], next[i]];
+			}
+		}
+	}
+	return next;
+}
+
+type EditColumnsDialogProps = {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	/** Table to list available fields for. */
+	table: string;
+	/** The columns currently rendered — seeds the dialog's initial picks. */
+	currentColumns: NowListColumn[];
+	/**
+	 * The picked fields, top-to-bottom as arranged in the dialog. `realFields`
+	 * is the set of fields `fetchAvailableColumns` actually reported for the
+	 * table — `null` if that fetch hasn't resolved — for telling a real column
+	 * apart from a render-only one (e.g. an "actions" column) that has no
+	 * server-known field to persist.
+	 */
+	onSave: (
+		fields: string[],
+		metaByField: Map<string, AvailableColumn>,
+		realFields: ReadonlySet<string> | null,
+	) => void | Promise<void>;
+};
+
+/**
+ * "Edit columns" — an Available/Selected transfer list (every field on the
+ * table, via `fetchAvailableColumns`, versus the columns currently shown),
+ * with `>`/`<` to move fields between the two and `↑`/`↓` to reorder the
+ * Selected list. Mirrors a classic dual-listbox column picker.
+ */
+function EditColumnsDialog({
+	open,
+	onOpenChange,
+	table,
+	currentColumns,
+	onSave,
+}: EditColumnsDialogProps) {
+	const availableBoxRef = React.useRef<ColumnListboxHandle>(null);
+	const selectedBoxRef = React.useRef<ColumnListboxHandle>(null);
+	const [available, setAvailable] = React.useState<AvailableColumn[] | null>(
+		null,
+	);
+	const [loadError, setLoadError] = React.useState<string | null>(null);
+	const [pickedFields, setPickedFields] = React.useState<string[]>([]);
+	const [search, setSearch] = React.useState("");
+	const [saving, setSaving] = React.useState(false);
+	const [saveError, setSaveError] = React.useState<string | null>(null);
+	const [availablePicked, setAvailablePicked] = React.useState<
+		ReadonlySet<string>
+	>(new Set());
+	const [selectedPicked, setSelectedPicked] = React.useState<
+		ReadonlySet<string>
+	>(new Set());
+
+	// `currentColumns` is a fresh array every render — key on its field list's
+	// content instead of the array itself, so the reseed below only reruns
+	// when the fields actually change (dialog open, or the consumer's columns
+	// changing under it) rather than on every keystroke.
+	const currentFieldsKey = React.useMemo(
+		() => JSON.stringify(currentColumns.map((col) => col.field)),
+		[currentColumns],
+	);
+
+	// Re-seed the picks and re-fetch the field list whenever the dialog opens
+	// or the current fields change, so a stale pick (from a previous open, or
+	// a column changed elsewhere) never lingers.
+	React.useEffect(() => {
+		if (!open) return;
+		setPickedFields(JSON.parse(currentFieldsKey));
+		setSearch("");
+		setSaveError(null);
+		setAvailable(null);
+		setLoadError(null);
+		setAvailablePicked(new Set());
+		setSelectedPicked(new Set());
+		let cancelled = false;
+		fetchAvailableColumns({ table })
+			.then((cols) => {
+				if (!cancelled) setAvailable(cols);
+			})
+			.catch((e: unknown) => {
+				if (!cancelled)
+					setLoadError(e instanceof Error ? e.message : String(e));
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [open, table, currentFieldsKey]);
+
+	// Only the [field, label] pairs the fallback below reads — content-keyed
+	// so this (and `metaByField`) don't rebuild every time `GlideBackedList`
+	// re-renders for an unrelated reason (sort, filter, paging, …), since
+	// `currentColumns` is a fresh array on every one of those renders even
+	// when its actual fields and labels haven't changed.
+	const currentColumnsLabelKey = React.useMemo(
+		() =>
+			JSON.stringify(
+				currentColumns.map((col) => [col.field, columnLabelText(col)]),
+			),
+		[currentColumns],
+	);
+
+	// `available` may not know about a field that's currently shown (e.g. the
+	// consumer's own `columns` prop names one the picker doesn't offer) — keep
+	// it as its own entry instead of letting it silently vanish.
+	const metaByField = React.useMemo(() => {
+		const map = new Map<string, AvailableColumn>();
+		for (const col of available ?? []) map.set(col.field, col);
+		const currentFieldLabels: [string, string][] = JSON.parse(
+			currentColumnsLabelKey,
+		);
+		for (const [field, label] of currentFieldLabels) {
+			if (!map.has(field)) {
+				map.set(field, { field, label, isReference: false });
+			}
+		}
+		return map;
+	}, [available, currentColumnsLabelKey]);
+	const labelOf = (field: string) => metaByField.get(field)?.label ?? field;
+	// Unlike `metaByField`, this doesn't carry the synthetic fallback entries
+	// above — it's specifically the fields the table actually has, for telling
+	// a real column apart from a render-only one when saving.
+	const realFields = React.useMemo(
+		() => (available ? new Set(available.map((col) => col.field)) : null),
+		[available],
+	);
+
+	const pickedSet = React.useMemo(() => new Set(pickedFields), [pickedFields]);
+	const needle = search.trim().toLowerCase();
+	const availableItems: ColumnListboxItem[] = Array.from(metaByField.keys())
+		.filter((field) => !pickedSet.has(field))
+		.filter((field) => {
+			if (!needle) return true;
+			const label = labelOf(field).toLowerCase();
+			return label.includes(needle) || field.toLowerCase().includes(needle);
+		})
+		.map((field) => ({ field, label: labelOf(field) }));
+	const selectedItems: ColumnListboxItem[] = pickedFields.map((field) => ({
+		field,
+		label: labelOf(field),
+	}));
+
+	// `availablePicked` can otherwise hold a field the search box (or a
+	// transfer) has since hidden from `availableItems` — drop it as soon as
+	// that happens, so the "Add" button's enabled state always matches what a
+	// click would actually move, instead of silently moving nothing.
+	const availableFields = React.useMemo(
+		() => new Set(availableItems.map((item) => item.field)),
+		[availableItems],
+	);
+	React.useEffect(() => {
+		setAvailablePicked((prev) => {
+			const next = new Set(
+				[...prev].filter((field) => availableFields.has(field)),
+			);
+			return next.size === prev.size ? prev : next;
+		});
+	}, [availableFields]);
+
+	function addPicked() {
+		if (availablePicked.size === 0) return;
+		const toAdd = availableItems
+			.map((item) => item.field)
+			.filter((field) => availablePicked.has(field));
+		setPickedFields((prev) => [...prev, ...toAdd]);
+		setAvailablePicked(new Set());
+		// Follow the moved item(s) into Selected, so keyboard use can continue
+		// there without an extra Tab.
+		selectedBoxRef.current?.focusItems(toAdd);
+	}
+
+	function removePicked() {
+		if (selectedPicked.size === 0) return;
+		const toRemove = pickedFields.filter((field) => selectedPicked.has(field));
+		setPickedFields((prev) =>
+			prev.filter((field) => !selectedPicked.has(field)),
+		);
+		setSelectedPicked(new Set());
+		availableBoxRef.current?.focusItems(toRemove);
+	}
+
+	const canMoveUp = pickedFields.some(
+		(field, i) =>
+			i > 0 &&
+			selectedPicked.has(field) &&
+			!selectedPicked.has(pickedFields[i - 1]),
+	);
+	const canMoveDown = pickedFields.some(
+		(field, i) =>
+			i < pickedFields.length - 1 &&
+			selectedPicked.has(field) &&
+			!selectedPicked.has(pickedFields[i + 1]),
+	);
+
+	async function handleSave() {
+		setSaving(true);
+		setSaveError(null);
+		try {
+			await onSave(pickedFields, metaByField, realFields);
+		} catch (e) {
+			setSaveError(e instanceof Error ? e.message : String(e));
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="ds-list-columns">
+				<DialogTitle>Edit columns</DialogTitle>
+				<DialogDescription>
+					Choose which fields show as columns, and in what order.
+				</DialogDescription>
+				<div className="ds-list-columns__panels">
+					<div className="ds-list-columns__panel">
+						<span className="ds-list-columns__panel-label">Available</span>
+						<Input
+							value={search}
+							onChange={(e) => setSearch(e.target.value)}
+							placeholder="Find a column"
+							aria-label="Find a column"
+						/>
+						{loadError ? (
+							<div className="ds-list-columns__status ds-list-columns__status--error">
+								Couldn't load the field list: {loadError}
+							</div>
+						) : available === null ? (
+							<div className="ds-list-columns__status">Loading fields…</div>
+						) : (
+							<ColumnListbox
+								ref={availableBoxRef}
+								items={availableItems}
+								selected={availablePicked}
+								onSelectedChange={setAvailablePicked}
+								onActivate={(field) => {
+									setPickedFields((prev) => [...prev, field]);
+									setAvailablePicked(new Set());
+									selectedBoxRef.current?.focusItems([field]);
+								}}
+								onArrowTransfer={(direction) => {
+									if (direction === "right") addPicked();
+								}}
+								emptyMessage="No matching columns."
+								aria-label="Available columns"
+							/>
+						)}
+					</div>
+					<div className="ds-list-columns__transfer">
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Add to selected columns"
+							disabled={availablePicked.size === 0}
+							onClick={addPicked}
+						>
+							<ChevronRightIcon />
+						</Button>
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Remove from selected columns"
+							disabled={selectedPicked.size === 0}
+							onClick={removePicked}
+						>
+							<ChevronLeftIcon />
+						</Button>
+					</div>
+					<div className="ds-list-columns__panel">
+						<span className="ds-list-columns__panel-label">Selected</span>
+						<ColumnListbox
+							ref={selectedBoxRef}
+							items={selectedItems}
+							selected={selectedPicked}
+							onSelectedChange={setSelectedPicked}
+							onActivate={(field) => {
+								setPickedFields((prev) => prev.filter((f) => f !== field));
+								setSelectedPicked(new Set());
+								availableBoxRef.current?.focusItems([field]);
+							}}
+							onArrowTransfer={(direction) => {
+								if (direction === "left") removePicked();
+							}}
+							emptyMessage="No columns selected."
+							aria-label="Selected columns"
+						/>
+					</div>
+					<div className="ds-list-columns__transfer">
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Move up"
+							disabled={!canMoveUp}
+							onClick={() =>
+								setPickedFields((prev) =>
+									shiftFields(prev, selectedPicked, "up"),
+								)
+							}
+						>
+							<ChevronUpIcon />
+						</Button>
+						<Button
+							type="button"
+							iconOnly
+							aria-label="Move down"
+							disabled={!canMoveDown}
+							onClick={() =>
+								setPickedFields((prev) =>
+									shiftFields(prev, selectedPicked, "down"),
+								)
+							}
+						>
+							<ChevronDownIcon />
+						</Button>
+					</div>
+				</div>
+				{saveError ? (
+					<div className="ds-list-columns__status ds-list-columns__status--error">
+						Couldn't save columns: {saveError}
+					</div>
+				) : null}
+				<DialogFooter>
+					<Button
+						type="button"
+						variant="secondary"
+						onClick={() => onOpenChange(false)}
+					>
+						Cancel
+					</Button>
+					<Button
+						type="button"
+						onClick={handleSave}
+						disabled={saving || pickedFields.length === 0}
+					>
+						{saving ? "Saving…" : "Save"}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 

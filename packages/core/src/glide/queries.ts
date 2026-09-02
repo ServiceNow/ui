@@ -619,3 +619,38 @@ export const SN_RECORD_LIST_GROUPED_QUERY = /* GraphQL */ `
         }
     }
 `;
+
+/* ─── available columns picker (fieldNameListDataRetriever) ─── */
+
+export const SN_FIELD_NAME_LIST_OPERATION_NAME = "snListSelector";
+
+/**
+ * `fieldNameListDataRetriever` — every field available on a table, independent
+ * of what the current list layout displays. The table rides in as
+ * `referenceFieldTableName`, with `tableName` sent blank — see
+ * {@link fetchAvailableColumns} in `api.ts`.
+ */
+export const SN_FIELD_NAME_LIST_QUERY = /* GraphQL */ `
+    query snListSelector(
+        $tableName: String!
+        $referenceFieldTableName: String!
+        $allowExtendedFields: Boolean
+    ) {
+        GlideLayout_Query {
+            fieldNameListDataRetriever(
+                tableName: $tableName
+                referenceFieldTableName: $referenceFieldTableName
+                allowExtendedFields: $allowExtendedFields
+            ) {
+                fieldGlideList {
+                    fieldNameData {
+                        value
+                        displayValue: label
+                        isFieldReferenceType
+                        referenceDataKey
+                    }
+                }
+            }
+        }
+    }
+`;

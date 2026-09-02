@@ -244,6 +244,32 @@ export type GraphQLRecordListResponse = {
 	errors?: GraphQLError[];
 };
 
+/* ─── available columns picker (fieldNameListDataRetriever) ─── */
+
+/** One field entry from the `fieldNameListDataRetriever` backend. */
+export type RawFieldNameData = {
+	value: string;
+	displayValue?: string | null;
+	isFieldReferenceType?: boolean;
+	referenceDataKey?: string | null;
+};
+
+/** One table's field list, as returned by `fieldNameListDataRetriever`. */
+export type FieldNameListEntry = {
+	fieldNameData?: RawFieldNameData[] | null;
+};
+
+export type GraphQLFieldNameListResponse = {
+	data?: {
+		GlideLayout_Query?: {
+			fieldNameListDataRetriever?: {
+				fieldGlideList?: FieldNameListEntry[] | null;
+			} | null;
+		};
+	};
+	errors?: GraphQLError[];
+};
+
 /* ─── form UI actions ─── */
 
 /**

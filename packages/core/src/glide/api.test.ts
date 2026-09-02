@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
 	deleteRecord,
 	executeFormAction,
+	fetchAvailableColumns,
 	fetchChoiceData,
 	fetchChoiceDataBatch,
 	fetchFormActions,
@@ -16,6 +17,7 @@ import {
 	insertRecord,
 	runDataLookup,
 	type SnHttpClient,
+	saveListColumns,
 	serializeFormFields,
 	setHttpClient,
 	updateRecord,
@@ -23,6 +25,7 @@ import {
 import {
 	NOW_UI_FORM_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
+	SN_FIELD_NAME_LIST_OPERATION_NAME,
 	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_REFERENCE_DATA_OPERATION_NAME,
@@ -1315,5 +1318,157 @@ describe("fetchRecordList", () => {
 		await expect(fetchRecordList({ table: "t" })).rejects.toThrow(
 			"missing getListLayout",
 		);
+	});
+});
+
+/* ─── fetchAvailableColumns ─── */
+
+describe("fetchAvailableColumns", () => {
+	const FIELD_LIST_GQL = {
+		data: {
+			GlideLayout_Query: {
+				fieldNameListDataRetriever: {
+					fieldGlideList: [
+						{
+							fieldNameData: [
+								{ value: "number", displayValue: "Number" },
+								{
+									value: "caller_id",
+									displayValue: "Caller",
+									isFieldReferenceType: true,
+									referenceDataKey: "sys_user",
+								},
+							],
+						},
+					],
+				},
+			},
+		},
+	};
+
+	it("POSTs the snListSelector operation, with table as referenceFieldTableName and tableName blank", async () => {
+		const { client, calls } = fakeClient(FIELD_LIST_GQL);
+		setHttpClient(client);
+		await fetchAvailableColumns({ table: "incident" });
+		expect(calls[0].url).toBe("/api/now/graphql");
+		expect(calls[0].method).toBe("POST");
+		const data = (calls[0].opts as any).data;
+		expect(data.operationName).toBe(SN_FIELD_NAME_LIST_OPERATION_NAME);
+		expect(data.variables).toEqual({
+			tableName: "",
+			referenceFieldTableName: "incident",
+			allowExtendedFields: true,
+		});
+	});
+
+	it("sends allowExtendedFields: false when explicitly opted out", async () => {
+		const { client, calls } = fakeClient(FIELD_LIST_GQL);
+		setHttpClient(client);
+		await fetchAvailableColumns({
+			table: "incident",
+			allowExtendedFields: false,
+		});
+		expect((calls[0].opts as any).data.variables.allowExtendedFields).toBe(
+			false,
+		);
+	});
+
+	it("maps each field, flattening across fieldGlideList entries", async () => {
+		const { client } = fakeClient(FIELD_LIST_GQL);
+		setHttpClient(client);
+		const columns = await fetchAvailableColumns({ table: "incident" });
+		expect(columns).toEqual([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "caller_id",
+				label: "Caller",
+				isReference: true,
+				referenceTable: "sys_user",
+			},
+		]);
+	});
+
+	it("falls back to the field name when displayValue is empty", async () => {
+		const { client } = fakeClient({
+			data: {
+				GlideLayout_Query: {
+					fieldNameListDataRetriever: {
+						fieldGlideList: [
+							{ fieldNameData: [{ value: "number", displayValue: "" }] },
+						],
+					},
+				},
+			},
+		});
+		setHttpClient(client);
+		const columns = await fetchAvailableColumns({ table: "incident" });
+		expect(columns[0]).toEqual({
+			field: "number",
+			label: "number",
+			isReference: false,
+		});
+	});
+
+	it("returns an empty array when fieldGlideList is missing", async () => {
+		const { client } = fakeClient({
+			data: { GlideLayout_Query: { fieldNameListDataRetriever: {} } },
+		});
+		setHttpClient(client);
+		expect(await fetchAvailableColumns({ table: "incident" })).toEqual([]);
+	});
+
+	it("throws on GraphQL errors", async () => {
+		const { client } = fakeClient({ errors: [{ message: "bad" }] });
+		setHttpClient(client);
+		await expect(fetchAvailableColumns({ table: "incident" })).rejects.toThrow(
+			"GraphQL error",
+		);
+	});
+});
+
+/* ─── saveListColumns ─── */
+
+describe("saveListColumns", () => {
+	it("PATCHes the personalize_columns endpoint for the table", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await saveListColumns({
+			table: "incident",
+			fields: ["number", "short_description"],
+		});
+		expect(calls[0].url).toBe("/api/now/ui/personalize_columns/incident");
+		expect(calls[0].method).toBe("PATCH");
+	});
+
+	it("comma-joins fields (in order) as sysparm_fields, and defaults sysparm_view to empty", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await saveListColumns({
+			table: "incident",
+			fields: ["number", "short_description"],
+		});
+		expect((calls[0].opts as any).params).toEqual({
+			sysparm_fields: "number,short_description",
+			sysparm_view: "",
+			sysparm_relationship_id: "",
+		});
+	});
+
+	it("sends the view when provided", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await saveListColumns({
+			table: "incident",
+			fields: ["number"],
+			view: "itam_workspace",
+		});
+		expect((calls[0].opts as any).params.sysparm_view).toBe("itam_workspace");
+	});
+
+	it("URL-encodes the table name", async () => {
+		const { client, calls } = fakeClient({});
+		setHttpClient(client);
+		await saveListColumns({ table: "my table", fields: [] });
+		expect(calls[0].url).toContain("my%20table");
 	});
 });

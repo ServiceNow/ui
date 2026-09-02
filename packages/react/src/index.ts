@@ -76,6 +76,7 @@ export {
 export {
 	NowList,
 	type NowListColumn,
+	type NowListColumnsChangeEvent,
 	type NowListCommonProps,
 	type NowListDataProps,
 	type NowListProps,

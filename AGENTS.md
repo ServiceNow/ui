@@ -176,6 +176,7 @@ two mutually-exclusive modes.
 | `defaultLimit` | `number` | no | Initial page size. Defaults to `50`. |
 | `paginated` | `boolean` | no | Show the pager footer. Defaults to `true`. |
 | `pageSizeOptions` | `number[]` | no | "Records per page" options. Defaults to `[10, 20, 50, 100]`. |
+| `onColumnsChange` | `(columns, event) => void \| Promise<void>` | no | Fired when the user saves the "Edit columns" dialog (list actions menu, table mode only). By default NowList persists the selection itself (`saveListColumns` → PATCH `/api/now/ui/personalize_columns/{table}`) and refetches; call `event.preventDefault()` to take over persistence. An explicit `columns` prop still wins over whatever was picked — update it here if you want the selection to actually render. To build a custom picker instead of this dialog, call `fetchAvailableColumns` from `@servicenow/core-components` directly. |
 
 **Data mode** — BYO rows (already fetched / in memory). No Glide call.
 
