@@ -60,6 +60,8 @@ import {
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
 	GearIcon,
+	MixerHorizontalIcon,
+	ReloadIcon,
 	StackIcon,
 	TrashIcon,
 } from "@radix-ui/react-icons";
@@ -195,6 +197,9 @@ export type NowListFilters = ListFilters;
  */
 const FILTER_DEBOUNCE_MS = 300;
 
+/** Hover/focus delay for every tooltip in the list. */
+const TOOLTIP_DELAY_MS = 300;
+
 /** Count the applied filters in a filter map (drives the toggle badge). */
 function activeFilterCount(filters: NowListFilters | undefined): number {
 	if (!filters) return 0;
@@ -239,7 +244,7 @@ export type NowListCommonProps = {
 	defaultGroupBy?: string;
 	/**
 	 * Hide per-column filtering. By default the list shows a filter row below the
-	 * header (toggleable via "Show/Hide filters" in the list actions menu) where
+	 * header (toggleable via the "Show/Hide filters" toolbar button) where
 	 * each column gets an operator (`is`, `contains`, `is empty`, …) and a value,
 	 * plus a remove button once applied. Filtering is server-side in table mode
 	 * (composed into the query) and client-side in data mode. Set `hideFilter` to
@@ -290,7 +295,7 @@ export type NowListTableProps = NowListCommonProps & {
 	pageSizeOptions?: number[];
 	/**
 	 * Fired with the new column list when the user saves the "Edit columns"
-	 * dialog (list actions menu, table mode).
+	 * dialog (table mode).
 	 *
 	 * By default NowList persists the selection (`saveListColumns` — PATCH
 	 * `/api/now/ui/personalize_columns/{table}`) and refetches. Call
@@ -716,12 +721,9 @@ type ListViewProps = NowListCommonProps & {
 	 * up choice options per column. Undefined in data mode (no table to query).
 	 */
 	table?: string;
-	/** Re-fetch the list's data (table mode only). Adds "Refresh" to the list actions menu. */
+	/** Re-fetch the list's data (table mode only). Adds a "Refresh" toolbar button. */
 	onRefresh?: () => void;
-	/**
-	 * Open the "Edit columns" dialog (table mode only). Adds "Edit columns" to
-	 * the list actions menu.
-	 */
+	/** Open the "Edit columns" dialog (table mode only). Adds an "Edit columns" toolbar button. */
 	onEditColumns?: () => void;
 };
 
@@ -1173,6 +1175,49 @@ function ColumnFilter({
 	);
 }
 
+/**
+ * Icon-only action button with a tooltip: Refresh, Edit columns, Show/Hide
+ * filters, and Clear all filters. `label` is used as both the button's
+ * `aria-label` and the tooltip's content. Requires an ancestor
+ * `TooltipProvider`.
+ */
+function ListActionButton({
+	label,
+	icon,
+	badge,
+	pressed,
+	className = "ds-list__toolbar-btn",
+	onClick,
+}: {
+	label: string;
+	icon: React.ReactNode;
+	/** Extra content after the icon (e.g. the applied-filter-count badge). */
+	badge?: React.ReactNode;
+	/** Marks this as a toggle button — adds `aria-pressed`. */
+	pressed?: boolean;
+	className?: string;
+	onClick: () => void;
+}) {
+	return (
+		<Tooltip>
+			<TooltipTrigger asChild>
+				<Button
+					variant="ghost"
+					iconOnly
+					className={className}
+					aria-label={label}
+					aria-pressed={pressed}
+					onClick={onClick}
+				>
+					{icon}
+					{badge}
+				</Button>
+			</TooltipTrigger>
+			<TooltipContent>{label}</TooltipContent>
+		</Tooltip>
+	);
+}
+
 function ListView({
 	records,
 	columns,
@@ -1228,18 +1273,17 @@ function ListView({
 	);
 
 	// The filter row's visibility is a pure UI toggle (the filter values persist
-	// regardless). Shown by default; "Show/Hide filters" in the list actions
-	// menu toggles it.
+	// regardless). Shown by default; the "Show/Hide filters" toolbar button
+	// toggles it.
 	const appliedFilterCount = activeFilterCount(filters);
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
-
-	// The gear trigger doubles as both the DropdownMenu's and the Tooltip's
-	// trigger. Radix returns focus to it when the menu closes (e.g. after
-	// picking a menu item), which would otherwise re-open the tooltip via its
-	// own focus handler. `Tooltip` is controlled here so that one re-open
-	// request — armed by the menu's onOpenChange(false) — can be swallowed.
-	const [actionsTooltipOpen, setActionsTooltipOpen] = React.useState(false);
-	const suppressActionsTooltipReopen = React.useRef(false);
+	// Each onFilterChange call updates state functionally, so calling it in a
+	// loop within one click is safe.
+	const clearAllFilters = () => {
+		for (const field of Object.keys(filters ?? {})) {
+			onFilterChange?.(field, null);
+		}
+	};
 
 	// Tracks which groups are *expanded* — groups default to collapsed, so a
 	// freshly applied grouping starts fully collapsed.
@@ -1278,9 +1322,9 @@ function ListView({
 	// Grouped layout adds a leading gutter column (the group toggles + the
 	// expand/collapse-all header control live there), so rows gain a leading cell.
 	const grouped = groups != null;
-	// Filtering shares that same leading gutter column with the expand/collapse-all
-	// control (when both are on) rather than adding a second one.
-	const hasGutter = grouped || actionsEnabled;
+	// The filter row's leading cell hosts "Clear filters", so it's only needed
+	// while that row is showing.
+	const hasGutter = grouped || (filtersEnabled && filtersVisible);
 
 	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
 	const groupKeys = groups ? groups.map((g) => g.key) : [];
@@ -1339,11 +1383,11 @@ function ListView({
 	);
 
 	const isEmpty = records.length === 0;
-	// When filtering or refresh is available, keep the header + gutter visible
-	// even with zero matches (so the user can adjust/clear a filter, or refresh,
-	// without the table disappearing); the empty message moves into a spanning
-	// body row. Otherwise the empty state replaces the table entirely, as before.
-	const showTable = !isEmpty || actionsEnabled;
+	// When filtering is on, keep the header + filter row visible even with zero
+	// matches, so the user can adjust or clear the filter that emptied the list;
+	// the empty message moves into a spanning body row. Otherwise the empty
+	// state replaces the table entirely.
+	const showTable = !isEmpty || filtersEnabled;
 	const emptyRow = (
 		<tr>
 			<td
@@ -1356,21 +1400,60 @@ function ListView({
 	);
 
 	return (
-		<div
-			className={cx("ds-list", className)}
-			data-loading={loading || undefined}
-			aria-busy={loading || undefined}
-		>
-			{caption ? <div className="ds-list__caption">{caption}</div> : null}
+		<TooltipProvider delayDuration={TOOLTIP_DELAY_MS} disableHoverableContent>
+			<div
+				className={cx("ds-list", className)}
+				data-loading={loading || undefined}
+				aria-busy={loading || undefined}
+			>
+				{caption || actionsEnabled ? (
+					<div className="ds-list__caption">
+						{caption ? (
+							<span className="ds-list__caption-text">{caption}</span>
+						) : null}
+						{actionsEnabled ? (
+							<div className="ds-list__toolbar">
+								{canRefresh ? (
+									<ListActionButton
+										label="Refresh"
+										icon={<ReloadIcon />}
+										onClick={() => onRefresh?.()}
+									/>
+								) : null}
+								{canEditColumns ? (
+									<ListActionButton
+										label="Edit columns"
+										icon={<GearIcon />}
+										onClick={() => onEditColumns?.()}
+									/>
+								) : null}
+								{filtersEnabled ? (
+									<ListActionButton
+										label={filtersVisible ? "Hide filters" : "Show filters"}
+										icon={<MixerHorizontalIcon />}
+										pressed={filtersVisible}
+										onClick={() => setFiltersVisible((v) => !v)}
+										badge={
+											appliedFilterCount > 0 ? (
+												<span className="ds-list__filter-badge">
+													{appliedFilterCount}
+												</span>
+											) : null
+										}
+									/>
+								) : null}
+							</div>
+						) : null}
+					</div>
+				) : null}
 
-			{showTable ? (
-				<div className="ds-list__scroll">
-					<table className="ds-list__table">
-						<thead className="ds-list__head">
-							<tr>
-								{hasGutter ? (
-									<th scope="col" className="ds-list__th ds-list__gutter-th">
-										<div className="ds-list__gutter-controls">
+				{showTable ? (
+					<div className="ds-list__scroll">
+						<table className="ds-list__table">
+							<thead className="ds-list__head">
+								<tr>
+									{hasGutter ? (
+										<th scope="col" className="ds-list__th ds-list__gutter-th">
 											{grouped ? (
 												<button
 													type="button"
@@ -1390,233 +1473,174 @@ function ListView({
 													)}
 												</button>
 											) : null}
-											{actionsEnabled ? (
-												<TooltipProvider
-													delayDuration={300}
-													disableHoverableContent
-												>
-													<Tooltip
-														open={actionsTooltipOpen}
-														onOpenChange={(open) => {
-															if (
-																open &&
-																suppressActionsTooltipReopen.current
-															) {
-																suppressActionsTooltipReopen.current = false;
-																return;
-															}
-															setActionsTooltipOpen(open);
-														}}
-													>
-														<DropdownMenu
-															onOpenChange={(open) => {
-																suppressActionsTooltipReopen.current = !open;
-															}}
-														>
-															<TooltipTrigger asChild>
-																<DropdownMenuTrigger
-																	className="ds-list__actions-toggle"
-																	aria-label="List actions"
-																>
-																	<GearIcon />
-																	{appliedFilterCount > 0 ? (
-																		<span className="ds-list__filter-badge">
-																			{appliedFilterCount}
-																		</span>
-																	) : null}
-																</DropdownMenuTrigger>
-															</TooltipTrigger>
-															<DropdownMenuContent align="start">
-																{filtersEnabled ? (
-																	<DropdownMenuItem
-																		onSelect={() =>
-																			setFiltersVisible((v) => !v)
-																		}
-																	>
-																		{filtersVisible
-																			? "Hide filters"
-																			: "Show filters"}
-																	</DropdownMenuItem>
-																) : null}
-																{canRefresh ? (
-																	<DropdownMenuItem
-																		onSelect={() => onRefresh?.()}
-																	>
-																		Refresh
-																	</DropdownMenuItem>
-																) : null}
-																{canEditColumns ? (
-																	<DropdownMenuItem
-																		onSelect={() => onEditColumns?.()}
-																	>
-																		Edit columns
-																	</DropdownMenuItem>
-																) : null}
-															</DropdownMenuContent>
-														</DropdownMenu>
-														<TooltipContent>List actions</TooltipContent>
-													</Tooltip>
-												</TooltipProvider>
-											) : null}
-										</div>
-									</th>
-								) : null}
-								{cols.map((col, i) => {
-									const active = sort?.field === col.field ? sort : null;
-									return (
-										<th
-											key={col.field || i}
-											scope="col"
-											className="ds-list__th"
-											data-align={col.align}
-											aria-sort={
-												active
-													? active.dir === "asc"
-														? "ascending"
-														: "descending"
-													: canSort(col)
-														? "none"
-														: undefined
-											}
-											style={
-												col.width != null ? { width: col.width } : undefined
-											}
-										>
-											<div className="ds-list__th-inner">
-												<span className="ds-list__th-main">
-													{canSort(col) ? (
-														<button
-															type="button"
-															className="ds-list__sort"
-															onClick={() => onSort?.(col.field)}
-														>
-															{col.label ?? col.field}
-															<span
-																className="ds-list__sort-arrow"
-																aria-hidden="true"
-															>
-																{active
-																	? active.dir === "asc"
-																		? "↑"
-																		: "↓"
-																	: ""}
-															</span>
-														</button>
-													) : (
-														<span className="ds-list__th-label">
-															{col.label ?? col.field}
-														</span>
-													)}
-													{groupBy === col.field ? (
-														<StackIcon className="ds-list__th-group-icon" />
-													) : null}
-												</span>
-												{canGroup(col) ? (
-													<ColumnHeaderMenu
-														label={col.label ?? col.field}
-														grouped={groupBy === col.field}
-														onGroup={() => onGroupByChange?.(col.field)}
-														onUngroup={() => onGroupByChange?.(undefined)}
-													/>
-												) : null}
-											</div>
 										</th>
-									);
-								})}
-							</tr>
-							{filtersEnabled && filtersVisible ? (
-								<tr className="ds-list__filter-row">
-									<th className="ds-list__gutter-th ds-list__filter-gutter" />
-									{cols.map((col, i) => (
-										<th
-											key={col.field || i}
-											className="ds-list__filter-cell"
-											data-align={col.align}
-										>
-											{canFilter(col) ? (
-												<ColumnFilter
-													label={columnLabelText(col)}
-													filter={filters?.[col.field]}
-													debounceMs={filterDebounceMs}
-													onChange={(filter) =>
-														onFilterChange?.(col.field, filter)
-													}
-													choiceOptions={
-														choiceOptionsByField[col.field] ?? null
-													}
+									) : null}
+									{cols.map((col, i) => {
+										const active = sort?.field === col.field ? sort : null;
+										return (
+											<th
+												key={col.field || i}
+												scope="col"
+												className="ds-list__th"
+												data-align={col.align}
+												aria-sort={
+													active
+														? active.dir === "asc"
+															? "ascending"
+															: "descending"
+														: canSort(col)
+															? "none"
+															: undefined
+												}
+												style={
+													col.width != null ? { width: col.width } : undefined
+												}
+											>
+												<div className="ds-list__th-inner">
+													<span className="ds-list__th-main">
+														{canSort(col) ? (
+															<button
+																type="button"
+																className="ds-list__sort"
+																onClick={() => onSort?.(col.field)}
+															>
+																{col.label ?? col.field}
+																<span
+																	className="ds-list__sort-arrow"
+																	aria-hidden="true"
+																>
+																	{active
+																		? active.dir === "asc"
+																			? "↑"
+																			: "↓"
+																		: ""}
+																</span>
+															</button>
+														) : (
+															<span className="ds-list__th-label">
+																{col.label ?? col.field}
+															</span>
+														)}
+														{groupBy === col.field ? (
+															<StackIcon className="ds-list__th-group-icon" />
+														) : null}
+													</span>
+													{canGroup(col) ? (
+														<ColumnHeaderMenu
+															label={col.label ?? col.field}
+															grouped={groupBy === col.field}
+															onGroup={() => onGroupByChange?.(col.field)}
+															onUngroup={() => onGroupByChange?.(undefined)}
+														/>
+													) : null}
+												</div>
+											</th>
+										);
+									})}
+								</tr>
+								{filtersEnabled && filtersVisible ? (
+									<tr className="ds-list__filter-row">
+										<th className="ds-list__gutter-th ds-list__filter-gutter">
+											{appliedFilterCount > 0 ? (
+												<ListActionButton
+													label="Clear all filters"
+													icon={<TrashIcon />}
+													className="ds-list__filter-remove"
+													onClick={clearAllFilters}
 												/>
 											) : null}
 										</th>
-									))}
-								</tr>
-							) : null}
-						</thead>
-						{groups && !isEmpty ? (
-							// Grouped: one <tbody> per group, with a collapsible header
-							// row spanning every column. `rowIndex` runs across all
-							// groups so row keys and getRowKey indices stay unique.
-							(() => {
-								let rowIndex = 0;
-								return groups.map((group) => {
-									const isCollapsed = !expandedGroups.has(group.key);
-									return (
-										<tbody key={group.key} className="ds-list__group">
-											<tr className="ds-list__group-row">
-												<td
-													className="ds-list__group-cell"
-													colSpan={cols.length + (hasGutter ? 1 : 0)}
-												>
-													<button
-														type="button"
-														className="ds-list__group-toggle"
-														aria-expanded={!isCollapsed}
-														onClick={() => toggleGroup(group.key)}
+										{cols.map((col, i) => (
+											<th
+												key={col.field || i}
+												className="ds-list__filter-cell"
+												data-align={col.align}
+											>
+												{canFilter(col) ? (
+													<ColumnFilter
+														label={columnLabelText(col)}
+														filter={filters?.[col.field]}
+														debounceMs={filterDebounceMs}
+														onChange={(filter) =>
+															onFilterChange?.(col.field, filter)
+														}
+														choiceOptions={
+															choiceOptionsByField[col.field] ?? null
+														}
+													/>
+												) : null}
+											</th>
+										))}
+									</tr>
+								) : null}
+							</thead>
+							{groups && !isEmpty ? (
+								// Grouped: one <tbody> per group, with a collapsible header
+								// row spanning every column. `rowIndex` runs across all
+								// groups so row keys and getRowKey indices stay unique.
+								(() => {
+									let rowIndex = 0;
+									return groups.map((group) => {
+										const isCollapsed = !expandedGroups.has(group.key);
+										return (
+											<tbody key={group.key} className="ds-list__group">
+												<tr className="ds-list__group-row">
+													<td
+														className="ds-list__group-cell"
+														colSpan={cols.length + (hasGutter ? 1 : 0)}
 													>
-														<span
-															className="ds-list__group-chevron"
-															aria-hidden="true"
+														<button
+															type="button"
+															className="ds-list__group-toggle"
+															aria-expanded={!isCollapsed}
+															onClick={() => toggleGroup(group.key)}
 														>
-															{isCollapsed ? (
-																<ChevronRightIcon />
-															) : (
-																<ChevronDownIcon />
-															)}
-														</span>
-														<span className="ds-list__group-label">
-															{group.label}
-														</span>
-														<span className="ds-list__group-count">
-															{group.count ?? group.records.length}
-														</span>
-													</button>
-												</td>
-											</tr>
-											{isCollapsed
-												? null
-												: group.records.map((record) =>
-														renderRow(record, rowIndex++),
-													)}
-										</tbody>
-									);
-								});
-							})()
-						) : (
-							<tbody>
-								{isEmpty
-									? emptyRow
-									: records.map((record, rowIndex) =>
-											renderRow(record, rowIndex),
-										)}
-							</tbody>
-						)}
-					</table>
-				</div>
-			) : (
-				<div className="ds-list__status">{emptyMessage ?? "No records."}</div>
-			)}
+															<span
+																className="ds-list__group-chevron"
+																aria-hidden="true"
+															>
+																{isCollapsed ? (
+																	<ChevronRightIcon />
+																) : (
+																	<ChevronDownIcon />
+																)}
+															</span>
+															<span className="ds-list__group-label">
+																{group.label}
+															</span>
+															<span className="ds-list__group-count">
+																{group.count ?? group.records.length}
+															</span>
+														</button>
+													</td>
+												</tr>
+												{isCollapsed
+													? null
+													: group.records.map((record) =>
+															renderRow(record, rowIndex++),
+														)}
+											</tbody>
+										);
+									});
+								})()
+							) : (
+								<tbody>
+									{isEmpty
+										? emptyRow
+										: records.map((record, rowIndex) =>
+												renderRow(record, rowIndex),
+											)}
+								</tbody>
+							)}
+						</table>
+					</div>
+				) : (
+					<div className="ds-list__status">{emptyMessage ?? "No records."}</div>
+				)}
 
-			{pagination ? <Pager {...pagination} /> : null}
-		</div>
+				{pagination ? <Pager {...pagination} /> : null}
+			</div>
+		</TooltipProvider>
 	);
 }
 

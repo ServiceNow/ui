@@ -1,9 +1,10 @@
 @import "../tokens.css";
 /* ─── column filters ─── */
 
-/* Gear trigger for the list actions menu (show/hide filters, refresh, …),
-   plus the applied-filter-count badge. Leading header-row cell, icon-only. */
-.ds-list__actions-toggle {
+/* Caption toolbar's icon-only buttons: Refresh, Edit columns, Show/Hide
+   filters. `position: relative` anchors the Show/Hide filters button's
+   applied-filter-count badge (an absolutely positioned overlay, see below). */
+.ds-list__toolbar-btn {
 	appearance: none;
 	background: none;
 	border: 1px solid var(--ds-border-default);
@@ -16,38 +17,45 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--ds-space-2);
+	position: relative;
 }
 
-.ds-list__actions-toggle:hover {
+.ds-list__toolbar-btn:hover {
 	background: var(--ds-bg-hover);
 	color: var(--ds-text-primary);
 }
 
-.ds-list__actions-toggle:focus-visible {
+.ds-list__toolbar-btn:focus-visible {
 	outline: none;
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Open (menu showing): filled neutral chip. `aria-expanded` (not
-   `data-state`) because this trigger is also wrapped by a Tooltip's
-   asChild, which clobbers `data-state` on the rendered button with its
-   own open/closed value; `aria-expanded` is untouched by that and always
-   reflects the dropdown menu's own state. */
-.ds-list__actions-toggle[aria-expanded="true"] {
+/* Show/Hide filters is the only toolbar button that's a toggle (Refresh and
+   Edit columns are one-shot actions, so they never carry `aria-pressed`):
+   filled neutral chip while the filter row is showing. */
+.ds-list__toolbar-btn[aria-pressed="true"] {
 	background: var(--ds-bg-active);
 	color: var(--ds-text-primary);
 	border-color: var(--ds-border-default);
 }
 
-/* Applied-filter count badge on the toggle. */
+/* Applied-filter count badge on the Show/Hide filters toolbar button.
+   Positioned absolute over the corner, not laid out inline next to the
+   icon, since an inline sibling would break the button's icon-only square
+   sizing (`aspect-ratio: 1`). */
 .ds-list__filter-badge {
-	min-width: 1.25rem;
-	padding: 0 var(--ds-space-2);
+	position: absolute;
+	top: -0.375rem;
+	right: -0.375rem;
+	min-width: 1rem;
+	height: 1rem;
+	padding: 0 var(--ds-space-1);
 	border-radius: var(--ds-radius-full, 999px);
 	background: var(--ds-text-accent);
 	color: var(--ds-text-inverse);
-	font-size: var(--ds-font-size-xs);
+	font-size: 0.625rem;
 	font-weight: var(--ds-font-weight-semibold);
+	line-height: 1rem;
 	text-align: center;
 }
 
