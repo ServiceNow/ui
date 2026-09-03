@@ -1144,7 +1144,7 @@ describe("NowForm — table mode", () => {
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
 		render(<NowForm table="incident" sysId="abc123" />);
-		expect(screen.getByText(/loading/i)).toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent(/loading/i);
 	});
 
 	it("shows an error message when useGlideForm returns an error", () => {
@@ -1154,7 +1154,7 @@ describe("NowForm — table mode", () => {
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
 		render(<NowForm table="incident" sysId="abc123" />);
-		expect(screen.getByText(/Not found/)).toBeInTheDocument();
+		expect(screen.getByRole("alert")).toHaveTextContent(/Not found/);
 	});
 
 	it("renders the form once the form data arrives", () => {
