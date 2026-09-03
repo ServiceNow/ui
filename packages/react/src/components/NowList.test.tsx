@@ -2080,6 +2080,138 @@ describe("NowList — table mode edit columns", () => {
 		expect(selectedLabels()).toEqual(["Number", "State", "Short description"]);
 	});
 
+	it("disables move up/down when the search box leaves only one Selected item visible", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "alpha", label: "Alpha", isReference: false },
+			{ field: "bravo", label: "Bravo", isReference: false },
+			{ field: "charlie", label: "Charlie", isReference: false },
+			{ field: "delta", label: "Delta", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "alpha", label: "Alpha" },
+				{ field: "bravo", label: "Bravo" },
+				{ field: "charlie", label: "Charlie" },
+				{ field: "delta", label: "Delta" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Alpha" });
+
+		// "delta" leaves exactly one Selected item visible — a lone visible
+		// pick has no visible neighbor to move past, even though it does have
+		// hidden ones on either side of it in the full order.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"delta",
+		);
+		await userEvent.click(dialog.getByRole("option", { name: "Delta" }));
+
+		expect(dialog.getByRole("button", { name: /move up/i })).toBeDisabled();
+		expect(dialog.getByRole("button", { name: /move down/i })).toBeDisabled();
+	});
+
+	it("reorders relative to the visible order (not the hidden full order) while the search box filters Selected", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "alpha", label: "Alpha", isReference: false },
+			{ field: "bravo", label: "Bravo", isReference: false },
+			{ field: "charlie", label: "Charlie", isReference: false },
+			{ field: "delta", label: "Delta", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "alpha", label: "Alpha" },
+				{ field: "bravo", label: "Bravo" },
+				{ field: "charlie", label: "Charlie" },
+				{ field: "delta", label: "Delta" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Alpha" });
+
+		const selectedLabels = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }))
+				.getAllByRole("option")
+				.map((el) => el.textContent);
+
+		// "r" hides Alpha and Delta, leaving Bravo and Charlie visible (in that
+		// order) — Bravo has no visible predecessor, so only "move down" should
+		// be enabled.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"r",
+		);
+		expect(selectedLabels()).toEqual(["Bravo", "Charlie"]);
+		await userEvent.click(dialog.getByRole("option", { name: "Bravo" }));
+		expect(dialog.getByRole("button", { name: /move up/i })).toBeDisabled();
+		expect(dialog.getByRole("button", { name: /move down/i })).toBeEnabled();
+
+		await userEvent.click(dialog.getByRole("button", { name: /move down/i }));
+		expect(selectedLabels()).toEqual(["Charlie", "Bravo"]);
+
+		// Clearing the search reveals the hidden Alpha/Delta exactly where they
+		// were — only Bravo and Charlie's relative order changed.
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(selectedLabels()).toEqual(["Alpha", "Charlie", "Bravo", "Delta"]);
+	});
+
+	it("lands a moved field truly adjacent to its new visible neighbor, even with a hidden field between them", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "v1", label: "Vis1", isReference: false },
+			{ field: "h1", label: "Hid1", isReference: false },
+			{ field: "v2", label: "Vis2", isReference: false },
+			{ field: "h2", label: "Hid2", isReference: false },
+			{ field: "v3", label: "Vis3", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "v1", label: "Vis1" },
+				{ field: "h1", label: "Hid1" },
+				{ field: "v2", label: "Vis2" },
+				{ field: "h2", label: "Hid2" },
+				{ field: "v3", label: "Vis3" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Vis1" });
+
+		const selectedLabels = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }))
+				.getAllByRole("option")
+				.map((el) => el.textContent);
+
+		// "Vis" leaves Vis1/Vis2/Vis3 visible, with a hidden field (Hid1, Hid2)
+		// wedged between each pair.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"Vis",
+		);
+		expect(selectedLabels()).toEqual(["Vis1", "Vis2", "Vis3"]);
+
+		// Move the last visible item to the top: two clicks, past the hidden
+		// field each time.
+		await userEvent.click(dialog.getByRole("option", { name: "Vis3" }));
+		const moveUp = dialog.getByRole("button", { name: /move up/i });
+		await userEvent.click(moveUp);
+		await userEvent.click(moveUp);
+		expect(selectedLabels()).toEqual(["Vis3", "Vis1", "Vis2"]);
+
+		// In the real (unfiltered) list, Vis3 must sit right above Vis1 — not
+		// with Hid1 (or anything else) still wedged between them.
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(selectedLabels()).toEqual(["Vis3", "Vis1", "Hid1", "Vis2", "Hid2"]);
+	});
+
 	it("transfers multiple Ctrl/Cmd-selected fields at once", async () => {
 		vi.mocked(fetchAvailableColumns).mockResolvedValue([
 			{ field: "number", label: "Number", isReference: false },
@@ -2546,6 +2678,126 @@ describe("NowList — table mode edit columns", () => {
 			available.getByRole("option", { name: "Short description" }),
 		).toBeInTheDocument();
 		expect(available.queryByRole("option", { name: "State" })).toBeNull();
+	});
+
+	it("shows a clear button in the search box only once it has text, and clears it on click", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		expect(dialog.queryByRole("button", { name: /clear search/i })).toBeNull();
+
+		const search = dialog.getByRole("textbox", { name: /find a column/i });
+		await userEvent.type(search, "state");
+		expect(
+			dialog.queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+
+		await userEvent.click(
+			dialog.getByRole("button", { name: /clear search/i }),
+		);
+		expect(search).toHaveValue("");
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+		expect(dialog.queryByRole("button", { name: /clear search/i })).toBeNull();
+	});
+
+	it("also filters the Selected list by the search box", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number" },
+				{ field: "state", label: "State" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"num",
+		);
+
+		const selected = within(
+			dialog.getByRole("listbox", { name: "Selected columns" }),
+		);
+		expect(
+			selected.getByRole("option", { name: "Number" }),
+		).toBeInTheDocument();
+		expect(selected.queryByRole("option", { name: "State" })).toBeNull();
+		// "num" doesn't match anything still in Available, either.
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Available columns" }),
+			).queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+	});
+
+	it("shows 'No matching columns' (not 'No columns selected') when search filters out every picked field", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"zzz",
+		);
+
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Selected columns" }),
+			).getByText("No matching columns."),
+		).toBeInTheDocument();
+	});
+
+	it("disables Remove and drops a pick from Selected once the search box filters it out of view", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		const numberOption = await dialog.findByRole("option", {
+			name: "Number",
+		});
+
+		await userEvent.click(numberOption);
+		const removeButton = dialog.getByRole("button", {
+			name: /remove from selected columns/i,
+		});
+		expect(removeButton).toBeEnabled();
+
+		// The search hides "Number" from Selected without the user ever
+		// clicking Remove — the stale pick should be dropped, not silently
+		// carried until a click that would move nothing.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"short",
+		);
+		expect(dialog.queryByRole("option", { name: "Number" })).toBeNull();
+		expect(removeButton).toBeDisabled();
 	});
 
 	it("disables Add and drops a pick from Available once the search box filters it out of view", async () => {

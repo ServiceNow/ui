@@ -197,7 +197,8 @@ All four exist in both modes; the difference is only where the work happens.
 Table mode only. The toolbar's gear icon opens "Edit columns", an
 Available/Selected transfer list — every field on the table (fetched via
 `fetchAvailableColumns` from `@servicenow/core-components`) on the left, the
-columns currently shown on the right. Click (Ctrl/Cmd- or
+columns currently shown on the right. The search box above filters both lists
+at once, with a clear button once it has text. Click (Ctrl/Cmd- or
 Shift-click for multiple) an item and use the `>`/`<` buttons to move it
 between the two lists, and `↑`/`↓` to reorder the Selected list; double-click
 or Enter transfers the focused item directly.

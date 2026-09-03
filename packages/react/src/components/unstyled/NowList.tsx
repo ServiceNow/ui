@@ -56,6 +56,7 @@ import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
 	ChevronUpIcon,
+	Cross2Icon,
 	DotsVerticalIcon,
 	DoubleArrowLeftIcon,
 	DoubleArrowRightIcon,
@@ -1832,23 +1833,42 @@ const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
 	},
 );
 
-/** Move every `field in moving` up (or down) past its nearest non-moving neighbor, in one pass — keeps a contiguous block moving together and preserves relative order among non-contiguous picks. */
-function shiftFields(
-	fields: string[],
+/**
+ * Move every `field in moving` up (or down) past its nearest neighbor still
+ * visible in `visibleFields` (the fields the search box hasn't hidden, in
+ * their current relative order) — in one pass, so a contiguous moving block
+ * travels together. Each swap physically relocates the moving field to sit
+ * next to that neighbor in `fullOrder`, not just logically past it, so any
+ * hidden fields in between shift out of the way instead of staying wedged
+ * between the two.
+ */
+function reorderVisible(
+	fullOrder: string[],
+	visibleFields: string[],
 	moving: ReadonlySet<string>,
 	direction: "up" | "down",
 ): string[] {
-	const next = [...fields];
+	const next = [...fullOrder];
+	const visible = [...visibleFields];
+
+	function moveNextTo(field: string, anchor: string, after: boolean) {
+		next.splice(next.indexOf(field), 1);
+		const anchorIndex = next.indexOf(anchor);
+		next.splice(after ? anchorIndex + 1 : anchorIndex, 0, field);
+	}
+
 	if (direction === "up") {
-		for (let i = 1; i < next.length; i++) {
-			if (moving.has(next[i]) && !moving.has(next[i - 1])) {
-				[next[i - 1], next[i]] = [next[i], next[i - 1]];
+		for (let i = 1; i < visible.length; i++) {
+			if (moving.has(visible[i]) && !moving.has(visible[i - 1])) {
+				moveNextTo(visible[i], visible[i - 1], false);
+				[visible[i - 1], visible[i]] = [visible[i], visible[i - 1]];
 			}
 		}
 	} else {
-		for (let i = next.length - 2; i >= 0; i--) {
-			if (moving.has(next[i]) && !moving.has(next[i + 1])) {
-				[next[i], next[i + 1]] = [next[i + 1], next[i]];
+		for (let i = visible.length - 2; i >= 0; i--) {
+			if (moving.has(visible[i]) && !moving.has(visible[i + 1])) {
+				moveNextTo(visible[i], visible[i + 1], true);
+				[visible[i], visible[i + 1]] = [visible[i + 1], visible[i]];
 			}
 		}
 	}
@@ -1981,23 +2001,23 @@ function EditColumnsDialog({
 
 	const pickedSet = React.useMemo(() => new Set(pickedFields), [pickedFields]);
 	const needle = search.trim().toLowerCase();
+	const matchesSearch = (field: string) =>
+		!needle ||
+		labelOf(field).toLowerCase().includes(needle) ||
+		field.toLowerCase().includes(needle);
 	const availableItems: ColumnListboxItem[] = Array.from(metaByField.keys())
 		.filter((field) => !pickedSet.has(field))
-		.filter((field) => {
-			if (!needle) return true;
-			const label = labelOf(field).toLowerCase();
-			return label.includes(needle) || field.toLowerCase().includes(needle);
-		})
+		.filter(matchesSearch)
 		.map((field) => ({ field, label: labelOf(field) }));
-	const selectedItems: ColumnListboxItem[] = pickedFields.map((field) => ({
-		field,
-		label: labelOf(field),
-	}));
+	const selectedItems: ColumnListboxItem[] = pickedFields
+		.filter(matchesSearch)
+		.map((field) => ({ field, label: labelOf(field) }));
 
-	// `availablePicked` can otherwise hold a field the search box (or a
-	// transfer) has since hidden from `availableItems` — drop it as soon as
-	// that happens, so the "Add" button's enabled state always matches what a
-	// click would actually move, instead of silently moving nothing.
+	// `availablePicked`/`selectedPicked` can otherwise hold a field the search
+	// box (or a transfer) has since hidden from the corresponding list — drop
+	// it as soon as that happens, so the transfer buttons' enabled state
+	// always matches what a click would actually move, instead of silently
+	// moving nothing.
 	const availableFields = React.useMemo(
 		() => new Set(availableItems.map((item) => item.field)),
 		[availableItems],
@@ -2010,6 +2030,18 @@ function EditColumnsDialog({
 			return next.size === prev.size ? prev : next;
 		});
 	}, [availableFields]);
+	const selectedFields = React.useMemo(
+		() => new Set(selectedItems.map((item) => item.field)),
+		[selectedItems],
+	);
+	React.useEffect(() => {
+		setSelectedPicked((prev) => {
+			const next = new Set(
+				[...prev].filter((field) => selectedFields.has(field)),
+			);
+			return next.size === prev.size ? prev : next;
+		});
+	}, [selectedFields]);
 
 	function addPicked() {
 		if (availablePicked.size === 0) return;
@@ -2033,17 +2065,22 @@ function EditColumnsDialog({
 		availableBoxRef.current?.focusItems(toRemove);
 	}
 
-	const canMoveUp = pickedFields.some(
+	// Up/down consider only the *visible* order — a hidden field isn't a
+	// neighbor a visible one can usefully swap past, so both the enabled
+	// check and the move itself skip it. A lone visible pick therefore has
+	// nothing to move past, same as a lone pick overall.
+	const visibleSelectedFields = selectedItems.map((item) => item.field);
+	const canMoveUp = visibleSelectedFields.some(
 		(field, i) =>
 			i > 0 &&
 			selectedPicked.has(field) &&
-			!selectedPicked.has(pickedFields[i - 1]),
+			!selectedPicked.has(visibleSelectedFields[i - 1]),
 	);
-	const canMoveDown = pickedFields.some(
+	const canMoveDown = visibleSelectedFields.some(
 		(field, i) =>
-			i < pickedFields.length - 1 &&
+			i < visibleSelectedFields.length - 1 &&
 			selectedPicked.has(field) &&
-			!selectedPicked.has(pickedFields[i + 1]),
+			!selectedPicked.has(visibleSelectedFields[i + 1]),
 	);
 
 	async function handleSave() {
@@ -2065,15 +2102,33 @@ function EditColumnsDialog({
 				<DialogDescription>
 					Choose which fields show as columns, and in what order.
 				</DialogDescription>
+				<div className="ds-list-columns__search">
+					<Input
+						className={cx(search && "ds-list-columns__search-input--clearable")}
+						value={search}
+						onChange={(e) => setSearch(e.target.value)}
+						placeholder="Find a column"
+						aria-label="Find a column"
+					/>
+					{search ? (
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							iconOnly
+							className="ds-list-columns__search-clear"
+							aria-label="Clear search"
+							// Avoid blurring the input before the click handler runs.
+							onMouseDown={(e) => e.preventDefault()}
+							onClick={() => setSearch("")}
+						>
+							<Cross2Icon />
+						</Button>
+					) : null}
+				</div>
 				<div className="ds-list-columns__panels">
 					<div className="ds-list-columns__panel">
 						<span className="ds-list-columns__panel-label">Available</span>
-						<Input
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
-							placeholder="Find a column"
-							aria-label="Find a column"
-						/>
 						{loadError ? (
 							<div className="ds-list-columns__status ds-list-columns__status--error">
 								Couldn't load the field list: {loadError}
@@ -2134,7 +2189,11 @@ function EditColumnsDialog({
 							onArrowTransfer={(direction) => {
 								if (direction === "left") removePicked();
 							}}
-							emptyMessage="No columns selected."
+							emptyMessage={
+								needle && pickedFields.length > 0
+									? "No matching columns."
+									: "No columns selected."
+							}
 							aria-label="Selected columns"
 						/>
 					</div>
@@ -2146,7 +2205,12 @@ function EditColumnsDialog({
 							disabled={!canMoveUp}
 							onClick={() =>
 								setPickedFields((prev) =>
-									shiftFields(prev, selectedPicked, "up"),
+									reorderVisible(
+										prev,
+										visibleSelectedFields,
+										selectedPicked,
+										"up",
+									),
 								)
 							}
 						>
@@ -2159,7 +2223,12 @@ function EditColumnsDialog({
 							disabled={!canMoveDown}
 							onClick={() =>
 								setPickedFields((prev) =>
-									shiftFields(prev, selectedPicked, "down"),
+									reorderVisible(
+										prev,
+										visibleSelectedFields,
+										selectedPicked,
+										"down",
+									),
 								)
 							}
 						>

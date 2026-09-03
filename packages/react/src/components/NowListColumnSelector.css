@@ -5,6 +5,22 @@
 	max-width: 640px;
 }
 
+.ds-list-columns__search {
+	position: relative;
+	margin-bottom: var(--ds-space-3);
+}
+
+.ds-input.ds-list-columns__search-input--clearable {
+	padding-right: var(--ds-space-8);
+}
+
+.ds-list-columns__search-clear {
+	position: absolute;
+	right: var(--ds-space-1);
+	top: 50%;
+	transform: translateY(-50%);
+}
+
 .ds-list-columns__panels {
 	display: grid;
 	grid-template-columns: 1fr auto 1fr auto;
