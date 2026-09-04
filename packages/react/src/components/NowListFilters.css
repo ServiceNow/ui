@@ -52,7 +52,7 @@
 	color: var(--ds-text-inverse);
 	font-size: 0.625rem;
 	line-height: 1rem;
-	text-align: center;
+	justify-content: center;
 }
 
 /* Filter row: a second header row of per-column operator/value controls,

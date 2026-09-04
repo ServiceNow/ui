@@ -9,10 +9,6 @@ declare global {
                         table: 'sys_module'
                         id: '7adf734e602149a591bb4a486b7767fb'
                     }
-                    'node_modules/@servicenow/react-components/dist/NowListFilters.css': {
-                        table: 'sys_ux_theme_asset'
-                        id: 'bc64c6e698e046b181bf6ba2299f6ddc'
-                    }
                     package_json: {
                         table: 'sys_module'
                         id: 'a67b3668234c4f2ca08d104b9343362c'
