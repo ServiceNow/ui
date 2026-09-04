@@ -47,7 +47,7 @@ export const Default: Story = {
 				<DropdownMenuSeparator />
 				<DropdownMenuItem disabled>Share (unavailable)</DropdownMenuItem>
 				<DropdownMenuSeparator />
-				<DropdownMenuItem variant="danger" shortcut="⌘⌫">
+				<DropdownMenuItem variant="negative" shortcut="⌘⌫">
 					Delete
 				</DropdownMenuItem>
 			</DropdownMenuContent>
@@ -82,7 +82,7 @@ export default function Story() {
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled>Share (unavailable)</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="danger" shortcut="⌘⌫">
+        <DropdownMenuItem variant="negative" shortcut="⌘⌫">
           Delete
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -113,7 +113,7 @@ export const WithSubmenu: Story = {
 					</DropdownMenuSubContent>
 				</DropdownMenuSub>
 				<DropdownMenuSeparator />
-				<DropdownMenuItem variant="danger">Delete</DropdownMenuItem>
+				<DropdownMenuItem variant="negative">Delete</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	),
@@ -152,7 +152,7 @@ export default function Story() {
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="danger">Delete</DropdownMenuItem>
+        <DropdownMenuItem variant="negative">Delete</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

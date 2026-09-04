@@ -25,7 +25,7 @@ export type MessagePlacement =
 	| "toast"
 	| "hidden";
 
-export type MessageLevel = "info" | "warning" | "error";
+export type MessageLevel = "neutral" | "caution" | "negative";
 
 /**
  * What produced a message. Not used to pick a placement — it's the handle
@@ -41,7 +41,7 @@ export type MessageOperation =
 /** A message as published, before the service stamps it. */
 export type MessageInput = {
 	operation?: MessageOperation;
-	/** @default "info" */
+	/** @default "neutral" */
 	level?: MessageLevel;
 	text: string;
 	/** The server's raw diagnostic, shown per `action.showDetail`. */
@@ -49,7 +49,7 @@ export type MessageInput = {
 };
 
 /** A message as stored and returned: render-ready. */
-export type FormMessage = {
+export type PublishedMessage = {
 	/** Stamped on every publish, never reused — this is what makes dismissal work. */
 	id: number;
 	bucket: MessageBucket;
@@ -62,7 +62,7 @@ export type FormMessage = {
 };
 
 /** Passed to `onMessage` once per published message. */
-export type FormMessageEvent = FormMessage & {
+export type FormMessageEvent = PublishedMessage & {
 	/** Drop the message. It is never stored and no renderer sees it. */
 	preventDefault: () => void;
 	/** Send it somewhere other than its bucket's placement. */
@@ -116,13 +116,13 @@ const STRIP_BY_DEFAULT: Record<MessageBucket, boolean> = {
 };
 
 export type MessagesState = {
-	messages: readonly FormMessage[];
+	messages: readonly PublishedMessage[];
 	nextId: number;
 };
 
 export const EMPTY_STATE: MessagesState = { messages: [], nextId: 1 };
 
-const NO_MESSAGES: readonly FormMessage[] = [];
+const NO_MESSAGES: readonly PublishedMessage[] = [];
 const NO_PLACEMENTS: ReadonlySet<MessagePlacement> = new Set();
 const NO_DISMISSALS: ReadonlySet<number> = new Set();
 
@@ -154,7 +154,7 @@ export function publish(
 	}
 
 	const strip = options[bucket]?.stripMarkup ?? STRIP_BY_DEFAULT[bucket];
-	const added: FormMessage[] = [];
+	const added: PublishedMessage[] = [];
 	let nextId = state.nextId;
 
 	for (const input of inputs) {
@@ -163,10 +163,10 @@ export function publish(
 		// empty card is worse than no card.
 		if (text.trim() === "") continue;
 
-		const message: FormMessage = {
+		const message: PublishedMessage = {
 			id: nextId,
 			bucket,
-			level: input.level ?? "info",
+			level: input.level ?? "neutral",
 			text,
 			...(input.operation ? { operation: input.operation } : {}),
 			...(input.detail
@@ -201,7 +201,7 @@ export function publish(
 export function removeFrom(
 	state: MessagesState,
 	bucket: MessageBucket,
-	match: (message: FormMessage) => boolean,
+	match: (message: PublishedMessage) => boolean,
 ): MessagesState {
 	const kept = state.messages.filter((m) => m.bucket !== bucket || !match(m));
 	return kept.length === state.messages.length
@@ -215,7 +215,7 @@ export function removeFrom(
  * is mounted.
  */
 export function resolvePlacement(
-	message: FormMessage,
+	message: PublishedMessage,
 	options: FormMessageOptions,
 	registered: ReadonlySet<MessagePlacement>,
 ): MessagePlacement | null {
@@ -231,7 +231,7 @@ export function resolvePlacement(
 
 /** The placement a message asks for, before checking whether anything offers it. */
 export function wantedPlacement(
-	message: FormMessage,
+	message: PublishedMessage,
 	options: FormMessageOptions,
 ): MessagePlacement {
 	return (
@@ -251,7 +251,7 @@ export function unclaimedMessages(
 	options: FormMessageOptions,
 	registered: ReadonlySet<MessagePlacement>,
 	dismissed: ReadonlySet<number>,
-): FormMessage[] {
+): PublishedMessage[] {
 	return state.messages.filter(
 		(m) =>
 			!dismissed.has(m.id) &&
@@ -270,8 +270,8 @@ export function partition(
 	options: FormMessageOptions,
 	registered: ReadonlySet<MessagePlacement>,
 	dismissed: ReadonlySet<number>,
-): Map<MessagePlacement, FormMessage[]> {
-	const byPlacement = new Map<MessagePlacement, FormMessage[]>();
+): Map<MessagePlacement, PublishedMessage[]> {
+	const byPlacement = new Map<MessagePlacement, PublishedMessage[]>();
 	const showActionDetail = options.action?.showDetail ?? false;
 	for (const message of state.messages) {
 		if (dismissed.has(message.id)) continue;
@@ -305,12 +305,12 @@ export type FormMessagesService = {
 	 */
 	remove: (
 		bucket: MessageBucket,
-		match: (message: FormMessage) => boolean,
+		match: (message: PublishedMessage) => boolean,
 	) => void;
 	/** Hide one message. Only the toast renderer offers this to the user. */
 	dismiss: (id: number) => void;
 	/** What a renderer offering `placement` should show. Stable, ordered oldest-first. */
-	messagesFor: (placement: MessagePlacement) => readonly FormMessage[];
+	messagesFor: (placement: MessagePlacement) => readonly PublishedMessage[];
 	/**
 	 * Announce that a renderer for `placement` is mounted; returns its cleanup. Call
 	 * from an effect — resolution falls back to another placement while a placement is
@@ -351,7 +351,7 @@ export function useFormMessages(
 		[],
 	);
 	const remove = useCallback(
-		(bucket: MessageBucket, match: (message: FormMessage) => boolean) => {
+		(bucket: MessageBucket, match: (message: PublishedMessage) => boolean) => {
 			setState((prev) => removeFrom(prev, bucket, match));
 		},
 		[],

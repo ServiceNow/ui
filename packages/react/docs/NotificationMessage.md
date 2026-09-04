@@ -38,12 +38,20 @@ import {
 } from "@servicenow/react-components/NotificationMessage";
 import { useState } from "react";
 
-type Note = { id: number; level: "info" | "warning" | "error"; text: string };
+type Note = {
+	id: number;
+	level: "neutral" | "caution" | "negative";
+	text: string;
+};
 
 const initial: Note[] = [
-	{ id: 1, level: "info", text: "Linked tasks were reassigned." },
-	{ id: 2, level: "warning", text: "Two attachments were skipped." },
-	{ id: 3, level: "error", text: "This claim is locked and may not be saved." },
+	{ id: 1, level: "neutral", text: "Linked tasks were reassigned." },
+	{ id: 2, level: "caution", text: "Two attachments were skipped." },
+	{
+		id: 3,
+		level: "negative",
+		text: "This claim is locked and may not be saved.",
+	},
 ];
 
 export default function Example() {
@@ -100,7 +108,7 @@ click and nothing more — removing the message is the caller's job, because the
 caller owns the list it came from:
 
 ```tsx
-<NotificationMessage level="info" onDismiss={() => setNotes((n) => n.filter((x) => x.id !== id))}>
+<NotificationMessage level="neutral" onDismiss={() => setNotes((n) => n.filter((x) => x.id !== id))}>
 	{text}
 </NotificationMessage>
 ```
@@ -119,7 +127,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `level` | `NotificationLevel` | No | `"info"` | Severity. |
+| `level` | `NotificationLevel` | No | `"neutral"` | Severity. |
 | `onDismiss` | `() => void` | No | - | Called when the user closes it. Passing this is what renders the close button; actually removing the message is the caller's job, since the caller owns the list it came from. |
 | `dismissLabel` | `string` | No | `"Dismiss message"` | Accessible name for the close button. |
 | `detail` | `string` | No | - | Diagnostic text for the same notification, rendered as a quieter second line inside the card. Kept in here rather than as a message of its own so it can never be separated from what it explains. |
@@ -139,7 +147,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 <!-- The below content is automatically added from ./generated/NotificationMessage.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `NotificationLevel` | `'info' \| 'warning' \| 'error'` | How severe a notification is. Drives its colour and how it's announced. |
+| `NotificationLevel` | `'neutral' \| 'caution' \| 'negative'` | How severe a notification is. Drives its colour and how it's announced. |
 | `NotificationPlacement` | `'inline' \| 'toast'` | Where a stack of notifications sits. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -147,9 +155,9 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 `level` sets the ARIA role, so severity is announced and not merely coloured:
 
-- `error` renders `role="alert"`, which interrupts the screen reader. It is the
+- `negative` renders `role="alert"`, which interrupts the screen reader. It is the
   verdict on something the user is waiting for.
-- `warning` and `info` render `role="status"`, which waits for a gap in speech.
+- `caution` and `neutral` render `role="status"`, which waits for a gap in speech.
 
 Two consequences worth planning for:
 

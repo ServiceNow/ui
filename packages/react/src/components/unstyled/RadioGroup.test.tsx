@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
-import { RadioGroup, RadioItem } from "./RadioGroup";
+import { RadioGroup, RadioGroupItem } from "./RadioGroup";
 
 describe("RadioGroup", () => {
 	describe("base class", () => {
@@ -47,12 +47,12 @@ describe("RadioGroup", () => {
 	});
 });
 
-describe("RadioItem", () => {
+describe("RadioGroupItem", () => {
 	describe("base class", () => {
 		it("always applies ds-radio", () => {
 			render(
 				<RadioGroup>
-					<RadioItem value="a" />
+					<RadioGroupItem value="a" />
 				</RadioGroup>,
 			);
 			expect(screen.getByRole("radio")).toHaveClass("ds-radio");
@@ -63,7 +63,7 @@ describe("RadioItem", () => {
 		it("renders bare radio without a wrapper label", () => {
 			const { container } = render(
 				<RadioGroup>
-					<RadioItem value="a" />
+					<RadioGroupItem value="a" />
 				</RadioGroup>,
 			);
 			expect(container.querySelector(".ds-radio-row")).toBeNull();
@@ -74,7 +74,7 @@ describe("RadioItem", () => {
 		it("wraps radio in a label with ds-radio-row", () => {
 			render(
 				<RadioGroup>
-					<RadioItem value="a" label="Option A" />
+					<RadioGroupItem value="a" label="Option A" />
 				</RadioGroup>,
 			);
 			const row = screen.getByText("Option A").closest("label");
@@ -84,7 +84,7 @@ describe("RadioItem", () => {
 		it("associates label with radio via id", () => {
 			render(
 				<RadioGroup>
-					<RadioItem value="a" id="radio-a" label="Option A" />
+					<RadioGroupItem value="a" id="radio-a" label="Option A" />
 				</RadioGroup>,
 			);
 			const label = screen.getByText("Option A").closest("label");
@@ -94,7 +94,7 @@ describe("RadioItem", () => {
 		it("sets data-disabled on the wrapper when disabled", () => {
 			render(
 				<RadioGroup>
-					<RadioItem value="a" label="Option A" disabled />
+					<RadioGroupItem value="a" label="Option A" disabled />
 				</RadioGroup>,
 			);
 			const label = screen.getByText("Option A").closest("label");
@@ -104,7 +104,7 @@ describe("RadioItem", () => {
 		it("does not set data-disabled when not disabled", () => {
 			render(
 				<RadioGroup>
-					<RadioItem value="a" label="Option A" />
+					<RadioGroupItem value="a" label="Option A" />
 				</RadioGroup>,
 			);
 			const label = screen.getByText("Option A").closest("label");
@@ -116,7 +116,7 @@ describe("RadioItem", () => {
 		it("merges custom className on the radio control", () => {
 			render(
 				<RadioGroup>
-					<RadioItem value="a" className="extra" />
+					<RadioGroupItem value="a" className="extra" />
 				</RadioGroup>,
 			);
 			expect(screen.getByRole("radio")).toHaveClass("ds-radio", "extra");
@@ -128,7 +128,7 @@ describe("RadioItem", () => {
 			const ref = React.createRef<HTMLButtonElement>();
 			render(
 				<RadioGroup>
-					<RadioItem value="a" ref={ref} />
+					<RadioGroupItem value="a" ref={ref} />
 				</RadioGroup>,
 			);
 			expect(ref.current).toBeInstanceOf(HTMLButtonElement);

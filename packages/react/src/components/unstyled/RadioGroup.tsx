@@ -4,7 +4,7 @@ import { cx } from "../../lib/cx";
 
 /**
  * The group wrapper. Owns the selected `value` and the arrow-key roving
- * focus shared by its {@link RadioItem} children. Defaults `orientation` to
+ * focus shared by its {@link RadioGroupItem} children. Defaults `orientation` to
  * `"vertical"`, which also drives the stacked vs. inline layout.
  */
 export interface RadioGroupProps
@@ -27,7 +27,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 	},
 );
 
-export interface RadioItemProps
+export interface RadioGroupItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixRadio.Item> {
 	/**
 	 * Text rendered in a `<label>` wired to the radio, so clicking it selects.
@@ -36,33 +36,34 @@ export interface RadioItemProps
 	label?: React.ReactNode;
 }
 
-export const RadioItem = React.forwardRef<HTMLButtonElement, RadioItemProps>(
-	function RadioItem({ className, label, id, ...rest }, ref) {
-		const generatedId = React.useId();
-		const radioId = id ?? generatedId;
+export const RadioGroupItem = React.forwardRef<
+	HTMLButtonElement,
+	RadioGroupItemProps
+>(function RadioGroupItem({ className, label, id, ...rest }, ref) {
+	const generatedId = React.useId();
+	const radioId = id ?? generatedId;
 
-		const control = (
-			<RadixRadio.Item
-				ref={ref}
-				id={radioId}
-				className={cx("ds-radio", className)}
-				{...rest}
-			>
-				<RadixRadio.Indicator className="ds-radio__indicator" />
-			</RadixRadio.Item>
-		);
+	const control = (
+		<RadixRadio.Item
+			ref={ref}
+			id={radioId}
+			className={cx("ds-radio", className)}
+			{...rest}
+		>
+			<RadixRadio.Indicator className="ds-radio__indicator" />
+		</RadixRadio.Item>
+	);
 
-		if (label === undefined) return control;
+	if (label === undefined) return control;
 
-		return (
-			<label
-				className="ds-radio-row"
-				htmlFor={radioId}
-				data-disabled={rest.disabled || undefined}
-			>
-				{control}
-				<span>{label}</span>
-			</label>
-		);
-	},
-);
+	return (
+		<label
+			className="ds-radio-row"
+			htmlFor={radioId}
+			data-disabled={rest.disabled || undefined}
+		>
+			{control}
+			<span>{label}</span>
+		</label>
+	);
+});

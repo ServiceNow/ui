@@ -74,7 +74,7 @@ import { NowField, type NowFieldProps } from "./NowField";
  * - To transform `data` before saving, call `preventDefault()` and use
  *   `useGlideSubmit`'s `submit` with the transformed object.
  */
-export type SubmitEvent = {
+export type NowFormSubmitEvent = {
 	/** Current form values at the moment the user pressed Save / Ctrl+S. */
 	data: Record<string, unknown>;
 	/**
@@ -84,7 +84,7 @@ export type SubmitEvent = {
 	preventDefault: () => void;
 };
 
-type SubmitHandler = (event: SubmitEvent) => void | Promise<void>;
+type SubmitHandler = (event: NowFormSubmitEvent) => void | Promise<void>;
 
 type CommonProps = {
 	/** Show only the fields listed in <NowField> children, in markup order. */

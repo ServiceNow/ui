@@ -132,7 +132,7 @@ A single validation rule, run against every field.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `message` | `string` | Yes | - |  |
-| `level` | `'error' \| 'info' \| 'warning'` | Yes | - |  |
+| `level` | `'negative' \| 'neutral' \| 'caution'` | Yes | - |  |
 
 ### `ValidationResult`
 

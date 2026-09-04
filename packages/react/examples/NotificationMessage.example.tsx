@@ -4,12 +4,20 @@ import {
 } from "@servicenow/react-components/NotificationMessage";
 import { useState } from "react";
 
-type Note = { id: number; level: "info" | "warning" | "error"; text: string };
+type Note = {
+	id: number;
+	level: "neutral" | "caution" | "negative";
+	text: string;
+};
 
 const initial: Note[] = [
-	{ id: 1, level: "info", text: "Linked tasks were reassigned." },
-	{ id: 2, level: "warning", text: "Two attachments were skipped." },
-	{ id: 3, level: "error", text: "This claim is locked and may not be saved." },
+	{ id: 1, level: "neutral", text: "Linked tasks were reassigned." },
+	{ id: 2, level: "caution", text: "Two attachments were skipped." },
+	{
+		id: 3,
+		level: "negative",
+		text: "This claim is locked and may not be saved.",
+	},
 ];
 
 export default function Example() {

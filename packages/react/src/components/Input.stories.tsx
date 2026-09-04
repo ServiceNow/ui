@@ -65,15 +65,15 @@ export default function Story() {
 `.trim(),
 });
 
-export const WithAffixes: Story = {
+export const WithIcons: Story = {
 	args: {
 		placeholder: "0.00",
-		leadingAffix: "$",
-		trailingAffix: "USD",
+		startIcon: "$",
+		endIcon: "USD",
 	},
 };
 
-makeLiveEditStory(WithAffixes, {
+makeLiveEditStory(WithIcons, {
 	availableImports,
 	code: `
 import React from "react";
@@ -81,7 +81,7 @@ import { Input } from "@servicenow/react-components";
 
 export default function Story() {
   return (
-    <Input placeholder="0.00" leadingAffix="$" trailingAffix="USD" />
+    <Input placeholder="0.00" startIcon="$" endIcon="USD" />
   );
 }
 `.trim(),

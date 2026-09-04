@@ -131,22 +131,22 @@ describe("ContextMenuItem", () => {
 	});
 
 	describe("variant", () => {
-		it("does not set data-variant for default variant", async () => {
+		it("does not set data-variant for bare variant", async () => {
 			await renderOpenContextMenu(
 				<ContextMenuItem data-testid="item">Action</ContextMenuItem>,
 			);
 			expect(screen.getByTestId("item")).not.toHaveAttribute("data-variant");
 		});
 
-		it("sets data-variant=danger for danger variant", async () => {
+		it("sets data-variant=negative for negative variant", async () => {
 			await renderOpenContextMenu(
-				<ContextMenuItem data-testid="item" variant="danger">
+				<ContextMenuItem data-testid="item" variant="negative">
 					Delete
 				</ContextMenuItem>,
 			);
 			expect(screen.getByTestId("item")).toHaveAttribute(
 				"data-variant",
-				"danger",
+				"negative",
 			);
 		});
 	});

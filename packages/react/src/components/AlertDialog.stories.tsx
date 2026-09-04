@@ -34,7 +34,7 @@ export const Default: Story = {
 	render: (args) => (
 		<AlertDialog {...args}>
 			<AlertDialogTrigger asChild>
-				<Button variant="danger">Delete account</Button>
+				<Button variant="negative">Delete account</Button>
 			</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
@@ -47,7 +47,7 @@ export const Default: Story = {
 						<Button variant="secondary">Cancel</Button>
 					</AlertDialogCancel>
 					<AlertDialogAction asChild>
-						<Button variant="danger">Delete account</Button>
+						<Button variant="negative">Delete account</Button>
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
@@ -75,7 +75,7 @@ export default function Story() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="danger">Delete account</Button>
+        <Button variant="negative">Delete account</Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
@@ -88,7 +88,7 @@ export default function Story() {
             <Button variant="secondary">Cancel</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="danger">Delete account</Button>
+            <Button variant="negative">Delete account</Button>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

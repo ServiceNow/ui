@@ -117,15 +117,11 @@ Accepts every prop of `NowFormCommonProps`.
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowForm.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/NowForm.types.generated.md -->
-| Type | Definition | Description |
-| --- | --- | --- |
-| `FormMessage` | `ValidationFormMessage` | A form-level message (mandatory/error summary, or consumer-supplied). |
-
 ### `UnknownFieldError`
 
 Thrown by `validateField(name)` for a name not in this form. Distinct from `Error` so `handleSubmit` can tell a typo'd field name (programmer error) apart from a real submit failure — it fails loud in dev instead of showing a misleading `submitError` banner to the end user.
 
-### `SubmitEvent`
+### `NowFormSubmitEvent`
 
 Argument passed to a consumer's `onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - Throwing from the handler counts as preventing the default; the thrown error is surfaced as `submitError` on the form. - `preventDefault()` is idempotent. - In schema mode (BYO) there's no default save, so `preventDefault` is a no-op.
 
@@ -136,11 +132,11 @@ Argument passed to a consumer's `onSubmit`. The built-in validation (mandatory +
 | `validateField` | `(name: string) => Promise<string[]>` | Yes | - | Run the validation engine on one field; returns its error messages. Throws `UnknownFieldError` for a name not in this form — a programmer error, not a submit failure. |
 | `validateForm` | `() => Promise<ValidationResult>` | Yes | - | Run the validation engine on the whole form. |
 | `setFieldErrors` | `(errors: Record<string, string[]>) => void` | Yes | - | Merge field errors into the form's inline error UI — keys not present in `errors` are left untouched, so independent checks can each report their own field without clobbering one another. |
-| `setFormMessages` | `(messages: FormMessage[]) => void` | Yes | - | Append summary messages to the form's error UI (does not replace existing messages from this or an earlier `setFormMessages` call). |
+| `setFormMessages` | `(messages: ValidationFormMessage[]) => void` | Yes | - | Append summary messages to the form's error UI (does not replace existing messages from this or an earlier `setFormMessages` call). |
 
 ### `DeleteEvent`
 
-Argument passed to a consumer's `onDelete`. Mirrors `SubmitEvent`: the form's default delete (Glide delete in table mode) runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Use the intercept to confirm-with-your-own-modal, run a soft delete, or replace the default entirely.
+Argument passed to a consumer's `onDelete`. Mirrors `NowFormSubmitEvent`: the form's default delete (Glide delete in table mode) runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Use the intercept to confirm-with-your-own-modal, run a soft delete, or replace the default entirely.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -174,7 +170,7 @@ Worth knowing:
 - `preventDefault()` is idempotent.
 - In schema mode there's no default save, so `preventDefault()` is a no-op.
 
-`SubmitEvent` also carries `validateField`, `validateForm`, `setFieldErrors`, and
+`NowFormSubmitEvent` also carries `validateField`, `validateForm`, `setFieldErrors`, and
 `setFormMessages` — the pieces you need for form-wide validation without
 reimplementing the engine. See the Types section above.
 

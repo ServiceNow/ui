@@ -25,7 +25,7 @@ describe("readSessionMessages", () => {
 			readSessionMessages({
 				session: { notifications: [{ type: "info", text: "queued" }] },
 			}),
-		).toEqual([{ level: "info", message: "queued" }]);
+		).toEqual([{ level: "neutral", message: "queued" }]);
 	});
 
 	it("maps the levels the platform sends", () => {
@@ -35,7 +35,7 @@ describe("readSessionMessages", () => {
 					session: { notifications: [{ type, text: "x" }] },
 				})[0].level,
 		);
-		expect(levels).toEqual(["info", "warning", "error"]);
+		expect(levels).toEqual(["neutral", "caution", "negative"]);
 	});
 
 	it("treats an unknown bucket as informational rather than dropping it", () => {
@@ -43,7 +43,7 @@ describe("readSessionMessages", () => {
 			readSessionMessages({
 				session: { notifications: [{ type: "chatter", text: "still useful" }] },
 			}),
-		).toEqual([{ level: "info", message: "still useful" }]);
+		).toEqual([{ level: "neutral", message: "still useful" }]);
 	});
 
 	/** `gs.addInfoMessage` text is plain, so it is taken as written. */
@@ -57,7 +57,7 @@ describe("readSessionMessages", () => {
 				},
 			}),
 		).toEqual([
-			{ level: "error", message: "amount must be < 1000 > 0 (A&B rule)" },
+			{ level: "negative", message: "amount must be < 1000 > 0 (A&B rule)" },
 		]);
 	});
 
@@ -68,7 +68,7 @@ describe("readSessionMessages", () => {
 					notifications: [{ type: "info", text: "first line\nsecond line" }],
 				},
 			}),
-		).toEqual([{ level: "info", message: "first line\nsecond line" }]);
+		).toEqual([{ level: "neutral", message: "first line\nsecond line" }]);
 	});
 
 	it("trims surrounding whitespace", () => {
@@ -76,7 +76,7 @@ describe("readSessionMessages", () => {
 			readSessionMessages({
 				session: { notifications: [{ type: "info", text: "  padded  " }] },
 			}),
-		).toEqual([{ level: "info", message: "padded" }]);
+		).toEqual([{ level: "neutral", message: "padded" }]);
 	});
 
 	it("keeps every notification, in server order", () => {
@@ -90,8 +90,8 @@ describe("readSessionMessages", () => {
 				},
 			}),
 		).toEqual([
-			{ level: "info", message: "first" },
-			{ level: "error", message: "second" },
+			{ level: "neutral", message: "first" },
+			{ level: "negative", message: "second" },
 		]);
 	});
 
@@ -109,8 +109,8 @@ describe("readSessionMessages", () => {
 				},
 			}),
 		).toEqual([
-			{ level: "info", message: "parent" },
-			{ level: "error", message: "child" },
+			{ level: "neutral", message: "parent" },
+			{ level: "negative", message: "child" },
 		]);
 	});
 
@@ -142,7 +142,10 @@ describe("readSessionMessages", () => {
 				},
 			}),
 		).toEqual([
-			{ level: "info", message: "demo: an approved claim may not be deleted" },
+			{
+				level: "neutral",
+				message: "demo: an approved claim may not be deleted",
+			},
 		]);
 	});
 

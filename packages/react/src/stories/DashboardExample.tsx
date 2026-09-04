@@ -284,7 +284,7 @@ export default function DashboardExample() {
 							<TooltipTrigger asChild>
 								<DropdownMenuTrigger asChild>
 									<Button
-										variant="ghost"
+										variant="bare"
 										iconOnly
 										aria-label="Open account menu"
 										style={{ borderRadius: "50%" }}

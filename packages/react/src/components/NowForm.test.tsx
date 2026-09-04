@@ -1481,7 +1481,7 @@ describe("NowForm — table mode", () => {
 			submit: vi.fn().mockResolvedValue(
 				submitResult({
 					serverMessages: [
-						{ level: "info", message: "claim queued for review" },
+						{ level: "neutral", message: "claim queued for review" },
 					],
 				}),
 			),
@@ -1515,7 +1515,7 @@ describe("NowForm — table mode", () => {
 			status: 403,
 			serverMessages: [
 				{
-					level: "info",
+					level: "neutral",
 					message: "demo: this claim is locked and may not be saved",
 				},
 			],
@@ -1792,7 +1792,7 @@ describe("NowForm — table mode", () => {
 					status: 403,
 					serverMessages: [
 						{
-							level: "info",
+							level: "neutral",
 							message: "demo: an approved claim may not be deleted",
 						},
 					],
@@ -1829,7 +1829,7 @@ describe("NowForm — table mode", () => {
 			const remove = vi
 				.fn()
 				.mockResolvedValue([
-					{ level: "info", message: "Linked tasks were reassigned." },
+					{ level: "neutral", message: "Linked tasks were reassigned." },
 				]);
 			const onDeleted = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
@@ -1858,7 +1858,7 @@ describe("NowForm — table mode", () => {
 			const remove = vi
 				.fn()
 				.mockResolvedValue([
-					{ level: "info", message: "<b>Linked</b> tasks reassigned." },
+					{ level: "neutral", message: "<b>Linked</b> tasks reassigned." },
 				]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
@@ -1883,7 +1883,9 @@ describe("NowForm — table mode", () => {
 		it("keeps the text verbatim when stripMarkup is off", async () => {
 			const remove = vi
 				.fn()
-				.mockResolvedValue([{ level: "info", message: "<b>Linked</b> tasks" }]);
+				.mockResolvedValue([
+					{ level: "neutral", message: "<b>Linked</b> tasks" },
+				]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
 				error: null,
@@ -1911,7 +1913,7 @@ describe("NowForm — table mode", () => {
 		it("drops a message that strips to nothing", async () => {
 			const remove = vi
 				.fn()
-				.mockResolvedValue([{ level: "info", message: "<b></b>" }]);
+				.mockResolvedValue([{ level: "neutral", message: "<b></b>" }]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
 				error: null,
@@ -2009,7 +2011,7 @@ describe("NowForm — table mode", () => {
 			expect(message).toBeInTheDocument();
 			// The level lands on the card, which is what carries the colour.
 			expect(message.closest(".ds-notification")).toHaveClass(
-				"ds-notification--error",
+				"ds-notification--negative",
 			);
 			expect(required(container, ".ds-form__messages")).toContainElement(
 				message,
@@ -2121,7 +2123,7 @@ describe("NowForm — table mode", () => {
 			detail: "…aborted by Business Rule 'Block save^abc123'",
 			businessRule: "Block save",
 			status: 403,
-			serverMessages: [{ level: "info", message: "this claim is locked" }],
+			serverMessages: [{ level: "neutral", message: "this claim is locked" }],
 			cause: new Error("boom"),
 		});
 
@@ -2995,12 +2997,12 @@ describe("NowForm — validation", () => {
 		const onSubmit = vi.fn(
 			(e: {
 				setFormMessages: (
-					x: { message: string; level: "error" | "info" | "warning" }[],
+					x: { message: string; level: "negative" | "neutral" | "caution" }[],
 				) => void;
 				preventDefault: () => void;
 			}) => {
 				e.setFormMessages([
-					{ message: "Locked-out user cannot be Active", level: "error" },
+					{ message: "Locked-out user cannot be Active", level: "negative" },
 				]);
 				e.preventDefault();
 			},
@@ -3129,12 +3131,12 @@ describe("NowForm — validation", () => {
 		const onSubmit = vi.fn(
 			(e: {
 				setFormMessages: (
-					x: { message: string; level: "error" | "info" | "warning" }[],
+					x: { message: string; level: "negative" | "neutral" | "caution" }[],
 				) => void;
 				preventDefault: () => void;
 			}) => {
-				e.setFormMessages([{ message: "Check A failed", level: "error" }]);
-				e.setFormMessages([{ message: "Check B failed", level: "error" }]);
+				e.setFormMessages([{ message: "Check A failed", level: "negative" }]);
+				e.setFormMessages([{ message: "Check B failed", level: "negative" }]);
 				e.preventDefault();
 			},
 		);

@@ -29,7 +29,7 @@ describe("createValidationEngine — default rules", () => {
 		expect(result.formMessages).toEqual([
 			{
 				message: "The following mandatory fields are not filled in: Name",
-				level: "error",
+				level: "negative",
 			},
 		]);
 	});
@@ -42,7 +42,10 @@ describe("createValidationEngine — default rules", () => {
 		);
 		expect(result.fieldErrors.email).toEqual(["Enter a valid email address"]);
 		expect(result.formMessages).toEqual([
-			{ message: "The following fields contain errors: Email", level: "error" },
+			{
+				message: "The following fields contain errors: Email",
+				level: "negative",
+			},
 		]);
 	});
 

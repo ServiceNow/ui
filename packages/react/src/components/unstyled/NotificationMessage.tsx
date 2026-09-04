@@ -19,13 +19,13 @@ import { createPortal } from "react-dom";
 import { cx } from "../../lib/cx";
 
 /** How severe a notification is. Drives its colour and how it's announced. */
-export type NotificationLevel = "info" | "warning" | "error";
+export type NotificationLevel = "neutral" | "caution" | "negative";
 
 export interface NotificationMessageProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	/**
 	 * Severity.
-	 * @default "info"
+	 * @default "neutral"
 	 */
 	level?: NotificationLevel;
 	/**
@@ -48,7 +48,7 @@ export interface NotificationMessageProps
 }
 
 export function NotificationMessage({
-	level = "info",
+	level = "neutral",
 	onDismiss,
 	dismissLabel = "Dismiss message",
 	detail,
@@ -61,7 +61,7 @@ export function NotificationMessage({
 			className={cx("ds-notification", `ds-notification--${level}`, className)}
 			// An error is the verdict on something the user is waiting for, so it
 			// interrupts. Anything else waits for a gap in speech.
-			role={level === "error" ? "alert" : "status"}
+			role={level === "negative" ? "alert" : "status"}
 			{...rest}
 		>
 			<div className="ds-notification__text">

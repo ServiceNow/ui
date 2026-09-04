@@ -91,7 +91,7 @@ function BackToListButton({
 							<Button variant="secondary">Keep editing</Button>
 						</AlertDialogCancel>
 						<AlertDialogAction asChild>
-							<Button variant="danger" onClick={onConfirm}>
+							<Button variant="negative" onClick={onConfirm}>
 								Discard changes
 							</Button>
 						</AlertDialogAction>

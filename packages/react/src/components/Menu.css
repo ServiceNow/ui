@@ -45,11 +45,11 @@
 	pointer-events: none;
 }
 
-.ds-menu-item[data-variant="danger"] {
+.ds-menu-item[data-variant="negative"] {
 	color: var(--ds-text-negative);
 }
 
-.ds-menu-item[data-variant="danger"][data-highlighted] {
+.ds-menu-item[data-variant="negative"][data-highlighted] {
 	background: var(--ds-color-negative-1);
 	color: var(--ds-color-negative-9);
 }

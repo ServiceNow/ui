@@ -12,7 +12,7 @@ export default function Example() {
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
-				<Button variant="secondary" leadingIcon={<MixerHorizontalIcon />}>
+				<Button variant="secondary" startIcon={<MixerHorizontalIcon />}>
 					Filter
 				</Button>
 			</PopoverTrigger>

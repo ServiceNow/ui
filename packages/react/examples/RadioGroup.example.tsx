@@ -1,4 +1,7 @@
-import { RadioGroup, RadioItem } from "@servicenow/react-components/RadioGroup";
+import {
+	RadioGroup,
+	RadioGroupItem,
+} from "@servicenow/react-components/RadioGroup";
 import { useState } from "react";
 
 export default function Example() {
@@ -9,18 +12,18 @@ export default function Example() {
 			<fieldset style={{ border: 0, padding: 0 }}>
 				<legend>Impact</legend>
 				<RadioGroup value={impact} onValueChange={setImpact}>
-					<RadioItem value="1" label="High — the whole site is affected" />
-					<RadioItem value="2" label="Medium — one team is affected" />
-					<RadioItem value="3" label="Low — one person is affected" />
+					<RadioGroupItem value="1" label="High — the whole site is affected" />
+					<RadioGroupItem value="2" label="Medium — one team is affected" />
+					<RadioGroupItem value="3" label="Low — one person is affected" />
 				</RadioGroup>
 			</fieldset>
 
 			<fieldset style={{ border: 0, padding: 0 }}>
 				<legend>Contact preference</legend>
 				<RadioGroup defaultValue="email" orientation="horizontal">
-					<RadioItem value="email" label="Email" />
-					<RadioItem value="phone" label="Phone" />
-					<RadioItem value="none" label="Don't contact me" disabled />
+					<RadioGroupItem value="email" label="Email" />
+					<RadioGroupItem value="phone" label="Phone" />
+					<RadioGroupItem value="none" label="Don't contact me" disabled />
 				</RadioGroup>
 			</fieldset>
 		</div>

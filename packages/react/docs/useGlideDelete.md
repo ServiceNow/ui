@@ -50,7 +50,7 @@ export default function Example({
 		<>
 			<AlertDialog>
 				<AlertDialogTrigger asChild>
-					<Button variant="danger" disabled={status === "deleting"}>
+					<Button variant="negative" disabled={status === "deleting"}>
 						{status === "deleting" ? "Deleting…" : "Delete"}
 					</Button>
 				</AlertDialogTrigger>
@@ -63,7 +63,7 @@ export default function Example({
 						</AlertDialogCancel>
 						<AlertDialogAction asChild>
 							<Button
-								variant="danger"
+								variant="negative"
 								onClick={async () => {
 									// `remove` rethrows, so guard if you handle it here.
 									await remove();

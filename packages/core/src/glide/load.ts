@@ -141,7 +141,7 @@ export function toFormMessages(
 		stripMarkup ? stripMessageHtml(raw) : raw.trim();
 	const messages: ValidationFormMessage[] = [];
 	const lastError = reduce(result.meta.lastErrorMessage ?? "");
-	if (lastError) messages.push({ message: lastError, level: "error" });
+	if (lastError) messages.push({ message: lastError, level: "negative" });
 	for (const { message, level } of result.formMessages) {
 		const text = reduce(message ?? "");
 		if (text) messages.push({ message: text, level: toMessageLevel(level) });

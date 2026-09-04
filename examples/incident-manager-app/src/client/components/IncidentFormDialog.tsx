@@ -5,7 +5,7 @@ import {
 	DialogTitle,
 	NowField,
 	NowForm,
-	type SubmitEvent,
+	type NowFormSubmitEvent,
 	useGlideForm,
 } from "@servicenow/react-components";
 import { createIncident } from "../services/incidentApi";
@@ -62,7 +62,7 @@ export default function IncidentFormDialog({
 		preventDefault,
 		setFieldErrors,
 		setFormMessages,
-	}: SubmitEvent) => {
+	}: NowFormSubmitEvent) => {
 		// We own persistence here (this dialog is in schema mode — there's no
 		// default save to chain into), so explicit preventDefault is just
 		// defensive; the form's defaultSave is undefined in schema mode anyway.
@@ -103,7 +103,7 @@ export default function IncidentFormDialog({
 			if (replaced.length > 0) {
 				setFormMessages([
 					{
-						level: "warning",
+						level: "caution",
 						message: `Saved, but the server replaced what you entered for: ${replaced.join(", ")}`,
 					},
 				]);

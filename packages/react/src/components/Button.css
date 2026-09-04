@@ -101,7 +101,7 @@
 	--_border: transparent;
 }
 
-.ds-button--danger {
+.ds-button--negative {
 	--_bg: var(--ds-color-negative-7);
 	--_bg-hover: var(--ds-color-negative-9);
 	--_bg-active: var(--ds-color-negative-9);
@@ -109,7 +109,7 @@
 	--_border: var(--ds-color-negative-7);
 }
 
-.ds-button--ghost {
+.ds-button--bare {
 	--_bg: transparent;
 	--_bg-hover: var(--ds-bg-hover);
 	--_bg-active: var(--ds-bg-active);

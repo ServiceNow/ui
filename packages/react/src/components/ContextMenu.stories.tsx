@@ -43,7 +43,7 @@ export const Default: Story = {
 				<ContextMenuSeparator />
 				<ContextMenuItem disabled>Paste as plain text</ContextMenuItem>
 				<ContextMenuSeparator />
-				<ContextMenuItem variant="danger" shortcut="⌘⌫">
+				<ContextMenuItem variant="negative" shortcut="⌘⌫">
 					Delete
 				</ContextMenuItem>
 			</ContextMenuContent>
@@ -77,7 +77,7 @@ export default function Story() {
         <ContextMenuSeparator />
         <ContextMenuItem disabled>Paste as plain text</ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem variant="danger" shortcut="⌘⌫">
+        <ContextMenuItem variant="negative" shortcut="⌘⌫">
           Delete
         </ContextMenuItem>
       </ContextMenuContent>

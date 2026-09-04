@@ -166,7 +166,7 @@ The buckets, placements and options, as configured through `messageOptions`:
 | --- | --- | --- |
 | `MessageBucket` | `'load' \| 'action' \| 'session'` | Which kind of message it is. Selects the options and the default placement. |
 | `MessagePlacement` | `'top' \| 'bottom' \| 'actionbar' \| 'toast' \| 'hidden'` | Where a message renders. `'hidden'` means no renderer receives it. |
-| `MessageLevel` | `'info' \| 'warning' \| 'error'` |  |
+| `MessageLevel` | `'neutral' \| 'caution' \| 'negative'` |  |
 | `MessageOperation` | `'load' \| 'validate' \| 'save' \| 'delete' \| 'ui-action'` | What produced a message. Not used to pick a placement — it's the handle `onMessage` matches on. |
 
 ### `MessageInput`
@@ -176,11 +176,11 @@ A message as published, before the service stamps it.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `operation` | `MessageOperation` | No | - |  |
-| `level` | `MessageLevel` | No | `"info"` |  |
+| `level` | `MessageLevel` | No | `"neutral"` |  |
 | `text` | `string` | Yes | - |  |
 | `detail` | `string` | No | - | The server's raw diagnostic, shown per `action.showDetail`. |
 
-### `FormMessage`
+### `PublishedMessage`
 
 A message as stored and returned: render-ready.
 
@@ -198,7 +198,7 @@ A message as stored and returned: render-ready.
 
 Passed to `onMessage` once per published message.
 
-Also accepts every field of `FormMessage`.
+Also accepts every field of `PublishedMessage`.
 
 
 | Field | Type | Required | Default | Description |
@@ -226,7 +226,7 @@ Also accepts every field of `FormMessage`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `messages` | `readonly FormMessage[]` | Yes | - |  |
+| `messages` | `readonly PublishedMessage[]` | Yes | - |  |
 | `nextId` | `number` | Yes | - |  |
 
 ### `FormMessagesService`
@@ -235,9 +235,9 @@ Also accepts every field of `FormMessage`.
 | --- | --- | --- | --- | --- |
 | `set` | `(bucket: MessageBucket, messages: readonly MessageInput[]) => void` | Yes | - | Start a new batch for this bucket: drop what it held, store these. |
 | `add` | `(bucket: MessageBucket, messages: readonly MessageInput[]) => void` | Yes | - | Add to the bucket's current batch. |
-| `remove` | `(bucket: MessageBucket, match: (message: FormMessage) => boolean) => void` | Yes | - | Drop the messages in a bucket that `match` accepts. For when something invalidates part of what a bucket holds but not all of it; `set(bucket, [])` drops the lot. |
+| `remove` | `(bucket: MessageBucket, match: (message: PublishedMessage) => boolean) => void` | Yes | - | Drop the messages in a bucket that `match` accepts. For when something invalidates part of what a bucket holds but not all of it; `set(bucket, [])` drops the lot. |
 | `dismiss` | `(id: number) => void` | Yes | - | Hide one message. Only the toast renderer offers this to the user. |
-| `messagesFor` | `(placement: MessagePlacement) => readonly FormMessage[]` | Yes | - | What a renderer offering `placement` should show. Stable, ordered oldest-first. |
+| `messagesFor` | `(placement: MessagePlacement) => readonly PublishedMessage[]` | Yes | - | What a renderer offering `placement` should show. Stable, ordered oldest-first. |
 | `register` | `(placement: MessagePlacement) => () => void` | Yes | - | Announce that a renderer for `placement` is mounted; returns its cleanup. Call from an effect — resolution falls back to another placement while a placement is unregistered. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

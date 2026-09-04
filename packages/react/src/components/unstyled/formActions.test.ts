@@ -57,7 +57,7 @@ describe("buildDefaultActions", () => {
 	it("makes Delete destructive, confirmed, and hidden in create mode", () => {
 		const onDelete = vi.fn();
 		const [del] = buildDefaultActions(opts({ onDelete }));
-		expect(del).toMatchObject({ name: "delete", variant: "danger" });
+		expect(del).toMatchObject({ name: "delete", variant: "negative" });
 		expect(del.confirm).toBeTruthy();
 		expect(del.hidden?.(ctx("create"))).toBe(true);
 		expect(del.hidden?.(ctx("edit"))).toBe(false);

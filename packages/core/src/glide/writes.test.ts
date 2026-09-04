@@ -733,7 +733,7 @@ describe("session messages", () => {
 		expect(err.glideError.kind).toBe("business-rule-abort");
 		expect(err.glideError.serverMessages).toEqual([
 			{
-				level: "info",
+				level: "neutral",
 				message: "demo: this claim is locked and may not be saved",
 			},
 		]);
@@ -752,7 +752,7 @@ describe("session messages", () => {
 		);
 		expect(result.status).toBe("success");
 		expect(result.serverMessages).toEqual([
-			{ level: "info", message: "claim queued" },
+			{ level: "neutral", message: "claim queued" },
 		]);
 	});
 
@@ -770,7 +770,7 @@ describe("session messages", () => {
 		);
 		expect(result.sysId).toBe("new1");
 		expect(result.serverMessages).toEqual([
-			{ level: "error", message: "review required" },
+			{ level: "negative", message: "review required" },
 		]);
 	});
 

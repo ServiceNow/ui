@@ -80,7 +80,7 @@ export default function Example() {
 				<ContextMenuSeparator />
 				<ContextMenuCheckboxItem checked>Watch record</ContextMenuCheckboxItem>
 				<ContextMenuSeparator />
-				<ContextMenuItem variant="danger">Delete</ContextMenuItem>
+				<ContextMenuItem variant="negative">Delete</ContextMenuItem>
 			</ContextMenuContent>
 		</ContextMenu>
 	);
@@ -123,7 +123,7 @@ Also accepts every prop of the Radix `Context.Item` primitive (from `@radix-ui/r
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `shortcut` | `React.ReactNode` | No | - | Keyboard hint shown right-aligned in the row (e.g. `⌘C`). Display only — binding the key is up to you. |
-| `variant` | `'danger' \| 'default'` | No | `"default"` | `"danger"` styles the row as destructive. |
+| `variant` | `'negative' \| 'bare'` | No | `"bare"` | `"negative"` styles the row as destructive. |
 
 ### `ContextMenuCheckboxItem`
 
@@ -165,7 +165,7 @@ _`ContextMenu` exports no additional types._
 | `ContextMenuTrigger` | The region that responds to right-click. Use `asChild`. |
 | `ContextMenuContent` | The menu surface, portaled to `<body>`. |
 | `ContextMenuLabel` | A non-selectable heading. |
-| `ContextMenuItem` | A command row. Supports `shortcut` and `variant="danger"`. |
+| `ContextMenuItem` | A command row. Supports `shortcut` and `variant="negative"`. |
 | `ContextMenuCheckboxItem` | A row with a checkmark. |
 | `ContextMenuRadioGroup` / `ContextMenuRadioItem` | One-of-many rows. |
 | `ContextMenuSub` / `ContextMenuSubTrigger` / `ContextMenuSubContent` | A nested submenu. |

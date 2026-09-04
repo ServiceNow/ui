@@ -34,7 +34,7 @@ export default function Example() {
 			<Field label="Search" htmlFor="search">
 				<Input
 					id="search"
-					leadingAffix={<MagnifyingGlassIcon />}
+					startIcon={<MagnifyingGlassIcon />}
 					placeholder="Search incidents"
 				/>
 			</Field>

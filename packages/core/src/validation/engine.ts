@@ -57,7 +57,7 @@ export type FieldRule = {
 /** @category Validation Engine */
 export type ValidationFormMessage = {
 	message: string;
-	level: "error" | "info" | "warning";
+	level: "negative" | "neutral" | "caution";
 };
 
 /** @category Validation Engine */
@@ -283,12 +283,12 @@ class Engine implements ValidationEngine {
 		if (mandatory.length > 0)
 			formMessages.push({
 				message: `The following mandatory fields are not filled in: ${mandatory.join(", ")}`,
-				level: "error",
+				level: "negative",
 			});
 		if (errored.length > 0)
 			formMessages.push({
 				message: `The following fields contain errors: ${errored.join(", ")}`,
-				level: "error",
+				level: "negative",
 			});
 
 		return {

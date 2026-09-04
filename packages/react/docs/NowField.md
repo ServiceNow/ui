@@ -79,7 +79,7 @@ export default function Example() {
 | `disabled` | `boolean` | No | - | Disable the field. |
 | `rows` | `number` | No | - | Hint for textarea row count. |
 | `uiOptions` | `UIOptions` | No | - | Escape hatch for less-common UI Schema keys (`'ui:options'` etc.). Merged into the resolved UI options ABOVE the schema-derived defaults but BELOW the typed props above. |
-| `render` | `(ctx: NowFieldRenderContext) => React.ReactNode` | No | - | Custom render. When provided, everything except `name` is ignored and the function fully owns the field's UI. |
+| `render` | `(ctx: WidgetContext) => React.ReactNode` | No | - | Custom render. When provided, everything except `name` is ignored and the function fully owns the field's UI. |
 | `validate` | `FieldValidateHandler` | No | - | Custom validation for this field, run on submit. See `FieldValidateHandler`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -89,7 +89,6 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/NowField.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `NowFieldRenderContext` | `WidgetContext` |  |
 | `FieldValidateHandler` | `(event: FieldValidateEvent) => string \| string[] \| null \| void \| Promise<string \| string[] \| null \| void>` | Per-field validator. Return one or more error messages to mark the field invalid, or `null`/`undefined`/`void` when it's valid. Runs at submit, alongside (or, via `preventDefault`, instead of) the built-in rules. |
 
 ### `FieldValidateEvent`

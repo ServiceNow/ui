@@ -76,7 +76,7 @@ import {
 	PopoverTrigger,
 	Progress,
 	RadioGroup,
-	RadioItem,
+	RadioGroupItem,
 	ScrollArea,
 	Select,
 	SelectContent,
@@ -221,8 +221,8 @@ function ButtonsSection() {
 				<Button variant="primary">Primary</Button>
 				<Button variant="secondary">Secondary</Button>
 				<Button variant="tertiary">Tertiary</Button>
-				<Button variant="danger">Danger</Button>
-				<Button variant="ghost">Ghost</Button>
+				<Button variant="negative">Negative</Button>
+				<Button variant="bare">Bare</Button>
 				<Button disabled>Disabled</Button>
 			</div>
 			<div className="sc-row">
@@ -231,14 +231,14 @@ function ButtonsSection() {
 				<Button size="lg">Large</Button>
 			</div>
 			<div className="sc-row">
-				<Button leadingIcon={<PlusIcon />}>Create item</Button>
-				<Button variant="secondary" trailingIcon={<DownloadIcon />}>
+				<Button startIcon={<PlusIcon />}>Create item</Button>
+				<Button variant="secondary" endIcon={<DownloadIcon />}>
 					Export
 				</Button>
-				<Button variant="ghost" iconOnly aria-label="Settings">
+				<Button variant="bare" iconOnly aria-label="Settings">
 					<GearIcon />
 				</Button>
-				<Button variant="danger" leadingIcon={<TrashIcon />}>
+				<Button variant="negative" startIcon={<TrashIcon />}>
 					Delete
 				</Button>
 			</div>
@@ -297,7 +297,7 @@ function InputsSection() {
 					<Input
 						id="sr"
 						placeholder="Search..."
-						leadingAffix={<MagnifyingGlassIcon />}
+						startIcon={<MagnifyingGlassIcon />}
 					/>
 				</Field>
 				<Field label="Email" htmlFor="ae" error="That email isn't recognised.">
@@ -333,10 +333,10 @@ function SelectionSection() {
 				<div className="sc-stack">
 					<span className="sc-label">Radio</span>
 					<RadioGroup defaultValue="medium">
-						<RadioItem value="low" label="Low" />
-						<RadioItem value="medium" label="Medium" />
-						<RadioItem value="high" label="High" />
-						<RadioItem value="critical" label="Critical" />
+						<RadioGroupItem value="low" label="Low" />
+						<RadioGroupItem value="medium" label="Medium" />
+						<RadioGroupItem value="high" label="High" />
+						<RadioGroupItem value="critical" label="Critical" />
 					</RadioGroup>
 				</div>
 				<div className="sc-stack">
@@ -524,7 +524,7 @@ function CardSection() {
 						merging.
 					</CardBody>
 					<CardFooter>
-						<Button variant="ghost" size="sm">
+						<Button variant="bare" size="sm">
 							Snooze
 						</Button>
 						<Button size="sm">Open</Button>
@@ -542,7 +542,7 @@ function CardSection() {
 					</CardHeader>
 					<CardBody>Expires in 9 days. Owner currently out of office.</CardBody>
 					<CardFooter>
-						<Button variant="ghost" size="sm">
+						<Button variant="bare" size="sm">
 							Reassign
 						</Button>
 						<Button size="sm">Open</Button>
@@ -712,7 +712,7 @@ function AlertDialogSection() {
 		>
 			<AlertDialog>
 				<AlertDialogTrigger asChild>
-					<Button variant="danger" leadingIcon={<TrashIcon />}>
+					<Button variant="negative" startIcon={<TrashIcon />}>
 						Delete item
 					</Button>
 				</AlertDialogTrigger>
@@ -727,7 +727,7 @@ function AlertDialogSection() {
 							<Button variant="secondary">Cancel</Button>
 						</AlertDialogCancel>
 						<AlertDialogAction asChild>
-							<Button variant="danger">Delete permanently</Button>
+							<Button variant="negative">Delete permanently</Button>
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
@@ -746,7 +746,7 @@ function PopoverSection() {
 		>
 			<Popover>
 				<PopoverTrigger asChild>
-					<Button variant="secondary" leadingIcon={<BellIcon />}>
+					<Button variant="secondary" startIcon={<BellIcon />}>
 						Notifications
 					</Button>
 				</PopoverTrigger>
@@ -809,7 +809,7 @@ function TooltipSection() {
 			<div className="sc-row">
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<Button variant="ghost" iconOnly aria-label="Send">
+						<Button variant="bare" iconOnly aria-label="Send">
 							<PaperPlaneIcon />
 						</Button>
 					</TooltipTrigger>
@@ -880,7 +880,7 @@ function DropdownMenuSection() {
 						<DropdownMenuRadioItem value="kanban">Kanban</DropdownMenuRadioItem>
 					</DropdownMenuRadioGroup>
 					<DropdownMenuSeparator />
-					<DropdownMenuItem variant="danger" shortcut="⌫">
+					<DropdownMenuItem variant="negative" shortcut="⌫">
 						Delete
 					</DropdownMenuItem>
 				</DropdownMenuContent>
@@ -927,7 +927,7 @@ function ContextMenuSection() {
 						Pin to top
 					</ContextMenuCheckboxItem>
 					<ContextMenuSeparator />
-					<ContextMenuItem variant="danger">Remove</ContextMenuItem>
+					<ContextMenuItem variant="negative">Remove</ContextMenuItem>
 				</ContextMenuContent>
 			</ContextMenu>
 		</Section>

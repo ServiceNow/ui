@@ -50,7 +50,7 @@ export default function Example() {
 	return (
 		<AlertDialog>
 			<AlertDialogTrigger asChild>
-				<Button variant="danger">Delete incident</Button>
+				<Button variant="negative">Delete incident</Button>
 			</AlertDialogTrigger>
 
 			<AlertDialogContent>
@@ -63,7 +63,7 @@ export default function Example() {
 						<Button variant="secondary">Keep it</Button>
 					</AlertDialogCancel>
 					<AlertDialogAction asChild>
-						<Button variant="danger" onClick={() => console.log("deleted")}>
+						<Button variant="negative" onClick={() => console.log("deleted")}>
 							Delete
 						</Button>
 					</AlertDialogAction>

@@ -103,9 +103,9 @@ export const WithoutCloseButton: Story = {
 	render: (args) => (
 		<Dialog {...args}>
 			<DialogTrigger asChild>
-				<Button variant="danger">Delete account</Button>
+				<Button variant="negative">Delete account</Button>
 			</DialogTrigger>
-			<DialogContent showCloseButton={false}>
+			<DialogContent hideCloseButton>
 				<DialogTitle>Delete account</DialogTitle>
 				<DialogDescription>
 					This action is permanent and cannot be undone.
@@ -115,7 +115,7 @@ export const WithoutCloseButton: Story = {
 						<Button variant="secondary">Cancel</Button>
 					</DialogClose>
 					<DialogClose asChild>
-						<Button variant="danger">Delete</Button>
+						<Button variant="negative">Delete</Button>
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>
@@ -142,9 +142,9 @@ export default function Story() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="danger">Delete account</Button>
+        <Button variant="negative">Delete account</Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false}>
+      <DialogContent hideCloseButton>
         <DialogTitle>Delete account</DialogTitle>
         <DialogDescription>
           This action is permanent and cannot be undone.
@@ -154,7 +154,7 @@ export default function Story() {
             <Button variant="secondary">Cancel</Button>
           </DialogClose>
           <DialogClose asChild>
-            <Button variant="danger">Delete</Button>
+            <Button variant="negative">Delete</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

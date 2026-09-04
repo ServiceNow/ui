@@ -158,7 +158,7 @@ describe("useGlideDelete", () => {
 				messages = await result.current.remove();
 			});
 			expect(messages).toEqual([
-				{ level: "info", message: "Linked tasks were reassigned." },
+				{ level: "neutral", message: "Linked tasks were reassigned." },
 			]);
 		});
 
@@ -176,7 +176,7 @@ describe("useGlideDelete", () => {
 		it("exposes them on error when a rule refused the delete", async () => {
 			vi.mocked(deleteRecord).mockRejectedValue(
 				blockedDelete([
-					{ level: "info", message: "an approved claim may not be deleted" },
+					{ level: "neutral", message: "an approved claim may not be deleted" },
 				]),
 			);
 			const { result } = renderHook(() => useGlideDelete("incident", "abc123"));
@@ -184,7 +184,7 @@ describe("useGlideDelete", () => {
 				await result.current.remove().catch(() => {});
 			});
 			expect(result.current.error?.serverMessages).toEqual([
-				{ level: "info", message: "an approved claim may not be deleted" },
+				{ level: "neutral", message: "an approved claim may not be deleted" },
 			]);
 		});
 	});

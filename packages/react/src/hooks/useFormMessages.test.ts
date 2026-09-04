@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	EMPTY_STATE,
 	FALLBACK,
-	type FormMessage,
 	type FormMessageOptions,
 	type MessagePlacement,
+	type PublishedMessage,
 	partition,
 	publish,
 	removeFrom,
@@ -29,15 +29,15 @@ function placements(
 	return new Set(names);
 }
 
-function texts(messages: readonly FormMessage[]): string[] {
+function texts(messages: readonly PublishedMessage[]): string[] {
 	return messages.map((m) => m.text);
 }
 
 describe("publish", () => {
-	it("stamps an id and defaults the level to info", () => {
+	it("stamps an id and defaults the level to neutral", () => {
 		const state = publish(EMPTY_STATE, "session", [{ text: "queued" }]);
 		expect(state.messages).toEqual([
-			{ id: 1, bucket: "session", level: "info", text: "queued" },
+			{ id: 1, bucket: "session", level: "neutral", text: "queued" },
 		]);
 	});
 
@@ -225,10 +225,10 @@ describe("removeFrom", () => {
 });
 
 describe("resolvePlacement", () => {
-	const message = (over: Partial<FormMessage> = {}): FormMessage => ({
+	const message = (over: Partial<PublishedMessage> = {}): PublishedMessage => ({
 		id: 1,
 		bucket: "action",
-		level: "error",
+		level: "negative",
 		text: "x",
 		...over,
 	});
@@ -315,10 +315,10 @@ describe("resolvePlacement", () => {
 
 describe("wantedPlacement", () => {
 	it("reports what was asked for, mounted or not", () => {
-		const msg: FormMessage = {
+		const msg: PublishedMessage = {
 			id: 1,
 			bucket: "action",
-			level: "error",
+			level: "negative",
 			text: "x",
 		};
 		expect(wantedPlacement(msg, {})).toBe("actionbar");

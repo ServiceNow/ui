@@ -51,7 +51,7 @@ export default function Story() {
 });
 
 export const Danger: Story = {
-	args: { variant: "danger", children: "Delete" },
+	args: { variant: "negative", children: "Delete" },
 };
 
 makeLiveEditStory(Danger, {
@@ -61,7 +61,7 @@ import React from "react";
 import { Button } from "@servicenow/react-components";
 
 export default function Story() {
-  return <Button variant="danger">Delete</Button>;
+  return <Button variant="negative">Delete</Button>;
 }
 `.trim(),
 });
@@ -101,8 +101,8 @@ export default function Story() {
 export const WithIcons: Story = {
 	args: {
 		children: "Next",
-		leadingIcon: <PlusIcon aria-hidden />,
-		trailingIcon: <ChevronRightIcon aria-hidden />,
+		startIcon: <PlusIcon aria-hidden />,
+		endIcon: <ChevronRightIcon aria-hidden />,
 	},
 };
 
@@ -116,8 +116,8 @@ import { Button } from "@servicenow/react-components";
 export default function Story() {
   return (
     <Button
-      leadingIcon={<PlusIcon aria-hidden />}
-      trailingIcon={<ChevronRightIcon aria-hidden />}
+      startIcon={<PlusIcon aria-hidden />}
+      endIcon={<ChevronRightIcon aria-hidden />}
     >
       Next
     </Button>

@@ -13,16 +13,16 @@ import {
 } from "./Dialog";
 
 function OpenDialog({
-	showCloseButton,
+	hideCloseButton,
 	children,
 }: {
-	showCloseButton?: boolean;
+	hideCloseButton?: boolean;
 	children?: React.ReactNode;
 } = {}) {
 	return (
 		<Dialog open>
 			<DialogContent
-				showCloseButton={showCloseButton}
+				hideCloseButton={hideCloseButton}
 				aria-describedby={undefined}
 			>
 				<DialogTitle>Dialog</DialogTitle>
@@ -57,19 +57,19 @@ describe("DialogContent", () => {
 		});
 	});
 
-	describe("showCloseButton", () => {
+	describe("hideCloseButton", () => {
 		it("renders a close button by default", () => {
 			render(<OpenDialog />);
 			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 		});
 
-		it("renders close button when showCloseButton is true", () => {
-			render(<OpenDialog showCloseButton />);
+		it("renders close button when hideCloseButton is false", () => {
+			render(<OpenDialog hideCloseButton={false} />);
 			expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
 		});
 
-		it("hides close button when showCloseButton is false", () => {
-			render(<OpenDialog showCloseButton={false} />);
+		it("hides close button when hideCloseButton is true", () => {
+			render(<OpenDialog hideCloseButton />);
 			expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
 		});
 	});
@@ -182,7 +182,7 @@ describe("DialogClose", () => {
 		render(
 			<Dialog>
 				<DialogTrigger>Open</DialogTrigger>
-				<DialogContent showCloseButton={false} aria-describedby={undefined}>
+				<DialogContent hideCloseButton aria-describedby={undefined}>
 					<DialogTitle>Title</DialogTitle>
 					<DialogClose>Close me</DialogClose>
 				</DialogContent>

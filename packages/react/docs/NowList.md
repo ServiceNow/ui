@@ -88,7 +88,6 @@ Props accepted in both modes.
 | `className` | `string` | No | - | Extra class on the list root. |
 | `caption` | `React.ReactNode` | No | - | Accessible list title, shown above the table. |
 | `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked or activated via keyboard. Makes rows interactive. |
-| `getRowKey` | `(record: ListRecord, index: number) => string` | No | - | Row key. Defaults to the record's sys_id (falling back to index). |
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
 | `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value. |
 | `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
@@ -110,12 +109,6 @@ Accepts every prop of `NowListCommonProps`.
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowList.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/NowList.types.generated.md -->
-| Type | Definition | Description |
-| --- | --- | --- |
-| `NowListFilterOperator` | `ListFilterOperator` |  |
-| `NowListFilter` | `ListFilter` |  |
-| `NowListFilters` | `ListFilters` |  |
-
 ### `NowListColumn`
 
 | Field | Type | Required | Default | Description |
@@ -237,9 +230,8 @@ list the dialog uses.
 
 ## Rows
 
-`onRowClick` makes rows interactive and receives the whole record. `getRowKey`
-defaults to the record's sys_id, falling back to the index — override it for a
-result set without sys_ids.
+`onRowClick` makes rows interactive and receives the whole record. Row keys use
+the record's sys_id, falling back to the row's index when it's absent.
 
 ## Accessibility
 
