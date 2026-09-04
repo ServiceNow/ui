@@ -26,6 +26,7 @@ import {
 	type ValidationFormMessage,
 } from "@servicenow/core-components";
 import { useCallback, useState } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type DeleteStatus = "idle" | "deleting" | "error";
 
@@ -44,6 +45,7 @@ export function useGlideDelete(
 	table: string,
 	sysId: string,
 ): UseGlideDeleteResult {
+	const instance = useInstanceOptions();
 	const [status, setStatus] = useState<DeleteStatus>("idle");
 	const [error, setError] = useState<GlideWriteError | null>(null);
 
@@ -51,7 +53,7 @@ export function useGlideDelete(
 		setStatus("deleting");
 		setError(null);
 		try {
-			const body = await deleteRecord(table, sysId);
+			const body = await deleteRecord({ table, sysId, instance });
 			setStatus("idle");
 			return readSessionMessages(body);
 		} catch (e: unknown) {
@@ -59,7 +61,7 @@ export function useGlideDelete(
 			setError(toGlideWriteError(e));
 			throw e;
 		}
-	}, [table, sysId]);
+	}, [table, sysId, instance]);
 
 	return { remove, status, error };
 }

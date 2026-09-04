@@ -24,6 +24,7 @@ import {
 	fetchFormData,
 } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
+import type { RequestOptions } from "./config";
 import {
 	STRIP_MARKUP_DEFAULT,
 	stripMessageHtml,
@@ -70,7 +71,8 @@ export type LoadGlideFormMeta = {
 	encodedRecord: string;
 };
 
-export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId">;
+export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId"> &
+	RequestOptions;
 
 /**
  * Fetch the schema + layout + record values for a Glide table (and

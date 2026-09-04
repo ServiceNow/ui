@@ -139,6 +139,61 @@ import {
 } from '@servicenow/core-components'
 ```
 
+### Hosting outside the instance
+
+Every request the library makes is written as an instance-relative path
+(`/api/now/graphql`, …), which is correct inside a ServiceNow UI page: the
+page's origin is the instance, and the session cookie plus `window.g_ck`
+authenticate it. Hosted anywhere else — a standalone SPA, a dev server, a Node
+CLI, another product's shell — pass instance options:
+
+```tsx
+import { NowForm, NowInstanceProvider } from '@servicenow/react-components'
+
+const instanceOptions = {
+    baseUrl: 'https://dev12345.service-now.com',
+    getAuthHeaders: async () => ({ Authorization: `Bearer ${await accessToken()}` }),
+}
+
+<NowInstanceProvider instance={instanceOptions}>
+    <NowForm table="sys_user" sysId={sysId} />
+</NowInstanceProvider>
+```
+
+| Option | What it does |
+|---|---|
+| `baseUrl` | Prepended to every instance-relative path. An origin targets a remote instance; a relative prefix (`/sn-proxy`) targets a proxy on the page's own origin. Defaults to `''` — same origin. |
+| `getAuthHeaders` | Auth headers for one request. Called (and awaited) per request, so a refreshed token takes effect on the next call. |
+| `getUserToken` | The `X-UserToken` CSRF value, for a host that has an instance session but no `window.g_ck` to read. Left unset, the default transport reads `g_ck` and manages its own refresh. |
+| `withCredentials` | Send cookies cross-origin. Off by default: a credentialed request is rejected outright by a server answering `Access-Control-Allow-Origin: *`, so it has to be opted into. |
+| `httpClient` | Custom HTTP transport. A minimal client receives base-resolved URLs and auth headers, and returns `{ data }`. Use for Node environments or test doubles — see [`examples/user-profile-cli`](./examples/user-profile-cli/). |
+
+### Data from two instances on one page
+
+To show data from more than one instance, wrap a subtree in
+`<NowInstanceProvider>` — components inside it read the nearest provider:
+
+```tsx
+import { NowInstanceProvider, NowList } from '@servicenow/react-components'
+
+<NowList table="incident" />                    {/* built-in defaults (same origin) */}
+
+<NowInstanceProvider instance={{ baseUrl: 'https://other.service-now.com', getAuthHeaders }}>
+    <NowList table="incident" />                {/* the other instance */}
+</NowInstanceProvider>
+```
+
+A provider's options **replace** the built-in defaults rather than layering
+onto them, so name the auth alongside the `baseUrl` — that's what keeps one
+instance's credentials off another instance's requests. Writing the options
+inline is fine: the value is stabilized by content, so a fresh object every
+render doesn't refetch, while a refreshed token still takes effect. Changing
+which instance a provider names *does* refetch its subtree, since the data on
+screen belongs to the instance no longer selected.
+
+`useInstanceOptions()` returns the resolved options for consumer code that
+needs to reach the same instance as the components around it.
+
 ## Terminal (Ink)
 
 `@servicenow/ink-components` exposes the same `<NowForm>`, `<NowField>`,

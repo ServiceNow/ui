@@ -6,35 +6,35 @@
  * `api.test.ts` (which covers request shaping) because these assert failure
  * semantics.
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	deleteRecord,
 	insertRecord,
 	isJournalInternalType,
 	type SnHttpClient,
 	saveRecord,
-	setHttpClient,
 	updateRecord,
 } from "./api";
 import { GlideWriteFailure } from "./errors";
 
-afterEach(() => setHttpClient(null));
-
 /** A client that resolves with `body`, axios-style (`{ data: body }`). */
-function okClient(body: unknown) {
+function okClient(body: unknown): {
+	client: SnHttpClient;
+	calls: { url: string; method: string; opts: unknown }[];
+} {
 	const calls: { url: string; method: string; opts: unknown }[] = [];
-	setHttpClient({
+	const client: SnHttpClient = {
 		request: async (url, method, opts) => {
 			calls.push({ url, method, opts });
 			return { data: body };
 		},
-	} satisfies SnHttpClient);
-	return calls;
+	};
+	return { client, calls };
 }
 
 /** A client that rejects the way `sn-http-request` does on an HTTP error. */
-function failingClient(status: number, body: unknown) {
-	setHttpClient({
+function failingClient(status: number, body: unknown): SnHttpClient {
+	return {
 		request: async () => {
 			const err = new Error(`Request failed with status code ${status}`);
 			Object.assign(err, {
@@ -43,7 +43,7 @@ function failingClient(status: number, body: unknown) {
 			});
 			throw err;
 		},
-	} satisfies SnHttpClient);
+	};
 }
 
 /**
@@ -80,15 +80,27 @@ describe("single-record writes — a business rule abort", () => {
 	 * status string, so the user saw "Request failed with status code 403".
 	 */
 	it("no longer surfaces the raw status string as the message", async () => {
-		failingClient(403, ABORT_BODY);
-		await expect(updateRecord("incident", "abc", { x: 1 })).rejects.toThrow(
-			"This change was blocked by a rule on the server.",
-		);
+		const client = failingClient(403, ABORT_BODY);
+		await expect(
+			updateRecord({
+				table: "incident",
+				sysId: "abc",
+				payload: { x: 1 },
+				instance: { httpClient: client },
+			}),
+		).rejects.toThrow("This change was blocked by a rule on the server.");
 	});
 
 	it("throws a GlideWriteFailure carrying the rule name and raw detail", async () => {
-		failingClient(403, ABORT_BODY);
-		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		const client = failingClient(403, ABORT_BODY);
+		const err = await expectFailure(
+			updateRecord({
+				table: "incident",
+				sysId: "abc",
+				payload: {},
+				instance: { httpClient: client },
+			}),
+		);
 		expect(err.glideError.kind).toBe("business-rule-abort");
 		expect(err.glideError.businessRule).toBe("Incident Probe — block save");
 		expect(err.glideError.detail).toBe(ABORT_BODY.error.detail);
@@ -96,29 +108,52 @@ describe("single-record writes — a business rule abort", () => {
 	});
 
 	it("is still an Error, so existing callers keep working", async () => {
-		failingClient(403, ABORT_BODY);
+		const client = failingClient(403, ABORT_BODY);
 		expect(
-			await expectFailure(updateRecord("incident", "abc", {})),
+			await expectFailure(
+				updateRecord({
+					table: "incident",
+					sysId: "abc",
+					payload: {},
+					instance: { httpClient: client },
+				}),
+			),
 		).toBeInstanceOf(Error);
 	});
 
 	it("applies to insert and delete too", async () => {
-		failingClient(403, ABORT_BODY);
-		await expect(insertRecord("incident", {})).rejects.toThrow(
-			"This change was blocked by a rule on the server.",
-		);
-		failingClient(403, ABORT_BODY);
-		await expect(deleteRecord("incident", "abc")).rejects.toThrow(
-			"This change was blocked by a rule on the server.",
-		);
+		const client1 = failingClient(403, ABORT_BODY);
+		await expect(
+			insertRecord({
+				table: "incident",
+				payload: {},
+				instance: { httpClient: client1 },
+			}),
+		).rejects.toThrow("This change was blocked by a rule on the server.");
+		const client2 = failingClient(403, ABORT_BODY);
+		await expect(
+			deleteRecord({
+				table: "incident",
+				sysId: "abc",
+				instance: { httpClient: client2 },
+			}),
+		).rejects.toThrow("This change was blocked by a rule on the server.");
 	});
 
 	it("rejects a 200 whose body still reports failure", async () => {
 		// Status alone is not proof the record changed.
-		okClient({ status: "failure", error: { detail: "Operation Failed" } });
-		await expect(updateRecord("incident", "abc", {})).rejects.toBeInstanceOf(
-			GlideWriteFailure,
-		);
+		const { client } = okClient({
+			status: "failure",
+			error: { detail: "Operation Failed" },
+		});
+		await expect(
+			updateRecord({
+				table: "incident",
+				sysId: "abc",
+				payload: {},
+				instance: { httpClient: client },
+			}),
+		).rejects.toBeInstanceOf(GlideWriteFailure);
 	});
 
 	/**
@@ -128,8 +163,15 @@ describe("single-record writes — a business rule abort", () => {
 	 * a known abort to `unknown` — losing the reason the user is shown.
 	 */
 	it("keeps the verdict when a 200-with-failure is forwarded through the catch", async () => {
-		okClient({ status: "failure", ...ABORT_BODY });
-		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		const { client } = okClient({ status: "failure", ...ABORT_BODY });
+		const err = await expectFailure(
+			updateRecord({
+				table: "incident",
+				sysId: "abc",
+				payload: {},
+				instance: { httpClient: client },
+			}),
+		);
 		expect(err.glideError.kind).toBe("business-rule-abort");
 		expect(err.glideError.businessRule).toBe("Incident Probe — block save");
 		expect(err.glideError.detail).toBe(ABORT_BODY.error.detail);
@@ -143,18 +185,30 @@ describe("single-record writes — a business rule abort", () => {
 	it("leaves a successful write untouched", async () => {
 		// A before-rule's recalculated values ride back in `result`, so a caller
 		// can adopt them without a re-read.
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "abc", impact: "1", description: "by rule" },
 		});
-		const body = (await updateRecord("incident", "abc", {})) as {
+		const body = (await updateRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: {},
+			instance: { httpClient: client },
+		})) as {
 			result: Record<string, string>;
 		};
 		expect(body.result.impact).toBe("1");
 	});
 
 	it("does not double-wrap a normalized failure", async () => {
-		failingClient(403, ABORT_BODY);
-		const err = await expectFailure(updateRecord("incident", "abc", {}));
+		const client = failingClient(403, ABORT_BODY);
+		const err = await expectFailure(
+			updateRecord({
+				table: "incident",
+				sysId: "abc",
+				payload: {},
+				instance: { httpClient: client },
+			}),
+		);
 		expect(err.glideError.cause).not.toBeInstanceOf(GlideWriteFailure);
 	});
 });
@@ -162,8 +216,13 @@ describe("single-record writes — a business rule abort", () => {
 describe("saveRecord", () => {
 	it("inserts when the sys_id is a new-record sentinel", async () => {
 		for (const sysId of ["", "-1"]) {
-			const calls = okClient({ result: { sys_id: "new1" } });
-			const result = await saveRecord("incident", sysId, { x: 1 });
+			const { client, calls } = okClient({ result: { sys_id: "new1" } });
+			const result = await saveRecord(
+				"incident",
+				sysId,
+				{ x: 1 },
+				{ instance: { httpClient: client } },
+			);
 			expect(calls[0].method).toBe("POST");
 			expect(result.sysId).toBe("new1");
 			expect(result.status).toBe("success");
@@ -177,10 +236,15 @@ describe("saveRecord", () => {
 	 * out as a clean save on the strength of its status.
 	 */
 	it("reports partial when a rule replaced a value on insert", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "new1", description: "rewritten by a rule" },
 		});
-		const result = await saveRecord("incident", "-1", { description: "mine" });
+		const result = await saveRecord(
+			"incident",
+			"-1",
+			{ description: "mine" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.sysId).toBe("new1");
 		expect(result.fieldErrors).toEqual([
@@ -195,7 +259,7 @@ describe("saveRecord", () => {
 	});
 
 	it("applies ignoreFields and baseline to an insert as well", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "new1", work_notes: "", priority: "1" },
 		});
 		const result = await saveRecord(
@@ -204,33 +268,54 @@ describe("saveRecord", () => {
 			{ work_notes: "typed", priority: "4" },
 			// `priority` is the blank form's default, untouched by the user, so the
 			// rule deriving it is not discarded input.
-			{ ignoreFields: ["work_notes"], baseline: { priority: "4" } },
+			{
+				ignoreFields: ["work_notes"],
+				baseline: { priority: "4" },
+				instance: { httpClient: client },
+			},
 		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("treats an insert with no echoed record as saved", async () => {
-		okClient({});
-		const result = await saveRecord("incident", "-1", { description: "mine" });
+		const { client } = okClient({});
+		const result = await saveRecord(
+			"incident",
+			"-1",
+			{ description: "mine" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 		expect(result.sysId).toBeUndefined();
 	});
 
 	it("PUTs the single-record endpoint for an update", async () => {
-		const calls = okClient({ result: { sys_id: "a", state: "2" } });
-		await saveRecord("incident", "a", { state: "2" });
+		const { client, calls } = okClient({ result: { sys_id: "a", state: "2" } });
+		await saveRecord(
+			"incident",
+			"a",
+			{ state: "2" },
+			{ instance: { httpClient: client } },
+		);
 		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/a");
 		expect(calls[0].method).toBe("PUT");
 	});
 
 	it("reports success when the server kept what it was sent", async () => {
-		okClient({ result: { sys_id: "a", state: "2", description: "mine" } });
-		const result = await saveRecord("incident", "a", {
-			state: "2",
-			description: "mine",
+		const { client } = okClient({
+			result: { sys_id: "a", state: "2", description: "mine" },
 		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				state: "2",
+				description: "mine",
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 		expect(result.serverValues).toEqual({});
@@ -241,10 +326,15 @@ describe("saveRecord", () => {
 	 * the user typed. The echoed record is the only thing that reveals it.
 	 */
 	it("reports partial when a rule replaced a submitted value", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "a", description: "rewritten by a rule" },
 		});
-		const result = await saveRecord("incident", "a", { description: "mine" });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ description: "mine" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors).toEqual([
 			{
@@ -259,14 +349,19 @@ describe("saveRecord", () => {
 
 	it("compares loosely, since the server answers in strings", async () => {
 		// Submitting a number or a boolean must not read as a replaced value.
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "a", impact: "3", active: "true", urgency: "" },
 		});
-		const result = await saveRecord("incident", "a", {
-			impact: 3,
-			active: true,
-			urgency: null,
-		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				impact: 3,
+				active: true,
+				urgency: null,
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -276,14 +371,19 @@ describe("saveRecord", () => {
 	 * a rule discarding what the user typed.
 	 */
 	it("treats a numeric reformat as the same value", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "a", cost: "1.0", price: "100.00", severity: "3" },
 		});
-		const result = await saveRecord("incident", "a", {
-			cost: "1",
-			price: "100",
-			severity: 3,
-		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				cost: "1",
+				price: "100",
+				severity: 3,
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -295,41 +395,63 @@ describe("saveRecord", () => {
 	 * seconds. Every date edit would otherwise report as discarded input.
 	 */
 	it("treats the widget's datetime format as the same value", async () => {
-		okClient({
+		const { client } = okClient({
 			result: {
 				sys_id: "a",
 				order_date: "2026-08-18 11:00:00",
 				install_date: "2026-08-18 00:00:00",
 			},
 		});
-		const result = await saveRecord("incident", "a", {
-			order_date: "2026-08-18T11:00",
-			install_date: "2026-08-18",
-		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				order_date: "2026-08-18T11:00",
+				install_date: "2026-08-18",
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("still reports a date the server actually moved", async () => {
-		okClient({ result: { sys_id: "a", order_date: "2026-09-01 11:00:00" } });
-		const result = await saveRecord("incident", "a", {
-			order_date: "2026-08-18T11:00",
+		const { client } = okClient({
+			result: { sys_id: "a", order_date: "2026-09-01 11:00:00" },
 		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				order_date: "2026-08-18T11:00",
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("order_date");
 	});
 
 	it("still reports a numeric value the server actually changed", async () => {
-		okClient({ result: { sys_id: "a", impact: "1" } });
-		const result = await saveRecord("incident", "a", { impact: "3" });
+		const { client } = okClient({ result: { sys_id: "a", impact: "1" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ impact: "3" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("impact");
 	});
 
 	it("does not treat clearing a field as equal to a stored zero", async () => {
 		// `Number("")` is 0, so a blank must not compare numerically.
-		okClient({ result: { sys_id: "a", cost: "0" } });
-		const result = await saveRecord("incident", "a", { cost: "" });
+		const { client } = okClient({ result: { sys_id: "a", cost: "0" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ cost: "" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("cost");
 	});
@@ -339,12 +461,17 @@ describe("saveRecord", () => {
 	 * compare equal as numbers, hiding a reference the server really did change.
 	 */
 	it("compares long digit strings as text, not as numbers", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "a", caller_id: "12345678901234567890123456789012" },
 		});
-		const result = await saveRecord("incident", "a", {
-			caller_id: "12345678901234567890123456789099",
-		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				caller_id: "12345678901234567890123456789099",
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("caller_id");
 	});
@@ -355,22 +482,29 @@ describe("saveRecord", () => {
 	 * as discarded, so callers exclude those fields.
 	 */
 	it("skips fields the caller asked to ignore", async () => {
-		okClient({ result: { sys_id: "a", work_notes: "", description: "mine" } });
+		const { client } = okClient({
+			result: { sys_id: "a", work_notes: "", description: "mine" },
+		});
 		const result = await saveRecord(
 			"incident",
 			"a",
 			{ work_notes: "I called the user back", description: "mine" },
-			{ ignoreFields: ["work_notes"] },
+			{ ignoreFields: ["work_notes"], instance: { httpClient: client } },
 		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("would flag an ignored field if it weren't ignored (guards the fixture)", async () => {
-		okClient({ result: { sys_id: "a", work_notes: "" } });
-		const result = await saveRecord("incident", "a", {
-			work_notes: "I called the user back",
-		});
+		const { client } = okClient({ result: { sys_id: "a", work_notes: "" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{
+				work_notes: "I called the user back",
+			},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("work_notes");
 	});
@@ -381,7 +515,7 @@ describe("saveRecord", () => {
 	 * matches nothing — so every reference field would report as replaced.
 	 */
 	it("unwraps reference fields, which echo as objects", async () => {
-		okClient({
+		const { client } = okClient({
 			result: {
 				sys_id: "a",
 				caller_id: {
@@ -390,16 +524,26 @@ describe("saveRecord", () => {
 				},
 			},
 		});
-		const result = await saveRecord("incident", "a", { caller_id: "6816f79c" });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ caller_id: "6816f79c" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("still reports a reference the server actually changed", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "a", caller_id: { link: "…", value: "someone-else" } },
 		});
-		const result = await saveRecord("incident", "a", { caller_id: "6816f79c" });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ caller_id: "6816f79c" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0]).toMatchObject({
 			field: "caller_id",
@@ -414,24 +558,31 @@ describe("saveRecord", () => {
 	 * user's discarded input, which they never entered.
 	 */
 	it("skips untouched fields the server derived, given a baseline", async () => {
-		okClient({ result: { sys_id: "a", priority: "1", description: "mine" } });
+		const { client } = okClient({
+			result: { sys_id: "a", priority: "1", description: "mine" },
+		});
 		const result = await saveRecord(
 			"incident",
 			"a",
 			{ priority: "4", description: "mine" },
-			{ baseline: { priority: "4", description: "was" } },
+			{
+				baseline: { priority: "4", description: "was" },
+				instance: { httpClient: client },
+			},
 		);
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("still reports a field the user changed and the server overrode", async () => {
-		okClient({ result: { sys_id: "a", description: "rewritten by a rule" } });
+		const { client } = okClient({
+			result: { sys_id: "a", description: "rewritten by a rule" },
+		});
 		const result = await saveRecord(
 			"incident",
 			"a",
 			{ description: "mine" },
-			{ baseline: { description: "was" } },
+			{ baseline: { description: "was" }, instance: { httpClient: client } },
 		);
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("description");
@@ -439,41 +590,73 @@ describe("saveRecord", () => {
 
 	it("compares everything when no baseline is given", async () => {
 		// Callers without a loaded record keep the previous, stricter behaviour.
-		okClient({ result: { sys_id: "a", priority: "1" } });
-		expect((await saveRecord("incident", "a", { priority: "4" })).status).toBe(
-			"partial",
-		);
+		const { client } = okClient({ result: { sys_id: "a", priority: "1" } });
+		expect(
+			(
+				await saveRecord(
+					"incident",
+					"a",
+					{ priority: "4" },
+					{ instance: { httpClient: client } },
+				)
+			).status,
+		).toBe("partial");
 	});
 
 	it("ignores a field the server didn't echo — unreadable, not unchanged", async () => {
-		okClient({ result: { sys_id: "a" } });
-		const result = await saveRecord("incident", "a", { secret: "x" });
+		const { client } = okClient({ result: { sys_id: "a" } });
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ secret: "x" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 	});
 
 	it("does not report values a rule set that we never submitted", async () => {
 		// Not an error, and a caller that wants them re-reads the record.
-		okClient({ result: { sys_id: "a", state: "2", impact: "1" } });
-		const result = await saveRecord("incident", "a", { state: "2" });
+		const { client } = okClient({
+			result: { sys_id: "a", state: "2", impact: "1" },
+		});
+		const result = await saveRecord(
+			"incident",
+			"a",
+			{ state: "2" },
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.serverValues.impact).toBeUndefined();
 	});
 
 	it("throws when a rule aborted the write", async () => {
-		failingClient(403, ABORT_BODY);
-		const err = await expectFailure(saveRecord("incident", "a", {}));
+		const client = failingClient(403, ABORT_BODY);
+		const err = await expectFailure(
+			saveRecord("incident", "a", {}, { instance: { httpClient: client } }),
+		);
 		expect(err.glideError.kind).toBe("business-rule-abort");
 	});
 
 	it("treats a response with no echoed record as saved", async () => {
 		// A real rejection would have thrown; a missing echo is not evidence of one.
-		okClient({});
-		expect((await saveRecord("incident", "a", {})).status).toBe("success");
+		const { client } = okClient({});
+		expect(
+			(
+				await saveRecord(
+					"incident",
+					"a",
+					{},
+					{ instance: { httpClient: client } },
+				)
+			).status,
+		).toBe("success");
 	});
 
 	it("propagates a transport failure", async () => {
-		failingClient(500, {});
-		const err = await expectFailure(saveRecord("incident", "a", {}));
+		const client = failingClient(500, {});
+		const err = await expectFailure(
+			saveRecord("incident", "a", {}, { instance: { httpClient: client } }),
+		);
 		expect(err.glideError.kind).toBe("transport");
 	});
 });
@@ -503,29 +686,49 @@ describe("session messages", () => {
 
 	it("asks for the envelope on every write verb", async () => {
 		const wanted = "X-WantSessionNotificationMessages";
-		const update = okClient({ result: {} });
-		await updateRecord("incident", "a", {});
+		const { client: updateClient, calls: update } = okClient({ result: {} });
+		await updateRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {},
+			instance: { httpClient: updateClient },
+		});
 		expect(
 			(update[0].opts as { headers: Record<string, string> }).headers,
 		).toHaveProperty(wanted, "true");
 
-		const insert = okClient({ result: { sys_id: "n1" } });
-		await insertRecord("incident", {});
+		const { client: insertClient, calls: insert } = okClient({
+			result: { sys_id: "n1" },
+		});
+		await insertRecord({
+			table: "incident",
+			payload: {},
+			instance: { httpClient: insertClient },
+		});
 		expect(
 			(insert[0].opts as { headers: Record<string, string> }).headers,
 		).toHaveProperty(wanted, "true");
 
-		const remove = okClient({});
-		await deleteRecord("incident", "a");
+		const { client: removeClient, calls: remove } = okClient({});
+		await deleteRecord({
+			table: "incident",
+			sysId: "a",
+			instance: { httpClient: removeClient },
+		});
 		expect(
 			(remove[0].opts as { headers: Record<string, string> }).headers,
 		).toHaveProperty(wanted, "true");
 	});
 
 	it("carries a rule's message on a failed write", async () => {
-		failingClient(403, ABORT_WITH_MESSAGE);
+		const client = failingClient(403, ABORT_WITH_MESSAGE);
 		const err = await expectFailure(
-			saveRecord("x_1234_expense_claim", "a", {}),
+			saveRecord(
+				"x_1234_expense_claim",
+				"a",
+				{},
+				{ instance: { httpClient: client } },
+			),
 		);
 		expect(err.glideError.kind).toBe("business-rule-abort");
 		expect(err.glideError.serverMessages).toEqual([
@@ -537,11 +740,16 @@ describe("session messages", () => {
 	});
 
 	it("carries a rule's message on a save it allowed", async () => {
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "a" },
 			session: { notifications: [{ type: "info", text: "claim queued" }] },
 		});
-		const result = await saveRecord("x_1234_expense_claim", "a", {});
+		const result = await saveRecord(
+			"x_1234_expense_claim",
+			"a",
+			{},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.status).toBe("success");
 		expect(result.serverMessages).toEqual([
 			{ level: "info", message: "claim queued" },
@@ -550,11 +758,16 @@ describe("session messages", () => {
 
 	it("carries a rule's message on an insert", async () => {
 		// The insert path narrows to the created record; the envelope is read first.
-		okClient({
+		const { client } = okClient({
 			result: { sys_id: "new1" },
 			session: { notifications: [{ type: "error", text: "review required" }] },
 		});
-		const result = await saveRecord("x_1234_expense_claim", "-1", {});
+		const result = await saveRecord(
+			"x_1234_expense_claim",
+			"-1",
+			{},
+			{ instance: { httpClient: client } },
+		);
 		expect(result.sysId).toBe("new1");
 		expect(result.serverMessages).toEqual([
 			{ level: "error", message: "review required" },
@@ -562,8 +775,17 @@ describe("session messages", () => {
 	});
 
 	it("reports no messages when the server sent none", async () => {
-		okClient({ result: { sys_id: "a" } });
-		expect((await saveRecord("incident", "a", {})).serverMessages).toEqual([]);
+		const { client } = okClient({ result: { sys_id: "a" } });
+		expect(
+			(
+				await saveRecord(
+					"incident",
+					"a",
+					{},
+					{ instance: { httpClient: client } },
+				)
+			).serverMessages,
+		).toEqual([]);
 	});
 });
 

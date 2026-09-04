@@ -14,6 +14,7 @@ export {
 	type ChoiceDataBatchVariables,
 	type ChoiceDataVariables,
 	canonicalDateTime,
+	type DeleteRecordOptions,
 	deleteRecord,
 	type ExecuteFormActionParams,
 	type ExecuteFormActionResult,
@@ -38,6 +39,7 @@ export {
 	fetchReferenceData,
 	fetchTableChoiceOptions,
 	fetchTableChoiceOptionsBatch,
+	type InsertRecordOptions,
 	insertRecord,
 	isJournalInternalType,
 	type RecordListResult,
@@ -50,18 +52,28 @@ export {
 	type SaveRecordResult,
 	type SerializedFormField,
 	type SnHttpClient,
+	type SnHttpRequestOptions,
 	saveListColumns,
 	saveRecord,
 	serializeFormFields,
-	setHttpClient,
 	type TableChoiceOptionsBatchVariables,
 	type TableChoiceOptionsVariables,
+	type UpdateRecordOptions,
 	updateRecord,
 } from "./glide/api";
 export {
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
+export {
+	type HttpMethod,
+	type InstanceConfig,
+	type InstanceOptions,
+	type InstanceRequest,
+	type RequestOptions,
+	resolveInstanceConfig,
+	resolveInstanceUrl,
+} from "./glide/config";
 export {
 	type GlideWriteError,
 	type GlideWriteErrorKind,

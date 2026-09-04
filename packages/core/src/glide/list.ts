@@ -20,8 +20,10 @@ import {
 	type RecordListResult,
 	type RecordListVariables,
 } from "./api";
+import type { RequestOptions } from "./config";
 
-export type LoadGlideListOptions = Omit<RecordListVariables, "table">;
+export type LoadGlideListOptions = Omit<RecordListVariables, "table"> &
+	RequestOptions;
 
 export type LoadGlideListResult = RecordListResult;
 

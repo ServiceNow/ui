@@ -99,6 +99,7 @@ import {
 	DropdownMenuTrigger,
 } from "./DropdownMenu";
 import { Input } from "./Input";
+import { useInstanceOptions } from "./NowInstanceProvider";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import {
 	Select,
@@ -878,6 +879,7 @@ function useChoiceFilterOptionsBatch(
 	table: string | undefined,
 	fields: string[],
 ): Record<string, ChoiceDataOption[] | null> {
+	const instance = useInstanceOptions();
 	const fieldsKey = fields.join(",");
 	const [optionsByField, setOptionsByField] = React.useState<
 		Record<string, ChoiceDataOption[] | null>
@@ -887,7 +889,11 @@ function useChoiceFilterOptionsBatch(
 		if (!table || !fieldsKey) return;
 		const requestedFields = fieldsKey.split(",");
 		let cancelled = false;
-		fetchListFilterChoiceOptionsBatch({ table, fields: requestedFields })
+		fetchListFilterChoiceOptionsBatch({
+			table,
+			fields: requestedFields,
+			instance,
+		})
 			.catch(() => ({}) as Record<string, ChoiceDataOption[]>)
 			.then((byField) => {
 				if (cancelled) return;
@@ -904,7 +910,7 @@ function useChoiceFilterOptionsBatch(
 		return () => {
 			cancelled = true;
 		};
-	}, [table, fieldsKey]);
+	}, [table, fieldsKey, instance]);
 	return optionsByField;
 }
 

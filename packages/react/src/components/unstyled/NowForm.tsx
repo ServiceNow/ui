@@ -108,6 +108,7 @@ import {
 } from "./formActions";
 import { NowField, type NowFieldProps } from "./NowField";
 import { NowFormActions } from "./NowFormActions";
+import { useInstanceOptions } from "./NowInstanceProvider";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
@@ -497,6 +498,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 	const isCreate = !sysId || sysId === "-1";
 	const loadSysId = isCreate ? "-1" : sysId;
 
+	// For the UI-action calls below; the hooks read the instance themselves.
+	const instance = useInstanceOptions();
+
 	const { form, error, reload } = useGlideForm(
 		table,
 		loadSysId,
@@ -659,6 +663,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 						sysId: loadSysId,
 						fields: serializeFormFields(ctx.data, displayValues),
 						encodedRecord,
+						instance,
 					});
 					// reload() re-fetches the form, which re-fetches its combined
 					// actions too; only refresh the standalone fallback separately.
@@ -675,6 +680,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		reload,
 		needsActionFallback,
 		reloadFallbackActions,
+		instance,
 	]);
 
 	const derivedMode: FormMode = mode ?? (isCreate ? "create" : "edit");

@@ -1,3 +1,4 @@
+import { InstanceProvider } from "@servicenow/ink-components";
 import { Box, Text, useApp, useInput, useStdin } from "ink";
 import { useState } from "react";
 import type { Connection } from "./connect";
@@ -61,9 +62,7 @@ export default function App({
 				@servicenow/ink-components
 			</Text>
 			{connection ? (
-				<Text color="green">
-					● connected: {connection.alias} ({connection.instanceUrl})
-				</Text>
+				<Text color="green">● connected: {connection.meta.alias}</Text>
 			) : (
 				<Text color="yellow">
 					○ offline {connectError ? `— ${connectError}` : ""}
@@ -76,22 +75,28 @@ export default function App({
 			</Box>
 
 			<Box marginTop={1}>
-				{recordSysId ? (
-					<LiveTable
-						table={table}
-						sysId={recordSysId}
-						connection={connection}
-						connectError={connectError}
-						onExit={() => setRecordSysId(null)}
-					/>
+				{connection?.instance ? (
+					<InstanceProvider instance={connection.instance}>
+						{recordSysId ? (
+							<LiveTable
+								table={table}
+								sysId={recordSysId}
+								connection={connection}
+								connectError={connectError}
+								onExit={() => setRecordSysId(null)}
+							/>
+						) : (
+							<LiveList
+								table={table}
+								connection={connection}
+								connectError={connectError}
+								onOpen={setRecordSysId}
+								onBusyChange={setListBusy}
+							/>
+						)}
+					</InstanceProvider>
 				) : (
-					<LiveList
-						table={table}
-						connection={connection}
-						connectError={connectError}
-						onOpen={setRecordSysId}
-						onBusyChange={setListBusy}
-					/>
+					<Text color="red">Not connected to an instance</Text>
 				)}
 			</Box>
 

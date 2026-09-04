@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { SnHttpClient } from "./api";
-import { setHttpClient } from "./api";
 import {
 	DEPENDENT_KEYWORD,
 	getDependentField,
@@ -14,8 +13,6 @@ import {
 	toReferenceOption,
 } from "./reference";
 import type { ReferenceDataRecord } from "./types";
-
-afterEach(() => setHttpClient(null));
 
 /* ─── getReferenceExtension ─── */
 
@@ -238,12 +235,12 @@ describe("lookupReferences", () => {
 				},
 			}),
 		};
-		setHttpClient(fakeClient);
 
 		const results = await lookupReferences({
 			table: "incident",
 			field: "caller_id",
 			chars: "Test",
+			instance: { httpClient: fakeClient },
 		});
 
 		expect(results).toHaveLength(1);

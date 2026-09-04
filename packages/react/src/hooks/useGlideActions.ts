@@ -17,6 +17,7 @@ import {
 	fetchFormActions,
 } from "@servicenow/core-components";
 import { useCallback, useEffect, useState } from "react";
+import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideActionsOptions = {
 	/** Form view whose action set + ACLs apply. */
@@ -42,6 +43,7 @@ export function useGlideActions(
 	options?: UseGlideActionsOptions,
 ): UseGlideActionsState {
 	const { view, query, encodedRecord, enabled = true } = options ?? {};
+	const instance = useInstanceOptions();
 	const [actions, setActions] = useState<FormActionsResult | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -60,6 +62,7 @@ export function useGlideActions(
 				view,
 				query,
 				encodedRecord,
+				instance,
 			});
 			setActions(result);
 		} catch (e: unknown) {
@@ -67,7 +70,7 @@ export function useGlideActions(
 		} finally {
 			setLoading(false);
 		}
-	}, [enabled, table, sysId, view, query, encodedRecord]);
+	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -83,6 +86,7 @@ export function useGlideActions(
 			view,
 			query,
 			encodedRecord,
+			instance,
 		})
 			.then((result) => {
 				if (!cancelled) setActions(result);
@@ -96,7 +100,7 @@ export function useGlideActions(
 		return () => {
 			cancelled = true;
 		};
-	}, [enabled, table, sysId, view, query, encodedRecord]);
+	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
 
 	return { actions, loading, error, reload: load };
 }

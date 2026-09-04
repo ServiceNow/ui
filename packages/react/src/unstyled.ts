@@ -80,6 +80,11 @@ export {
 	useFormDirty,
 } from "./components/unstyled/NowForm";
 export {
+	NowInstanceProvider,
+	type NowInstanceProviderProps,
+	useInstanceOptions,
+} from "./components/unstyled/NowInstanceProvider";
+export {
 	NowList,
 	type NowListColumn,
 	type NowListCommonProps,

@@ -68,7 +68,7 @@ describe("useGlideForm", () => {
 				expect(vi.mocked(loadGlideForm)).toHaveBeenCalledWith(
 					"sys_user",
 					"user123",
-					expect.any(Object),
+					expect.objectContaining({ instance: undefined }),
 				),
 			);
 		});
@@ -79,7 +79,7 @@ describe("useGlideForm", () => {
 				expect(vi.mocked(loadGlideForm)).toHaveBeenCalledWith(
 					"incident",
 					undefined,
-					expect.any(Object),
+					expect.objectContaining({ instance: undefined }),
 				),
 			);
 		});
@@ -227,7 +227,7 @@ describe("useGlideForm", () => {
 			expect(vi.mocked(loadGlideForm)).toHaveBeenLastCalledWith(
 				"incident",
 				undefined,
-				expect.any(Object),
+				expect.objectContaining({ instance: undefined }),
 			);
 		});
 	});

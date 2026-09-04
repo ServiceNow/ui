@@ -1,14 +1,11 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { SnHttpClient } from "./api";
-import { setHttpClient } from "./api";
 import {
 	type LoadGlideFormResult,
 	loadGlideForm,
 	toFormMessages,
 } from "./load";
 import type { FormMessage } from "./types";
-
-afterEach(() => setHttpClient(null));
 
 /* Canonical GraphQL response body for a form round-trip */
 const FORM_GQL = {
@@ -97,8 +94,10 @@ function makeClient(gqlBody: unknown): SnHttpClient {
 
 describe("loadGlideForm — orchestration", () => {
 	it("returns a JSON Schema derived from the layout", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident", "abc123");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", "abc123", {
+			instance: { httpClient: client },
+		});
 		expect(result.schema.type).toBe("object");
 		expect(result.schema.properties?.short_description).toMatchObject({
 			type: "string",
@@ -107,28 +106,36 @@ describe("loadGlideForm — orchestration", () => {
 	});
 
 	it("returns a UISchema with layout sections", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.ui).toBeDefined();
 		expect(result.ui.layout?.sections).toEqual([]);
 	});
 
 	it("coerces record values into typed data", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident", "abc123");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", "abc123", {
+			instance: { httpClient: client },
+		});
 		expect(result.data.short_description).toBe("Something broke");
 		expect(result.data.active).toBe(true);
 	});
 
 	it("indexes non-empty display values", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident", "abc123");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", "abc123", {
+			instance: { httpClient: client },
+		});
 		expect(result.displayValues.short_description).toBe("Something broke");
 	});
 
 	it("populates meta from the layout fields", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident", "abc123");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", "abc123", {
+			instance: { httpClient: client },
+		});
 		expect(result.meta).toEqual({
 			sysId: "abc123",
 			modCount: 5,
@@ -141,21 +148,27 @@ describe("loadGlideForm — orchestration", () => {
 	});
 
 	it("returns formMessages from the layout", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.formMessages).toHaveLength(1);
 		expect(result.formMessages[0].message).toBe("Test message");
 	});
 
 	it("returns fieldMessages from the layout", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.fieldMessages).toEqual([]);
 	});
 
 	it("returns dataLookupFields from the sibling query", async () => {
-		setHttpClient(makeClient(FORM_GQL));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(FORM_GQL);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.dataLookupFields).toHaveLength(1);
 		expect((result.dataLookupFields[0] as any).name).toBe("priority");
 	});
@@ -172,8 +185,10 @@ describe("loadGlideForm — orchestration", () => {
 				GlideDataLookupQuery_Query: { dataLookup: { fields: [] } },
 			},
 		};
-		setHttpClient(makeClient(bodyWithoutEncoded));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(bodyWithoutEncoded);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.meta.encodedRecord).toBe("");
 	});
 
@@ -190,8 +205,10 @@ describe("loadGlideForm — orchestration", () => {
 				GlideDataLookupQuery_Query: { dataLookup: { fields: [] } },
 			},
 		};
-		setHttpClient(makeClient(body));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(body);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.formMessages).toEqual([]);
 		expect(result.fieldMessages).toEqual([]);
 	});
@@ -208,8 +225,10 @@ describe("loadGlideForm — orchestration", () => {
 				GlideDataLookupQuery_Query: { dataLookup: { fields: [] } },
 			},
 		};
-		setHttpClient(makeClient(bodyNoMeta));
-		const result = await loadGlideForm("incident");
+		const client = makeClient(bodyNoMeta);
+		const result = await loadGlideForm("incident", undefined, {
+			instance: { httpClient: client },
+		});
 		expect(result.meta.modCount).toBe(0);
 	});
 });

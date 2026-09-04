@@ -73,7 +73,7 @@ describe("useGlideSubmit", () => {
 				"incident",
 				"abc123",
 				{ state: "1", priority: "2" },
-				{ ignoreFields: [] },
+				{ ignoreFields: [], instance: undefined },
 			);
 		});
 
@@ -142,7 +142,7 @@ describe("useGlideSubmit", () => {
 				"incident",
 				"",
 				{ short_description: "New" },
-				{ ignoreFields: [] },
+				{ ignoreFields: [], instance: undefined },
 			);
 			expect(res?.sysId).toBe("new123");
 		});
@@ -156,7 +156,7 @@ describe("useGlideSubmit", () => {
 				"incident",
 				"-1",
 				expect.anything(),
-				expect.anything(),
+				expect.objectContaining({ instance: undefined }),
 			);
 		});
 
@@ -367,7 +367,7 @@ describe("useGlideSubmit", () => {
 				"incident",
 				"abc123",
 				{ work_notes: "called the user" },
-				{ ignoreFields: ["work_notes", "comments"] },
+				{ ignoreFields: ["work_notes", "comments"], instance: undefined },
 			);
 		});
 
@@ -397,7 +397,7 @@ describe("useGlideSubmit", () => {
 				"sys_user",
 				"xyz",
 				{ name: "Alice" },
-				{ ignoreFields: [] },
+				{ ignoreFields: [], instance: undefined },
 			);
 		});
 	});

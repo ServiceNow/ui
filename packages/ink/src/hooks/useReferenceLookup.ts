@@ -17,6 +17,7 @@ import {
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useInstanceOptions } from "../components/InstanceProvider";
 
 export type UseReferenceLookupOptions = {
 	/** Parent record table. When absent, the hook is inert. */
@@ -57,6 +58,7 @@ export function useReferenceLookup({
 	debounceMs = 250,
 	limit,
 }: UseReferenceLookupOptions): UseReferenceLookupResult {
+	const instance = useInstanceOptions();
 	const [search, setSearch] = useState("");
 	const [options, setOptions] = useState<ReferenceOption[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -93,6 +95,7 @@ export function useReferenceLookup({
 				limit,
 				params,
 				serializedChanges,
+				instance,
 			})
 				.then((opts) => {
 					if (id !== reqId.current) return;
@@ -119,6 +122,7 @@ export function useReferenceLookup({
 		params,
 		serializedChanges,
 		debounceMs,
+		instance,
 	]);
 
 	return { search, setSearch, options, loading, error };
