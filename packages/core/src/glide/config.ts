@@ -22,9 +22,14 @@
 // Type-only import, so the api ⇄ config cycle never exists at runtime.
 import type { SnHttpClient } from "./api";
 
+/** @category Glide Config */
 export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 
-/** The request an auth hook is being asked to authenticate. */
+/**
+ * The request an auth hook is being asked to authenticate.
+ *
+ * @category Glide Config
+ */
 export type InstanceRequest = {
 	/** Instance-relative path, e.g. `/api/now/graphql`. */
 	path: string;
@@ -33,6 +38,7 @@ export type InstanceRequest = {
 	method: HttpMethod;
 };
 
+/** @category Glide Config */
 export type InstanceConfig = {
 	/**
 	 * Prepended to every instance-relative path — an origin
@@ -79,11 +85,24 @@ export type InstanceConfig = {
 
 /**
  * Instance configuration as a caller supplies it — every key optional.
+ *
+ * @category Glide Config
  */
 export type InstanceOptions = Partial<InstanceConfig>;
 
-/** Instance configuration for a request. */
+/**
+ * Instance configuration for a request.
+ *
+ * @category Glide Config
+ */
 export type RequestOptions = {
+	/**
+	 * Target a specific ServiceNow instance for this one call — base URL,
+	 * auth, and/or HTTP client (see {@link InstanceConfig}). Every function
+	 * that accepts `RequestOptions` accepts this. Omit it to use the default
+	 * instance (same-origin, `window.g_ck`), or set it once app-wide via
+	 * `<NowInstanceProvider>` instead of passing it to every call.
+	 */
 	instance?: InstanceOptions;
 };
 
@@ -91,6 +110,9 @@ const DEFAULTS: InstanceConfig = { baseUrl: "" };
 
 /**
  * Resolve instance configuration, filling unspecified keys with defaults.
+ *
+ * @internal Normally configured via `<NowInstanceProvider>` or by passing
+ * `instance` options directly to core functions — not called by hand.
  */
 export function resolveInstanceConfig(
 	options?: InstanceOptions,
@@ -104,6 +126,9 @@ const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:)?\/\//i;
 /**
  * Resolve an instance-relative path against `baseUrl`. An already-absolute path
  * is returned untouched, as is any path when no `baseUrl` is set.
+ *
+ * @internal Normally configured via `<NowInstanceProvider>` or by passing
+ * `instance` options directly to core functions — not called by hand.
  */
 export function resolveInstanceUrl(
 	path: string,
@@ -118,6 +143,8 @@ export function resolveInstanceUrl(
  * The auth headers for one request: `X-UserToken` from
  * {@link InstanceConfig.getUserToken} when that hook is set, then whatever
  * {@link InstanceConfig.getAuthHeaders} returns, which wins on a collision.
+ *
+ * @category Glide Config
  */
 export async function resolveAuthHeaders(
 	request: InstanceRequest,
@@ -134,6 +161,8 @@ export async function resolveAuthHeaders(
 /**
  * The CSRF token to build the default transport with: the configured hook's
  * value, else `window.g_ck`, else `""` (no `window`, e.g. Node).
+ *
+ * @category Glide Config
  */
 export async function resolveInitialUserToken(
 	from: Readonly<InstanceConfig>,

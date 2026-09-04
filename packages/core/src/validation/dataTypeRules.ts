@@ -8,14 +8,24 @@
  * messages. Extend this registry for other types as needed (e.g. `ip_addr`).
  */
 
-/** True when every character of `value` is in `allowed`. */
+/**
+ * True when every character of `value` is in `allowed`.
+ *
+ * @internal A one-off check most custom validators would just write inline.
+ */
 export function containsOnlyChars(allowed: string, value: string): boolean {
 	for (const ch of value) if (!allowed.includes(ch)) return false;
 	return true;
 }
 
+/** @internal Only relevant to entries of {@link DATA_TYPE_VALIDATORS} below. */
 export type TypeValidator = (value: string) => string | null;
 
+/**
+ * Each entry is `(value: string) => string | null` — `null` means valid.
+ *
+ * @category Validation Engine
+ */
 export const DATA_TYPE_VALIDATORS: Record<string, TypeValidator> = {
 	// Phone numbers: digits, separators and punctuation only.
 	ph_number: (value) =>

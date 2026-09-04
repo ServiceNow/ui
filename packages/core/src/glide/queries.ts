@@ -44,6 +44,7 @@
  * (rare), re-extract from the source file linked above.
  */
 
+/** @internal GraphQL operation name — transport-level. */
 export const NOW_UI_FORM_OPERATION_NAME = "nowUiForm";
 
 /**
@@ -51,6 +52,8 @@ export const NOW_UI_FORM_OPERATION_NAME = "nowUiForm";
  * are requested when available but stripped on a `FieldUndefined` retry, so
  * an older instance that lacks the field degrades gracefully instead of
  * failing the whole query.
+ *
+ * @internal Query-selection detail.
  */
 export const OPTIONAL_DICTIONARY_FIELDS = ["readOnlyOption"] as const;
 
@@ -58,6 +61,8 @@ export const OPTIONAL_DICTIONARY_FIELDS = ["readOnlyOption"] as const;
  * Build the form query. `omitFields` drops the named (optional) dictionary
  * fields from the selection — used to retry against instances whose schema
  * predates them. See {@link OPTIONAL_DICTIONARY_FIELDS}.
+ *
+ * @internal Query-string builder — transport-level.
  */
 export function buildFormQuery(omitFields: readonly string[] = []): string {
 	const optionalDictionarySelection = OPTIONAL_DICTIONARY_FIELDS.filter(
@@ -245,11 +250,14 @@ ${UI_ACTIONS_ROOT_SELECTION}
 /**
  * The default query string, with all optional dictionary fields included.
  * Prefer {@link buildFormQuery} when you need to omit fields for a fallback.
+ *
+ * @internal Transport-level.
  */
 export const NOW_UI_FORM_QUERY = buildFormQuery();
 
 /* ─── reference field typeahead ─── */
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_REFERENCE_DATA_OPERATION_NAME = "snRecordReferenceConnected";
 
 /**
@@ -265,6 +273,8 @@ export const SN_REFERENCE_DATA_OPERATION_NAME = "snRecordReferenceConnected";
  * `referenceDataList` (matches for `chars`). Each record carries its
  * `sysId`, the display value (`referenceKeyValue`), and the extra columns
  * the platform chose to surface (`referenceData` key/value pairs).
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
     query snRecordReferenceConnected(
@@ -326,6 +336,7 @@ export const SN_REFERENCE_DATA_QUERY = /* GraphQL */ `
 
 /* ─── dependent choice list ─── */
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_CHOICE_DATA_OPERATION_NAME = "nowUiChoiceData";
 
 /**
@@ -334,6 +345,8 @@ export const SN_CHOICE_DATA_OPERATION_NAME = "nowUiChoiceData";
  * selection per field into a single request. That query is built dynamically
  * per call (the field list varies), so — unlike the other operations here —
  * there's no single `SN_CHOICE_DATA_BATCH_QUERY` constant to pair it with.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_CHOICE_DATA_BATCH_OPERATION_NAME = "nowUiChoiceDataBatch";
 
@@ -348,6 +361,8 @@ export const SN_CHOICE_DATA_BATCH_OPERATION_NAME = "nowUiChoiceDataBatch";
  * object of field name → value (e.g. `{"category":"software"}`), so the server
  * evaluates the dependency against the in-progress edit rather than only the
  * saved record. Returns the filtered `choice` list ({@link ChoiceDataOption}).
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
     query nowUiChoiceData(
@@ -374,13 +389,17 @@ export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
 
 /* ─── form UI actions ─── */
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_FORM_ACTIONS_OPERATION_NAME = "nowUiFormActions";
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_FORM_TRIGGERS_OPERATION_NAME = "nowUiFormTriggers";
 
 /**
  * Standalone `uiActions` query — the same action root the combined form query
  * embeds ({@link UI_ACTIONS_ROOT_SELECTION}), wrapped in its own operation for
  * callers that fetch actions on their own (e.g. `useGlideActions`).
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_FORM_ACTIONS_QUERY = /* GraphQL */ `
     query nowUiFormActions(
@@ -413,6 +432,8 @@ const LIT_ACTION_FIELDS = /* GraphQL */ `
  * Fallback for instances that expose the Lit `getFormActions` backend instead
  * of `uiActions`. Grouped server-side into `buttons` / `contextMenuItems` /
  * `relatedLinks`.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_FORM_TRIGGERS_QUERY = /* GraphQL */ `
     query nowUiFormTriggers(
@@ -443,7 +464,9 @@ export const SN_FORM_TRIGGERS_QUERY = /* GraphQL */ `
 
 /* ─── record list (GlideListLayout) ─── */
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_RECORD_LIST_OPERATION_NAME = "nowUiRecordList";
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_RECORD_LIST_GROUPED_OPERATION_NAME = "nowUiRecordListGrouped";
 
 /**
@@ -459,6 +482,8 @@ export const SN_RECORD_LIST_GROUPED_OPERATION_NAME = "nowUiRecordListGrouped";
  * an incorrect name here can only fail grouped requests — the ungrouped list
  * query is untouched. If grouping errors with a GraphQL "unknown type"
  * message, correct this constant.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const GROUP_ROW_TYPENAME = "GlideListLayout_GroupedQueryRowType";
 
@@ -491,6 +516,8 @@ const LEAF_ROW_SELECTION = /* GraphQL */ `
  * Ordering + filtering ride in the `query` arg as a sysparm-encoded string
  * (e.g. `active=true^ORDERBYDESCsys_updated_on`), same as the REST Table API;
  * `count` is the total match count, `uniqueId` is each row's sys_id.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
     query nowUiRecordList(
@@ -552,6 +579,8 @@ export const SN_RECORD_LIST_QUERY = /* GraphQL */ `
  * server-side `count` (across every matching row, not just the page), and the
  * group's leaf records under `query`. The leaf fragment is kept too, so a
  * mixed/ungrouped response still parses.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_RECORD_LIST_GROUPED_QUERY = /* GraphQL */ `
     query nowUiRecordListGrouped(
@@ -622,6 +651,7 @@ export const SN_RECORD_LIST_GROUPED_QUERY = /* GraphQL */ `
 
 /* ─── available columns picker (fieldNameListDataRetriever) ─── */
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
 export const SN_FIELD_NAME_LIST_OPERATION_NAME = "snListSelector";
 
 /**
@@ -629,6 +659,8 @@ export const SN_FIELD_NAME_LIST_OPERATION_NAME = "snListSelector";
  * of what the current list layout displays. The table rides in as
  * `referenceFieldTableName`, with `tableName` sent blank — see
  * {@link fetchAvailableColumns} in `api.ts`.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
  */
 export const SN_FIELD_NAME_LIST_QUERY = /* GraphQL */ `
     query snListSelector(

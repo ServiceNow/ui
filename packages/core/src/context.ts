@@ -10,7 +10,11 @@
 import type { JSONSchema7 } from "json-schema";
 import type { Option } from "./schema";
 
-/** Subset of a UI Schema element that applies to a single Control. */
+/**
+ * Subset of a UI Schema element that applies to a single Control.
+ *
+ * @category Schema Helpers
+ */
 export type UIOptions = {
 	"ui:widget"?: string;
 	"ui:title"?: string;
@@ -30,6 +34,7 @@ export type UIOptions = {
 	[key: string]: unknown;
 };
 
+/** @category Schema Helpers */
 export type WidgetContext = {
 	/** Field name (the JSON Schema property key). */
 	name: string;
@@ -73,5 +78,7 @@ export type WidgetContext = {
  *   - rank 20  — `'ui:widget'` explicit override (radio, textarea)
  *   - rank 50  — custom-keyword markers (x-snc-reference)
  *   - rank 100 — consumer-registered overrides (escape hatch)
+ *
+ * @category Schema Helpers
  */
 export type Tester = (schema: JSONSchema7, ui?: UIOptions) => number | false;

@@ -1,0 +1,26 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	// A single entry point, resolved (TypeDoc's default for one entry file):
+	// only symbols actually reachable from this barrel are scanned at all, so
+	// an implementation file exporting something for cross-file use within
+	// core (but never re-exporting it here) can't leak into the generated
+	// reference the way scanning every file individually would allow.
+	"entryPoints": ["src/index.ts"],
+	"exclude": ["**/*.test.ts", "**/*.d.ts"],
+	"json": "docs/typedoc/documentation.json",
+	"tsconfig": "./tsconfig.json",
+	// Source links embed the current commit SHA, so leaving them on would churn
+	// every file in docs/typedoc/ on every commit. Nothing downstream reads them.
+	"disableSources": true,
+	"excludePrivate": true,
+	"excludeProtected": false,
+	"excludeExternals": true,
+	// Lets an export stay public (still importable, still type-checked) while
+	// being left out of the generated reference — see `@internal` usages in
+	// src/ for what this suppresses (wire-format helpers, GraphQL plumbing).
+	"excludeInternal": true,
+	"sort": ["source-order"],
+	"categorizeByGroup": true,
+	"defaultCategory": "Other",
+	"readme": "none"
+}

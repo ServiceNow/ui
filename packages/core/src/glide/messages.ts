@@ -16,6 +16,8 @@ import type { ValidationFormMessage } from "../validation/engine";
  *
  * Reading them *drains* the session's buckets, so only one request per save may
  * ask — a second reader gets an empty list. Hence writes only, never loads.
+ *
+ * @internal Transport-level header constant.
  */
 export const SESSION_MESSAGE_HEADERS = {
 	"X-WantSessionNotificationMessages": "true",
@@ -25,6 +27,8 @@ export const SESSION_MESSAGE_HEADERS = {
  * The platform sends `"info"` / `"warning"` / `"error"`, defaulting to `"info"`
  * when a producer omits the level. Anything else (or nothing) is treated as
  * informational rather than dropped — the message text is still worth showing.
+ *
+ * @category Form API
  */
 export function toMessageLevel(
 	level: string | undefined,
@@ -41,12 +45,18 @@ export function toMessageLevel(
  * application as a link, and a rule may pass markup to `gs.addInfoMessage`.
  *
  * Lossy: an encoded `&lt;d&gt;` decodes to `<d>` and is then stripped as a tag.
+ *
+ * @category Form API
  */
 export function stripMessageHtml(html: string): string {
 	return stripHtml(html).result;
 }
 
-/** Default `stripMarkup`: server text may carry markup unless opted out. */
+/**
+ * Default `stripMarkup`: server text may carry markup unless opted out.
+ *
+ * @category Form API
+ */
 export const STRIP_MARKUP_DEFAULT = true;
 
 /**
@@ -90,6 +100,8 @@ function collect(
  * Read the session notifications off a write response, or off the error body of
  * one that failed — same place either way. Anything unrecognized yields `[]`:
  * these messages must never fail the write that carried them.
+ *
+ * @category Form API
  */
 export function readSessionMessages(payload: unknown): ValidationFormMessage[] {
 	if (typeof payload !== "object" || payload === null) return [];

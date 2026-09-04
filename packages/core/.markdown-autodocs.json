@@ -1,0 +1,9 @@
+{
+	"output": "docs/**/*.md",
+	"category": ["code-block", "file"],
+	"codeBlocks": {
+		"ts": {
+			"language": "ts"
+		}
+	}
+}

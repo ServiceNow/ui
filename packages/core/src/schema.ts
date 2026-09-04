@@ -15,15 +15,29 @@ import type { WidgetContext } from "./context";
  * `WidgetContext` so non-widget callers (e.g. `FieldSpec` from `walk.ts`,
  * which has no `value`/`setValue`) can reuse these checks directly instead
  * of re-deriving them.
+ *
+ * @category Schema Helpers
  */
-type FieldLike = Pick<WidgetContext, "ui" | "schema">;
+export type FieldLike = Pick<WidgetContext, "ui" | "schema">;
 
+/**
+ * The field's label: `ui:title`, falling back to the schema's `title`, then
+ * the field name.
+ *
+ * @category Schema Helpers
+ */
 export function labelOf(ctx: WidgetContext): string {
 	return (
 		(ctx.ui?.["ui:title"] as string | undefined) ?? ctx.schema.title ?? ctx.name
 	);
 }
 
+/**
+ * The field's supporting hint text: `ui:description`, falling back to the
+ * schema's `description`. `undefined` when neither is set.
+ *
+ * @category Schema Helpers
+ */
 export function hintOf(ctx: WidgetContext): string | undefined {
 	return (
 		(ctx.ui?.["ui:description"] as string | undefined) ??
@@ -31,14 +45,30 @@ export function hintOf(ctx: WidgetContext): string | undefined {
 	);
 }
 
+/**
+ * The field's placeholder text (`ui:placeholder`), when set.
+ *
+ * @category Schema Helpers
+ */
 export function placeholderOf(ctx: WidgetContext): string | undefined {
 	return ctx.ui?.["ui:placeholder"] as string | undefined;
 }
 
+/**
+ * True when the field is read-only: `ui:readonly`, or the schema's own
+ * `readOnly`.
+ *
+ * @category Schema Helpers
+ */
 export function isReadOnly(ctx: FieldLike): boolean {
 	return !!ctx.ui?.["ui:readonly"] || !!(ctx.schema as any).readOnly;
 }
 
+/**
+ * True when the field is disabled (`ui:disabled`).
+ *
+ * @category Schema Helpers
+ */
 export function isDisabled(ctx: FieldLike): boolean {
 	return !!ctx.ui?.["ui:disabled"];
 }
@@ -48,6 +78,8 @@ export function isDisabled(ctx: FieldLike): boolean {
  * The single source of truth for "can the user change this?"; every adapter
  * (react/, ink/, …) routes focus/interaction through this rather than
  * re-deriving `!isReadOnly && !isDisabled` per widget.
+ *
+ * @category Schema Helpers
  */
 export function isEditable(ctx: WidgetContext): boolean {
 	return !isReadOnly(ctx) && !isDisabled(ctx);
@@ -58,6 +90,8 @@ export function isEditable(ctx: WidgetContext): boolean {
  * The single source of truth for the invalid/`aria-invalid` state; every
  * widget routes its control's `invalid` prop through this rather than
  * re-deriving `!!ctx.errors?.length` itself.
+ *
+ * @category Schema Helpers
  */
 export function isInvalid(ctx: WidgetContext): boolean {
 	return !!ctx.errors?.length;
@@ -66,6 +100,8 @@ export function isInvalid(ctx: WidgetContext): boolean {
 /**
  * True when the field should render as plain label/value text instead of an
  * interactive (or read-only) control. Driven by `ui:displaymode === "display"`.
+ *
+ * @category Schema Helpers
  */
 export function isDisplayMode(ctx: FieldLike): boolean {
 	return ctx.ui?.["ui:displaymode"] === "display";
@@ -76,6 +112,8 @@ export function isDisplayMode(ctx: FieldLike): boolean {
  * rendering. Prefers a server-supplied `displayValue` (reference labels, choice
  * captions), then formats common primitives. Returns "" for empty values so the
  * caller can decide how to render a blank (e.g. an em dash).
+ *
+ * @category Schema Helpers
  */
 export function displayStringOf(ctx: WidgetContext): string {
 	if (ctx.displayValue) return ctx.displayValue;
@@ -87,11 +125,14 @@ export function displayStringOf(ctx: WidgetContext): string {
 	return String(v);
 }
 
+/** @category Schema Helpers */
 export type Option = { value: string; label: string };
 
 /**
  * Resolve a select/radio option list from either `oneOf: [{const, title}]`
  * or `enum + enumNames`. Returns [] for non-enum schemas.
+ *
+ * @category Schema Helpers
  */
 export function optionsOf(schema: JSONSchema7): Option[] {
 	if (Array.isArray(schema.oneOf)) {
@@ -120,6 +161,8 @@ export function optionsOf(schema: JSONSchema7): Option[] {
  * Used to validate a dependent-choice field against its current, live-fetched
  * options instead of the load-time static list `optionsOf` would otherwise
  * read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+ *
+ * @category Schema Helpers
  */
 export function withOptions(
 	schema: JSONSchema7,
@@ -138,6 +181,12 @@ export function withOptions(
 	};
 }
 
+/**
+ * True when the schema has an option list to render (`oneOf` or `enum`) —
+ * see {@link optionsOf}.
+ *
+ * @category Schema Helpers
+ */
 export function hasOptions(schema: JSONSchema7): boolean {
 	return (
 		(Array.isArray(schema?.enum) && schema.enum.length > 0) ||
