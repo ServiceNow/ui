@@ -1814,3 +1814,122 @@ export const ValidationAllTypesPassInteraction: Story = {
 		).not.toBeInTheDocument();
 	},
 };
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Message placement — where a form's messages land, and moving them
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const messageSchema = {
+	type: "object" as const,
+	required: ["short_description"],
+	properties: {
+		short_description: { type: "string" as const, title: "Short description" },
+		email: { type: "string" as const, format: "email", title: "Email" },
+	},
+} satisfies JSONSchema7;
+
+/**
+ * The default: a save's outcome — including the mandatory-field rollup — lands
+ * in the action bar, beside the button that produced it. Submit with the
+ * description empty to see it.
+ */
+export const MessagesInActionBar: Story = {
+	name: "Messages — action bar (default)",
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			short_description: "",
+			email: "not-an-email",
+		});
+		return (
+			<NowForm
+				schema={messageSchema}
+				data={data}
+				onChange={(next) => setData(next)}
+				onSubmit={onSubmit}
+				submitLabel="Save"
+			/>
+		);
+	},
+};
+
+/**
+ * The same form with the `action` bucket floated instead. Nothing else changes
+ * — placement is one option, and only a floating card gets a close button.
+ */
+export const MessagesAsToast: Story = {
+	name: "Messages — toast",
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			short_description: "",
+			email: "not-an-email",
+		});
+		return (
+			<NowForm
+				schema={messageSchema}
+				data={data}
+				onChange={(next) => setData(next)}
+				onSubmit={onSubmit}
+				submitLabel="Save"
+				messageOptions={{ action: { display: "toast" } }}
+			/>
+		);
+	},
+};
+
+/** `onMessage` vetoes the rollup; the per-field errors still stand on their own. */
+export const MessagesSuppressed: Story = {
+	name: "Messages — summary suppressed",
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			short_description: "",
+			email: "not-an-email",
+		});
+		return (
+			<NowForm
+				schema={messageSchema}
+				data={data}
+				onChange={(next) => setData(next)}
+				onSubmit={onSubmit}
+				submitLabel="Save"
+				messageOptions={{
+					onMessage: (event) => {
+						if (event.operation === "validate") event.preventDefault();
+					},
+				}}
+			/>
+		);
+	},
+};
+
+export const MessagePlacementInteraction: Story = {
+	name: "Message placement (interaction)",
+	tags: ["!dev", "interaction"],
+	render: MessagesAsToast.render,
+	play: async ({ canvasElement }) => {
+		const user = userEvent.setup();
+		const canvas = within(canvasElement);
+		await user.click(canvas.getByRole("button", { name: "Save" }));
+
+		// Routed to the toast, so it is portaled out of the story root…
+		const summary = await screen.findByText(
+			/mandatory fields are not filled in/i,
+		);
+		await expect(
+			within(canvasElement).queryByText(/mandatory fields are not filled in/i),
+		).not.toBeInTheDocument();
+		// …and a floating card is the only kind the user can close.
+		const stack = summary.closest(".ds-notification-stack");
+		await expect(stack).toHaveClass("ds-notification-stack--toast");
+		await user.click(
+			screen.getAllByRole("button", { name: "Dismiss message" })[0],
+		);
+		await expect(
+			screen.queryByText(/mandatory fields are not filled in/i),
+		).not.toBeInTheDocument();
+
+		// The field error is not a form message, so it stays put in the canvas.
+		await expect(
+			canvasElement.querySelector('[data-field-error="short_description"]'),
+		).toBeInTheDocument();
+	},
+};

@@ -178,26 +178,17 @@
 .ds-form__actions {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: var(--ds-space-3);
 	padding-top: var(--ds-space-3);
 	margin-top: var(--ds-space-2);
 	border-top: 1px solid var(--ds-border-subtle);
 }
 
-.ds-form__submit-error {
-	color: var(--ds-text-negative);
-	font-size: var(--ds-font-size-sm);
-}
-
-/* The server's raw failure text, rendered under the user-facing message when the
-   form opts in via `showServerDetail`. Its own line and a quieter colour, so it
-   reads as diagnostic detail rather than running into the message above it. */
-.ds-form__submit-detail {
-	display: block;
-	margin-top: var(--ds-space-1);
-	color: var(--ds-text-tertiary);
-	font-size: var(--ds-font-size-xs);
-	white-space: pre-wrap;
+/* The `actionbar` placement: a save's or a UI Action's outcome, on its own full-width
+   line under the buttons that produced it. */
+.ds-form__actions-messages {
+	flex-basis: 100%;
 }
 
 /* Groups a control with its validation messages so the form's inter-field gap
@@ -222,32 +213,11 @@
 	line-height: 1.3;
 }
 
-/* Aggregate validation summary (mandatory / error rollup) above the footer —
-   rendered as an error callout so it reads as a distinct alert. */
-.ds-form__messages {
-	display: flex;
-	flex-direction: column;
-	gap: var(--ds-space-1);
-	padding: var(--ds-space-2) var(--ds-space-3);
-	border: 1px solid var(--ds-text-negative);
-	border-left-width: 3px;
-	border-radius: var(--ds-radius-sm);
-	background: var(--ds-bg-subtle);
-}
-
-.ds-form__message {
-	margin: 0;
-	font-size: var(--ds-font-size-sm);
-	line-height: 1.3;
-}
-
-.ds-form__message--error {
-	color: var(--ds-text-negative);
-}
-
-.ds-form__message--info,
-.ds-form__message--warning {
-	color: var(--ds-text-secondary);
+/* The form-level message region — server messages, what the rules said, and the
+   validation summary. Layout and colour live with <NotificationMessage>; this
+   only spaces the region off the fields when it sits in flow. */
+.ds-form__messages.ds-notification-stack--inline {
+	margin-block: var(--ds-space-1);
 }
 
 /* Glide-mode loading / error states. */

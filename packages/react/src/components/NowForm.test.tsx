@@ -60,6 +60,7 @@ import { dispatchWidget } from "../registry";
 import { NowField } from "./NowField";
 import {
 	NowForm,
+	NowFormActions,
 	NowFormProvider,
 	UnknownFieldError,
 	useFormDirty,
@@ -95,6 +96,13 @@ function submitForm(container: HTMLElement) {
 	const form = container.querySelector("form");
 	if (!form) throw new Error("expected a <form> to be rendered");
 	fireEvent.submit(form);
+}
+
+/** A query whose miss should read as a failed expectation, not a null deref. */
+function required(root: ParentNode, selector: string): Element {
+	const el = root.querySelector(selector);
+	if (!el) throw new Error(`expected ${selector} to be rendered`);
+	return el;
 }
 
 function makeFormResult(
@@ -208,7 +216,13 @@ describe("NowForm — schema mode", () => {
 
 		it("calls dispatchWidget for each field", () => {
 			render(<NowForm schema={simpleSchema} />);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledTimes(2);
+			// By the schemas dispatched, not the call count: the form commits twice
+			// on mount (the message renderers register their placements), so a count
+			// would be asserting render passes rather than coverage.
+			const dispatched = new Set(
+				vi.mocked(dispatchWidget).mock.calls.map((call) => call[0]?.title),
+			);
+			expect(dispatched).toEqual(new Set(["Name", "Email"]));
 		});
 	});
 
@@ -479,6 +493,32 @@ describe("NowForm — schema mode", () => {
 			await waitFor(() =>
 				expect(screen.getByText("cancel failed")).toBeInTheDocument(),
 			);
+		});
+
+		it("replaces the last failure rather than stacking a second copy", async () => {
+			const onClick = vi.fn(() => {
+				throw new Error("ping failed");
+			});
+			const { container } = render(
+				<NowForm
+					schema={simpleSchema}
+					actions={[{ name: "ping", label: "Ping", onClick }]}
+				/>,
+			);
+			const ping = screen.getByRole("button", { name: "Ping" });
+
+			await act(async () => {
+				fireEvent.click(ping);
+			});
+			await waitFor(() =>
+				expect(screen.getByText("ping failed")).toBeInTheDocument(),
+			);
+
+			await act(async () => {
+				fireEvent.click(ping);
+			});
+			await waitFor(() => expect(onClick).toHaveBeenCalledTimes(2));
+			expect(container.querySelectorAll(".ds-notification")).toHaveLength(1);
 		});
 	});
 
@@ -1280,7 +1320,7 @@ describe("NowForm — table mode", () => {
 		expect(reload).not.toHaveBeenCalled();
 	});
 
-	it("reveals the server's raw detail when showServerDetail is set", async () => {
+	it("reveals the server's raw detail when action.showDetail is set", async () => {
 		const detail =
 			"Operation against file 'incident' was aborted by Business Rule 'Block save^abc123'. Business Rule Stack:Block save";
 		vi.mocked(useGlideForm).mockReturnValue({
@@ -1306,7 +1346,7 @@ describe("NowForm — table mode", () => {
 			<NowForm
 				table="incident"
 				sysId="abc123"
-				messageOptions={{ showServerDetail: true }}
+				messageOptions={{ action: { showDetail: true } }}
 			/>,
 		);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
@@ -1364,6 +1404,50 @@ describe("NowForm — table mode", () => {
 		expect(
 			screen.queryByText(/blocked by a rule|couldn't be saved/i),
 		).not.toBeInTheDocument();
+	});
+
+	it("keeps the replaced-fields warning through a field edit that clears the last field error", async () => {
+		const submit = vi.fn().mockResolvedValue(
+			submitResult({
+				status: "partial",
+				fieldErrors: { name: ["The server saved a different value."] },
+				fieldWriteErrors: [
+					{
+						field: "name",
+						message: "The server saved a different value.",
+						value: "SET BY RULE",
+						submitted: "Ada",
+					},
+				],
+				serverValues: { name: "SET BY RULE" },
+			}),
+		);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		submitForm(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText(/Saved, but the server replaced what you entered for/),
+			).toBeInTheDocument(),
+		);
+
+		// Editing the one field with an error empties fieldErrors, which is what
+		// triggers setValue's edit-time clear.
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Ada again" },
+		});
+		expect(
+			screen.getByText(/Saved, but the server replaced what you entered for/),
+		).toBeInTheDocument();
 	});
 
 	it("stays quiet when the server kept everything it was sent", async () => {
@@ -1814,7 +1898,7 @@ describe("NowForm — table mode", () => {
 				<NowForm
 					table="incident"
 					sysId="abc123"
-					messageOptions={{ stripMarkup: false }}
+					messageOptions={{ session: { stripMarkup: false } }}
 				/>,
 			);
 			await confirmDelete();
@@ -1912,13 +1996,24 @@ describe("NowForm — table mode", () => {
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
-			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			// Inline, so the block is inside this render's container: what's under
+			// test is the level → class mapping, not where the region sits.
+			const { container } = render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					messageOptions={{ load: { display: "top" } }}
+				/>,
+			);
 			const message = screen.getByText("Read failed: no access to this record");
 			expect(message).toBeInTheDocument();
-			expect(message).toHaveClass("ds-form__message--error");
-			expect(
-				container.querySelector(".ds-form__messages--server"),
-			).toContainElement(message);
+			// The level lands on the card, which is what carries the colour.
+			expect(message.closest(".ds-notification")).toHaveClass(
+				"ds-notification--error",
+			);
+			expect(required(container, ".ds-form__messages")).toContainElement(
+				message,
+			);
 		});
 
 		/**
@@ -1937,12 +2032,19 @@ describe("NowForm — table mode", () => {
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
+			// Inline in both renders: two portaled regions would share <body>, and
+			// each assertion has to read its own form's block.
 			const { container: withError } = render(
-				<NowForm table="incident" sysId="abc123" />,
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					messageOptions={{ load: { display: "top" } }}
+				/>,
 			);
-			expect(
-				withError.querySelector(".ds-form__messages--server"),
-			).toHaveAttribute("role", "alert");
+			expect(required(withError, ".ds-notification")).toHaveAttribute(
+				"role",
+				"alert",
+			);
 
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ formMessages: [scopeConflict] }),
@@ -1950,11 +2052,16 @@ describe("NowForm — table mode", () => {
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
 			const { container: infoOnly } = render(
-				<NowForm table="incident" sysId="abc123" />,
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					messageOptions={{ load: { display: "top" } }}
+				/>,
 			);
-			expect(
-				infoOnly.querySelector(".ds-form__messages--server"),
-			).toHaveAttribute("role", "status");
+			expect(required(infoOnly, ".ds-notification")).toHaveAttribute(
+				"role",
+				"status",
+			);
 		});
 
 		it("renders nothing when the server sent no messages", () => {
@@ -1965,7 +2072,7 @@ describe("NowForm — table mode", () => {
 			});
 			const { container } = render(<NowForm table="incident" sysId="abc123" />);
 			expect(
-				container.querySelector(".ds-form__messages--server"),
+				container.querySelector(".ds-notification"),
 			).not.toBeInTheDocument();
 		});
 
@@ -1993,6 +2100,304 @@ describe("NowForm — table mode", () => {
 					"This record is in the incident-manager-app application.",
 				),
 			).toBeInTheDocument();
+		});
+	});
+
+	/**
+	 * Where each bucket's messages actually land once the form, the service and
+	 * the renderers are wired together. The service and <FormMessages> are unit
+	 * tested on their own; these cover the wiring between them.
+	 */
+	describe("message placement", () => {
+		const requiredSchema = {
+			type: "object" as const,
+			required: ["name"],
+			properties: { name: { type: "string" as const, title: "Name" } },
+		};
+
+		const blocked = new GlideWriteFailure({
+			kind: "business-rule-abort",
+			message: "This change was blocked by a rule on the server.",
+			detail: "…aborted by Business Rule 'Block save^abc123'",
+			businessRule: "Block save",
+			status: 403,
+			serverMessages: [{ level: "info", message: "this claim is locked" }],
+			cause: new Error("boom"),
+		});
+
+		function rejectingSave() {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Ada" } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideSubmit).mockReturnValue({
+				submit: vi.fn().mockRejectedValue(blocked),
+				status: "error",
+				error: null,
+			});
+		}
+
+		/** The stack a message ended up in, by the placement renderer that owns it. */
+		function placementOf(text: string): Element | null {
+			return screen.getByText(text).closest(".ds-notification-stack");
+		}
+
+		it("puts what came back with the record at the top of the form", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					meta: {
+						...makeFormResult().meta,
+						lastErrorMessage: "Read failed: no access",
+					},
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			const stack = placementOf("Read failed: no access");
+			const form = required(container, "form");
+			expect(form.contains(stack)).toBe(true);
+			// Ahead of the fields, and not in the action bar.
+			expect(
+				stack?.compareDocumentPosition(screen.getByTestId("field-name")) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+			expect(stack?.closest(".ds-form__actions")).toBeNull();
+		});
+
+		it("puts a blocked save's reason in the action bar", async () => {
+			rejectingSave();
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			submitForm(container);
+			await waitFor(() =>
+				expect(
+					screen.getByText("This change was blocked by a rule on the server."),
+				).toBeInTheDocument(),
+			);
+			expect(
+				placementOf(
+					"This change was blocked by a rule on the server.",
+				)?.closest(".ds-form__actions"),
+			).toBeInTheDocument();
+		});
+
+		it("floats what a rule said, and lets the user close it", async () => {
+			rejectingSave();
+			const { container } = render(<NowForm table="incident" sysId="abc123" />);
+			submitForm(container);
+			await waitFor(() =>
+				expect(screen.getByText("this claim is locked")).toBeInTheDocument(),
+			);
+			// Portaled out of the form, unlike the save's own outcome above.
+			const toast = placementOf("this claim is locked");
+			expect(toast).toHaveClass("ds-notification-stack--toast");
+			expect(container.contains(toast)).toBe(false);
+
+			fireEvent.click(screen.getByRole("button", { name: "Dismiss message" }));
+			expect(
+				screen.queryByText("this claim is locked"),
+			).not.toBeInTheDocument();
+			// The action-bar message is inline, so it has no close button and stays.
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument();
+		});
+
+		it("puts the validation summary in the action bar", async () => {
+			const { container } = render(
+				<NowForm
+					schema={requiredSchema}
+					data={{ name: "" }}
+					onChange={vi.fn()}
+					onSubmit={vi.fn()}
+				/>,
+			);
+			submitForm(container);
+			await waitFor(() =>
+				expect(
+					screen.getByText(/mandatory fields are not filled in: Name/),
+				).toBeInTheDocument(),
+			);
+			expect(
+				screen
+					.getByText(/mandatory fields are not filled in: Name/)
+					.closest(".ds-form__actions"),
+			).toBeInTheDocument();
+		});
+
+		// The option is applied by `toFormMessages` in core, not by the service, so
+		// this is the test that the wiring reaches that far.
+		it("keeps a load message's markup when load.stripMarkup is off", () => {
+			const raw =
+				'This record is in the <a href="sys_scope.do?sys_id=c714">app</a>.';
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					formMessages: [{ message: raw, level: "info" }],
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					messageOptions={{ load: { stripMarkup: false } }}
+				/>,
+			);
+			expect(screen.getByText(raw)).toBeInTheDocument();
+		});
+
+		it("reduces a load message to text by default", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					formMessages: [
+						{
+							message:
+								'This record is in the <a href="sys_scope.do?sys_id=c714">app</a>.',
+							level: "info",
+						},
+					],
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			expect(
+				screen.getByText("This record is in the app."),
+			).toBeInTheDocument();
+		});
+
+		it("honours a bucket's display option", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					meta: {
+						...makeFormResult().meta,
+						lastErrorMessage: "Read failed: no access",
+					},
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { container } = render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					messageOptions={{ load: { display: "toast" } }}
+				/>,
+			);
+			const stack = placementOf("Read failed: no access");
+			expect(stack).toHaveClass("ds-notification-stack--toast");
+			expect(container.contains(stack)).toBe(false);
+		});
+
+		describe("onMessage", () => {
+			it("suppresses the validation summary a consumer doesn't want", async () => {
+				const { container } = render(
+					<NowForm
+						schema={requiredSchema}
+						data={{ name: "" }}
+						onChange={vi.fn()}
+						onSubmit={vi.fn()}
+						messageOptions={{
+							onMessage: (e) => {
+								if (e.operation === "validate") e.preventDefault();
+							},
+						}}
+					/>,
+				);
+				submitForm(container);
+				// The field error still shows — only the summary was suppressed.
+				await waitFor(() =>
+					expect(
+						screen.getByText("This field is required"),
+					).toBeInTheDocument(),
+				);
+				expect(
+					screen.queryByText(/mandatory fields are not filled in/),
+				).not.toBeInTheDocument();
+			});
+
+			it("retargets a single message without touching the rest", async () => {
+				rejectingSave();
+				const { container } = render(
+					<NowForm
+						table="incident"
+						sysId="abc123"
+						messageOptions={{
+							onMessage: (e) => {
+								if (e.operation === "save") e.setDisplay("top");
+							},
+						}}
+					/>,
+				);
+				submitForm(container);
+				await waitFor(() =>
+					expect(
+						screen.getByText(
+							"This change was blocked by a rule on the server.",
+						),
+					).toBeInTheDocument(),
+				);
+				const moved = placementOf(
+					"This change was blocked by a rule on the server.",
+				);
+				expect(moved?.closest(".ds-form__actions")).toBeNull();
+				expect(required(container, "form").contains(moved)).toBe(true);
+				// The rule's own message was not in that bucket, so it still floats.
+				expect(placementOf("this claim is locked")).toHaveClass(
+					"ds-notification-stack--toast",
+				);
+			});
+		});
+
+		describe("when the action bar is elsewhere", () => {
+			/** `hideActions` with no external bar leaves nobody offering `actionbar`. */
+			it("falls back into the form when no action bar is mounted", async () => {
+				rejectingSave();
+				const { container } = render(
+					<NowForm table="incident" sysId="abc123" hideActions />,
+				);
+				submitForm(container);
+				await waitFor(() =>
+					expect(
+						screen.getByText(
+							"This change was blocked by a rule on the server.",
+						),
+					).toBeInTheDocument(),
+				);
+				const stack = placementOf(
+					"This change was blocked by a rule on the server.",
+				);
+				expect(required(container, "form").contains(stack)).toBe(true);
+			});
+
+			// The bar is a sibling of the form, so it reads the service through the
+			// provider rather than through the form's own context.
+			it("delivers them to an action bar mounted outside the form", async () => {
+				rejectingSave();
+				render(
+					<NowFormProvider>
+						<header data-testid="header">
+							<NowFormActions />
+						</header>
+						<NowForm table="incident" sysId="abc123" hideActions />
+					</NowFormProvider>,
+				);
+				fireEvent.click(screen.getByRole("button", { name: "Save" }));
+				await waitFor(() =>
+					expect(
+						screen.getByText(
+							"This change was blocked by a rule on the server.",
+						),
+					).toBeInTheDocument(),
+				);
+				expect(
+					screen
+						.getByText("This change was blocked by a rule on the server.")
+						.closest("[data-testid='header']"),
+				).toBeInTheDocument();
+			});
 		});
 	});
 
@@ -2634,6 +3039,64 @@ describe("NowForm — validation", () => {
 				screen.queryByText("Locked-out user cannot be Active"),
 			).not.toBeInTheDocument(),
 		);
+	});
+
+	it("keeps a failed action's message through a field edit", async () => {
+		const onClick = vi.fn(() => {
+			throw new Error("Assignment group is required");
+		});
+		render(
+			<NowForm
+				schema={simpleSchema}
+				defaultData={{ name: "Alice", email: "a@b.com" }}
+				actions={[{ name: "assign", label: "Assign", onClick }]}
+			/>,
+		);
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+		});
+		await waitFor(() =>
+			expect(
+				screen.getByText("Assignment group is required"),
+			).toBeInTheDocument(),
+		);
+
+		fireEvent.change(screen.getByDisplayValue("Alice"), {
+			target: { value: "Bob" },
+		});
+		// Unlike a validation summary, this reports what happened rather than
+		// what's in the fields, so an edit doesn't make it stale.
+		expect(
+			screen.getByText("Assignment group is required"),
+		).toBeInTheDocument();
+	});
+
+	it("keeps an open validation summary through an unrelated action's outcome", async () => {
+		const onRefresh = vi.fn();
+		const { container } = render(
+			<NowForm
+				schema={requiredSchema}
+				data={{ name: "", email: "" }}
+				onChange={vi.fn()}
+				onSubmit={vi.fn()}
+				actions={[{ name: "refresh", label: "Refresh", onClick: onRefresh }]}
+			/>,
+		);
+		submit(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText(/mandatory fields are not filled in: Name/),
+			).toBeInTheDocument(),
+		);
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+		});
+		await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
+		// The field is still empty — the summary shouldn't have looked resolved.
+		expect(
+			screen.getByText(/mandatory fields are not filled in: Name/),
+		).toBeInTheDocument();
 	});
 
 	it("merges independent setFieldErrors calls instead of the second clobbering the first", async () => {

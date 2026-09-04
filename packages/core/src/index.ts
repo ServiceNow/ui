@@ -91,11 +91,13 @@ export {
 	type LoadGlideFormOptions,
 	type LoadGlideFormResult,
 	loadGlideForm,
+	type ToFormMessagesOptions,
 	toFormMessages,
 } from "./glide/load";
 export {
 	readSessionMessages,
 	SESSION_MESSAGE_HEADERS,
+	STRIP_MARKUP_DEFAULT,
 	stripMessageHtml,
 } from "./glide/messages";
 export {

@@ -95,7 +95,7 @@ Props accepted in both modes.
 | `submitLabel` | `string` | No | `"Save"` | Label for the default Save button. |
 | `deleteLabel` | `string` | No | `"Delete"` | Label for the default Delete button. |
 | `cancelLabel` | `string` | No | `"Cancel"` | Label for the default Cancel button. |
-| `messageOptions` | `FormMessageOptions` | No | - | How the form renders server-authored messages. |
+| `messageOptions` | `FormMessageOptions` | No | - | Where this form's messages render, and how each kind is treated — see `FormMessageOptions`. `onMessage` there is also the hook for observing, suppressing or retargeting any single message. |
 | `readOnly` | `boolean` | No | - | Render every field read-only. A per-field `ui:readonly` (or `<NowField readOnly>`) still wins, so individual fields can opt back into editing. Useful for record-view screens. |
 | `displayMode` | `'edit' \| 'display'` | No | `"edit"` | `"display"` renders every field as plain label/value text (no input chrome) — a flat read-only view. `"edit"` renders controls. A per-field `ui:displaymode` overrides this. |
 | `children` | `React.ReactNode` | No | - | `<NowField>` markers, plus any other content to render in the form. |
@@ -120,15 +120,6 @@ Accepts every prop of `NowFormCommonProps`.
 | Type | Definition | Description |
 | --- | --- | --- |
 | `FormMessage` | `ValidationFormMessage` | A form-level message (mandatory/error summary, or consumer-supplied). |
-
-### `FormMessageOptions`
-
-How the form renders server-authored messages.
-
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `showServerDetail` | `boolean` | No | - | Also render the server's raw failure detail alongside the friendly message. The platform's abort text names the business rule and its sys_id — exactly what a developer or admin wants and what an end user should not be shown, so it's off by default. Turn it on for admin consoles and dev surfaces. |
-| `stripMarkup` | `boolean` | No | `true` | Reduce business-rule messages to their text content before rendering. On by default: a rule may pass markup to `gs.addInfoMessage`, and a surface rendering text would show it verbatim. Pass `false` to keep the text exactly as sent — worth it if your rules write literal markup they expect to survive, since stripping costs an encoded `&lt;tag&gt;`. |
 
 ### `UnknownFieldError`
 

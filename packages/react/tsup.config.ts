@@ -99,6 +99,7 @@ const components = [
 	"HoverCard",
 	"Input",
 	"NavigationMenu",
+	"NotificationMessage",
 	"Popover",
 	"Progress",
 	"RadioGroup",
