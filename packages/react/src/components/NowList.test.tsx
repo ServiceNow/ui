@@ -152,8 +152,21 @@ describe("NowList — data mode", () => {
 		expect(screen.getByText("Open Incidents")).toBeInTheDocument();
 	});
 
-	it("does not render a caption element when not provided", () => {
+	it("does not render caption text when the caption prop is omitted", () => {
 		const { container } = render(<NowList records={records} />);
+		expect(container.querySelector(".ds-list__caption-text")).toBeNull();
+	});
+
+	it("still shows the caption row's toolbar when no caption prop is given", () => {
+		const { container } = render(<NowList records={records} />);
+		expect(container.querySelector(".ds-list__caption")).toBeInTheDocument();
+		expect(container.querySelector(".ds-list__toolbar")).toBeInTheDocument();
+	});
+
+	it("drops the caption row entirely when there's no caption and no actions", () => {
+		const { container } = render(
+			<NowList records={records} columns={[{ field: "number" }]} hideFilter />,
+		);
 		expect(container.querySelector(".ds-list__caption")).toBeNull();
 	});
 
@@ -1161,10 +1174,10 @@ describe("NowList — data mode filtering", () => {
 		}),
 	];
 
-	it("shows the list actions toggle by default", () => {
+	it("shows the show/hide filters toolbar button by default", () => {
 		render(<NowList records={records} columns={[{ field: "number" }]} />);
 		expect(
-			screen.getByRole("button", { name: /list actions/i }),
+			screen.getByRole("button", { name: /hide filters/i }),
 		).toBeInTheDocument();
 	});
 
@@ -1176,7 +1189,9 @@ describe("NowList — data mode filtering", () => {
 				hideFilter
 			/>,
 		);
-		expect(screen.queryByRole("button", { name: /list actions/i })).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: /show filters|hide filters/i }),
+		).toBeNull();
 		expect(
 			screen.queryByRole("combobox", {
 				name: /filter operator for short description/i,
@@ -1184,7 +1199,7 @@ describe("NowList — data mode filtering", () => {
 		).toBeNull();
 	});
 
-	it("shows the filter row by default and hides it via the list actions menu", async () => {
+	it("shows the filter row by default and hides it via the toolbar button", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		render(
 			<NowList
@@ -1198,12 +1213,9 @@ describe("NowList — data mode filtering", () => {
 				name: /filter operator for short description/i,
 			}),
 		).toBeInTheDocument();
-		// …and "Hide filters" in the list actions menu hides it.
+		// …and the toolbar button hides it.
 		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
-		await userEvent.click(
-			screen.getByRole("menuitem", { name: /hide filters/i }),
+			screen.getByRole("button", { name: /hide filters/i }),
 		);
 		expect(
 			screen.queryByRole("combobox", {
@@ -1278,6 +1290,48 @@ describe("NowList — data mode filtering", () => {
 		expect(screen.getByText("INC002")).toBeInTheDocument();
 	});
 
+	it("clears every applied filter at once via Clear all filters", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "number" },
+					{ field: "short_description", label: "Short description" },
+				]}
+			/>,
+		);
+		expect(
+			screen.queryByRole("button", { name: /clear all filters/i }),
+		).toBeNull();
+
+		fireEvent.change(
+			screen.getByRole("textbox", { name: /filter value for number/i }),
+			{ target: { value: "INC001" } },
+		);
+		fireEvent.change(
+			screen.getByRole("textbox", {
+				name: /filter value for short description/i,
+			}),
+			{ target: { value: "email" } },
+		);
+		expect(screen.queryByText("INC002")).toBeNull();
+
+		fireEvent.click(screen.getByRole("button", { name: /clear all filters/i }));
+
+		expect(screen.getByText("INC002")).toBeInTheDocument();
+		expect(
+			screen.getByRole("textbox", { name: /filter value for number/i }),
+		).toHaveValue("");
+		expect(
+			screen.getByRole("textbox", {
+				name: /filter value for short description/i,
+			}),
+		).toHaveValue("");
+		expect(
+			screen.queryByRole("button", { name: /clear all filters/i }),
+		).toBeNull();
+	});
+
 	it("counts applied filters in the toggle badge", () => {
 		render(
 			<NowList
@@ -1285,7 +1339,7 @@ describe("NowList — data mode filtering", () => {
 				columns={[{ field: "short_description", label: "Short description" }]}
 			/>,
 		);
-		const toggle = screen.getByRole("button", { name: /list actions/i });
+		const toggle = screen.getByRole("button", { name: /hide filters/i });
 		expect(toggle).not.toHaveTextContent("1");
 		fireEvent.change(
 			screen.getByRole("textbox", {
@@ -1452,6 +1506,26 @@ describe("NowList — table mode filtering", () => {
 				name: /remove filter on short description/i,
 			}),
 		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ filters: {} }),
+		);
+	});
+
+	it("clears the filter from the loader options via Clear all filters", () => {
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "email" } });
+		fireEvent.blur(input); // commit the filter first
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					short_description: { operator: "contains", value: "email" },
+				},
+			}),
+		);
+		fireEvent.click(screen.getByRole("button", { name: /clear all filters/i }));
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({ filters: {} }),
@@ -1746,7 +1820,7 @@ describe("NowList — table mode refresh", () => {
 		},
 	];
 
-	it("offers a Refresh action that re-runs the loader", async () => {
+	it("offers a Refresh toolbar button that re-runs the loader", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		const refetch = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
@@ -1758,14 +1832,11 @@ describe("NowList — table mode refresh", () => {
 				columns={[{ field: "number", label: "Number" }]}
 			/>,
 		);
-		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
-		await userEvent.click(screen.getByRole("menuitem", { name: /refresh/i }));
+		await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
 		expect(refetch).toHaveBeenCalledTimes(1);
 	});
 
-	it("omits the Refresh action in data mode (nothing owned to reload)", () => {
+	it("omits the Refresh button in data mode (nothing owned to reload)", () => {
 		render(
 			<NowList
 				records={records}
@@ -1773,10 +1844,10 @@ describe("NowList — table mode refresh", () => {
 				hideFilter
 			/>,
 		);
-		expect(screen.queryByRole("button", { name: /list actions/i })).toBeNull();
+		expect(screen.queryByRole("button", { name: /refresh/i })).toBeNull();
 	});
 
-	it("keeps the list actions menu reachable when hideFilter is set and the list is empty", async () => {
+	it("keeps the Refresh toolbar button reachable when hideFilter is set and the list is empty", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		const refetch = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
@@ -1789,46 +1860,8 @@ describe("NowList — table mode refresh", () => {
 				hideFilter
 			/>,
 		);
-		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
-		await userEvent.click(screen.getByRole("menuitem", { name: /refresh/i }));
+		await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
 		expect(refetch).toHaveBeenCalledTimes(1);
-	});
-});
-
-/* ─── list actions gear trigger: DropdownMenu + Tooltip composition ─── */
-
-describe("NowList — list actions gear trigger", () => {
-	const records = [
-		makeRecord("1", {
-			short_description: {
-				value: "Email server down",
-				displayValue: "Email server down",
-			},
-		}),
-	];
-	const columns = [{ field: "short_description", label: "Short description" }];
-
-	it("reflects the menu's open state via aria-expanded, not the tooltip's", async () => {
-		const userEvent = (await import("@testing-library/user-event")).default;
-		render(<NowList records={records} columns={columns} />);
-		const trigger = screen.getByRole("button", { name: /list actions/i });
-		expect(trigger).toHaveAttribute("aria-expanded", "false");
-		await userEvent.click(trigger);
-		expect(trigger).toHaveAttribute("aria-expanded", "true");
-	});
-
-	it("does not reopen the tooltip when focus returns to the trigger after selecting a menu item", async () => {
-		const userEvent = (await import("@testing-library/user-event")).default;
-		render(<NowList records={records} columns={columns} />);
-		const trigger = screen.getByRole("button", { name: /list actions/i });
-		await userEvent.click(trigger);
-		await userEvent.click(
-			screen.getByRole("menuitem", { name: /hide filters/i }),
-		);
-		// Radix returns focus to the trigger by default once the menu closes.
-		expect(screen.queryByRole("tooltip")).toBeNull();
 	});
 });
 
@@ -1868,16 +1901,12 @@ describe("NowList — table mode edit columns", () => {
 			/>,
 		);
 		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
-		await userEvent.click(
-			screen.getByRole("menuitem", { name: /edit columns/i }),
+			screen.getByRole("button", { name: /edit columns/i }),
 		);
 		return { userEvent, dialog: within(screen.getByRole("dialog")) };
 	}
 
-	it("adds an Edit columns action to the list actions menu", async () => {
-		const userEvent = (await import("@testing-library/user-event")).default;
+	it("adds an Edit columns toolbar button", () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
 		);
@@ -1887,28 +1916,19 @@ describe("NowList — table mode edit columns", () => {
 				columns={[{ field: "number", label: "Number" }]}
 			/>,
 		);
-		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
 		expect(
-			screen.getByRole("menuitem", { name: /edit columns/i }),
+			screen.getByRole("button", { name: /edit columns/i }),
 		).toBeInTheDocument();
 	});
 
-	it("omits the Edit columns action in data mode", async () => {
-		const userEvent = (await import("@testing-library/user-event")).default;
+	it("omits the Edit columns button in data mode", () => {
 		render(
 			<NowList
 				records={records}
 				columns={[{ field: "number", label: "Number" }]}
 			/>,
 		);
-		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
-		expect(
-			screen.queryByRole("menuitem", { name: /edit columns/i }),
-		).toBeNull();
+		expect(screen.queryByRole("button", { name: /edit columns/i })).toBeNull();
 	});
 
 	it("moves a field from Available to Selected with the add button, and saves that order", async () => {
@@ -2058,6 +2078,138 @@ describe("NowList — table mode edit columns", () => {
 
 		await userEvent.click(moveDown);
 		expect(selectedLabels()).toEqual(["Number", "State", "Short description"]);
+	});
+
+	it("disables move up/down when the search box leaves only one Selected item visible", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "alpha", label: "Alpha", isReference: false },
+			{ field: "bravo", label: "Bravo", isReference: false },
+			{ field: "charlie", label: "Charlie", isReference: false },
+			{ field: "delta", label: "Delta", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "alpha", label: "Alpha" },
+				{ field: "bravo", label: "Bravo" },
+				{ field: "charlie", label: "Charlie" },
+				{ field: "delta", label: "Delta" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Alpha" });
+
+		// "delta" leaves exactly one Selected item visible — a lone visible
+		// pick has no visible neighbor to move past, even though it does have
+		// hidden ones on either side of it in the full order.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"delta",
+		);
+		await userEvent.click(dialog.getByRole("option", { name: "Delta" }));
+
+		expect(dialog.getByRole("button", { name: /move up/i })).toBeDisabled();
+		expect(dialog.getByRole("button", { name: /move down/i })).toBeDisabled();
+	});
+
+	it("reorders relative to the visible order (not the hidden full order) while the search box filters Selected", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "alpha", label: "Alpha", isReference: false },
+			{ field: "bravo", label: "Bravo", isReference: false },
+			{ field: "charlie", label: "Charlie", isReference: false },
+			{ field: "delta", label: "Delta", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "alpha", label: "Alpha" },
+				{ field: "bravo", label: "Bravo" },
+				{ field: "charlie", label: "Charlie" },
+				{ field: "delta", label: "Delta" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Alpha" });
+
+		const selectedLabels = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }))
+				.getAllByRole("option")
+				.map((el) => el.textContent);
+
+		// "r" hides Alpha and Delta, leaving Bravo and Charlie visible (in that
+		// order) — Bravo has no visible predecessor, so only "move down" should
+		// be enabled.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"r",
+		);
+		expect(selectedLabels()).toEqual(["Bravo", "Charlie"]);
+		await userEvent.click(dialog.getByRole("option", { name: "Bravo" }));
+		expect(dialog.getByRole("button", { name: /move up/i })).toBeDisabled();
+		expect(dialog.getByRole("button", { name: /move down/i })).toBeEnabled();
+
+		await userEvent.click(dialog.getByRole("button", { name: /move down/i }));
+		expect(selectedLabels()).toEqual(["Charlie", "Bravo"]);
+
+		// Clearing the search reveals the hidden Alpha/Delta exactly where they
+		// were — only Bravo and Charlie's relative order changed.
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(selectedLabels()).toEqual(["Alpha", "Charlie", "Bravo", "Delta"]);
+	});
+
+	it("lands a moved field truly adjacent to its new visible neighbor, even with a hidden field between them", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "v1", label: "Vis1", isReference: false },
+			{ field: "h1", label: "Hid1", isReference: false },
+			{ field: "v2", label: "Vis2", isReference: false },
+			{ field: "h2", label: "Hid2", isReference: false },
+			{ field: "v3", label: "Vis3", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "v1", label: "Vis1" },
+				{ field: "h1", label: "Hid1" },
+				{ field: "v2", label: "Vis2" },
+				{ field: "h2", label: "Hid2" },
+				{ field: "v3", label: "Vis3" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Vis1" });
+
+		const selectedLabels = () =>
+			within(dialog.getByRole("listbox", { name: "Selected columns" }))
+				.getAllByRole("option")
+				.map((el) => el.textContent);
+
+		// "Vis" leaves Vis1/Vis2/Vis3 visible, with a hidden field (Hid1, Hid2)
+		// wedged between each pair.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"Vis",
+		);
+		expect(selectedLabels()).toEqual(["Vis1", "Vis2", "Vis3"]);
+
+		// Move the last visible item to the top: two clicks, past the hidden
+		// field each time.
+		await userEvent.click(dialog.getByRole("option", { name: "Vis3" }));
+		const moveUp = dialog.getByRole("button", { name: /move up/i });
+		await userEvent.click(moveUp);
+		await userEvent.click(moveUp);
+		expect(selectedLabels()).toEqual(["Vis3", "Vis1", "Vis2"]);
+
+		// In the real (unfiltered) list, Vis3 must sit right above Vis1 — not
+		// with Hid1 (or anything else) still wedged between them.
+		await userEvent.clear(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+		);
+		expect(selectedLabels()).toEqual(["Vis3", "Vis1", "Hid1", "Vis2", "Hid2"]);
 	});
 
 	it("transfers multiple Ctrl/Cmd-selected fields at once", async () => {
@@ -2528,6 +2680,126 @@ describe("NowList — table mode edit columns", () => {
 		expect(available.queryByRole("option", { name: "State" })).toBeNull();
 	});
 
+	it("shows a clear button in the search box only once it has text, and clears it on click", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		expect(dialog.queryByRole("button", { name: /clear search/i })).toBeNull();
+
+		const search = dialog.getByRole("textbox", { name: /find a column/i });
+		await userEvent.type(search, "state");
+		expect(
+			dialog.queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+
+		await userEvent.click(
+			dialog.getByRole("button", { name: /clear search/i }),
+		);
+		expect(search).toHaveValue("");
+		expect(
+			dialog.getByRole("option", { name: "Short description" }),
+		).toBeInTheDocument();
+		expect(dialog.queryByRole("button", { name: /clear search/i })).toBeNull();
+	});
+
+	it("also filters the Selected list by the search box", async () => {
+		vi.mocked(fetchAvailableColumns).mockResolvedValue([
+			{ field: "number", label: "Number", isReference: false },
+			{
+				field: "short_description",
+				label: "Short description",
+				isReference: false,
+			},
+			{ field: "state", label: "State", isReference: false },
+		]);
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number" },
+				{ field: "state", label: "State" },
+			],
+		});
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"num",
+		);
+
+		const selected = within(
+			dialog.getByRole("listbox", { name: "Selected columns" }),
+		);
+		expect(
+			selected.getByRole("option", { name: "Number" }),
+		).toBeInTheDocument();
+		expect(selected.queryByRole("option", { name: "State" })).toBeNull();
+		// "num" doesn't match anything still in Available, either.
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Available columns" }),
+			).queryByRole("option", { name: "Short description" }),
+		).toBeNull();
+	});
+
+	it("shows 'No matching columns' (not 'No columns selected') when search filters out every picked field", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		await dialog.findByRole("option", { name: "Short description" });
+
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"zzz",
+		);
+
+		expect(
+			within(
+				dialog.getByRole("listbox", { name: "Selected columns" }),
+			).getByText("No matching columns."),
+		).toBeInTheDocument();
+	});
+
+	it("disables Remove and drops a pick from Selected once the search box filters it out of view", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: layoutColumns }),
+		);
+		const { userEvent, dialog } = await openDialog();
+		const numberOption = await dialog.findByRole("option", {
+			name: "Number",
+		});
+
+		await userEvent.click(numberOption);
+		const removeButton = dialog.getByRole("button", {
+			name: /remove from selected columns/i,
+		});
+		expect(removeButton).toBeEnabled();
+
+		// The search hides "Number" from Selected without the user ever
+		// clicking Remove — the stale pick should be dropped, not silently
+		// carried until a click that would move nothing.
+		await userEvent.type(
+			dialog.getByRole("textbox", { name: /find a column/i }),
+			"short",
+		);
+		expect(dialog.queryByRole("option", { name: "Number" })).toBeNull();
+		expect(removeButton).toBeDisabled();
+	});
+
 	it("disables Add and drops a pick from Available once the search box filters it out of view", async () => {
 		vi.mocked(fetchAvailableColumns).mockResolvedValue([
 			{ field: "number", label: "Number", isReference: false },
@@ -2624,10 +2896,7 @@ describe("NowList — table mode edit columns", () => {
 			/>,
 		);
 		await userEvent.click(
-			screen.getByRole("button", { name: /list actions/i }),
-		);
-		await userEvent.click(
-			screen.getByRole("menuitem", { name: /edit columns/i }),
+			screen.getByRole("button", { name: /edit columns/i }),
 		);
 		const dialog = within(screen.getByRole("dialog"));
 		const selected = () =>

@@ -91,7 +91,7 @@ Props accepted in both modes.
 | `getRowKey` | `(record: ListRecord, index: number) => string` | No | - | Row key. Defaults to the record's sys_id (falling back to index). |
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
 | `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value. |
-| `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via "Show/Hide filters" in the list actions menu) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
+| `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
 
 ### `NowListTableProps`
 
@@ -194,10 +194,11 @@ All four exist in both modes; the difference is only where the work happens.
 
 ## Editing columns
 
-Table mode only. The list actions menu (gear icon) gets an "Edit columns" item
-that opens an Available/Selected transfer list — every field on the table
-(fetched via `fetchAvailableColumns` from `@servicenow/core-components`) on the
-left, the columns currently shown on the right. Click (Ctrl/Cmd- or
+Table mode only. The toolbar's gear icon opens "Edit columns", an
+Available/Selected transfer list — every field on the table (fetched via
+`fetchAvailableColumns` from `@servicenow/core-components`) on the left, the
+columns currently shown on the right. The search box above filters both lists
+at once, with a clear button once it has text. Click (Ctrl/Cmd- or
 Shift-click for multiple) an item and use the `>`/`<` buttons to move it
 between the two lists, and `↑`/`↓` to reorder the Selected list; double-click
 or Enter transfers the focused item directly.
