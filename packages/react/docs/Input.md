@@ -83,13 +83,13 @@ Also accepts every prop of `React.InputHTMLAttributes<HTMLInputElement>` (from `
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. Pair with a visible message (see `Field`'s `error`). |
+| `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. Pair with a visible message (see `Field`'s `error`). Inside a `<NowForm>` field this defaults to whether that field has errors, so most widgets never need to pass it. |
 | `startIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's leading edge. |
 | `endIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's trailing edge. |
 
 ### `Field`
 
-Label / hint / error scaffolding around a single form control.
+Label / hint / error scaffolding around a single, hand-built form control — you own the `id` and pass it via `htmlFor`. For a schema-driven field inside `<NowForm>`, widgets use `FieldWrapper` instead: it derives its `ctx` from the form's own field data and publishes the id/describedby wiring via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -120,6 +120,11 @@ _`Input` exports no additional types._
 
 Wire `htmlFor` to the control's `id` yourself — `Field` doesn't generate ids or
 inject them into children, because it can't know which descendant is the control.
+
+Inside a `<NowForm>` field this is automatic instead: `Input` picks up its
+`id`/`aria-describedby`/`aria-invalid` from the field's own
+[`FieldWrapper`](./FieldWrapper.md), so a schema-driven widget built from
+`Input` never wires any of this by hand.
 
 ## Errors
 

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
+import { FieldA11yContext } from "./FieldWrapper";
 import { Textarea } from "./Textarea";
 
 describe("Textarea", () => {
@@ -56,6 +57,53 @@ describe("Textarea", () => {
 			render(<Textarea ref={ref} />);
 			expect(ref.current).toBeInstanceOf(HTMLTextAreaElement);
 			expect(ref.current).toBe(screen.getByRole("textbox"));
+		});
+	});
+
+	describe("field a11y context", () => {
+		it("takes id/aria-describedby/aria-invalid from the nearest field", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: "f1-hint",
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Textarea />
+				</FieldA11yContext.Provider>,
+			);
+			const textarea = screen.getByRole("textbox");
+			expect(textarea).toHaveAttribute("id", "f1");
+			expect(textarea).toHaveAttribute("aria-describedby", "f1-hint");
+			expect(textarea).toHaveAttribute("aria-invalid", "true");
+		});
+
+		it("lets an explicit prop win over the field's context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: undefined,
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Textarea id="own-id" invalid={false} />
+				</FieldA11yContext.Provider>,
+			);
+			const textarea = screen.getByRole("textbox");
+			expect(textarea).toHaveAttribute("id", "own-id");
+			expect(textarea).not.toHaveAttribute("aria-invalid");
+		});
+
+		it("has no id/describedby/invalid outside a field", () => {
+			render(<Textarea />);
+			const textarea = screen.getByRole("textbox");
+			expect(textarea).not.toHaveAttribute("id");
+			expect(textarea).not.toHaveAttribute("aria-describedby");
+			expect(textarea).not.toHaveAttribute("aria-invalid");
 		});
 	});
 });

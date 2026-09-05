@@ -176,7 +176,10 @@ item.
 ## Accessibility
 
 - The trigger needs a label. Use [`Field`](./Input.md) with `htmlFor` pointing at
-  the trigger's `id`, as the example does, or `aria-label`.
+  the trigger's `id`, as the example does, or `aria-label`. Inside a `<NowForm>`
+  field this is automatic instead — `SelectTrigger` picks up its
+  `id`/`aria-describedby`/`aria-invalid` from the field's own
+  [`FieldWrapper`](./FieldWrapper.md).
 - Radix wires the combobox/listbox roles, type-ahead, arrow keys, Home/End, and
   Escape.
 - The listbox is portaled to `<body>`, so it can't be clipped by an

@@ -116,15 +116,16 @@ export default function Example() {
 | `placeholder` | `string` | No | `"Search…"` | Placeholder for the search input. |
 | `disabled` | `boolean` | No | - | Disable the field. |
 | `required` | `boolean` | No | - | Mark the field as required (`aria-required`). |
-| `invalid` | `boolean` | No | - | Mark the field as failing validation (`aria-invalid`). |
+| `invalid` | `boolean` | No | - | Mark the field as failing validation (`aria-invalid`). Inside a `<NowForm>` field this defaults to whether that field has errors. |
 | `promptMessage` | `React.ReactNode` | No | `"Type to search…"` | Shown while the query is empty. |
 | `emptyMessage` | `React.ReactNode` | No | `"No matches"` | Shown when a non-empty query yields no options. |
 | `renderOption` | `(option: T) => React.ReactNode` | No | - | Custom option row content. Defaults to `option.label`. |
 | `maxVisibleOptions` | `number` | No | `10` | Max option rows shown before the list scrolls. |
-| `id` | `string` | No | - | `id` of the input. Generated when omitted. |
+| `id` | `string` | No | - | `id` of the input. Inside a `<NowForm>` field this defaults to that field's id (so its `<label>` points here); otherwise a generated one. |
 | `name` | `string` | No | - | `name` of the input, for form submission. |
 | `className` | `string` | No | - | Extra class on the field root. |
 | `aria-label` | `string` | No | - | Accessible name for the input, when no visible `<label>` points at it. |
+| `aria-describedby` | `string` | No | - | `id`(s) of the text describing the input (hint, error, …). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -212,7 +213,10 @@ type User = TypeaheadOption & { department: string };
   `aria-activedescendant`, and the panel is `role="listbox"` — so arrow keys,
   Enter, and Escape work as expected.
 - It needs a name: [`Field`](./Input.md) with `htmlFor` pointing at `id`, or
-  `aria-label`.
+  `aria-label`. Inside a `<NowForm>` field this is automatic instead —
+  `Typeahead` picks up its `id`/`aria-describedby`/`aria-invalid` from the
+  field's own [`FieldWrapper`](./FieldWrapper.md), which is how the
+  [reference field](./useReferenceLookup.md) widget above is labelled.
 - `promptMessage` and `emptyMessage` are the two states people forget. The
   defaults ("Type to search…" / "No matches") are deliberately different, because
   "no matches" for an empty query is misleading.

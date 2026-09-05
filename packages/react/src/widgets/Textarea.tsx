@@ -1,13 +1,12 @@
 import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
-	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
-import { FieldWrapper } from "../components/FieldWrapper";
-import { Textarea } from "../components/Textarea";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
+import { Textarea } from "../components/unstyled/Textarea";
 import type { ReactWidget } from "../widget-types";
 
 export const textareaTester: Tester = (schema, ui) => {
@@ -33,7 +32,6 @@ export const textareaWidget: ReactWidget = (ctx) => {
 		<FieldWrapper ctx={ctx}>
 			<Textarea
 				name={ctx.name}
-				invalid={isInvalid(ctx)}
 				rows={rows}
 				value={(ctx.value as string | undefined) ?? ""}
 				onChange={(e) => ctx.setValue(e.target.value)}

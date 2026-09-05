@@ -1,4 +1,4 @@
-import { FieldWrapper } from "../components/FieldWrapper";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import type { ReactWidget } from "../widget-types";
 
 export const fallbackWidget: ReactWidget = (ctx) => {

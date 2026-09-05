@@ -1,11 +1,14 @@
 import React from "react";
 import { cx } from "../../lib/cx";
+import { useFieldA11y } from "./FieldWrapper";
 
 export interface InputProps
 	extends React.InputHTMLAttributes<HTMLInputElement> {
 	/**
 	 * Mark the field as failing validation — sets `aria-invalid` and the error
 	 * styling. Pair with a visible message (see {@link Field}'s `error`).
+	 * Inside a `<NowForm>` field this defaults to whether that field has
+	 * errors, so most widgets never need to pass it.
 	 * @default false
 	 */
 	invalid?: boolean;
@@ -17,14 +20,26 @@ export interface InputProps
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 	function Input(
-		{ className, invalid, startIcon, endIcon, style, ...rest },
+		{
+			className,
+			invalid,
+			startIcon,
+			endIcon,
+			style,
+			id,
+			"aria-describedby": describedBy,
+			...rest
+		},
 		ref,
 	) {
+		const fieldA11y = useFieldA11y();
 		const input = (
 			<input
 				ref={ref}
+				id={id ?? fieldA11y?.id}
 				className={cx("ds-input", className)}
-				aria-invalid={invalid || undefined}
+				aria-invalid={(invalid ?? fieldA11y?.invalid) || undefined}
+				aria-describedby={describedBy ?? fieldA11y?.describedBy}
 				style={style}
 				{...rest}
 			/>
@@ -56,7 +71,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 	},
 );
 
-/** Label / hint / error scaffolding around a single form control. */
+/**
+ * Label / hint / error scaffolding around a single, hand-built form control —
+ * you own the `id` and pass it via `htmlFor`. For a schema-driven field inside
+ * `<NowForm>`, widgets use {@link FieldWrapper} instead: it derives its `ctx`
+ * from the form's own field data and publishes the id/describedby wiring via
+ * context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
+ */
 export interface FieldProps {
 	/** Label text, rendered above the control. */
 	label?: React.ReactNode;

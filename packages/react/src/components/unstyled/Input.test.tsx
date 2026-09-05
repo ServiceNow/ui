@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
+import { FieldA11yContext } from "./FieldWrapper";
 import { Field, Input } from "./Input";
 
 describe("Input", () => {
@@ -111,6 +112,58 @@ describe("Input", () => {
 			render(<Input ref={ref} />);
 			expect(ref.current).toBeInstanceOf(HTMLInputElement);
 			expect(ref.current).toBe(screen.getByRole("textbox"));
+		});
+	});
+
+	describe("field a11y context", () => {
+		it("takes id/aria-describedby/aria-invalid from the nearest field", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: "f1-hint",
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Input />
+				</FieldA11yContext.Provider>,
+			);
+			const input = screen.getByRole("textbox");
+			expect(input).toHaveAttribute("id", "f1");
+			expect(input).toHaveAttribute("aria-describedby", "f1-hint");
+			expect(input).toHaveAttribute("aria-invalid", "true");
+		});
+
+		it("lets an explicit prop win over the field's context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: undefined,
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Input
+						id="own-id"
+						aria-describedby="own-describedby"
+						invalid={false}
+					/>
+				</FieldA11yContext.Provider>,
+			);
+			const input = screen.getByRole("textbox");
+			expect(input).toHaveAttribute("id", "own-id");
+			expect(input).toHaveAttribute("aria-describedby", "own-describedby");
+			expect(input).not.toHaveAttribute("aria-invalid");
+		});
+
+		it("has no id/describedby/invalid outside a field", () => {
+			render(<Input />);
+			const input = screen.getByRole("textbox");
+			expect(input).not.toHaveAttribute("id");
+			expect(input).not.toHaveAttribute("aria-describedby");
+			expect(input).not.toHaveAttribute("aria-invalid");
 		});
 	});
 });

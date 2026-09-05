@@ -10,7 +10,7 @@ vi.mock("@servicenow/core-components", async (importOriginal) => {
 
 // Mock the Select component family with a test double that exposes value/onValueChange
 // through the DOM (data-value attribute) and allows firing onValueChange via buttons.
-vi.mock("../components/Select", () => ({
+vi.mock("../components/unstyled/Select", () => ({
 	Select: ({
 		value,
 		onValueChange,

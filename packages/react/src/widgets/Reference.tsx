@@ -15,16 +15,15 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	getReferenceSelection,
 	isDisabled,
-	isInvalid,
 	isReadOnly,
 	placeholderOf,
 	type ReferenceOption,
 } from "@servicenow/core-components";
 import { useEffect, useState } from "react";
-import { FieldWrapper } from "../components/FieldWrapper";
-import { useFormContext } from "../components/FormContext";
-import { Input } from "../components/Input";
-import { Typeahead } from "../components/Typeahead";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
+import { useFormContext } from "../components/unstyled/FormContext";
+import { Input } from "../components/unstyled/Input";
+import { Typeahead } from "../components/unstyled/Typeahead";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";
 import type { ReactWidget } from "../widget-types";
 
@@ -91,8 +90,6 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					value={display.label}
 					readOnly
 					disabled={disabled || undefined}
-					invalid={isInvalid(ctx)}
-					aria-label={ctx.name}
 				/>
 			</FieldWrapper>
 		);
@@ -118,8 +115,6 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				placeholder={placeholderOf(ctx)}
 				required={ctx.required || undefined}
 				name={ctx.name}
-				invalid={isInvalid(ctx)}
-				aria-label={ctx.name}
 			/>
 		</FieldWrapper>
 	);

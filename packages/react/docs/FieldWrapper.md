@@ -27,8 +27,11 @@ import { Input } from "@servicenow/react-components/Input";
 import { registerWidget } from "@servicenow/react-components/registry";
 
 // A custom widget for `type: "string"` fields marked `ui:widget: "sysid"`.
-// `FieldWrapper` supplies the label, the required marker, the `data-field`
-// hook, and the hint tooltip, so the widget only renders its control.
+// `FieldWrapper` supplies the label (wired to the control via `id`/`htmlFor`),
+// the required marker, the `data-field` hook, and the hint (as a tooltip, and
+// as a hidden, always-in-the-DOM span so it's still `aria-describedby`-able
+// while the tooltip is closed). `Input` reads that same wiring on its own —
+// `id`/`aria-describedby`/`aria-invalid` — so this widget doesn't set them.
 registerWidget({
 	tester: (_schema, ui) => (ui?.["ui:widget"] === "sysid" ? 10 : 0),
 	widget: (ctx) => (
@@ -36,7 +39,6 @@ registerWidget({
 			<Input
 				value={String(ctx.value ?? "")}
 				readOnly={isReadOnly(ctx)}
-				invalid={!!ctx.errors?.length}
 				style={{ fontFamily: "monospace" }}
 				onChange={(event) => ctx.setValue(event.target.value)}
 			/>
@@ -69,25 +71,41 @@ export default function Example() {
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/FieldWrapper.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/FieldWrapper.types.generated.md -->
-_`FieldWrapper` exports no additional types._
+### `FieldA11y`
+
+A field's id/describedby/invalid state, published by `<NowForm>` around each field so `Input`/`Textarea`/`Select`/`Typeahead` can wire their own `id`/`aria-describedby`/`aria-invalid` without every widget author threading `ctx.errors` through by hand. An explicit prop on the control always wins over what this reports.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Yes | - | Target of the field's `<label htmlFor>`, and the control's own `id`. |
+| `hintId` | `string \| undefined` | Yes | - | `id` of the field's hint text, when it has one — always in the DOM (not just while the tooltip is open) so it stays describable. |
+| `describedBy` | `string \| undefined` | Yes | - | Space-separated ids of the hint/error text describing this field. Feed straight to `aria-describedby`. |
+| `invalid` | `boolean` | Yes | - | Whether this field currently has validation errors. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## What it renders
 
+Inside a `<NowForm>` field, where `FieldWrapper` also has an id to point at:
+
 ```html
 <div class="ds-form__field" data-field="assigned_to">
-	<label class="ds-form__label">Assigned to</label>
-	<!-- your control -->
+	<label class="ds-form__label" for="«field id»">Assigned to</label>
+	<!-- your control, wired to «field id» if it's one of ours -->
 </div>
 ```
+
+Outside a field (a standalone render, most unit tests) there's no id to point
+at, so the `<label>` renders without `for`.
 
 Plus:
 
 - A required marker (`*` and the `--required` class) — but only when the field is
   actually fillable. A read-only, disabled, or display-mode field drops it, since
   asking for a value the user can't enter is misleading.
-- The field's hint as a **tooltip** on the label + control, not as inline subtext.
-  That matches the platform form. No hint, no tooltip, no wrapper.
+- The field's hint as a **tooltip** on the label + control (matching the platform
+  form) *and* as a visually-hidden span kept in the DOM regardless of the
+  tooltip's open state, so it stays `aria-describedby`-able. No hint, no tooltip,
+  no hidden span.
 - Any non-`ui:` keys from the field's UI options spread onto the `<div>` as HTML
   attributes, with `class`/`className` merged into the wrapper's class.
 
@@ -120,16 +138,28 @@ for the widgets that render their own wrapper and still want the tooltip.
 `extraHtmlAttrs(ui)` splits a field's UI options into `{ extraClass, attrs }` — the
 same pass `FieldWrapper` does before spreading them.
 
+`useFieldA11y()` returns the nearest field's `{ id, hintId, describedBy, invalid }`
+(see the [`FieldA11y`](#fielda11y) type above), or `null` outside a `<NowForm>`
+field. `Input`/`Textarea`/`Select`/`Typeahead` call it themselves; reach for it
+directly only when a widget's control isn't one of those.
+
 ## Accessibility
 
-- The `<label>` is not wired to your control with `htmlFor` — the wrapper can't know
-  which descendant is the control. If the control isn't self-labelling, give it
-  `aria-label` or point `aria-labelledby` at the label yourself.
-- The hint is a tooltip, so it doesn't reach touch users and is easy to miss.
-  Anything a user must read to fill the field in correctly belongs in the label or
-  in a validation message, not the hint.
+- Inside a `<NowForm>` field, `FieldWrapper` points the `<label>`'s `htmlFor` at
+  that field's id — but only your control puts that id on itself.
+  `Input`/`Textarea`/`Select`/`Typeahead` do this on their own; a bare native
+  element needs `id={useFieldA11y()?.id}` set by hand, or it stays unlabelled.
+- The hint is a tooltip, so it doesn't reach touch users and is easy to miss
+  visually — it's still `aria-describedby`-able (see "What it renders" above),
+  but that's a screen-reader-only safety net, not a substitute for putting
+  anything a user must read to fill the field in correctly into the label or a
+  validation message instead.
 - It renders a `<div>`, not a `<fieldset>`. For a group of controls, use
   `labelTag="legend"` *and* wrap the group in your own `<fieldset>` — a bare
-  `<legend>` outside a fieldset carries no grouping semantics.
-- Reflect `ctx.errors` on your control (`invalid={!!ctx.errors?.length}`). The
-  wrapper doesn't render the messages; the form does.
+  `<legend>` outside a fieldset carries no grouping semantics (and, unlike
+  `<label>`, is never wired to an id — a fieldset names its contents by
+  containment).
+- `Input`/`Textarea`/`Select`/`Typeahead` read `aria-invalid` from the field
+  automatically. A bare native element still needs `aria-invalid={!!ctx.errors?.length}`
+  (or `useFieldA11y()?.invalid`) set by hand — the wrapper doesn't render the
+  error messages itself; the form does.

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
+import { FieldA11yContext } from "./FieldWrapper";
 import { Typeahead } from "./Typeahead";
 
 const OPTIONS = [
@@ -300,6 +301,59 @@ describe("Typeahead", () => {
 				/>,
 			);
 			expect(container.firstChild).toHaveClass("ds-typeahead", "extra");
+		});
+	});
+
+	describe("field a11y context", () => {
+		it("takes id/aria-describedby/aria-invalid from the nearest field", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: "f1-hint",
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Typeahead options={OPTIONS} onSearch={vi.fn()} onSelect={vi.fn()} />
+				</FieldA11yContext.Provider>,
+			);
+			const input = screen.getByRole("combobox");
+			expect(input).toHaveAttribute("id", "f1");
+			expect(input).toHaveAttribute("aria-describedby", "f1-hint");
+			expect(input).toHaveAttribute("aria-invalid", "true");
+		});
+
+		it("lets an explicit prop win over the field's context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: undefined,
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Typeahead
+						options={OPTIONS}
+						onSearch={vi.fn()}
+						onSelect={vi.fn()}
+						id="own-id"
+						invalid={false}
+					/>
+				</FieldA11yContext.Provider>,
+			);
+			const input = screen.getByRole("combobox");
+			expect(input).toHaveAttribute("id", "own-id");
+			expect(input).not.toHaveAttribute("aria-invalid");
+		});
+
+		it("falls back to a generated id outside a field", () => {
+			setup();
+			const input = screen.getByRole("combobox");
+			expect(input).toHaveAttribute("id");
+			expect(input).not.toHaveAttribute("aria-describedby");
+			expect(input).not.toHaveAttribute("aria-invalid");
 		});
 	});
 });

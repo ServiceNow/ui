@@ -1,7 +1,12 @@
 import type { WidgetContext } from "@servicenow/core-components";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { extraHtmlAttrs, FieldWrapper, withHintTooltip } from "./FieldWrapper";
+import {
+	extraHtmlAttrs,
+	FieldA11yContext,
+	FieldWrapper,
+	withHintTooltip,
+} from "./FieldWrapper";
 
 function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
 	return {
@@ -235,6 +240,117 @@ describe("FieldWrapper", () => {
 				</FieldWrapper>,
 			);
 			expect(screen.getByTestId("the-input")).toBeInTheDocument();
+		});
+	});
+
+	describe("a11y wiring", () => {
+		it("has no htmlFor outside a field", () => {
+			render(
+				<FieldWrapper ctx={makeCtx()}>
+					<input />
+				</FieldWrapper>,
+			);
+			expect(document.querySelector(".ds-form__label")).not.toHaveAttribute(
+				"for",
+			);
+		});
+
+		it("points the label's htmlFor at the field's id from context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-testfield",
+						hintId: undefined,
+						describedBy: undefined,
+						invalid: false,
+					}}
+				>
+					<FieldWrapper ctx={makeCtx()}>
+						<input id="field-testfield" />
+					</FieldWrapper>
+				</FieldA11yContext.Provider>,
+			);
+			expect(screen.getByLabelText("Test Field")).toBe(
+				screen.getByRole("textbox"),
+			);
+		});
+
+		it("does not set htmlFor on a <legend> — a fieldset names by containment", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-testfield",
+						hintId: undefined,
+						describedBy: undefined,
+						invalid: false,
+					}}
+				>
+					<FieldWrapper ctx={makeCtx()} labelTag="legend">
+						<input />
+					</FieldWrapper>
+				</FieldA11yContext.Provider>,
+			);
+			expect(
+				document.querySelector("legend.ds-form__label"),
+			).not.toHaveAttribute("for");
+		});
+
+		it("renders the hint as a visually-hidden span with the context's hintId, kept in the DOM regardless of the tooltip's open state", () => {
+			const { container } = render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-testfield",
+						hintId: "field-testfield-hint",
+						describedBy: "field-testfield-hint",
+						invalid: false,
+					}}
+				>
+					<FieldWrapper
+						ctx={makeCtx({
+							schema: { type: "string", description: "Helpful hint" },
+						})}
+					>
+						<input />
+					</FieldWrapper>
+				</FieldA11yContext.Provider>,
+			);
+			const hint = container.querySelector("#field-testfield-hint");
+			expect(hint).toBeInTheDocument();
+			// Inline, not a class — this file has no stylesheet of its own, and
+			// `/unstyled` must render correctly with zero CSS loaded.
+			expect(hint).toHaveStyle({ position: "absolute", width: "1px" });
+			expect(hint?.textContent).toBe("Helpful hint");
+		});
+
+		it("renders no hint span outside a field, even with hint text", () => {
+			const { container } = render(
+				<FieldWrapper
+					ctx={makeCtx({
+						schema: { type: "string", description: "Helpful hint" },
+					})}
+				>
+					<input />
+				</FieldWrapper>,
+			);
+			expect(container.querySelector("[id$='-hint']")).toBeNull();
+		});
+
+		it("renders no hint span when the field has no hint text", () => {
+			const { container } = render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-testfield",
+						hintId: undefined,
+						describedBy: undefined,
+						invalid: false,
+					}}
+				>
+					<FieldWrapper ctx={makeCtx()}>
+						<input />
+					</FieldWrapper>
+				</FieldA11yContext.Provider>,
+			);
+			expect(container.querySelector("[id$='-hint']")).toBeNull();
 		});
 	});
 });

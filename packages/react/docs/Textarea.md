@@ -68,7 +68,7 @@ Also accepts every prop of `React.TextareaHTMLAttributes<HTMLTextAreaElement>` (
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. |
+| `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. Inside a `<NowForm>` field this defaults to whether that field has errors, so most widgets never need to pass it. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -103,6 +103,10 @@ showing:
 	<Textarea id="note" value={note} invalid={!!message} onChange={…} />
 </Field>
 ```
+
+Inside a `<NowForm>` field this is automatic instead: `Textarea` picks up its
+`id`/`aria-describedby`/`aria-invalid` from the field's own
+[`FieldWrapper`](./FieldWrapper.md).
 
 ## Accessibility
 

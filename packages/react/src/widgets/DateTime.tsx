@@ -1,12 +1,11 @@
 import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
-	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
-import { FieldWrapper } from "../components/FieldWrapper";
-import { Input } from "../components/Input";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
+import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
 export const datetimeTester: Tester = (schema) =>
@@ -23,7 +22,6 @@ export const datetimeWidget: ReactWidget = (ctx) => {
 			<Input
 				type="datetime-local"
 				name={ctx.name}
-				invalid={isInvalid(ctx)}
 				value={display}
 				onChange={(e) => ctx.setValue(e.target.value || undefined)}
 				required={ctx.required || undefined}
