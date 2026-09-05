@@ -86,6 +86,7 @@ import {
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
 import { cx } from "../../lib/cx";
+import { Badge } from "./Badge";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import {
@@ -1436,9 +1437,9 @@ function ListView({
 										onClick={() => setFiltersVisible((v) => !v)}
 										badge={
 											appliedFilterCount > 0 ? (
-												<span className="ds-list__filter-badge">
+												<Badge tone="accent" className="ds-list__filter-badge">
 													{appliedFilterCount}
-												</span>
+												</Badge>
 											) : null
 										}
 									/>

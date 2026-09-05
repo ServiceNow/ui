@@ -106,6 +106,7 @@ import {
 	type FormActionContext,
 	type FormMode,
 } from "./formActions";
+import { NotificationMessage } from "./NotificationMessage";
 import { NowField, type NowFieldProps } from "./NowField";
 import { NowFormActions } from "./NowFormActions";
 import { useInstanceOptions } from "./NowInstanceProvider";
@@ -697,13 +698,13 @@ function GlideBackedForm(props: NowFormTableProps) {
 
 	if (error) {
 		return (
-			<p className="ds-form__error">
+			<NotificationMessage level="error">
 				Error loading {table}: {error}
-			</p>
+			</NotificationMessage>
 		);
 	}
 	if (!form) {
-		return <p className="ds-form__loading">Loading…</p>;
+		return <NotificationMessage>Loading…</NotificationMessage>;
 	}
 
 	return (

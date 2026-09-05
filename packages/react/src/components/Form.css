@@ -220,19 +220,6 @@
 	margin-block: var(--ds-space-1);
 }
 
-/* Glide-mode loading / error states. */
-.ds-form__loading,
-.ds-form__error {
-	padding: var(--ds-space-3);
-	font-size: var(--ds-font-size-sm);
-	color: var(--ds-text-tertiary);
-	font-family: var(--ds-font-family-body);
-}
-
-.ds-form__error {
-	color: var(--ds-text-negative);
-}
-
 .ds-form__readonly-value {
 	min-height: 32px;
 	display: flex;
