@@ -51,8 +51,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 			<span
 				className="ds-input-wrap"
 				style={{
-					["--_pad-left" as string]: startIcon ? "28px" : undefined,
-					["--_pad-right" as string]: endIcon ? "28px" : undefined,
+					["--_pad-start" as string]: startIcon ? "28px" : undefined,
+					["--_pad-end" as string]: endIcon ? "28px" : undefined,
 				}}
 			>
 				{startIcon ? (

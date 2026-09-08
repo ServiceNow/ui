@@ -246,6 +246,18 @@ export type NowListCommonProps = {
 	 * @default false
 	 */
 	hideFilter?: boolean;
+	/**
+	 * Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to
+	 * a cell renderer, applied across every column of that type — the type-
+	 * level equivalent of a column's own `render`. When both apply to the same
+	 * column, the column's `render` wins (more specific). In table mode
+	 * `internalType` comes from the list layout; in data mode it's whatever you
+	 * set on the column yourself.
+	 */
+	typeRenderers?: Record<
+		string,
+		(record: ListRecord, col: NowListColumn) => React.ReactNode
+	>;
 };
 
 /**
@@ -1228,6 +1240,7 @@ function ListView({
 	filters,
 	onFilterChange,
 	filterDebounceMs,
+	typeRenderers,
 	table,
 	onRefresh,
 	onEditColumns,
@@ -1352,18 +1365,21 @@ function ListView({
 							onFilter={(filter) => onFilterChange?.(col.field, filter)}
 						/>
 					) : null;
+				const customRendered =
+					!!col.render ||
+					!!(col.internalType && typeRenderers?.[col.internalType]);
 				return (
 					<td
 						key={col.field || i}
 						className="ds-list__cell"
 						data-align={col.align}
 						// Reference fields carry a link; render them link-coloured.
-						data-reference={!col.render && fv?.link ? true : undefined}
+						data-reference={!customRendered && fv?.link ? true : undefined}
 						style={col.width != null ? { width: col.width } : undefined}
 					>
 						<span className="ds-list__cell-inner">
 							<span className="ds-list__cell-text">
-								{cellContent(record, col)}
+								{cellContent(record, col, typeRenderers)}
 							</span>
 							{cellMenu}
 						</span>
@@ -2414,8 +2430,19 @@ function pageItems(current: number, totalPages: number): (number | "gap")[] {
 
 /* ─── helpers ─── */
 
-function cellContent(record: ListRecord, col: NowListColumn): React.ReactNode {
+function cellContent(
+	record: ListRecord,
+	col: NowListColumn,
+	typeRenderers?: Record<
+		string,
+		(record: ListRecord, col: NowListColumn) => React.ReactNode
+	>,
+): React.ReactNode {
+	// Column config wins when both a column-level and a type-level renderer
+	// apply to the same column — more specific wins.
 	if (col.render) return col.render(record);
+	const typeRenderer = col.internalType && typeRenderers?.[col.internalType];
+	if (typeRenderer) return typeRenderer(record, col);
 	const fv = record.fields[col.field];
 	if (!fv) return "";
 	return col.raw ? fv.value : fv.displayValue || fv.value;

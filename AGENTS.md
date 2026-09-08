@@ -37,8 +37,7 @@ Props split into two mutually-exclusive modes:
 |---|---|---|---|
 | `table` | `string` | yes | Glide table name. |
 | `sysId` | `string` | yes | Record sys_id. |
-| `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Runs **before** the default Glide save. Default fires after your handler resolves unless you call `preventDefault()`. See [Intercepting submit](#intercepting-submit). |
-| `submitLabel` | `string` | no | Save-button text. Defaults to `"Save"`. |
+| `actions` | `NowFormActionsConfig` | no | Everything about the footer — `submit`/`delete`/`cancel` config, `custom` actions, `onSuccess`/`onError`, `hideActions`. `actions.submit.onSubmit` runs **before** the default Glide save; the default fires after it resolves unless you call `preventDefault()`. `actions.submit.label` defaults to `"Save"`. See [Intercepting submit](#intercepting-submit). |
 | `messageOptions` | `FormMessageOptions` | no | Where each kind of form message renders (`load` / `action` / `session`), and `onMessage` to observe, suppress or retarget one. `action.showDetail` adds the server's raw failure text, which names the business rule and its sys_id — off by default. |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
 | `className` | `string` | no | Extra class on the root. |
@@ -53,8 +52,7 @@ Props split into two mutually-exclusive modes:
 | `data` | `Record<string, unknown>` | controlled | Current values. Pair with `onChange`. |
 | `defaultData` | `Record<string, unknown>` | uncontrolled | Initial values; form owns the state. |
 | `onChange` | `(data, { field, value }) => void` | no | Fires on every edit. |
-| `onSubmit` | `({ data, preventDefault }) => void \| Promise<void>` | no | Wired to the default Save button. `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
-| `submitLabel` | `string` | no | Save-button text. |
+| `actions` | `NowFormActionsConfig` | no | `actions.submit.onSubmit` is wired to the default Save button; `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
 | `messageOptions` | `FormMessageOptions` | no | Where each kind of form message renders (`load` / `action` / `session`), and `onMessage` to observe, suppress or retarget one. |
 | `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
@@ -72,35 +70,31 @@ races your code.
 
 ```tsx
 // 1) Validate, then let the default save run.
-onSubmit={async ({ data }) => {
+actions={{ submit: { onSubmit: async ({ data }) => {
     await validate(data)
     // default save fires after this resolves
-}}
+}}}}
 
 // 2) Stop the save when something's off.
-onSubmit={({ data, preventDefault }) => {
+actions={{ submit: { onSubmit: ({ data, preventDefault }) => {
     if (!data.user_name) {
         preventDefault()
         alert('User name is required')
     }
-}}
+}}}}
 
 // 3) Replace the default entirely.
-onSubmit={({ data, preventDefault }) => {
+actions={{ submit: { onSubmit: ({ data, preventDefault }) => {
     preventDefault()
     myCustomFlow(data)
-}}
+}}}}
 
-// 4) Notify after the save by waiting for the default — chain via
-//    useGlideSubmit if you need explicit ordering. Check `status` first:
-//    a save can succeed on the wire while the server discards values it was
-//    sent, and notifying on that reports a clean save that didn't happen.
-const { submit } = useGlideSubmit('sys_user', sysId)
-onSubmit={async ({ data, preventDefault }) => {
-    preventDefault()
-    const result = await submit(data)
-    if (result.status !== 'success') return
-    await notify(data)
+// 4) Notify after the save without writing your own chain — onSuccess fires
+//    once the default save (or your own intercept) actually resolves.
+actions={{
+    onSuccess: (event) => {
+        if (event.operation === 'submit') notify()
+    },
 }}
 ```
 

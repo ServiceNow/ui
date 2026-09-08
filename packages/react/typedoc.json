@@ -24,6 +24,7 @@
 	"excludePrivate": true,
 	"excludeProtected": false,
 	"excludeExternals": true,
+	"excludeInternal": true,
 	"sort": ["source-order"],
 	"categorizeByGroup": true,
 	"defaultCategory": "Other",

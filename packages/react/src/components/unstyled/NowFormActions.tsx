@@ -10,25 +10,49 @@
  *
  *     <NowFormProvider>
  *       <header className="toolbar"><NowFormActions /></header>
- *       <NowForm table="incident" hideActions />
+ *       <NowForm table="incident" actions={{ hideActions: true }} />
  *     </NowFormProvider>
  *
  * Renders nothing when no form is bound or the form has no visible actions.
  */
 
 import { cx } from "../../lib/cx";
+import type { ButtonVariant } from "./Button";
 import { Button } from "./Button";
 import { useFormActions } from "./FormActionsContext";
 import { FormMessages } from "./FormMessages";
 
 export { type FormActionsValue, useFormActions } from "./FormActionsContext";
 
+/** Per-action label/variant override — see {@link NowFormActionsProps.actionOverrides}. */
+export type FormActionOverride = {
+	label?: string;
+	variant?: ButtonVariant;
+};
+
 export type NowFormActionsProps = {
 	/** Extra class on the action bar container. */
 	className?: string;
+	/**
+	 * Override a specific action's rendered label and/or variant by its
+	 * `name` (`"save"`, `"delete"`, `"cancel"`, or a platform action's
+	 * `"platform:<id>"`) at this render site, without touching the form's own
+	 * `actions.submit`/`actions.delete`/`actions.cancel` config — e.g. so a
+	 * header bar can say "Publish" while the footer still says "Save" for the
+	 * same action. A busy action's transient label ("Saving…"/"Working…")
+	 * still wins while it's running.
+	 *
+	 * ```tsx
+	 * <NowFormActions actionOverrides={{ save: { label: "Publish", variant: "primary" } }} />
+	 * ```
+	 */
+	actionOverrides?: Record<string, FormActionOverride>;
 };
 
-export function NowFormActions({ className }: NowFormActionsProps) {
+export function NowFormActions({
+	className,
+	actionOverrides,
+}: NowFormActionsProps) {
 	const state = useFormActions();
 	if (!state || state.actions.length === 0) return null;
 
@@ -44,32 +68,35 @@ export function NowFormActions({ className }: NowFormActionsProps) {
 
 	return (
 		<div className={cx("ds-form__actions", className)}>
-			{actions.map((action) =>
-				action.submit ? (
+			{actions.map((action) => {
+				const override = actionOverrides?.[action.name];
+				return action.submit ? (
 					// `form={formId}` associates the submit with the form even when
 					// this bar is rendered outside the <form> element (e.g. a header).
 					<Button
 						key={action.name}
 						type="submit"
 						form={formId}
-						variant={action.variant ?? "primary"}
+						variant={override?.variant ?? action.variant ?? "primary"}
 						disabled={busy || action.disabled?.(actionCtx)}
 					>
-						{submitting ? "Saving…" : action.label}
+						{submitting ? "Saving…" : (override?.label ?? action.label)}
 					</Button>
 				) : (
 					<Button
 						key={action.name}
 						type="button"
-						variant={action.variant ?? "secondary"}
+						variant={override?.variant ?? action.variant ?? "secondary"}
 						title={action.title}
 						disabled={busy || action.disabled?.(actionCtx)}
 						onClick={() => runAction(action)}
 					>
-						{busyAction === action.name ? "Working…" : action.label}
+						{busyAction === action.name
+							? "Working…"
+							: (override?.label ?? action.label)}
 					</Button>
-				),
-			)}
+				);
+			})}
 			{/* The bar offers the `actionbar` placement, which is where a save's or a UI
 			    Action's outcome lands by default. Rendered here rather than in the
 			    form so it travels with the bar into a header. */}

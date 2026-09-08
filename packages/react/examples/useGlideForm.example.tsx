@@ -34,8 +34,12 @@ export default function Example({ sysId }: { sysId: string }) {
 			ui={form?.ui}
 			defaultData={form?.data}
 			displayValues={form?.displayValues}
-			onSubmit={async () => {
-				await reload();
+			actions={{
+				submit: {
+					onSubmit: async () => {
+						await reload();
+					},
+				},
 			}}
 		/>
 	);

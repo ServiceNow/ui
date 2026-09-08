@@ -65,12 +65,16 @@ export { NowField, type NowFieldProps } from "./components/NowField";
 export {
 	type BucketOptions,
 	type DeleteEvent,
+	type FormActionOverride,
 	type FormActionsValue,
 	type FormDirtyValue,
+	type FormErrorEvent,
 	type FormMessageEvent,
 	type FormMessageOptions,
 	FormMessages,
 	type FormMessagesProps,
+	type FormOperation,
+	type FormResultEvent,
 	formActionStyleToVariant,
 	type MessageBucket,
 	type MessageLevel,
@@ -78,11 +82,15 @@ export {
 	type MessagePlacement,
 	NowForm,
 	NowFormActions,
+	type NowFormActionsConfig,
 	type NowFormActionsProps,
+	type NowFormCancelAction,
 	type NowFormCommonProps,
+	type NowFormDeleteAction,
 	type NowFormProps,
 	NowFormProvider,
 	type NowFormSchemaProps,
+	type NowFormSubmitAction,
 	type NowFormSubmitEvent,
 	type NowFormTableProps,
 	type OfferedPlacement,
@@ -114,12 +122,12 @@ export * from "./components/Textarea";
 export * from "./components/Toggle";
 export * from "./components/Tooltip";
 export * from "./components/Typeahead";
-export {
-	buildDefaultActions,
-	type FormAction,
-	type FormActionConfirm,
-	type FormActionContext,
-	type FormMode,
+export type {
+	FormAction,
+	FormActionConfirm,
+	FormActionContext,
+	FormActionMessage,
+	FormMode,
 } from "./components/unstyled/formActions";
 export {
 	NowInstanceProvider,

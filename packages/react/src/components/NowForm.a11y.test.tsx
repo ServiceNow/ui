@@ -58,7 +58,7 @@ describe("NowForm — field accessibility (real widgets)", () => {
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
-				onSubmit={vi.fn()}
+				actions={{ submit: { onSubmit: vi.fn() } }}
 			/>,
 		);
 		submit(container);
@@ -80,7 +80,7 @@ describe("NowForm — field accessibility (real widgets)", () => {
 			<NowForm
 				schema={requiredSchema}
 				defaultData={{ name: "", email: "" }}
-				onSubmit={vi.fn()}
+				actions={{ submit: { onSubmit: vi.fn() } }}
 			/>,
 		);
 		submit(container);

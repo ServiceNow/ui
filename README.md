@@ -57,12 +57,12 @@ Add `<NowField>` children for selective rendering or per-field overrides:
 
 ### Read-only & display mode
 
-Make the whole form read-only with `readOnly` (a per-field `ui:readonly` or
-`<NowField readOnly>` still wins, so individual fields can opt back into
-editing):
+Make the whole form read-only with `mode="readonly"` (a per-field
+`ui:readonly` or `<NowField readOnly>` still wins, so individual fields can
+opt back into editing):
 
 ```tsx
-<NowForm table="sys_user" sysId={sysId} readOnly />
+<NowForm table="sys_user" sysId={sysId} mode="readonly" />
 ```
 
 Read-only fields keep their field shape but can't be edited: text inputs stay
@@ -70,10 +70,10 @@ selectable/copyable, choice fields (select, radio) show the selected label as
 plain text, and checkboxes expose `aria-readonly` rather than looking disabled.
 A genuinely `disabled` field (`ui:disabled`) stays inert and greyed.
 
-For a flat label/value view (no input chrome at all), use `displayMode`:
+For a flat label/value view (no input chrome at all), use `mode="display"`:
 
 ```tsx
-<NowForm table="sys_user" sysId={sysId} displayMode="display" />
+<NowForm table="sys_user" sysId={sysId} mode="display" />
 ```
 
 Both can be set per field too — `ui:readonly` / `ui:displaymode` in the UI
@@ -89,7 +89,14 @@ Skip table mode and supply schema + data directly. Submit wiring is yours.
     ui={ui}
     data={data}
     onChange={setData}
-    onSubmit={({ data, preventDefault }) => { preventDefault(); myApi.save(data) }}
+    actions={{
+        submit: {
+            onSubmit: ({ data, preventDefault }) => {
+                preventDefault();
+                myApi.save(data);
+            },
+        },
+    }}
 />
 ```
 

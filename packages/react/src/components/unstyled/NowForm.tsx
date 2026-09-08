@@ -19,9 +19,9 @@
  *
  * Submit:
  *   - In table mode, an internal Glide save handler is wired automatically
- *     unless the consumer passes `onSubmit`.
- *   - The form renders a default Save button whenever an `onSubmit` handler
- *     exists. Customize the button text via `submitLabel`.
+ *     unless the consumer passes `actions.submit.onSubmit`.
+ *   - The form renders a default Save button whenever a save is wired.
+ *     Customize it via `actions.submit`.
  */
 
 import type { FormActionRecord, UIOptions } from "@servicenow/core-components";
@@ -62,7 +62,10 @@ import {
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
 import { type DirtyFields, useDirtyFields } from "../../hooks/useDirtyFields";
-import type { FormMessageOptions } from "../../hooks/useFormMessages";
+import type {
+	BucketOptions,
+	FormMessageOptions,
+} from "../../hooks/useFormMessages";
 import {
 	type MessageInput,
 	useFormMessages,
@@ -72,6 +75,7 @@ import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
 import { type SubmitResult, useGlideSubmit } from "../../hooks/useGlideSubmit";
 import { dispatchWidget } from "../../registry";
+import type { ReactWidget } from "../../widget-types";
 import { registerDefaultWidgets } from "../../widgets/index";
 import {
 	AlertDialog,
@@ -105,6 +109,7 @@ import {
 	type FormAction,
 	type FormActionConfirm,
 	type FormActionContext,
+	type FormActionMessage,
 	type FormMode,
 } from "./formActions";
 import { NotificationMessage } from "./NotificationMessage";
@@ -135,6 +140,7 @@ export {
 // bundled with <NowForm> — they share one React context only when they
 // live in the same entry (the build ships standalone, un-split entries).
 export {
+	type FormActionOverride,
 	type FormActionsValue,
 	NowFormActions,
 	type NowFormActionsProps,
@@ -193,19 +199,91 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 }
 
 /**
- * Thrown by `validateField(name)` for a name not in this form. Distinct from
- * `Error` so `handleSubmit` can tell a typo'd field name (programmer error)
- * apart from a real submit failure — it fails loud in dev instead of showing
- * a misleading `submitError` banner to the end user.
+ * Everything about the form's footer actions, in one place — the three
+ * built-ins, any custom actions alongside them, and what happens after any
+ * of them completes.
+ *
+ * `submit`/`delete`/`cancel` each configure one built-in action without
+ * replacing the others — there's no separate "full override" mode. To add a
+ * custom action (e.g. "Assign to me") alongside the built-ins, use `custom`;
+ * to remove a built-in entirely, set its `hideAction: true`.
  */
-export class UnknownFieldError extends Error {}
+export type NowFormActionsConfig = {
+	submit?: NowFormSubmitAction;
+	delete?: NowFormDeleteAction;
+	cancel?: NowFormCancelAction;
+	/**
+	 * Custom actions woven in between Save and Delete, alongside the
+	 * built-ins above. In table mode these render alongside the record's
+	 * platform UI Actions (Resolve, etc.), not instead of them.
+	 */
+	custom?: FormAction[];
+	/**
+	 * Called after a submit or a delete completes successfully — the custom
+	 * `submit.onSubmit`/`delete.onDelete` (if any) resolved without calling
+	 * `preventDefault()`, and any auto-wired default save/delete also
+	 * resolved. `event.operation` says which. A way to react (toast, navigate,
+	 * refetch) without writing a custom intercept just to observe success —
+	 * mirrors `onCreated`, generalized to both operations.
+	 *
+	 * Also carries the form's own default follow-up messaging for that
+	 * success — a save that the server partly rewrote adds a "the server
+	 * replaced what you entered for…" banner, and a delete rule can push its
+	 * own message — call `event.preventDefault()` to suppress it if you're
+	 * presenting the outcome yourself.
+	 */
+	onSuccess?: (event: FormResultEvent) => void;
+	/**
+	 * Called after a submit or a delete fails — the custom intercept threw,
+	 * or the auto-wired default save/delete did. `event.operation` says
+	 * which, `event.error` is the normalized failure. The form already shows
+	 * its own negative banner for this; call `event.preventDefault()` to
+	 * suppress it if you're presenting the error yourself.
+	 */
+	onError?: (event: FormErrorEvent) => void;
+	/**
+	 * Suppress the built-in footer action bar. The actions are still computed
+	 * and published to the nearest {@link NowFormProvider}, so you can
+	 * render them elsewhere (e.g. a header) with `<NowFormActions>`.
+	 *
+	 * @default false
+	 */
+	hideActions?: boolean;
+};
 
 /**
- * Argument passed to a consumer's `onSubmit`. The built-in validation
- * (mandatory + JSON-Schema + data-type) has already passed by the time this
- * runs; the form's default save runs AFTER your handler resolves, UNLESS you
- * call `preventDefault()`. Async handlers are awaited first, so the default
- * never races your code.
+ * Configuration for the built-in submit ("Save"/"Create") action — see
+ * {@link NowFormActionsConfig.submit}.
+ */
+export type NowFormSubmitAction = {
+	/** @default "Save" ("Create" in create mode) */
+	label?: string;
+	variant?: ButtonVariant;
+	/**
+	 * Explicit override for whether this action renders. Omit to keep the
+	 * default: shown whenever a save is wired (`onSubmit` and/or the
+	 * auto-wired default save in table mode). `true` always suppresses it,
+	 * regardless of what's wired — native form submission (e.g. pressing
+	 * Enter in a text field) still runs the save; only the rendered button
+	 * goes away.
+	 */
+	hideAction?: boolean;
+	/**
+	 * Submit intercept. Receives `{ data, preventDefault, validateField,
+	 * validateForm, setFieldErrors, setFormMessages }`. The auto-wired
+	 * default save (Glide, table mode) runs after this resolves UNLESS the
+	 * consumer calls `preventDefault()`. Omit this to run the default with no
+	 * intercept.
+	 */
+	onSubmit?: (event: NowFormSubmitEvent) => void | Promise<void>;
+};
+
+/**
+ * Argument passed to a consumer's `actions.submit.onSubmit`. The built-in
+ * validation (mandatory + JSON-Schema + data-type) has already passed by the
+ * time this runs; the form's default save runs AFTER your handler resolves,
+ * UNLESS you call `preventDefault()`. Async handlers are awaited first, so
+ * the default never races your code.
  *
  * For custom form-wide validation, do it here: run your checks (optionally
  * reusing the engine via `validateField` / `validateForm`), surface messages
@@ -213,9 +291,13 @@ export class UnknownFieldError extends Error {}
  * save.
  *
  * ```tsx
- * onSubmit={async (e) => {
- *   const msg = await checkAvailability(e.data.username);
- *   if (msg) { e.setFieldErrors({ username: [msg] }); e.preventDefault(); }
+ * actions={{
+ *   submit: {
+ *     onSubmit: async (e) => {
+ *       const msg = await checkAvailability(e.data.username);
+ *       if (msg) { e.setFieldErrors({ username: [msg] }); e.preventDefault(); }
+ *     },
+ *   },
  * }}
  * ```
  *
@@ -253,14 +335,46 @@ export type NowFormSubmitEvent = {
 	setFormMessages: (messages: ValidationFormMessage[]) => void;
 };
 
-type SubmitHandler = (event: NowFormSubmitEvent) => void | Promise<void>;
+/**
+ * Thrown by `validateField(name)` for a name not in this form. Distinct from
+ * `Error` so `handleSubmit` can tell a typo'd field name (programmer error)
+ * apart from a real submit failure — it fails loud in dev instead of showing
+ * a misleading `submitError` banner to the end user.
+ */
+export class UnknownFieldError extends Error {}
 
 /**
- * Argument passed to a consumer's `onDelete`. Mirrors {@link NowFormSubmitEvent}:
- * the form's default delete (Glide delete in table mode) runs AFTER your
- * handler resolves, UNLESS you call `preventDefault()`. Use the intercept to
- * confirm-with-your-own-modal, run a soft delete, or replace the default
- * entirely.
+ * Configuration for the built-in Delete action — see
+ * {@link NowFormActionsConfig.delete}.
+ */
+export type NowFormDeleteAction = {
+	/** @default "Delete" */
+	label?: string;
+	variant?: ButtonVariant;
+	/**
+	 * Explicit override for whether this action renders.
+	 *   - Omit (`undefined`) to keep the default: shown when a delete is
+	 *     wired (`onDelete` and/or the auto-wired default delete in table
+	 *     mode), automatically hidden in create mode (there's no record yet).
+	 *   - `false` forces it to show even in create mode.
+	 *   - `true` always suppresses it, unconditionally.
+	 */
+	hideAction?: boolean;
+	/**
+	 * Delete intercept. Receives `{ data, preventDefault }`. In table mode
+	 * the auto-wired Glide delete runs after this resolves unless you call
+	 * `preventDefault()`. Use the intercept to confirm-with-your-own-modal,
+	 * run a soft delete, or replace the default entirely.
+	 */
+	onDelete?: (event: DeleteEvent) => void | Promise<void>;
+};
+
+/**
+ * Argument passed to a consumer's `actions.delete.onDelete`. Mirrors
+ * {@link NowFormSubmitEvent}: the form's default delete (Glide delete in
+ * table mode) runs AFTER your handler resolves, UNLESS you call
+ * `preventDefault()`. Use the intercept to confirm-with-your-own-modal, run
+ * a soft delete, or replace the default entirely.
  */
 export type DeleteEvent = {
 	/** Current form values at the moment the user clicked Delete. */
@@ -269,7 +383,38 @@ export type DeleteEvent = {
 	preventDefault: () => void;
 };
 
-type DeleteHandler = (event: DeleteEvent) => void | Promise<void>;
+/**
+ * Configuration for the built-in Cancel action — see
+ * {@link NowFormActionsConfig.cancel}.
+ */
+export type NowFormCancelAction = {
+	/** @default "Cancel" */
+	label?: string;
+	variant?: ButtonVariant;
+	/** Explicit override for whether this action renders. */
+	hideAction?: boolean;
+	/** Providing this surfaces the Cancel action. */
+	onCancel?: () => void;
+};
+
+/** Which operation completed or failed — see {@link NowFormActionsConfig.onSuccess}/{@link NowFormActionsConfig.onError}. */
+export type FormOperation = "submit" | "delete";
+
+/** Passed to {@link NowFormActionsConfig.onSuccess}. */
+export type FormResultEvent = {
+	operation: FormOperation;
+	/** Skip the form's own default follow-up messaging for this success. */
+	preventDefault: () => void;
+};
+
+/** Passed to {@link NowFormActionsConfig.onError}. */
+export type FormErrorEvent = {
+	operation: FormOperation;
+	/** The normalized failure. */
+	error: GlideWriteError;
+	/** Skip the form's own default negative banner for this failure. */
+	preventDefault: () => void;
+};
 
 /**
  * Props accepted in both modes.
@@ -283,68 +428,25 @@ export type NowFormCommonProps = {
 	/** Extra class on the form element. */
 	className?: string;
 	/**
-	 * Submit handler. Receives `{ data, preventDefault }`. The auto-wired
-	 * default save (Glide, table mode) runs after this resolves UNLESS the
-	 * consumer calls `preventDefault()`. Omit this prop to run the default
-	 * with no intercept.
+	 * Everything about the footer actions — see {@link NowFormActionsConfig}.
 	 */
-	onSubmit?: SubmitHandler;
+	actions?: NowFormActionsConfig;
 	/**
-	 * Delete handler. Receives `{ data, preventDefault }`. In table mode the
-	 * auto-wired Glide delete runs after this resolves unless you call
-	 * `preventDefault()`. Providing this (or running in table mode) surfaces a
-	 * Delete action in the footer — but only when editing an existing record.
-	 */
-	onDelete?: DeleteHandler;
-	/** Called after a delete succeeds — e.g. to navigate away from the record. */
-	onDeleted?: () => void;
-	/**
-	 * Whether the Delete action is available. Defaults to `true`, so a table-mode
-	 * form (which has an auto-wired Glide delete) shows Delete when editing an
-	 * existing record. Set `false` to suppress it. In schema mode Delete only
-	 * appears when you also provide `onDelete`.
-	 *
-	 * @default true
-	 */
-	deletable?: boolean;
-	/** Cancel handler. Providing this surfaces a Cancel action in the footer. */
-	onCancel?: () => void;
-	/**
-	 * Override the footer actions entirely. When set, the default
-	 * Save/Delete/Cancel set is not built — you render exactly these.
-	 */
-	actions?: FormAction[];
-	/**
-	 * Suppress the built-in footer action bar. The actions are still computed
-	 * and published to the nearest {@link NowFormProvider}, so you can
-	 * render them elsewhere (e.g. a header) with `<NowFormActions>`.
-	 *
-	 * @default false
-	 */
-	hideActions?: boolean;
-	/**
-	 * Whether the form is creating a new record or editing an existing one.
-	 * Drives mode-aware actions (Delete hides in `"create"`). Derived from the
-	 * sys_id in table mode.
+	 * The form's mode:
+	 *   - `"create"` / `"edit"` — normal editable rendering. Drives mode-aware
+	 *     actions (Delete hides in `"create"`, since there's no record yet).
+	 *     `"create"` vs `"edit"` is derived from the sys_id in table mode.
+	 *   - `"readonly"` — every field renders its normal input chrome, disabled
+	 *     (per-field `ui:readonly` / `<NowField readOnly>` still wins). Save,
+	 *     Delete, and Cancel stay available if wired — a field-level ACL read
+	 *     restriction doesn't imply losing write/delete rights server-side.
+	 *   - `"display"` — every field renders as flat label/value text (no input
+	 *     chrome, no footer actions at all) — a pure record-view screen. A
+	 *     per-field `ui:displaymode` overrides this for individual fields.
 	 *
 	 * @default "edit"
 	 */
 	mode?: FormMode;
-	/**
-	 * Label for the default Save button.
-	 * @default "Save"
-	 */
-	submitLabel?: string;
-	/**
-	 * Label for the default Delete button.
-	 * @default "Delete"
-	 */
-	deleteLabel?: string;
-	/**
-	 * Label for the default Cancel button.
-	 * @default "Cancel"
-	 */
-	cancelLabel?: string;
 	/**
 	 * Where this form's messages render, and how each kind is treated — see
 	 * {@link FormMessageOptions}. `onMessage` there is also the hook for
@@ -352,19 +454,36 @@ export type NowFormCommonProps = {
 	 */
 	messageOptions?: FormMessageOptions;
 	/**
-	 * Render every field read-only. A per-field `ui:readonly` (or
-	 * `<NowField readOnly>`) still wins, so individual fields can opt back
-	 * into editing. Useful for record-view screens.
-	 */
-	readOnly?: boolean;
-	/**
-	 * `"display"` renders every field as plain label/value text (no input
-	 * chrome) — a flat read-only view. `"edit"` renders controls. A per-field
-	 * `ui:displaymode` overrides this.
+	 * Keep a message's text (load/session/action) exactly as the server/rule
+	 * sent it — including any `<b>`/`<a>`-style markup — instead of the
+	 * default plain-text stripping. A per-bucket `messageOptions.*.stripMarkup`
+	 * always wins over this. Off (`false`) by default, matching every bucket's
+	 * existing default.
 	 *
-	 * @default "edit"
+	 * This form always renders message text as plain, auto-escaped React
+	 * children — never as HTML — so turning this on can't execute a script by
+	 * itself. It's for keeping the literal markup characters visible (e.g.
+	 * surfacing a rule's own formatting hints) or for a consumer that reads
+	 * `message.text` back out via `onMessage`/`messageOptions` and renders it
+	 * somewhere else. **If that downstream use ever interprets the text as
+	 * HTML** (e.g. `dangerouslySetInnerHTML`, or piping it into another
+	 * renderer that does), sanitize it first (e.g. with DOMPurify) — its
+	 * source can be influenced by user-entered data. Logs a console reminder
+	 * when enabled.
+	 *
+	 * @default false
 	 */
-	displayMode?: "edit" | "display";
+	allowDangerousMarkup?: boolean;
+	/**
+	 * Map a field's JSON Schema `format` or `type` to a widget component,
+	 * scoped to just this `<NowForm>` — unlike the imperative `registerWidget`
+	 * catalog (module-global, affects every form) this is the way to override
+	 * every field of a given type/format for one form without a wrapper
+	 * component that rewrites the schema. Keyed by `format` first, then `type`
+	 * (e.g. `{ boolean: MyToggle, date: MyDatePicker }`); a more specific
+	 * `ui:widget` / `<NowField widget>` / `<NowField render>` still wins.
+	 */
+	widgetMap?: Record<string, ReactWidget>;
 	/** `<NowField>` markers, plus any other content to render in the form. */
 	children?: ReactNode;
 };
@@ -469,29 +588,35 @@ function toSaveOutcome(result: SubmitResult): DefaultSaveOutcome | undefined {
 	};
 }
 
+/**
+ * The `allowDangerousMarkup` fallback rule for one message bucket's
+ * `stripMarkup` — shared by the two places it applies: GlideBackedForm's
+ * `loadStripMarkup` (core's read-path stripping) and SchemaDrivenForm's
+ * `effectiveMessageOptions` (the message service's stripping). An explicit
+ * per-bucket `stripMarkup` always wins; keep both call sites using this so
+ * the rule can't drift out of sync between them.
+ */
+function resolveStripMarkup(
+	explicit: boolean | undefined,
+	allowDangerousMarkup: boolean | undefined,
+): boolean | undefined {
+	return explicit ?? (allowDangerousMarkup ? false : undefined);
+}
+
 function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
 		sysId,
 		onCreated,
 		view,
-		onSubmit,
-		onDelete,
-		onDeleted,
-		onCancel,
-		deletable,
 		platformActions = true,
 		actions,
-		hideActions,
 		mode,
 		selective,
 		className,
-		submitLabel,
-		deleteLabel,
-		cancelLabel,
-		readOnly,
-		displayMode,
 		messageOptions,
+		allowDangerousMarkup,
+		widgetMap,
 		children,
 	} = props;
 
@@ -544,7 +669,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// can still reach the Lit `getFormActions` fallback.
 	const combinedActions = form?.actions ?? null;
 	const needsActionFallback =
-		platformActions && !actions && !!form && combinedActions === null;
+		platformActions && !!form && combinedActions === null;
 	const { actions: fallbackActions, reload: reloadFallbackActions } =
 		useGlideActions(table, loadSysId, {
 			view,
@@ -640,7 +765,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
-	// a consumer `onDelete` intercept; `onDeleted` (navigation) fires after.
+	// a consumer `onDelete` intercept; `onSuccess`/`onError` fire after.
 	const deleteRecord = useCallback(async () => remove(), [remove]);
 
 	// Map the server-fetched platform UI Actions (Resolve, etc.) into the form's
@@ -649,7 +774,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// server action POSTs the current edits to the UI-action endpoint, then
 	// reloads the record + the action set (conditions re-evaluate). A client
 	// action has no scripting sandbox here, so it defers to `onClientAction`.
-	const extraActions = useMemo<FormAction[]>(() => {
+	const platformExtraActions = useMemo<FormAction[]>(() => {
 		const buttons = uiActions?.buttons;
 		if (!buttons?.length) return [];
 		return buttons
@@ -692,8 +817,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// Messages the server attached to this form load (scope conflicts, the
 	// record's last error). Not business-rule output — see `toFormMessages`.
 	// `stripMarkup` is passed down because core strips on the read path: opting
-	// out later can't recover markup already gone.
-	const loadStripMarkup = messageOptions?.load?.stripMarkup;
+	// out later can't recover markup already gone. An explicit per-bucket
+	// setting always wins over the form-wide `allowDangerousMarkup` default.
+	const loadStripMarkup = resolveStripMarkup(
+		messageOptions?.load?.stripMarkup,
+		allowDangerousMarkup,
+	);
 	const serverMessages = useMemo(
 		() => (form ? toFormMessages(form, { stripMarkup: loadStripMarkup }) : []),
 		[form, loadStripMarkup],
@@ -718,26 +847,17 @@ function GlideBackedForm(props: NowFormTableProps) {
 			onChange={handleChange}
 			displayValues={displayValues}
 			dirty={dirty}
-			onSubmit={onSubmit}
 			defaultSave={saveAndRefresh}
-			onDelete={onDelete}
-			onDeleted={onDeleted}
 			defaultDelete={deleteRecord}
-			deletable={deletable}
 			reload={reload}
-			onCancel={onCancel}
 			actions={actions}
-			hideActions={hideActions}
-			extraActions={extraActions}
+			platformExtraActions={platformExtraActions}
 			mode={derivedMode}
 			selective={selective}
 			className={className}
-			submitLabel={submitLabel}
-			deleteLabel={deleteLabel}
-			cancelLabel={cancelLabel}
-			readOnly={readOnly}
-			displayMode={displayMode}
 			messageOptions={messageOptions}
+			allowDangerousMarkup={allowDangerousMarkup}
+			widgetMap={widgetMap}
 			serverMessages={serverMessages}
 			glideTable={table}
 			glideSysId={loadSysId}
@@ -767,9 +887,13 @@ type DefaultSaveOutcome = {
  * Internal props the table-mode wrapper threads through:
  *   - `glideTable` / `glideSysId` — context for reference lookups
  *   - `defaultSave` — the auto-wired Glide save. Runs after a consumer
- *     `onSubmit` resolves, unless that handler called `preventDefault()`.
- *   - `defaultDelete` — the auto-wired Glide delete, composed with `onDelete`.
+ *     `actions.submit.onSubmit` resolves, unless that handler called
+ *     `preventDefault()`.
+ *   - `defaultDelete` — the auto-wired Glide delete, composed with
+ *     `actions.delete.onDelete`.
  *   - `reload` — re-fetch the record; exposed to action handlers.
+ *   - `platformExtraActions` — the record's platform UI Actions (Resolve,
+ *     etc.), merged with the consumer's own `actions.custom`.
  */
 type SchemaDrivenFormProps = NowFormSchemaProps & {
 	glideTable?: string;
@@ -779,10 +903,8 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	) => Promise<DefaultSaveOutcome | undefined>;
 	/** Resolves with what the rules that ran said while allowing the delete. */
 	defaultDelete?: () => Promise<ValidationFormMessage[]>;
-	deletable?: boolean;
-	/** Server-fetched platform actions (Resolve, etc.) woven into the defaults. */
-	extraActions?: FormAction[];
 	reload?: () => Promise<void>;
+	platformExtraActions?: FormAction[];
 	/**
 	 * Messages the server sent with the form load, already normalised by
 	 * `toFormMessages`. Rendered separately from validation output: they describe
@@ -808,21 +930,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		displayValues = {},
 		selective = false,
 		className,
-		onSubmit,
-		onDelete,
-		onDeleted,
-		onCancel,
-		deletable = true,
-		actions,
-		hideActions = false,
-		extraActions,
+		actions: actionsConfig,
+		platformExtraActions,
 		mode = "edit",
-		submitLabel: submitLabelProp,
-		deleteLabel = "Delete",
-		cancelLabel = "Cancel",
-		readOnly = false,
-		displayMode = "edit",
 		messageOptions,
+		allowDangerousMarkup = false,
+		widgetMap,
 		glideTable,
 		glideSysId,
 		defaultSave,
@@ -833,10 +946,32 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		children,
 	} = props;
 
+	// Pull the built-in actions' own config out once; everything below reads
+	// from these instead of re-deriving `actionsConfig?.x?.y` each time.
+	const submitConfig = actionsConfig?.submit;
+	const deleteConfig = actionsConfig?.delete;
+	const cancelConfig = actionsConfig?.cancel;
+	const onSubmit = submitConfig?.onSubmit;
+	const onDelete = deleteConfig?.onDelete;
+	const onCancel = cancelConfig?.onCancel;
+	const onSuccess = actionsConfig?.onSuccess;
+	const onError = actionsConfig?.onError;
+	const hideActions = actionsConfig?.hideActions ?? false;
+
 	// Default the submit label to the mode: "Create" for a new record, "Save"
-	// when editing. An explicit `submitLabel` always wins.
+	// when editing. An explicit `actions.submit.label` always wins.
 	const submitLabel =
-		submitLabelProp ?? (mode === "create" ? "Create" : "Save");
+		submitConfig?.label ?? (mode === "create" ? "Create" : "Save");
+	const deleteLabel = deleteConfig?.label ?? "Delete";
+	const cancelLabel = cancelConfig?.label ?? "Cancel";
+
+	// `readonly`/`display` fold the old separate `readOnly`/`displayMode` props
+	// into `mode`: `readonly` keeps the input chrome (disabled), `display`
+	// flattens every field to plain label/value text. Both still let a
+	// per-field `ui:readonly`/`ui:displaymode` (or `<NowField>` override) win.
+	const formReadOnly = mode === "readonly";
+	const formDisplayMode: "edit" | "display" =
+		mode === "display" ? "display" : "edit";
 
 	const isControlled = data !== undefined;
 	const [internalData, setInternalData] = useState<Record<string, unknown>>(
@@ -864,9 +999,41 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Everything form-level goes to the message service instead.
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
 
+	// `allowDangerousMarkup` sets the fallback `stripMarkup` for every bucket
+	// that doesn't already say so explicitly — an explicit per-bucket setting
+	// always wins.
+	const effectiveMessageOptions = useMemo<
+		FormMessageOptions | undefined
+	>(() => {
+		if (!allowDangerousMarkup) return messageOptions;
+		const keepMarkup = (b?: BucketOptions): BucketOptions => ({
+			...b,
+			stripMarkup: resolveStripMarkup(b?.stripMarkup, allowDangerousMarkup),
+		});
+		return {
+			...messageOptions,
+			load: keepMarkup(messageOptions?.load),
+			session: keepMarkup(messageOptions?.session),
+			action: keepMarkup(messageOptions?.action),
+		};
+	}, [allowDangerousMarkup, messageOptions]);
+
+	useEffect(() => {
+		if (!allowDangerousMarkup) return;
+		console.warn(
+			"[ui-components] <NowForm allowDangerousMarkup> is on: form/session/" +
+				"server message text keeps any markup characters instead of having " +
+				"them stripped. This form only ever renders that text as plain, " +
+				"escaped React content, so it can't execute a script by itself — but " +
+				"if you read `message.text` back out (e.g. via `onMessage`) and feed " +
+				"it into something that DOES interpret HTML, sanitize it first (e.g. " +
+				"with DOMPurify): its source can be influenced by user-entered data.",
+		);
+	}, [allowDangerousMarkup]);
+
 	// One service per form, holding every form-level message and deciding which
 	// placement it renders in.
-	const messages = useFormMessages(messageOptions);
+	const messages = useFormMessages(effectiveMessageOptions);
 	// The publishers are stable; `messages` changes on every publish, so an
 	// effect that publishes must depend on these instead.
 	const {
@@ -961,7 +1128,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	}, []);
 
 	// Fields as validation should see them: same effective ui as rendering
-	// (form-level `readOnly` + any <NowField> override), so a field
+	// (mode: "readonly" + any <NowField> override), so a field
 	// that's rendered read-only is never validated as if it were editable.
 	// Deliberately excludes the transient `busy` state — that's a rendering
 	// concern, not a permanent editability one, and busy is already true by
@@ -977,11 +1144,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					: f.schema,
 				ui: applyFormDefaults(
 					mergeUi(f.ui, overrides.byName[f.name]?.props),
-					readOnly,
-					displayMode,
+					formReadOnly,
+					formDisplayMode,
 				),
 			})),
-		[fields, fieldOptions, overrides, readOnly, displayMode],
+		[fields, fieldOptions, overrides, formReadOnly, formDisplayMode],
 	);
 
 	// The validation engine: default rules (mandatory + JSON-Schema + data-type)
@@ -1024,7 +1191,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	//   2. if defaultSave exists and preventDefault wasn't called, run it
 	//
 	// Render a Save button whenever either a consumer onSubmit or a
-	// defaultSave is wired.
+	// defaultSave is wired. Not gated on mode: "readonly" only disables field
+	// input chrome, not the ability to submit (e.g. a field-level ACL read
+	// restriction shouldn't also block whatever Save does server-side) —
+	// "display" is the mode that drops the whole footer (see resolvedActions).
 	const hasSubmit = !!onSubmit || !!defaultSave;
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<GlideWriteError | null>(null);
@@ -1129,15 +1299,40 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						setFormMessages: appendFormMessages,
 					});
 				}
+				let outcome: DefaultSaveOutcome | undefined;
 				if (!defaultPrevented && defaultSave) {
-					const outcome = await defaultSave(currentData);
+					outcome = await defaultSave(currentData);
 					// The row was saved but the server didn't keep everything it was
-					// sent — a business rule recalculated or rejected some fields. Say
-					// so: the write looks like a success on the wire, so this is the
-					// only signal the user gets that their input was discarded.
-					if (outcome) {
-						if (Object.keys(outcome.fieldErrors).length > 0)
-							mergeFieldErrors(outcome.fieldErrors);
+					// sent — a business rule recalculated or rejected some fields. The
+					// field errors are substantive state (not just a notification), so
+					// they're merged regardless of what `onSuccess` decides below.
+					if (outcome && Object.keys(outcome.fieldErrors).length > 0)
+						mergeFieldErrors(outcome.fieldErrors);
+				}
+				// A resolved onSubmit/defaultSave means the save succeeded (a throw
+				// would have skipped straight to the catch below) — what was just
+				// saved is the new baseline. In table mode this is redundant with
+				// (but harmless alongside) the rebase GlideBackedForm does once its
+				// post-save reload lands.
+				rebaseDirty(currentData);
+
+				// Isolated from the surrounding try/catch: the save already
+				// succeeded, so a throw from the consumer's own `onSuccess` (a bug
+				// in their callback, not a submit failure) must not fall into the
+				// catch below and get reported as one.
+				try {
+					let successDefaultPrevented = false;
+					onSuccess?.({
+						operation: "submit",
+						preventDefault: () => {
+							successDefaultPrevented = true;
+						},
+					});
+					// The write looks like a success on the wire, so this caution
+					// banner (and whatever the rule said itself) is the only signal
+					// the user gets that some of their input was discarded — unless
+					// `onSuccess` took over presenting that.
+					if (!successDefaultPrevented && outcome) {
 						addSessionMessages(outcome.serverMessages);
 						if (outcome.replacedFields.length > 0) {
 							addMessages("action", [
@@ -1151,13 +1346,12 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							]);
 						}
 					}
+				} catch (onSuccessErr) {
+					console.error(
+						"[ui-components] <NowForm onSuccess> threw:",
+						onSuccessErr,
+					);
 				}
-				// A resolved onSubmit/defaultSave means the save succeeded (a throw
-				// would have skipped straight to the catch below) — what was just
-				// saved is the new baseline. In table mode this is redundant with
-				// (but harmless alongside) the rebase GlideBackedForm does once its
-				// post-save reload lands.
-				rebaseDirty(currentData);
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
 				// failure — rethrow so it's loud in the console instead of hiding
@@ -1168,16 +1362,32 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// layer's "Request failed with status code 403".
 				const writeError = toGlideWriteError(err);
 				setSubmitError(writeError);
-				// The outcome of the save, alongside whatever the rule said itself.
-				addMessages("action", [
-					{
-						operation: "save",
-						level: "negative",
-						text: writeError.message,
-						...(writeError.detail ? { detail: writeError.detail } : {}),
-					},
-				]);
-				addSessionMessages(writeError.serverMessages);
+
+				try {
+					let errorDefaultPrevented = false;
+					onError?.({
+						operation: "submit",
+						error: writeError,
+						preventDefault: () => {
+							errorDefaultPrevented = true;
+						},
+					});
+					// The outcome of the save, alongside whatever the rule said
+					// itself — unless `onError` took over presenting the failure.
+					if (!errorDefaultPrevented) {
+						addMessages("action", [
+							{
+								operation: "save",
+								level: "negative",
+								text: writeError.message,
+								...(writeError.detail ? { detail: writeError.detail } : {}),
+							},
+						]);
+						addSessionMessages(writeError.serverMessages);
+					}
+				} catch (onErrorErr) {
+					console.error("[ui-components] <NowForm onError> threw:", onErrorErr);
+				}
 			} finally {
 				setSubmitting(false);
 			}
@@ -1185,6 +1395,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		[
 			hasSubmit,
 			onSubmit,
+			onSuccess,
+			onError,
 			defaultSave,
 			currentData,
 			engine,
@@ -1200,39 +1412,116 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 
 	// Delete flow — mirrors submit: await the consumer intercept (if any), then
-	// run the auto-wired Glide delete unless prevented, then fire onDeleted.
-	const hasDelete = !!onDelete || (deletable && !!defaultDelete);
+	// run the auto-wired Glide delete unless prevented, then fire onSuccess/onError.
+	// Whether the closure below gets built at all — separate from whether it's
+	// ever rendered/reachable, which `hideAction` controls in resolvedActions.
+	const hasDelete = !!onDelete || !!defaultDelete;
 	const deleteHandler = useMemo(() => {
 		if (!hasDelete) return undefined;
 		return async () => {
-			let defaultPrevented = false;
-			if (onDelete) {
-				await onDelete({
-					data: currentData,
-					preventDefault: () => {
-						defaultPrevented = true;
-					},
-				});
+			try {
+				let defaultPrevented = false;
+				if (onDelete) {
+					await onDelete({
+						data: currentData,
+						preventDefault: () => {
+							defaultPrevented = true;
+						},
+					});
+				}
+				let ruleMessages: ValidationFormMessage[] = [];
+				if (!defaultPrevented && defaultDelete) {
+					// Cleared before the default delete runs: a consumer whose
+					// `onSuccess` navigates away immediately should read these itself
+					// instead.
+					setMessages("session", []);
+					ruleMessages = await defaultDelete();
+				}
+				// Isolated from the surrounding try/catch: the delete already
+				// succeeded (or was intentionally skipped), so a throw from the
+				// consumer's own `onSuccess` must not fall into the catch below and
+				// get reported as a failed delete.
+				try {
+					let successDefaultPrevented = false;
+					onSuccess?.({
+						operation: "delete",
+						preventDefault: () => {
+							successDefaultPrevented = true;
+						},
+					});
+					if (!successDefaultPrevented) addSessionMessages(ruleMessages);
+				} catch (onSuccessErr) {
+					console.error(
+						"[ui-components] <NowForm onSuccess> threw:",
+						onSuccessErr,
+					);
+				}
+			} catch (err) {
+				const writeError = toGlideWriteError(err);
+				try {
+					let errorDefaultPrevented = false;
+					onError?.({
+						operation: "delete",
+						error: writeError,
+						preventDefault: () => {
+							errorDefaultPrevented = true;
+						},
+					});
+					// Same banner the generic action runner would otherwise show for
+					// a thrown action — handled here instead so `onError`'s
+					// `preventDefault` can suppress it.
+					if (!errorDefaultPrevented) {
+						addMessages("action", [
+							{
+								operation: "ui-action",
+								level: "negative",
+								text: writeError.message,
+								...(writeError.detail ? { detail: writeError.detail } : {}),
+							},
+						]);
+						addSessionMessages(writeError.serverMessages);
+					}
+				} catch (onErrorErr) {
+					console.error("[ui-components] <NowForm onError> threw:", onErrorErr);
+				}
 			}
-			if (!defaultPrevented && defaultDelete) {
-				// Shown before `onDeleted` navigates: a consumer that replaces the
-				// form immediately should read these itself instead.
-				setMessages("session", []);
-				addSessionMessages(await defaultDelete());
-			}
-			onDeleted?.();
 		};
 	}, [
 		hasDelete,
 		onDelete,
 		defaultDelete,
-		onDeleted,
+		onSuccess,
+		onError,
 		currentData,
 		addSessionMessages,
+		addMessages,
 		setMessages,
 	]);
 
 	// Context handed to every action handler/predicate.
+	// Lets a custom action's `onClick` report its own outcome through the
+	// form's own message UI (see FormActionContext.addMessages) instead of
+	// building separate UI for it. Tagged the same "ui-action" operation as
+	// the automatic failure banner below, so `executeAction`'s
+	// `removeMessages` clears both together at the start of the action's next
+	// run.
+	const publishActionMessages = useCallback(
+		(messages: FormActionMessage[]) => {
+			addMessages(
+				"action",
+				messages.map(
+					(m): MessageInput => ({
+						operation: "ui-action",
+						level: m.level,
+						text: m.text,
+						...(m.detail ? { detail: m.detail } : {}),
+					}),
+				),
+			);
+		},
+		[addMessages],
+	);
+
 	const actionCtx = useMemo<FormActionContext>(
 		() => ({
 			data: currentData,
@@ -1240,33 +1529,55 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			table: glideTable,
 			sysId: glideSysId,
 			reload: reload ?? (async () => {}),
+			addMessages: publishActionMessages,
 		}),
-		[currentData, mode, glideTable, glideSysId, reload],
+		[currentData, mode, glideTable, glideSysId, reload, publishActionMessages],
 	);
 
-	// Resolve the footer set: an explicit `actions` prop wins; otherwise build
-	// the mode-aware defaults from the wired handlers.
+	// Platform actions (table mode) and the consumer's own `actions.custom`
+	// both weave in between Save and Delete — neither replaces the other.
+	const customActions = useMemo(
+		() => [...(platformExtraActions ?? []), ...(actionsConfig?.custom ?? [])],
+		[platformExtraActions, actionsConfig?.custom],
+	);
+
+	// Build the footer set from each built-in's own config — except in
+	// "display", a pure record-view with no footer at all, where it collapses
+	// to none regardless of what's wired.
 	const resolvedActions = useMemo(
 		() =>
-			actions ??
-			buildDefaultActions({
-				hasSubmit,
-				onDelete: deleteHandler,
-				onCancel,
-				extraActions,
-				submitLabel,
-				deleteLabel,
-				cancelLabel,
-			}),
+			mode === "display"
+				? []
+				: buildDefaultActions({
+						hasSubmit,
+						submitLabel,
+						submitVariant: submitConfig?.variant,
+						hideSubmit: submitConfig?.hideAction,
+						onDelete: deleteHandler,
+						deleteLabel,
+						deleteVariant: deleteConfig?.variant,
+						hideDelete: deleteConfig?.hideAction,
+						onCancel,
+						cancelLabel,
+						cancelVariant: cancelConfig?.variant,
+						hideCancel: cancelConfig?.hideAction,
+						extraActions: customActions,
+					}),
 		[
-			actions,
+			mode,
 			hasSubmit,
-			deleteHandler,
-			onCancel,
-			extraActions,
 			submitLabel,
+			submitConfig?.variant,
+			submitConfig?.hideAction,
+			deleteHandler,
 			deleteLabel,
+			deleteConfig?.variant,
+			deleteConfig?.hideAction,
+			onCancel,
 			cancelLabel,
+			cancelConfig?.variant,
+			cancelConfig?.hideAction,
+			customActions,
 		],
 	);
 
@@ -1434,10 +1745,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				value={currentData[name]}
 				displayValue={displayValues[name]}
 				setValue={setValue}
-				formReadOnly={readOnly || busy}
-				formDisplayMode={displayMode}
+				formReadOnly={formReadOnly || busy}
+				formDisplayMode={formDisplayMode}
 				errors={fieldErrors[name]}
 				onOptionsChange={setFieldOptions}
+				widgetMap={widgetMap}
 			/>
 		);
 	};
@@ -1532,10 +1844,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										value={currentData[field.name]}
 										displayValue={displayValues[field.name]}
 										setValue={setValue}
-										formReadOnly={readOnly || busy}
-										formDisplayMode={displayMode}
+										formReadOnly={formReadOnly || busy}
+										formDisplayMode={formDisplayMode}
 										errors={fieldErrors[field.name]}
 										onOptionsChange={setFieldOptions}
+										widgetMap={widgetMap}
 									/>
 								))
 							)}
@@ -1605,6 +1918,7 @@ function FieldRenderer({
 	formDisplayMode,
 	errors,
 	onOptionsChange,
+	widgetMap,
 }: {
 	field: FieldSpec;
 	override: FieldOverride | undefined;
@@ -1617,6 +1931,8 @@ function FieldRenderer({
 	errors?: string[];
 	/** Reports a dependent-choice field's live, re-fetched option list. */
 	onOptionsChange?: (name: string, options: Option[]) => void;
+	/** Per-form format/type → widget overrides (see {@link NowFormCommonProps.widgetMap}). */
+	widgetMap?: Record<string, ReactWidget>;
 }) {
 	const hasErrors = !!errors && errors.length > 0;
 	// Stable across re-renders for the lifetime of this field (same Fiber, kept
@@ -1660,7 +1976,16 @@ function FieldRenderer({
 			</FieldWrapper>
 		);
 	} else {
-		content = dispatchWidget(ctx.schema, ctx.ui)(ctx);
+		// A per-form `widgetMap` entry (keyed by the more specific `format`
+		// first, then `type`) overrides the registry's dispatch for this form
+		// only — the registry stays untouched for every other `<NowForm>`.
+		const format =
+			typeof ctx.schema.format === "string" ? ctx.schema.format : undefined;
+		const type =
+			typeof ctx.schema.type === "string" ? ctx.schema.type : undefined;
+		const mapped =
+			(format && widgetMap?.[format]) || (type && widgetMap?.[type]);
+		content = (mapped || dispatchWidget(ctx.schema, ctx.ui))(ctx);
 	}
 
 	// One id namespace for this field, shared by its label, its hint (kept in
@@ -1788,10 +2113,10 @@ function mergeUi(
 }
 
 /**
- * Layer form-level `readOnly` / `displayMode` underneath a field's own UI
- * options: they set a default only when the field hasn't already specified
- * `ui:readonly` / `ui:displaymode`, so per-field settings (and
- * `<NowField>` overrides) always win.
+ * Layer the form's `mode`-derived readonly/display state underneath a
+ * field's own UI options: they set a default only when the field hasn't
+ * already specified `ui:readonly` / `ui:displaymode`, so per-field settings
+ * (and `<NowField>` overrides) always win.
  */
 function applyFormDefaults(
 	ui: UIOptions | undefined,

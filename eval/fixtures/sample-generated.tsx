@@ -15,8 +15,12 @@ export default function IncidentForm() {
 		<NowForm
 			schema={schema}
 			defaultData={{ short_description: "VPN down", description: "" }}
-			submitLabel="Save"
-			onSubmit={({ data }) => console.log("submit", data)}
+			actions={{
+				submit: {
+					label: "Save",
+					onSubmit: ({ data }) => console.log("submit", data),
+				},
+			}}
 		/>
 	);
 }

@@ -139,8 +139,12 @@ export default function IncidentFormDialog({
 						defaultData={form.data}
 						displayValues={form.displayValues}
 						selective
-						onSubmit={handleSubmit}
-						submitLabel={isEditing ? "Update" : "Create"}
+						actions={{
+							submit: {
+								onSubmit: handleSubmit,
+								label: isEditing ? "Update" : "Create",
+							},
+						}}
 					>
 						<NowField name="short_description" />
 						<NowField name="description" />

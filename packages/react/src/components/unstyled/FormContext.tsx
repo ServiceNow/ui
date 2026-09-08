@@ -7,6 +7,7 @@
 import type { UISchema } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
 import { createContext, useContext } from "react";
+import type { FormMode } from "./formActions";
 
 export type FormContextValue = {
 	schema: JSONSchema7;
@@ -20,8 +21,8 @@ export type FormContextValue = {
 	 */
 	table?: string;
 	sysId?: string;
-	/** Whether the form is creating a new record or editing an existing one. */
-	mode?: "create" | "edit";
+	/** See {@link FormMode}. */
+	mode?: FormMode;
 };
 
 export const FormContext = createContext<FormContextValue | null>(null);

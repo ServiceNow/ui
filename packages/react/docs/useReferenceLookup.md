@@ -22,6 +22,10 @@ The package's built-in reference widget uses this, so a schema-driven form alrea
 has it. Reach for the hook when you're writing a custom widget or a picker outside a
 form.
 
+Single-select only, for now: this hook and the reference widget built on it don't
+support a multi-valued field (`glide_list`/`watch_list`) — see
+[Typeahead's note on multi-select](./Typeahead.md#multi-select-isnt-supported-yet).
+
 ## Basic usage
 
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useReferenceLookup.example.tsx) -->

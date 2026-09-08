@@ -23,7 +23,11 @@ export default function Example() {
 			</header>
 
 			{/* `hideActions` drops the footer bar; the actions still publish. */}
-			<NowForm table="incident" sysId="a9e9c33d" hideActions />
+			<NowForm
+				table="incident"
+				sysId="a9e9c33d"
+				actions={{ hideActions: true }}
+			/>
 		</NowFormProvider>
 	);
 }

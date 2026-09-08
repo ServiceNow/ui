@@ -6,10 +6,16 @@ import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowField } from "./NowField";
-import type { NowFormProps } from "./NowForm";
+import type { NowFormProps, NowFormSubmitEvent } from "./NowForm";
 import { NowForm } from "./NowForm";
 
-type SchemaFormArgs = Extract<NowFormProps, { schema: JSONSchema7 }>;
+// `onSubmit` here is a Storybook arg, not a real `NowForm` prop (that's
+// `actions.submit.onSubmit` now) — kept as its own synthetic arg so every
+// story's `fn()` spy plumbing stays untouched; each `render` wires it through
+// via `actions={{ submit: { onSubmit } }}`.
+type SchemaFormArgs = Extract<NowFormProps, { schema: JSONSchema7 }> & {
+	onSubmit?: (event: NowFormSubmitEvent) => void | Promise<void>;
+};
 
 const meta = {
 	title: "NowForm",
@@ -62,8 +68,7 @@ export const Default: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -100,7 +105,7 @@ export default function Story() {
       ui={ui}
       data={data}
       onChange={setData}
-      submitLabel="Save"
+      actions={{ submit: { label: "Save" } }}
     />
   );
 }
@@ -134,8 +139,7 @@ export const SchemaFiltered: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 				selective
 			>
 				<NowField name="user_name" readOnly />
@@ -194,8 +198,7 @@ export const UiOverrides: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			>
 				<NowField name="user_name" placeholder="e.g. john.doe" />
 				<NowField name="email" description="Where notifications are sent" />
@@ -248,8 +251,7 @@ export const CustomRender: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			>
 				<NowField
 					name="first_name"
@@ -353,53 +355,57 @@ export const InterceptSubmit: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				submitLabel="Save (intercepted)"
-				onSubmit={async ({
-					data: d,
-					preventDefault,
-					validateField,
-					validateForm,
-					setFieldErrors,
-					setFormMessages,
-				}) => {
-					console.log("[story] consumer intercepted submit:", d);
+				actions={{
+					submit: {
+						label: "Save (intercepted)",
+						onSubmit: async ({
+							data: d,
+							preventDefault,
+							validateField,
+							validateForm,
+							setFieldErrors,
+							setFormMessages,
+						}) => {
+							console.log("[story] consumer intercepted submit:", d);
 
-					// 1. Reuse the engine to check one field, then layer a check the
-					//    schema can't express (a "reserved" user_name) on top of it.
-					const userNameErrors = await validateField("user_name");
-					if (userNameErrors.length || d.user_name === "admin") {
-						setFieldErrors({
-							user_name: userNameErrors.length
-								? userNameErrors
-								: ["That user ID is reserved"],
-						});
-						preventDefault();
-						return;
-					}
+							// 1. Reuse the engine to check one field, then layer a check the
+							//    schema can't express (a "reserved" user_name) on top of it.
+							const userNameErrors = await validateField("user_name");
+							if (userNameErrors.length || d.user_name === "admin") {
+								setFieldErrors({
+									user_name: userNameErrors.length
+										? userNameErrors
+										: ["That user ID is reserved"],
+								});
+								preventDefault();
+								return;
+							}
 
-					// 2. Or run the whole form through the engine and layer a
-					//    cross-field business rule the schema can't express on top
-					//    of its rollup (built-in validation already passed by the
-					//    time onSubmit runs, so `result` alone is always valid here —
-					//    this is what makes combining it with your own check useful).
-					const result = await validateForm();
-					const messages = [...result.formMessages];
-					if (d.locked_out && d.active) {
-						messages.push({
-							message: "A locked-out user cannot also be marked Active",
-							level: "negative",
-						});
-					}
-					if (messages.length > 0) {
-						setFormMessages(messages);
-						preventDefault();
-						return;
-					}
+							// 2. Or run the whole form through the engine and layer a
+							//    cross-field business rule the schema can't express on top
+							//    of its rollup (built-in validation already passed by the
+							//    time onSubmit runs, so `result` alone is always valid here —
+							//    this is what makes combining it with your own check useful).
+							const result = await validateForm();
+							const messages = [...result.formMessages];
+							if (d.locked_out && d.active) {
+								messages.push({
+									message: "A locked-out user cannot also be marked Active",
+									level: "negative",
+								});
+							}
+							if (messages.length > 0) {
+								setFormMessages(messages);
+								preventDefault();
+								return;
+							}
 
-					// Both checks passed — this is where the form's default save
-					// would normally run. Schema mode has no default save, so show
-					// something to prove the submit actually went through.
-					alert(`Saved — submitted:\n${JSON.stringify(d, null, 2)}`);
+							// Both checks passed — this is where the form's default save
+							// would normally run. Schema mode has no default save, so show
+							// something to prove the submit actually went through.
+							alert(`Saved — submitted:\n${JSON.stringify(d, null, 2)}`);
+						},
+					},
 				}}
 			/>
 		);
@@ -413,8 +419,8 @@ import React, { useState } from "react";
 import { NowForm } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
 
-// onSubmit receives { data, preventDefault, validateField, validateForm,
-// setFieldErrors, setFormMessages }.
+// actions.submit.onSubmit receives { data, preventDefault, validateField,
+// validateForm, setFieldErrors, setFormMessages }.
 //
 //   1. Your handler runs first (awaited if async).
 //   2. The default save runs AFTER — UNLESS you call preventDefault().
@@ -433,53 +439,57 @@ export default function Story() {
       ui={ui}
       data={data}
       onChange={setData}
-      submitLabel="Save (intercepted)"
-      onSubmit={async ({
-        data,
-        preventDefault,
-        validateField,
-        validateForm,
-        setFieldErrors,
-        setFormMessages,
-      }) => {
-        console.log('[story] intercepted submit:', data);
+      actions={{
+        submit: {
+          label: 'Save (intercepted)',
+          onSubmit: async ({
+            data,
+            preventDefault,
+            validateField,
+            validateForm,
+            setFieldErrors,
+            setFormMessages,
+          }) => {
+            console.log('[story] intercepted submit:', data);
 
-        // 1. Reuse the engine to check one field, then layer a check the
-        //    schema can't express (a "reserved" user_name) on top of it.
-        const userNameErrors = await validateField('user_name');
-        if (userNameErrors.length || data.user_name === 'admin') {
-          setFieldErrors({
-            user_name: userNameErrors.length
-              ? userNameErrors
-              : ['That user ID is reserved'],
-          });
-          preventDefault();
-          return;
-        }
+            // 1. Reuse the engine to check one field, then layer a check the
+            //    schema can't express (a "reserved" user_name) on top of it.
+            const userNameErrors = await validateField('user_name');
+            if (userNameErrors.length || data.user_name === 'admin') {
+              setFieldErrors({
+                user_name: userNameErrors.length
+                  ? userNameErrors
+                  : ['That user ID is reserved'],
+              });
+              preventDefault();
+              return;
+            }
 
-        // 2. Or run the whole form through the engine and layer a
-        //    cross-field business rule the schema can't express on top of
-        //    its rollup (built-in validation already passed by the time
-        //    onSubmit runs, so the result alone is always valid here — this
-        //    is what makes combining it with your own check useful).
-        const result = await validateForm();
-        const messages = [...result.formMessages];
-        if (data.locked_out && data.active) {
-          messages.push({
-            message: 'A locked-out user cannot also be marked Active',
-            level: 'negative',
-          });
-        }
-        if (messages.length > 0) {
-          setFormMessages(messages);
-          preventDefault();
-          return;
-        }
+            // 2. Or run the whole form through the engine and layer a
+            //    cross-field business rule the schema can't express on top of
+            //    its rollup (built-in validation already passed by the time
+            //    onSubmit runs, so the result alone is always valid here — this
+            //    is what makes combining it with your own check useful).
+            const result = await validateForm();
+            const messages = [...result.formMessages];
+            if (data.locked_out && data.active) {
+              messages.push({
+                message: 'A locked-out user cannot also be marked Active',
+                level: 'negative',
+              });
+            }
+            if (messages.length > 0) {
+              setFormMessages(messages);
+              preventDefault();
+              return;
+            }
 
-        // Both checks passed — this is where the form's default save would
-        // normally run. Schema mode has no default save, so show something
-        // to prove the submit actually went through.
-        alert(\`Saved — submitted:\\n\${JSON.stringify(data, null, 2)}\`);
+            // Both checks passed — this is where the form's default save would
+            // normally run. Schema mode has no default save, so show something
+            // to prove the submit actually went through.
+            alert(\`Saved — submitted:\\n\${JSON.stringify(data, null, 2)}\`);
+          },
+        },
       }}
     />
   );
@@ -503,8 +513,7 @@ export const BYOSchema: Story = {
 				ui={formFixtures.byoSchema.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -554,7 +563,7 @@ export default function Story() {
       ui={ui}
       data={data}
       onChange={setData}
-      submitLabel="Save"
+      actions={{ submit: { label: "Save" } }}
     />
   );
 }
@@ -577,8 +586,7 @@ export const KitchenSink: Story = {
 				ui={formFixtures.kitchenSink.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -684,7 +692,7 @@ export default function Story() {
       ui={ui}
       data={data}
       onChange={setData}
-      submitLabel="Save"
+      actions={{ submit: { label: "Save" } }}
     />
   );
 }
@@ -851,11 +859,14 @@ export const CustomValidate: Story = {
 				ui={allTypesUi}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={async (e) => {
-					await onSubmit(e);
-					alert("All fields valid — submitted!");
+				actions={{
+					submit: {
+						onSubmit: async (e) => {
+							await onSubmit(e);
+							alert("All fields valid — submitted!");
+						},
+					},
 				}}
-				submitLabel="Save"
 			>
 				<NowField name="short_description" validate={requiredValidate} />
 				<NowField name="email" validate={emailValidate} />
@@ -943,8 +954,13 @@ export default function Story() {
       schema={schema}
       data={data}
       onChange={setData}
-      onSubmit={({ data }) => alert('All fields valid — submitted:\\n' + JSON.stringify(data, null, 2))}
-      submitLabel="Save"
+      actions={{
+        submit: {
+          label: 'Save',
+          onSubmit: ({ data }) =>
+            alert('All fields valid — submitted:\\n' + JSON.stringify(data, null, 2)),
+        },
+      }}
     >
       <NowField name="short_description" validate={requiredValidate} />
       <NowField name="email" validate={emailValidate} />
@@ -1023,8 +1039,7 @@ export const FillAndSubmit: Story = {
 				ui={formFixtures.byoSchema.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -1078,8 +1093,7 @@ export const DefaultInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -1120,8 +1134,7 @@ export const SchemaFilteredInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 				selective
 			>
 				<NowField name="user_name" readOnly />
@@ -1183,8 +1196,7 @@ export const UiOverridesInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			>
 				<NowField name="user_name" placeholder="e.g. john.doe" />
 				<NowField name="email" description="Where notifications are sent" />
@@ -1245,8 +1257,7 @@ export const CustomRenderInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			>
 				<NowField
 					name="first_name"
@@ -1331,41 +1342,45 @@ export const InterceptSubmitInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				submitLabel="Save (intercepted)"
-				onSubmit={async (e) => {
-					await onSubmit(e);
-					const {
-						data: d,
-						preventDefault,
-						validateField,
-						validateForm,
-						setFieldErrors,
-						setFormMessages,
-					} = e;
+				actions={{
+					submit: {
+						label: "Save (intercepted)",
+						onSubmit: async (e) => {
+							await onSubmit(e);
+							const {
+								data: d,
+								preventDefault,
+								validateField,
+								validateForm,
+								setFieldErrors,
+								setFormMessages,
+							} = e;
 
-					const userNameErrors = await validateField("user_name");
-					if (userNameErrors.length || d.user_name === "admin") {
-						setFieldErrors({
-							user_name: userNameErrors.length
-								? userNameErrors
-								: ["That user ID is reserved"],
-						});
-						preventDefault();
-						return;
-					}
+							const userNameErrors = await validateField("user_name");
+							if (userNameErrors.length || d.user_name === "admin") {
+								setFieldErrors({
+									user_name: userNameErrors.length
+										? userNameErrors
+										: ["That user ID is reserved"],
+								});
+								preventDefault();
+								return;
+							}
 
-					const result = await validateForm();
-					const messages = [...result.formMessages];
-					if (d.locked_out && d.active) {
-						messages.push({
-							message: "A locked-out user cannot also be marked Active",
-							level: "negative",
-						});
-					}
-					if (messages.length > 0) {
-						setFormMessages(messages);
-						preventDefault();
-					}
+							const result = await validateForm();
+							const messages = [...result.formMessages];
+							if (d.locked_out && d.active) {
+								messages.push({
+									message: "A locked-out user cannot also be marked Active",
+									level: "negative",
+								});
+							}
+							if (messages.length > 0) {
+								setFormMessages(messages);
+								preventDefault();
+							}
+						},
+					},
 				}}
 			/>
 		);
@@ -1427,8 +1442,7 @@ export const KitchenSinkInteraction: Story = {
 				ui={formFixtures.kitchenSink.ui}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -1546,8 +1560,7 @@ export const ValidationAllTypesInteraction: Story = {
 				ui={allTypesUi}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			>
 				<NowField name="short_description" validate={requiredValidate} />
 				<NowField name="email" validate={emailValidate} />
@@ -1785,8 +1798,7 @@ export const ValidationAllTypesPassInteraction: Story = {
 				ui={allTypesUi}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			>
 				<NowField name="short_description" validate={requiredValidate} />
 				<NowField name="email" validate={emailValidate} />
@@ -1845,8 +1857,7 @@ export const MessagesInActionBar: Story = {
 				schema={messageSchema}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 			/>
 		);
 	},
@@ -1868,8 +1879,7 @@ export const MessagesAsToast: Story = {
 				schema={messageSchema}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 				messageOptions={{ action: { display: "toast" } }}
 			/>
 		);
@@ -1889,8 +1899,7 @@ export const MessagesSuppressed: Story = {
 				schema={messageSchema}
 				data={data}
 				onChange={(next) => setData(next)}
-				onSubmit={onSubmit}
-				submitLabel="Save"
+				actions={{ submit: { onSubmit, label: "Save" } }}
 				messageOptions={{
 					onMessage: (event) => {
 						if (event.operation === "validate") event.preventDefault();

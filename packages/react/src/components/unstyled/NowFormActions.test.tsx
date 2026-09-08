@@ -12,12 +12,19 @@ const schema: JSONSchema7 = {
 
 describe("NowFormActions — placement", () => {
 	it("renders the footer bar inside the form by default", () => {
-		render(<NowForm schema={schema} onSubmit={() => {}} />);
+		render(
+			<NowForm schema={schema} actions={{ submit: { onSubmit: () => {} } }} />,
+		);
 		expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
 	});
 
 	it("hideActions suppresses the footer bar", () => {
-		render(<NowForm schema={schema} onSubmit={() => {}} hideActions />);
+		render(
+			<NowForm
+				schema={schema}
+				actions={{ submit: { onSubmit: () => {} }, hideActions: true }}
+			/>,
+		);
 		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 	});
 
@@ -27,7 +34,10 @@ describe("NowFormActions — placement", () => {
 				<header>
 					<NowFormActions />
 				</header>
-				<NowForm schema={schema} onSubmit={() => {}} hideActions />
+				<NowForm
+					schema={schema}
+					actions={{ submit: { onSubmit: () => {} }, hideActions: true }}
+				/>
 			</NowFormProvider>,
 		);
 		// The only Save button is the external (header) one.
@@ -48,8 +58,10 @@ describe("NowFormActions — cross-tree wiring", () => {
 				<NowFormActions />
 				<NowForm
 					schema={schema}
-					hideActions
-					actions={[{ name: "ping", label: "Ping", onClick: ping }]}
+					actions={{
+						hideActions: true,
+						custom: [{ name: "ping", label: "Ping", onClick: ping }],
+					}}
 				/>
 			</NowFormProvider>,
 		);
@@ -65,7 +77,10 @@ describe("NowFormActions — cross-tree wiring", () => {
 		const { container } = render(
 			<NowFormProvider>
 				<NowFormActions />
-				<NowForm schema={schema} onSubmit={() => {}} hideActions />
+				<NowForm
+					schema={schema}
+					actions={{ submit: { onSubmit: () => {} }, hideActions: true }}
+				/>
 			</NowFormProvider>,
 		);
 		const form = container.querySelector("form") as HTMLFormElement;
@@ -85,8 +100,10 @@ describe("NowFormActions — cross-tree wiring", () => {
 				<NowFormActions />
 				<NowForm
 					schema={schema}
-					hideActions
-					actions={[{ name: "assign", label: "Assign", onClick }]}
+					actions={{
+						hideActions: true,
+						custom: [{ name: "assign", label: "Assign", onClick }],
+					}}
 				/>
 			</NowFormProvider>,
 		);
@@ -102,10 +119,73 @@ describe("NowFormActions — cross-tree wiring", () => {
 		render(
 			<NowFormProvider>
 				<NowFormActions />
-				<NowForm schema={schema} onSubmit={() => {}} />
+				<NowForm schema={schema} actions={{ submit: { onSubmit: () => {} } }} />
 			</NowFormProvider>,
 		);
 		// One from the external header bar, one from the built-in footer.
 		expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(2);
+	});
+});
+
+describe("NowFormActions — actionOverrides", () => {
+	it("overrides a submit action's label and variant by name", () => {
+		render(
+			<NowFormProvider>
+				<NowFormActions
+					actionOverrides={{ save: { label: "Publish", variant: "negative" } }}
+				/>
+				<NowForm
+					schema={schema}
+					actions={{ submit: { onSubmit: () => {} }, hideActions: true }}
+				/>
+			</NowFormProvider>,
+		);
+		const button = screen.getByRole("button", { name: "Publish" });
+		expect(button).toHaveClass("ds-button--negative");
+	});
+
+	it("overrides a non-submit action's label without touching others", async () => {
+		const onClick = vi.fn();
+		render(
+			<NowFormProvider>
+				<NowFormActions
+					actionOverrides={{ assign: { label: "Assign to me" } }}
+				/>
+				<NowForm
+					schema={schema}
+					actions={{
+						hideActions: true,
+						custom: [{ name: "assign", label: "Assign", onClick }],
+					}}
+				/>
+			</NowFormProvider>,
+		);
+		expect(screen.queryByRole("button", { name: "Assign" })).toBeNull();
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+		});
+		expect(onClick).toHaveBeenCalledTimes(1);
+	});
+
+	it("still shows the busy label while an override is set", async () => {
+		let resolve!: () => void;
+		const onClick = vi.fn(() => new Promise<void>((r) => (resolve = r)));
+		render(
+			<NowFormProvider>
+				<NowFormActions
+					actionOverrides={{ assign: { label: "Assign to me" } }}
+				/>
+				<NowForm
+					schema={schema}
+					actions={{
+						hideActions: true,
+						custom: [{ name: "assign", label: "Assign", onClick }],
+					}}
+				/>
+			</NowFormProvider>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+		await screen.findByRole("button", { name: "Working…" });
+		resolve();
 	});
 });

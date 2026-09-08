@@ -91,6 +91,7 @@ Props accepted in both modes.
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
 | `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value. |
 | `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
+| `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
 
 ### `NowListTableProps`
 
@@ -163,8 +164,28 @@ columns={[
 `render` gives a column a custom cell and receives the whole row, which is how you
 put a [Badge](./Badge.md) or a link in a cell.
 
-`internalType` and `isChoice` are populated from the layout in table mode. They
-drive the filter row's behaviour and aren't meant to be set by hand.
+`typeRenderers` is the type-level equivalent: map an `internalType` (e.g.
+`"boolean"`) to a cell renderer once, and it applies to every column of that
+type instead of repeating a `render` per column.
+
+```tsx
+<NowList
+	table="incident"
+	columns={columns}
+	typeRenderers={{
+		boolean: (record, col) =>
+			record.fields[col.field]?.value === "true" ? "Yes" : "No",
+	}}
+/>
+```
+
+When both apply to the same column, the column's own `render` wins — it's the
+more specific override.
+
+`internalType` and `isChoice` are populated from the layout in table mode, and
+drive the filter row's behaviour there — not meant to be set by hand in that
+mode. In data mode there's no layout to populate `internalType` automatically,
+so if you want `typeRenderers` to apply there, set it yourself per column.
 
 ## Sorting, filtering, grouping, paging
 

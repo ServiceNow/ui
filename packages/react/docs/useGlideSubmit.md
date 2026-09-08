@@ -50,10 +50,14 @@ export default function Example() {
 				schema={schema}
 				data={data}
 				onChange={setData}
-				submitLabel={status === "saving" ? "Creating…" : "Create"}
-				onSubmit={async (event) => {
-					const { sysId } = await submit(event.data);
-					if (sysId) console.log("created", sysId);
+				actions={{
+					submit: {
+						label: status === "saving" ? "Creating…" : "Create",
+						onSubmit: async (event) => {
+							const { sysId } = await submit(event.data);
+							if (sysId) console.log("created", sysId);
+						},
+					},
 				}}
 			/>
 			{/* `error` is a GlideWriteError; `.message` is the user-safe reason. */}

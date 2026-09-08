@@ -1,11 +1,12 @@
 /**
  * Form action model.
  *
- * A `<NowForm>` renders a footer of actions — Save/Update, Delete,
- * Cancel by default. The defaults are mode-aware (Delete only shows when
- * editing an existing record) and route through the form's existing submit
- * pipeline for save. Consumers can override the whole set via the `actions`
- * prop for bespoke footers.
+ * A `<NowForm>` renders a footer of actions — Save/Update, Delete, Cancel by
+ * default, configured together via the `actions` prop
+ * (`{ submit, delete, cancel, custom, onSuccess, onError, hideActions }`).
+ * The three built-ins are mode-aware (Delete auto-hides in create mode) and
+ * route through the form's existing submit/delete pipeline; `custom` adds
+ * actions alongside them without replacing anything.
  *
  * The shape mirrors the platform's UI Action concept (label + style + a
  * handler, gated by record state) but is plain declarative React: each action
@@ -13,49 +14,18 @@
  * predicates over the live form context.
  */
 
+import type { MessageLevel } from "../../hooks/useFormMessages";
 import type { ButtonVariant } from "./Button";
 
-/** Whether the form is creating a new record or editing an existing one. */
-export type FormMode = "create" | "edit";
-
-/** Live form state handed to every action predicate and handler. */
-export type FormActionContext = {
-	/** Current form values. */
-	data: Record<string, unknown>;
-	/** `"create"` for a new record, `"edit"` for an existing one. */
-	mode: FormMode;
-	/** Glide table, in table mode only. */
-	table?: string;
-	/** Record sys_id, in table mode only. */
-	sysId?: string;
-	/** Re-fetch the record (table mode). No-op in schema mode. */
-	reload: () => Promise<void>;
-};
-
 /**
- * Rich confirmation for an action (see {@link FormAction.confirm}). Rendered in
- * the form's `<AlertDialog>`.
- */
-export type FormActionConfirm = {
-	/** Dialog heading. Defaults to `"Are you sure?"`. */
-	title?: string;
-	/** Body text explaining the consequence. */
-	description?: string;
-	/** Confirm button label. Defaults to the action's `label`, else `"Confirm"`. */
-	confirmLabel?: string;
-	/** Cancel button label. Defaults to `"Cancel"`. */
-	cancelLabel?: string;
-	/** Confirm button variant. Defaults to the action's `variant`. */
-	confirmVariant?: ButtonVariant;
-};
-
-/**
- * One footer action.
+ * One footer action — the shape of each entry in `actions.custom`
+ * (`NowFormActionsConfig.custom`, in `./NowForm`).
  *
  * - `submit: true` marks the form's primary submit action. It renders as a
- *   `type="submit"` button and runs the form's submit pipeline (`onSubmit`
- *   then the auto-wired default save); its `onClick` is ignored. At most one
- *   action should set this.
+ *   `type="submit"` button and runs the form's submit pipeline
+ *   (`actions.submit.onSubmit` then the auto-wired default save); its
+ *   `onClick` is ignored. At most one action should set this — the built-in
+ *   Save already does, so a `custom` entry never needs to.
  * - Every other action is a `type="button"` whose `onClick` the form awaits,
  *   tracking a per-action busy state and surfacing thrown errors.
  */
@@ -86,44 +56,138 @@ export type FormAction = {
 	onClick?: (ctx: FormActionContext) => void | Promise<void>;
 };
 
-/** Inputs for {@link buildDefaultActions}. */
-export type DefaultActionOptions = {
-	/** Whether a save is wired (consumer `onSubmit` or auto-wired default save). */
-	hasSubmit: boolean;
-	/** Resolved delete handler, when a delete is wired. */
-	onDelete?: (ctx: FormActionContext) => void | Promise<void>;
-	/** Cancel handler, when one is provided. */
-	onCancel?: () => void;
-	/**
-	 * Extra actions (e.g. server-fetched platform UI Actions like Resolve) to
-	 * weave in between Save and Delete.
-	 */
-	extraActions?: FormAction[];
-	submitLabel: string;
-	deleteLabel: string;
-	cancelLabel: string;
+/**
+ * Rich confirmation for an action (see {@link FormAction.confirm}). Rendered in
+ * the form's `<AlertDialog>`.
+ */
+export type FormActionConfirm = {
+	/** Dialog heading. Defaults to `"Are you sure?"`. */
+	title?: string;
+	/** Body text explaining the consequence. */
+	description?: string;
+	/** Confirm button label. Defaults to the action's `label`, else `"Confirm"`. */
+	confirmLabel?: string;
+	/** Cancel button label. Defaults to `"Cancel"`. */
+	cancelLabel?: string;
+	/** Confirm button variant. Defaults to the action's `variant`. */
+	confirmVariant?: ButtonVariant;
 };
 
 /**
- * Build the default action set for the current form. Returns, in order:
+ * Live form state handed to every action predicate and handler — what a
+ * `custom` action's `onClick`/`hidden`/`disabled` receive.
+ */
+export type FormActionContext = {
+	/** Current form values. */
+	data: Record<string, unknown>;
+	/** See {@link FormMode}. */
+	mode: FormMode;
+	/** Glide table, in table mode only. */
+	table?: string;
+	/** Record sys_id, in table mode only. */
+	sysId?: string;
+	/** Re-fetch the record (table mode). No-op in schema mode. */
+	reload: () => Promise<void>;
+	/**
+	 * Show one or more messages in the form's own message UI — the same
+	 * placement/dismissal behavior as validation/save/delete messages
+	 * (default placement: the action bar). Use this to report your action's
+	 * own outcome (a confirmation, a warning, a custom error) instead of
+	 * building separate UI for it.
+	 *
+	 * Cleared automatically the next time this action runs, same as the
+	 * automatic negative banner an uncaught throw from `onClick` shows — so
+	 * if you call this to present your own error, don't also rethrow, or
+	 * the automatic banner will show alongside it.
+	 */
+	addMessages: (messages: FormActionMessage[]) => void;
+};
+
+/** One message passed to {@link FormActionContext.addMessages}. */
+export type FormActionMessage = {
+	/** @default "neutral" */
+	level?: MessageLevel;
+	text: string;
+	/** The server's raw diagnostic, shown per `messageOptions.action.showDetail`. */
+	detail?: string;
+};
+
+/**
+ * The form's mode — folds the old separate `readOnly`/`displayMode` props
+ * into one: `"create"`/`"edit"` render normally, `"readonly"` disables the
+ * normal input chrome, and `"display"` flattens every field to plain
+ * label/value text with no footer actions at all.
+ */
+export type FormMode = "create" | "edit" | "readonly" | "display";
+
+/**
+ * Inputs for {@link buildDefaultActions} — internal to this package (not
+ * exported from `@servicenow/react-components`). Configure the defaults
+ * through `<NowForm actions>` instead.
+ *
+ * @internal
+ */
+export type DefaultActionOptions = {
+	/** Whether a save is wired (consumer `actions.submit.onSubmit` or auto-wired default save). */
+	hasSubmit: boolean;
+	submitLabel: string;
+	submitVariant?: ButtonVariant;
+	/** Explicit override — see `NowFormSubmitAction.hideAction`. `undefined` keeps the default (shown whenever a save is wired). */
+	hideSubmit?: boolean;
+	/** Resolved delete handler, when a delete is wired. */
+	onDelete?: (ctx: FormActionContext) => void | Promise<void>;
+	deleteLabel: string;
+	deleteVariant?: ButtonVariant;
+	/**
+	 * Explicit override — see `NowFormDeleteAction.hideAction`. `undefined`
+	 * keeps the default (shown when wired, auto-hidden in create mode);
+	 * `false` forces it to show even in create mode; `true` always suppresses
+	 * it.
+	 */
+	hideDelete?: boolean;
+	/** Cancel handler, when one is provided. */
+	onCancel?: () => void;
+	cancelLabel: string;
+	cancelVariant?: ButtonVariant;
+	/** Explicit override — see `NowFormCancelAction.hideAction`. */
+	hideCancel?: boolean;
+	/**
+	 * Extra actions (server-fetched platform UI Actions plus the consumer's
+	 * own `actions.custom`, already merged by the caller) to weave in between
+	 * Save and Delete.
+	 */
+	extraActions?: FormAction[];
+};
+
+/**
+ * Build the default action set for the current form — `<NowForm>`'s own
+ * implementation detail, not exported from `@servicenow/react-components`.
+ * Returns, in order:
  *
  *   - Save  — primary submit action, only when a save is wired.
- *   - …extraActions — server-fetched platform actions (Resolve, etc.).
+ *   - …extraActions — platform actions (Resolve, etc.) plus the consumer's
+ *     own custom actions.
  *   - Delete — destructive, only when a delete is wired and the record exists
  *     (hidden in create mode), confirmed before running.
  *   - Cancel — secondary, only when an `onCancel` handler is provided.
  *
+ * Each built-in's `hideXxx` is an unconditional override when set — `true`
+ * always excludes it, `false` always includes it (bypassing Delete's
+ * create-mode auto-hide). `undefined` keeps the built-in's own default.
+ *
  * The form filters out any action whose `hidden` predicate returns true before
  * rendering, so an empty result means no footer.
+ *
+ * @internal
  */
 export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 	const actions: FormAction[] = [];
 
-	if (opts.hasSubmit) {
+	if (opts.hasSubmit && opts.hideSubmit !== true) {
 		actions.push({
 			name: "save",
 			label: opts.submitLabel,
-			variant: "primary",
+			variant: opts.submitVariant ?? "primary",
 			submit: true,
 		});
 	}
@@ -132,30 +196,33 @@ export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 		actions.push(...opts.extraActions);
 	}
 
-	if (opts.onDelete) {
+	if (opts.onDelete && opts.hideDelete !== true) {
 		const onDelete = opts.onDelete;
+		const deleteVariant = opts.deleteVariant ?? "negative";
 		actions.push({
 			name: "delete",
 			label: opts.deleteLabel,
-			variant: "negative",
+			variant: deleteVariant,
 			confirm: {
 				title: "Delete this record?",
 				description: "This can't be undone.",
 				confirmLabel: opts.deleteLabel,
-				confirmVariant: "negative",
+				confirmVariant: deleteVariant,
 			},
-			// A record that doesn't exist yet can't be deleted.
-			hidden: (ctx) => ctx.mode === "create",
+			// A record that doesn't exist yet can't be deleted — unless the
+			// consumer explicitly forced this action to show anyway.
+			hidden:
+				opts.hideDelete === false ? undefined : (ctx) => ctx.mode === "create",
 			onClick: onDelete,
 		});
 	}
 
-	if (opts.onCancel) {
+	if (opts.onCancel && opts.hideCancel !== true) {
 		const onCancel = opts.onCancel;
 		actions.push({
 			name: "cancel",
 			label: opts.cancelLabel,
-			variant: "secondary",
+			variant: opts.cancelVariant ?? "secondary",
 			onClick: () => onCancel(),
 		});
 	}

@@ -458,8 +458,9 @@ export default function DashboardExample() {
 							ui={sysUserFixture.ui}
 							data={profileData}
 							onChange={setProfileData}
-							submitLabel="Save"
-							onSubmit={() => setProfileOpen(false)}
+							actions={{
+								submit: { onSubmit: () => setProfileOpen(false) },
+							}}
 							selective
 						>
 							<NowField name="first_name" />
@@ -484,8 +485,9 @@ export default function DashboardExample() {
 							schema={incidentSchema}
 							data={incidentData}
 							onChange={setIncidentData}
-							submitLabel="Save"
-							onSubmit={() => setSelectedNumber(null)}
+							actions={{
+								submit: { onSubmit: () => setSelectedNumber(null) },
+							}}
 						/>
 					</DialogContent>
 				</Dialog>
