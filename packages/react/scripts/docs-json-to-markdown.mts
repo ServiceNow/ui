@@ -10,6 +10,12 @@
  * attribute set, a Radix primitive's props) is reported as a one-line
  * "Extends …" note above the table, because those tables belong to React and
  * Radix, not to us.
+ *
+ * The generic type-formatting/markdown-emitting helpers (`formatType`,
+ * `summaryOf`, the types-table renderer, …) live in the shared
+ * `scripts/docs-markdown-lib.mts` — this file only holds what's specific to
+ * documenting React components (Props types, Radix primitives, JSX
+ * detection).
  */
 
 import {
@@ -20,216 +26,27 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
+import {
+	formatType,
+	isFunctionNode,
+	KIND,
+	membersOf,
+	membersTable,
+	type Node,
+	referenceName,
+	referencePackage,
+	renderTypesSection,
+	summaryOf,
+} from "../../../scripts/docs-markdown-lib.mts";
 
+const OWN_PACKAGE = "@servicenow/react-components";
 const TYPEDOC_DIR = "./docs/typedoc";
 const OUTPUT_DIR = "./docs/generated";
-
-/** TypeDoc `ReflectionKind` values this script keys off. */
-const KIND = {
-	class: 128,
-	interface: 256,
-	function: 64,
-	variable: 32,
-	property: 1024,
-	typeAlias: 2097152,
-	/** A re-export (`export { x } from './y'`) — documented in its own module. */
-	reference: 4194304,
-} as const;
-
-type Comment = {
-	summary?: Array<{ kind: string; text: string }>;
-	blockTags?: Array<{
-		tag: string;
-		content: Array<{ kind: string; text: string }>;
-	}>;
-};
-
-type Node = {
-	id: number;
-	name: string;
-	kind: number;
-	flags?: { isOptional?: boolean; isReadonly?: boolean };
-	comment?: Comment;
-	type?: any;
-	children?: Node[];
-	extendedTypes?: any[];
-	signatures?: Node[];
-};
-
-/* ─────────────────────────── type formatting ─────────────────────────── */
-
-/** Render a TypeDoc type node as the TypeScript source a reader would write. */
-function formatType(t: any): string {
-	if (!t) return "unknown";
-
-	switch (t.type) {
-		case "intrinsic":
-			return t.name ?? "unknown";
-
-		case "literal":
-			if (typeof t.value === "string") return `'${t.value}'`;
-			if (t.value === null) return "null";
-			if (t.value === undefined) return "undefined";
-			return String(t.value);
-
-		case "union":
-			if (!t.types?.length) return "never";
-			return t.types.map(formatType).join(" \\| ");
-
-		case "intersection":
-			if (!t.types?.length) return "unknown";
-			return t.types.map(formatType).join(" & ");
-
-		case "array": {
-			const el = formatType(t.elementType);
-			return /[|&>]|=>/.test(el) ? `Array<${el}>` : `${el}[]`;
-		}
-
-		case "reference": {
-			const name = referenceName(t);
-			if (!name) return "unknown";
-			if (t.typeArguments?.length) {
-				return `${name}<${t.typeArguments.map(formatType).join(", ")}>`;
-			}
-			return name;
-		}
-
-		case "reflection": {
-			const decl = t.declaration;
-			if (decl?.signatures?.length) {
-				const sig = decl.signatures[0];
-				const params = (sig.parameters ?? []).map((p: any) => {
-					const optional = p.flags?.isOptional ? "?" : "";
-					return `${p.name}${optional}: ${formatType(p.type)}`;
-				});
-				return `(${params.join(", ")}) => ${formatType(sig.type)}`;
-			}
-			if (decl?.children?.length) {
-				const props = decl.children.map((c: any) => {
-					const readonly = c.flags?.isReadonly ? "readonly " : "";
-					const optional = c.flags?.isOptional ? "?" : "";
-					return `${readonly}${c.name}${optional}: ${formatType(c.type)}`;
-				});
-				return `{ ${props.join("; ")} }`;
-			}
-			if (decl?.indexSignatures?.length) {
-				const sig = decl.indexSignatures[0];
-				const key = sig.parameters?.[0];
-				const keyType = key ? formatType(key.type) : "string";
-				return `{ [${key?.name ?? "key"}: ${keyType}]: ${formatType(sig.type)} }`;
-			}
-			return "object";
-		}
-
-		case "tuple": {
-			if (!t.elements?.length) return "[]";
-			const els = t.elements.map((e: any) =>
-				e.name ? `${e.name}: ${formatType(e)}` : formatType(e),
-			);
-			return `[${els.join(", ")}]`;
-		}
-
-		case "indexedAccess":
-			return `${formatType(t.objectType)}[${formatType(t.indexType)}]`;
-
-		case "typeOperator":
-			return `${t.operator} ${formatType(t.target)}`;
-
-		case "predicate":
-			return `${t.name} is ${formatType(t.targetType)}`;
-
-		case "query":
-			return `typeof ${formatType(t.queryType)}`;
-
-		case "templateLiteral":
-			return "`…`";
-
-		default:
-			if (t.name) return t.name;
-			if (t.value !== undefined) return String(t.value);
-			return "unknown";
-	}
-}
-
-/**
- * Display name for a reference. Prefers the qualified name (`React.RefAttributes`
- * over `RefAttributes`) so a reader can tell where the type comes from.
- */
-function referenceName(t: any): string | undefined {
-	// A generic parameter is only ever meaningful bare: `T`, not `FooProps.T`.
-	if (t.refersToTypeParameter) return t.name;
-	const qualified =
-		t.qualifiedName ??
-		(typeof t.target === "object" ? t.target?.qualifiedName : undefined);
-	// Radix exports its props through a namespace re-export, so the qualified
-	// name is often just the bare name; either way it's the better label.
-	return (
-		qualified ??
-		t.name ??
-		(typeof t.target === "object" ? t.target?.name : undefined)
-	);
-}
-
-/** The npm package a reference resolves to, when it isn't local. */
-function referencePackage(t: any): string | undefined {
-	const pkg = typeof t.target === "object" ? t.target?.packageName : undefined;
-	return pkg && pkg !== "@servicenow/react-components" ? pkg : undefined;
-}
-
-/* ───────────────────────────── comment text ───────────────────────────── */
-
-/**
- * Flatten a comment summary into one line of markdown-safe text. Fenced code
- * blocks are dropped — a table cell can't hold them, and the pages carry the
- * worked examples.
- */
-function summaryOf(node: Node | undefined): string {
-	const parts = node?.comment?.summary;
-	if (!parts?.length) return "";
-	return parts
-		.map((p) => {
-			// `{@link Foo.bar}` → `` `bar` ``; `{@link Foo}` → `` `Foo` ``.
-			if (p.kind === "inline-tag") {
-				const label = p.text.trim().split(/\s+/)[0];
-				return `\`${label.split(".").pop()}\``;
-			}
-			return p.text;
-		})
-		.join("")
-		.replace(/```[\s\S]*?```/g, "")
-		.replace(/\s*\n\s*/g, " ")
-		.replace(/\|/g, "\\|")
-		.replace(/\s+/g, " ")
-		.trim();
-}
-
-/** `@default` tag value, formatted as inline code. `-` when there is none. */
-function defaultOf(node: Node): string {
-	const tag = node.comment?.blockTags?.find((t) => t.tag === "@default");
-	if (!tag) return "-";
-	const raw = tag.content
-		.map((c) => c.text)
-		.join("")
-		.replace(/```\w*/g, "")
-		.replace(/```/g, "")
-		.replace(/\s+/g, " ")
-		.trim();
-	return raw ? `\`${raw.replace(/\|/g, "\\|")}\`` : "-";
-}
 
 /* ────────────────────────── structure helpers ────────────────────────── */
 
 /** The `React.ComponentProps*` helpers, whose own prop list is never the point. */
 const COMPONENT_PROPS_HELPERS = /^React\.ComponentProps(WithRef|WithoutRef)?$/;
-
-/** Own members of an interface, or of a type alias with an object literal type. */
-function membersOf(node: Node | undefined): Node[] {
-	if (!node) return [];
-	const direct = (node.children ?? []).filter((c) => c.kind === KIND.property);
-	if (direct.length) return direct;
-	const declared: Node[] = node.type?.declaration?.children ?? [];
-	return declared.filter((c) => c.kind === KIND.property);
-}
 
 /**
  * A base type to credit in an "also accepts" note. `primitive` labels name a
@@ -274,7 +91,7 @@ function basesOf(node: Node | undefined): Base[] {
 			if (wrapped?.name) {
 				bases.push({
 					label: radixPrimitivePath(wrapped.name),
-					pkg: referencePackage(wrapped) ?? wrapped.package,
+					pkg: referencePackage(wrapped, OWN_PACKAGE) ?? wrapped.package,
 					kind: "primitive",
 				});
 				return;
@@ -283,7 +100,7 @@ function basesOf(node: Node | undefined): Base[] {
 
 		bases.push({
 			label: formatType(t),
-			pkg: referencePackage(t),
+			pkg: referencePackage(t, OWN_PACKAGE),
 			kind: "type",
 		});
 	};
@@ -312,7 +129,7 @@ function resolvedPropsRefs(
 
 	if (t.type === "reference") {
 		const name = referenceName(t);
-		const pkg = referencePackage(t);
+		const pkg = referencePackage(t, OWN_PACKAGE);
 		// Keep only the props-shaped leaves; the wrappers
 		// (ForwardRefExoticComponent, Omit, RefAttributes) are plumbing.
 		if (
@@ -342,7 +159,7 @@ function resolvedPropsRefs(
  * functions and hooks by React's capitalized-name convention.
  */
 function isComponent(node: Node): boolean {
-	if (node.kind === KIND.function) return /^[A-Z]/.test(node.name);
+	if (isFunctionNode(node)) return /^[A-Z]/.test(node.name);
 	if (node.kind !== KIND.variable) return false;
 	const name = node.type ? formatType(node.type) : "";
 	return /^React\.(ForwardRefExoticComponent|FunctionComponent|FC|MemoExoticComponent)/.test(
@@ -352,19 +169,10 @@ function isComponent(node: Node): boolean {
 
 /** Anything callable — components, hooks, and helper functions. */
 function isCallable(node: Node): boolean {
-	return node.kind === KIND.function || isComponent(node);
+	return isFunctionNode(node) || isComponent(node);
 }
 
 /* ─────────────────────────── markdown emitters ────────────────────────── */
-
-function membersTable(members: Node[], firstColumn: string): string {
-	let md = `| ${firstColumn} | Type | Required | Default | Description |\n| --- | --- | --- | --- | --- |\n`;
-	for (const m of members) {
-		const required = m.flags?.isOptional ? "No" : "Yes";
-		md += `| \`${m.name}\` | \`${formatType(m.type)}\` | ${required} | ${defaultOf(m)} | ${summaryOf(m)} |\n`;
-	}
-	return md;
-}
 
 /** Join labels as `` `A` ``, `` `A` and `B` ``, `` `A`, `B` and `C` ``. */
 function joinLabels(labels: string[]): string {
@@ -434,7 +242,7 @@ function inlineParamProps(component: Node | undefined): {
 			bases: [
 				{
 					label: formatType(type),
-					pkg: referencePackage(type),
+					pkg: referencePackage(type, OWN_PACKAGE),
 					kind: "type",
 				},
 			],
@@ -530,58 +338,13 @@ function renderProps(module: Node, moduleName: string): string {
 	return sections.map((s) => `### \`${s.heading}\`\n\n${s.body}`).join("\n");
 }
 
-/**
- * Types fragment for one module: everything exported that isn't a props type or
- * a component. Object-shaped types get a member table of their own; aliases of
- * a union or another named type get a row in a summary table.
- */
+/** Types fragment for one module — everything that isn't a Props type or callable. */
 function renderTypes(module: Node, moduleName: string): string {
-	const rows: string[] = [];
-	const sections: string[] = [];
-
-	for (const child of module.children ?? []) {
-		if (child.kind === KIND.reference) continue;
-		if (/Props$/.test(child.name)) continue;
-		if (isCallable(child)) continue;
-
-		const isType =
-			child.kind === KIND.typeAlias ||
-			child.kind === KIND.interface ||
-			child.kind === KIND.class;
-		if (!isType) continue;
-
-		const members = membersOf(child);
-		if (members.length > 0) {
-			const blocks = [`### \`${child.name}\``];
-			const summary = summaryOf(child);
-			if (summary) blocks.push(summary);
-			blocks.push(membersTable(members, "Field"));
-			sections.push(blocks.join("\n\n"));
-			continue;
-		}
-
-		if (child.kind === KIND.class) {
-			// A class with no documented members: its purpose is the whole story.
-			sections.push(
-				`### \`${child.name}\`\n\n${summaryOf(child) || "_No members._"}\n`,
-			);
-			continue;
-		}
-
-		rows.push(
-			`| \`${child.name}\` | \`${formatType(child.type)}\` | ${summaryOf(child)} |`,
-		);
-	}
-
-	if (rows.length === 0 && sections.length === 0) {
-		return `_\`${moduleName}\` exports no additional types._\n`;
-	}
-
-	const table = rows.length
-		? `| Type | Definition | Description |\n| --- | --- | --- |\n${rows.join("\n")}\n`
-		: "";
-
-	return [table, ...sections].filter(Boolean).join("\n");
+	return renderTypesSection(
+		module,
+		moduleName,
+		(child) => /Props$/.test(child.name) || isCallable(child),
+	);
 }
 
 /* ─────────────────────────────── main ─────────────────────────────── */

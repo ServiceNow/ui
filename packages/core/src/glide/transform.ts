@@ -165,6 +165,9 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
  * mandatory by a UI policy reports `dictionary.isMandatory: false`, so
  * without this it would never enter `required` and the form would show no
  * required indicator.
+ *
+ * @internal {@link loadGlideForm} already does this — only useful when
+ * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 	const properties: Record<string, JSONSchema7> = {};
@@ -192,6 +195,9 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
  * Build a UI Schema from the GraphQL formLayout response. Sets per-field
  * widget hints (textarea/password) and populates `ui.layout.sections`
  * from `sectionLayout`.
+ *
+ * @internal {@link loadGlideForm} already does this — only useful when
+ * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 	const fields: Record<string, UIOptions> = {};

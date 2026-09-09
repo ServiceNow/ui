@@ -22,11 +22,20 @@ import {
 } from "./api";
 import type { RequestOptions } from "./config";
 
+/** @category List API */
 export type LoadGlideListOptions = Omit<RecordListVariables, "table"> &
 	RequestOptions;
 
+/** @category List API */
 export type LoadGlideListResult = RecordListResult;
 
+/**
+ * Fetch a page of records for `table`. Thin wrapper over
+ * {@link fetchRecordList} — see {@link LoadGlideListOptions} for the
+ * accepted filters, sort, paging, and grouping options.
+ *
+ * @category List API
+ */
 export async function loadGlideList(
 	table: string,
 	options: LoadGlideListOptions = {},

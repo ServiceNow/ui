@@ -152,6 +152,7 @@ export type {
 	ElementDictionary,
 	FieldMessage,
 	FieldNameListEntry,
+	FieldState,
 	FormLayout,
 	FormMessage,
 	GraphQLChoiceDataBatchResponse,
@@ -188,6 +189,7 @@ export {
 } from "./registry";
 export {
 	displayStringOf,
+	type FieldLike,
 	hasOptions,
 	hintOf,
 	isDisabled,
@@ -213,6 +215,7 @@ export {
 	type FieldContext,
 	type FieldRule,
 	type FieldValidateFn,
+	type FieldValidateReturn,
 	type RuleOutcome,
 	toFieldContext,
 	type ValidationEngine,

@@ -4,6 +4,7 @@
  * them depending on field type / permissions / view config.
  */
 
+/** @internal Wire response shape — see {@link FormLayout} for the normalized type. */
 export type GraphQLFormLayoutResponse = {
 	data?: {
 		GlideLayout_Query?: {
@@ -24,7 +25,11 @@ export type GraphQLFormLayoutResponse = {
 	errors?: GraphQLError[];
 };
 
-/** One data-lookup definition (a row in `dl_definition`) that can set fields. */
+/**
+ * One data-lookup definition (a row in `dl_definition`) that can set fields.
+ *
+ * @category Form API
+ */
 export type DataLookupDefinition = {
 	name: string;
 	sysId: string;
@@ -34,25 +39,33 @@ export type DataLookupDefinition = {
  * A field that participates in data lookups: when `field` changes, each of its
  * `definitions` is evaluated server-side and may set other fields (e.g. a
  * change to `impact` runs the Priority lookup, which sets `priority`).
+ *
+ * @category Form API
  */
 export type DataLookupField = {
 	field: string;
 	definitions: DataLookupDefinition[];
 };
 
-/** One recomputed field returned by the data-lookup endpoint. */
+/**
+ * One recomputed field returned by the data-lookup endpoint.
+ *
+ * @category Form API
+ */
 export type DataLookupResult = {
 	name: string;
 	value: string;
 	displayValue: string;
 };
 
+/** @internal Wire error shape shared by the GraphQL response types. */
 export type GraphQLError = {
 	message: string;
 	path?: (string | number)[];
 	extensions?: Record<string, unknown>;
 };
 
+/** @category Form API */
 export type FormLayout = {
 	baseTable: string;
 	table: string;
@@ -78,7 +91,11 @@ export type FormLayout = {
 	fieldStates?: FieldState[];
 };
 
-/** One field's effective UI state (see {@link FormLayout.fieldStates}). */
+/**
+ * One field's effective UI state (see {@link FormLayout.fieldStates}).
+ *
+ * @category Form API
+ */
 export type FieldState = {
 	name: string;
 	mandatory: boolean;
@@ -86,6 +103,7 @@ export type FieldState = {
 	hidden: boolean;
 };
 
+/** @category Form API */
 export type FormMessage = {
 	message: string;
 	/** `"info"` | `"warning"` | `"error"`. Defaults to `"info"` server-side. */
@@ -96,6 +114,8 @@ export type FormMessage = {
  * Per-field debug output (`GlideElement.getDebug()`), keyed by field name.
  * `type` is a free-form producer string, not a severity — `setError` writes
  * `"error"`, `element.debug(msg, type)` writes whatever it's passed.
+ *
+ * @category Form API
  */
 export type FieldMessage = {
 	elementId: string;
@@ -106,6 +126,8 @@ export type FieldMessage = {
  * A section is a list of rows. Each row is a list of "cells", and each
  * cell has a `fields` array (1+ field names rendered in that cell).
  * The default ServiceNow form layout is usually two-column.
+ *
+ * @category Form API
  */
 export type SectionLayout = {
 	sysId: string;
@@ -114,12 +136,15 @@ export type SectionLayout = {
 	rows: SectionRow[];
 };
 
+/** @category Form API */
 export type SectionRow = SectionCell[];
 
+/** @category Form API */
 export type SectionCell = {
 	fields: string[];
 };
 
+/** @category Form API */
 export type RecordValue = {
 	name: string;
 	value: string;
@@ -133,6 +158,8 @@ export type RecordValue = {
  * type-specific fields (`choices`, `reference`, `maxLength`, etc.) appear
  * depending on the element's runtime type (selected via `... on` spreads
  * in the SDL).
+ *
+ * @category Form API
  */
 export type ElementData = {
 	name: string;
@@ -155,6 +182,7 @@ export type ElementData = {
 	defaultRows?: number;
 };
 
+/** @category Form API */
 export type ElementDictionary = {
 	/** Dictionary's `type` field — often matches `internalType` but can differ for compound types. */
 	type: string;
@@ -194,6 +222,8 @@ export type ElementDictionary = {
  * One field's value in a list row: the raw stored `value`, the human-readable
  * `displayValue`, and `link` set (truthy) for reference fields so the list can
  * style them.
+ *
+ * @category List API
  */
 export type ListFieldValue = {
 	value: string;
@@ -205,6 +235,8 @@ export type ListFieldValue = {
 /**
  * A normalized list row: the record's `sysId` plus a map of field name →
  * {@link ListFieldValue}. Produced by {@link import('./api').fetchRecordList}.
+ *
+ * @category List API
  */
 export type ListRecord = {
 	sysId: string;
@@ -215,7 +247,11 @@ export type ListRecord = {
 	displayValue?: string;
 };
 
-/** Normalized column metadata from the list layout (`allColumns`). */
+/**
+ * Normalized column metadata from the list layout (`allColumns`).
+ *
+ * @category List API
+ */
 export type ListColumn = {
 	/** Field name (key into {@link ListRecord.fields}). */
 	name: string;
@@ -235,6 +271,7 @@ export type ListColumn = {
 
 /* ─── GlideListLayout GraphQL response shapes ─── */
 
+/** @internal Wire response shape — see {@link ListRecord}/{@link ListGroup} for the normalized types. */
 export type GraphQLRecordListResponse = {
 	data?: {
 		GlideListLayout_Query?: {
@@ -246,7 +283,11 @@ export type GraphQLRecordListResponse = {
 
 /* ─── available columns picker (fieldNameListDataRetriever) ─── */
 
-/** One field entry from the `fieldNameListDataRetriever` backend. */
+/**
+ * One field entry from the `fieldNameListDataRetriever` backend.
+ *
+ * @internal Wire shape — unreachable from the public barrel.
+ */
 export type RawFieldNameData = {
 	value: string;
 	displayValue?: string | null;
@@ -254,11 +295,17 @@ export type RawFieldNameData = {
 	referenceDataKey?: string | null;
 };
 
-/** One table's field list, as returned by `fieldNameListDataRetriever`. */
+/**
+ * One table's field list, as returned by `fieldNameListDataRetriever`.
+ *
+ * @internal Wire row shape — see {@link AvailableColumn} (from
+ * {@link fetchAvailableColumns}) for the normalized type.
+ */
 export type FieldNameListEntry = {
 	fieldNameData?: RawFieldNameData[] | null;
 };
 
+/** @internal Wire response shape for the field-name-list query. */
 export type GraphQLFieldNameListResponse = {
 	data?: {
 		GlideLayout_Query?: {
@@ -275,6 +322,8 @@ export type GraphQLFieldNameListResponse = {
 /**
  * One UI action on the `GlideUIAction_Query.uiActions` backend (verified
  * against a live instance). `name` is the verb, `label` the button text.
+ *
+ * @internal Wire shape — unreachable from the public barrel.
  */
 export type RawUiAction = {
 	sysId?: string;
@@ -291,6 +340,8 @@ export type RawUiAction = {
 /**
  * One UI action on the alternate `GlideLitActions_Query.getFormActions`
  * backend. `name` is the label, `actionName` the verb.
+ *
+ * @internal Wire shape — unreachable from the public barrel.
  */
 export type RawLitAction = {
 	id?: string;
@@ -302,6 +353,7 @@ export type RawLitAction = {
 	variant?: string;
 };
 
+/** @internal Wire response shape — see {@link fetchFormActions}'s result for the normalized shape. */
 export type GraphQLFormActionsResponse = {
 	data?: {
 		/** Primary backend. */
@@ -323,15 +375,21 @@ export type GraphQLFormActionsResponse = {
 	errors?: GraphQLError[];
 };
 
+/** @internal Orphaned wire-adjacent shape — only consumed internally.*/
 export type RecordListLayout = {
 	tableLabel: string;
 	allColumns: RecordListColumnDef[];
+	/** @internal Raw wire query result — see {@link ListRecord}/{@link ListGroup} for the normalized rows. */
 	layoutQuery: RecordListLayoutQuery | null;
 	/** Present (and populated) only on the grouped query. */
 	metadata?: RecordListMetadata | null;
 };
 
-/** List-level metadata. Grouping fields are set when a `GROUPBY` was applied. */
+/**
+ * List-level metadata. Grouping fields are set when a `GROUPBY` was applied.
+ *
+ * @internal Orphaned wire-adjacent shape — only consumed internally.
+ */
 export type RecordListMetadata = {
 	isGrouped?: boolean;
 	/** The field the platform grouped by (e.g. `type`). */
@@ -340,6 +398,7 @@ export type RecordListMetadata = {
 	groupByDisplayValue?: string;
 };
 
+/** @internal Orphaned wire-adjacent shape — only consumed internally.*/
 export type RecordListColumnDef = {
 	columnName: string;
 	internalType: string;
@@ -363,6 +422,7 @@ export type RecordListColumnDef = {
 	} | null;
 };
 
+/** @internal Wire query-result shape — see {@link ListRecord}/{@link ListGroup} for the normalized types. */
 export type RecordListLayoutQuery = {
 	table: string;
 	/** Total matching rows (`-1` when the count was omitted). */
@@ -378,6 +438,7 @@ export type RecordListLayoutQuery = {
 	queryRows: (RecordListQueryRow | RecordListGroupRow)[];
 };
 
+/** @internal Wire row shape — see {@link ListRecord} for the normalized type. */
 export type RecordListQueryRow = {
 	className?: string;
 	uniqueId?: string;
@@ -395,6 +456,7 @@ export type RecordListQueryRow = {
 
 /* ─── dependent choice list (nowUiChoiceData) ─── */
 
+/** @internal Wire response shape — see {@link ChoiceDataOption} for the normalized type. */
 export type GraphQLChoiceDataResponse = {
 	data?: {
 		GlideLayout_Query?: {
@@ -404,6 +466,7 @@ export type GraphQLChoiceDataResponse = {
 	errors?: GraphQLError[];
 };
 
+/** @internal Wire shape nested in {@link GraphQLChoiceDataResponse}/{@link GraphQLChoiceDataBatchResponse}. */
 export type ChoiceDataRetriever = {
 	/** The filtered choice list for the field (and controlling value, if any). */
 	choice: ChoiceDataOption[];
@@ -413,6 +476,8 @@ export type ChoiceDataRetriever = {
  * Response shape for the batched `choiceDataRetriever` query (see
  * {@link fetchChoiceDataBatch}): one aliased `choiceDataRetriever` selection
  * per requested field, keyed by its alias (`f0`, `f1`, ...).
+ *
+ * @internal Wire shape.
  */
 export type GraphQLChoiceDataBatchResponse = {
 	data?: {
@@ -421,7 +486,11 @@ export type GraphQLChoiceDataBatchResponse = {
 	errors?: GraphQLError[];
 };
 
-/** One choice option: the stored `value` and its human-readable `label`. */
+/**
+ * One choice option: the stored `value` and its human-readable `label`.
+ *
+ * @category List API
+ */
 export type ChoiceDataOption = {
 	value: string;
 	label: string;
@@ -431,6 +500,8 @@ export type ChoiceDataOption = {
  * A grouped row (the `GROUP_ROW_TYPENAME` union member). Carries the bucket's
  * value/label and its server-side total `count`, with the group's leaf records
  * under `query`. Distinguished from a leaf row by the presence of `query`.
+ *
+ * @internal Wire shape — see {@link ListGroup} for the normalized type.
  */
 export type RecordListGroupRow = {
 	/** Group label — the grouped field's display value (e.g. `Defect`). */
@@ -451,6 +522,8 @@ export type RecordListGroupRow = {
 /**
  * A normalized group bucket. Produced by {@link import('./api').fetchRecordList}
  * when a `groupBy` is requested.
+ *
+ * @category List API
  */
 export type ListGroup = {
 	/** Raw value of the grouped field (stable key). */
@@ -469,6 +542,7 @@ export type ListGroup = {
 
 /* ─── reference field typeahead (snRecordReferenceConnected) ─── */
 
+/** @internal Wire response shape — see {@link ReferenceOption} for the normalized type. */
 export type GraphQLReferenceDataResponse = {
 	data?: {
 		GlideLayout_Query?: {
@@ -478,6 +552,7 @@ export type GraphQLReferenceDataResponse = {
 	errors?: GraphQLError[];
 };
 
+/** @internal Wire shape nested in {@link GraphQLReferenceDataResponse}. */
 export type ReferenceDataRetriever = {
 	totalCount: number;
 	recentCount: number;
@@ -488,6 +563,7 @@ export type ReferenceDataRetriever = {
 	referenceDataList: ReferenceDataRecord[];
 };
 
+/** @internal Wire row shape — see {@link ReferenceOption} for the normalized type. */
 export type ReferenceDataRecord = {
 	sysId: string;
 	/** Display value — the referenceKey field's value (e.g. user's name). */

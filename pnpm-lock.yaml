@@ -66,6 +66,9 @@ catalogs:
     jsdom:
       specifier: 29.1.1
       version: 29.1.1
+    markdown-autodocs:
+      specifier: 1.0.133
+      version: 1.0.133
     playwright:
       specifier: 1.61.1
       version: 1.61.1
@@ -96,6 +99,12 @@ catalogs:
     tsup:
       specifier: 8.5.1
       version: 8.5.1
+    tsx:
+      specifier: 4.23.9
+      version: 4.23.9
+    typedoc:
+      specifier: 0.28.20
+      version: 0.28.20
     typescript:
       specifier: 6.0.3
       version: 6.0.3
@@ -287,9 +296,18 @@ importers:
       jsdom:
         specifier: 29.1.1
         version: 29.1.1
+      markdown-autodocs:
+        specifier: 'catalog:'
+        version: 1.0.133(encoding@0.1.13)
       tsup:
         specifier: 'catalog:'
         version: 8.5.1(@swc/core@1.15.43)(postcss@8.5.15)(tsx@4.23.9)(typescript@6.0.3)(yaml@2.9.0)
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.9
+      typedoc:
+        specifier: 'catalog:'
+        version: 0.28.20(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -440,7 +458,7 @@ importers:
         specifier: 'catalog:'
         version: 29.1.1
       markdown-autodocs:
-        specifier: 1.0.133
+        specifier: 'catalog:'
         version: 1.0.133(encoding@0.1.13)
       playwright:
         specifier: 'catalog:'
@@ -458,10 +476,10 @@ importers:
         specifier: 'catalog:'
         version: 8.5.1(@swc/core@1.15.43)(postcss@8.5.15)(tsx@4.23.9)(typescript@6.0.3)(yaml@2.9.0)
       tsx:
-        specifier: 4.23.9
+        specifier: 'catalog:'
         version: 4.23.9
       typedoc:
-        specifier: 0.28.20
+        specifier: 'catalog:'
         version: 0.28.20(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'

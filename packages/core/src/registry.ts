@@ -20,11 +20,13 @@
 import type { JSONSchema7 } from "json-schema";
 import type { Tester, UIOptions } from "./context";
 
+/** @category Widget Registry */
 export type WidgetEntry<W> = {
 	tester: Tester;
 	widget: W;
 };
 
+/** @category Widget Registry */
 export class WidgetRegistry<W> {
 	private entries: WidgetEntry<W>[] = [];
 	private fallback: W | null = null;
@@ -61,21 +63,48 @@ export class WidgetRegistry<W> {
 
 /* ─── helpers for building testers ─── */
 
+/**
+ * Build a {@link Tester} that matches a schema's JSON Schema `type` (e.g.
+ * `"string"`, `"boolean"`). Ranks 5 — a type-specific default.
+ *
+ * @category Widget Registry
+ */
 export const matchType =
 	(t: string): Tester =>
 	(schema) =>
 		schema?.type === t ? 5 : false;
 
+/**
+ * Build a {@link Tester} that matches a schema's `format` keyword (e.g.
+ * `"date"`, `"email"`). Ranks 10 — a format-specific default.
+ *
+ * @category Widget Registry
+ */
 export const matchFormat =
 	(f: string): Tester =>
 	(schema) =>
 		typeof schema?.format === "string" && schema.format === f ? 10 : false;
 
+/**
+ * Build a {@link Tester} that matches a field whose UI Schema explicitly
+ * sets `ui:widget` to this name. Ranks 20 — high enough to override a
+ * type/format default, but tied with every other explicit override (see
+ * {@link Tester}'s rank ladder for what that means for registration order).
+ *
+ * @category Widget Registry
+ */
 export const matchUiWidget =
 	(name: string): Tester =>
 	(_schema, ui) =>
 		ui?.["ui:widget"] === name ? 20 : false;
 
+/**
+ * Build a {@link Tester} that matches a schema carrying this custom
+ * keyword, regardless of its value (e.g. `x-snc-reference`). Ranks 50 —
+ * a custom-keyword marker, above every default and explicit `ui:widget`.
+ *
+ * @category Widget Registry
+ */
 export const matchKeyword =
 	(k: string): Tester =>
 	(schema) =>

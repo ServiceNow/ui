@@ -168,7 +168,6 @@ The buckets, placements and options, as configured through `messageOptions`:
 | `MessagePlacement` | `'top' \| 'bottom' \| 'actionbar' \| 'toast' \| 'hidden'` | Where a message renders. `'hidden'` means no renderer receives it. |
 | `MessageLevel` | `'info' \| 'warning' \| 'error'` |  |
 | `MessageOperation` | `'load' \| 'validate' \| 'save' \| 'delete' \| 'ui-action'` | What produced a message. Not used to pick a placement — it's the handle `onMessage` matches on. |
-| `FormMessageEvent` | `FormMessage & { preventDefault: () => void; setDisplay: (placement: MessagePlacement) => void }` | Passed to `onMessage` once per published message. |
 
 ### `MessageInput`
 
@@ -194,6 +193,18 @@ A message as stored and returned: render-ready.
 | `text` | `string` | Yes | - |  |
 | `detail` | `string` | No | - |  |
 | `displayOverride` | `MessagePlacement` | No | - | Set by `onMessage`; wins over the bucket's `display` option. |
+
+### `FormMessageEvent`
+
+Passed to `onMessage` once per published message.
+
+Also accepts every field of `FormMessage`.
+
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preventDefault` | `() => void` | Yes | - | Drop the message. It is never stored and no renderer sees it. |
+| `setDisplay` | `(placement: MessagePlacement) => void` | Yes | - | Send it somewhere other than its bucket's placement. |
 
 ### `BucketOptions`
 

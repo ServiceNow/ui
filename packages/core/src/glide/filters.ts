@@ -19,6 +19,8 @@ import type { ListRecord } from "./types";
  * A column-filter operator. Mirrors the operators offered in a list's header
  * filter row (`is`, `contains`, `is empty`, …). The two `empty` operators are
  * unary — they need no value.
+ *
+ * @category List API
  */
 export type ListFilterOperator =
 	| "is"
@@ -35,13 +37,23 @@ export type ListFilterOperator =
  * One column's active filter: an operator and (for non-unary operators) a
  * value. For `in`, `value` is a comma-joined list of raw values (e.g. the
  * choice codes picked from a column's multi-select filter, `"1,2"`).
+ *
+ * @category List API
  */
 export type ListFilter = { operator: ListFilterOperator; value: string };
 
-/** Active filters keyed by field name. */
+/**
+ * Active filters keyed by field name.
+ *
+ * @category List API
+ */
 export type ListFilters = Record<string, ListFilter>;
 
-/** Catalogue entry describing one operator. */
+/**
+ * Catalogue entry describing one operator.
+ *
+ * @category List API
+ */
 export type ListFilterOperatorDef = {
 	value: ListFilterOperator;
 	/** Human label for the operator (menu text). */
@@ -60,7 +72,11 @@ export type ListFilterOperatorDef = {
 	hidden?: boolean;
 };
 
-/** Operator catalogue, in menu order. Matches the platform list filter row. */
+/**
+ * Operator catalogue, in menu order. Matches the platform list filter row.
+ *
+ * @category List API
+ */
 export const LIST_FILTER_OPERATORS: ListFilterOperatorDef[] = [
 	{ value: "is", label: "is", query: "=" },
 	{ value: "isnot", label: "is not", query: "!=" },
@@ -82,14 +98,22 @@ const OPERATOR_BY_VALUE = new Map(
 	LIST_FILTER_OPERATORS.map((op) => [op.value, op]),
 );
 
-/** Look up an operator's definition (label / query token / unary). */
+/**
+ * Look up an operator's definition (label / query token / unary).
+ *
+ * @category List API
+ */
 export function getListFilterOperator(
 	value: ListFilterOperator,
 ): ListFilterOperatorDef | undefined {
 	return OPERATOR_BY_VALUE.get(value);
 }
 
-/** The operator a freshly-opened filter defaults to (matches the platform). */
+/**
+ * The operator a freshly-opened filter defaults to (matches the platform).
+ *
+ * @category List API
+ */
 export const DEFAULT_LIST_FILTER_OPERATOR: ListFilterOperator = "contains";
 
 /**
@@ -97,6 +121,8 @@ export const DEFAULT_LIST_FILTER_OPERATOR: ListFilterOperator = "contains";
  * operator (`is empty` / `is not empty`) always does; a value operator does only
  * once its value is non-blank. Only applied filters build query clauses or take
  * part in matching.
+ *
+ * @category List API
  */
 export function isListFilterActive(
 	filter: ListFilter | undefined,
@@ -111,6 +137,9 @@ export function isListFilterActive(
  * `short_descriptionLIKEemail^priority=1`. Composed onto the base query so
  * filtering happens server-side alongside sort/group. Inactive (blank-value)
  * filters are skipped.
+ *
+ * @internal Server-side query-string encoder — see {@link recordMatchesFilters}
+ * for the client-side equivalent consumers should reach for.
  */
 export function buildFilterQuery(filters: ListFilters): string {
 	const clauses: string[] = [];
@@ -131,6 +160,8 @@ export function buildFilterQuery(filters: ListFilters): string {
  * satisfies every applied filter. Text operators match against both the raw
  * value and the display value (case-insensitive); the `empty` operators test
  * the raw stored value.
+ *
+ * @category List API
  */
 export function recordMatchesFilters(
 	record: ListRecord,

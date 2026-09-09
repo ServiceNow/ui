@@ -63,6 +63,9 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 /**
  * Build the form's initial `data` object — one entry per record value,
  * coerced to the right JS type via the matching element's dictionary.
+ *
+ * @internal {@link loadGlideForm} already does this — only useful when
+ * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function recordValuesToData(
 	recordValues: RecordValue[],
@@ -89,6 +92,9 @@ export function recordValuesToData(
  * Per-field display values, keyed by element name. Used by the reference
  * widget (and others) to show the resolved label instead of the raw
  * sys_id / coded value.
+ *
+ * @internal {@link loadGlideForm} already does this — only useful when
+ * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function recordValuesToDisplayValues(
 	recordValues: RecordValue[],

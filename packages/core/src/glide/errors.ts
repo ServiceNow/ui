@@ -19,7 +19,11 @@
 import type { ValidationFormMessage } from "../validation/engine";
 import { readSessionMessages } from "./messages";
 
-/** What kind of failure this was, for callers that branch on it. */
+/**
+ * What kind of failure this was, for callers that branch on it.
+ *
+ * @category Form API
+ */
 export type GlideWriteErrorKind =
 	/** A business rule aborted the operation (`setAbortAction` / Abort action). */
 	| "business-rule-abort"
@@ -33,6 +37,7 @@ export type GlideWriteErrorKind =
 	| "transport"
 	| "unknown";
 
+/** @category Form API */
 export type GlideWriteError = {
 	kind: GlideWriteErrorKind;
 	/**
@@ -206,6 +211,8 @@ function classify(
  * Turn anything thrown by a write call into a {@link GlideWriteError}. Never
  * throws, and never loses the original value (it's kept on `cause`), so it is
  * safe to call in a `catch` without further guarding.
+ *
+ * @category Form API
  */
 export function toGlideWriteError(err: unknown): GlideWriteError {
 	// Already normalized (e.g. rethrown through two layers) — pass it through
@@ -268,6 +275,8 @@ function isGlideWriteError(value: unknown): value is GlideWriteError {
  *
  * `message` is the user-safe text, not the axios string — that alone fixes the
  * reported symptom for any caller that only ever reads `err.message`.
+ *
+ * @category Form API
  */
 export class GlideWriteFailure extends Error {
 	readonly glideError: GlideWriteError;
@@ -282,6 +291,8 @@ export class GlideWriteFailure extends Error {
 /**
  * Normalize and rethrow. Used by the write helpers in `api.ts` so every failed
  * write surfaces the same shape.
+ *
+ * @category Form API
  */
 export function throwGlideWriteError(err: unknown): never {
 	// Rethrow an already-wrapped failure as-is, so its original stack survives

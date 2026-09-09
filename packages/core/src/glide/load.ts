@@ -37,6 +37,7 @@ import {
 } from "./transform";
 import type { DataLookupField, FieldMessage, FormMessage } from "./types";
 
+/** @category Form API */
 export type LoadGlideFormResult = {
 	schema: JSONSchema7;
 	ui: UISchema;
@@ -59,6 +60,7 @@ export type LoadGlideFormResult = {
 	actions: FormActionsResult | null;
 };
 
+/** @category Form API */
 export type LoadGlideFormMeta = {
 	sysId: string;
 	/** Optimistic-concurrency token. Send back on save to detect write conflicts. */
@@ -71,12 +73,15 @@ export type LoadGlideFormMeta = {
 	encodedRecord: string;
 };
 
+/** @category Form API */
 export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId"> &
 	RequestOptions;
 
 /**
  * Fetch the schema + layout + record values for a Glide table (and
  * optionally a record). Omit `sysId` to request the empty form layout
+ *
+ * @category Form API
  */
 export async function loadGlideForm(
 	table: string,
@@ -124,6 +129,8 @@ export async function loadGlideForm(
  * > non-empty mainly for an admin editing a record in another application's
  * > scope. A rule's `gs.addErrorMessage` is not reachable on the read path; it
  * > is reachable on the write path, via `readSessionMessages`.
+ *
+ * @category Form API
  */
 export function toFormMessages(
 	result: LoadGlideFormResult,
@@ -142,6 +149,7 @@ export function toFormMessages(
 	return messages;
 }
 
+/** @category Form API */
 export type ToFormMessagesOptions = {
 	/**
 	 * Reduce each message to its text content. On by default: a scope conflict

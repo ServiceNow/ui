@@ -19,13 +19,19 @@ import { fetchReferenceData, type ReferenceDataVariables } from "./api";
 import type { RequestOptions } from "./config";
 import type { ReferenceDataRecord } from "./types";
 
-/** Extension keyword the transform writes onto reference-field schemas. */
+/**
+ * Extension keyword the transform writes onto reference-field schemas.
+ *
+ * @category Schema Helpers
+ */
 export const REFERENCE_KEYWORD = "x-snc-reference";
 
 /**
  * Extension keyword marking a field's dictionary internal type (e.g.
  * `ph_number`), read by the validation engine's `dataTypeRule`. Written by
  * `transform.ts`.
+ *
+ * @category Schema Helpers
  */
 export const INTERNAL_TYPE_KEYWORD = "x-snc-internal-type";
 
@@ -33,10 +39,16 @@ export const INTERNAL_TYPE_KEYWORD = "x-snc-internal-type";
  * Extension keyword marking a field whose options depend on another field —
  * a dependent choice list or a reference field with a field-driven reference
  * qualifier. Written by `transform.ts` onto both kinds.
+ *
+ * @category Schema Helpers
  */
 export const DEPENDENT_KEYWORD = "x-snc-dependent";
 
-/** Shape of the `x-snc-dependent` extension on a dependent field's schema. */
+/**
+ * Shape of the `x-snc-dependent` extension on a dependent field's schema.
+ *
+ * @category Schema Helpers
+ */
 export type DependentExtension = {
 	/** Controlling field whose value scopes this field's options. */
 	field: string;
@@ -49,6 +61,8 @@ export type DependentExtension = {
  * Reads the `x-snc-dependent` extension; a consumer can watch the named field
  * and refresh this field's options (choices / reference matches) when it
  * changes.
+ *
+ * @category Schema Helpers
  */
 export function getDependentField(schema: JSONSchema7): string | null {
 	if (!schema || typeof schema !== "object") return null;
@@ -58,7 +72,11 @@ export function getDependentField(schema: JSONSchema7): string | null {
 	return typeof field === "string" && field ? field : null;
 }
 
-/** Shape of the `x-snc-reference` extension on a field's JSON Schema. */
+/**
+ * Shape of the `x-snc-reference` extension on a field's JSON Schema.
+ *
+ * @category Schema Helpers
+ */
 export type ReferenceExtension = {
 	table?: string;
 	displayField?: string;
@@ -66,7 +84,11 @@ export type ReferenceExtension = {
 	query?: string;
 };
 
-/** Where a reference field points and what column it displays. */
+/**
+ * Where a reference field points and what column it displays.
+ *
+ * @category Schema Helpers
+ */
 export type ReferenceTarget = {
 	/** Target table (e.g. `sys_user`). */
 	table: string;
@@ -74,7 +96,11 @@ export type ReferenceTarget = {
 	displayField: string;
 };
 
-/** The currently-stored value of a reference field. */
+/**
+ * The currently-stored value of a reference field.
+ *
+ * @category Form API
+ */
 export type ReferenceSelection = {
 	/** Record sys_id stored on the field. */
 	value: string;
@@ -82,7 +108,11 @@ export type ReferenceSelection = {
 	label: string;
 };
 
-/** A normalized, selectable reference option from a lookup. */
+/**
+ * A normalized, selectable reference option from a lookup.
+ *
+ * @category Form API
+ */
 export type ReferenceOption = {
 	/** Record sys_id — the value stored on the field when chosen. */
 	value: string;
@@ -92,7 +122,11 @@ export type ReferenceOption = {
 	fields: Record<string, string>;
 };
 
-/** Query/filter params that scope a reference lookup. */
+/**
+ * Query/filter params that scope a reference lookup.
+ *
+ * @category Schema Helpers
+ */
 export type ReferenceQueryParams = Pick<
 	ReferenceDataVariables,
 	| "query"
@@ -104,7 +138,11 @@ export type ReferenceQueryParams = Pick<
 
 /* ─── 1. target table + current value ─── */
 
-/** Read the raw `x-snc-reference` extension, or null if absent/malformed. */
+/**
+ * Read the raw `x-snc-reference` extension, or null if absent/malformed.
+ *
+ * @category Schema Helpers
+ */
 export function getReferenceExtension(
 	schema: JSONSchema7,
 ): ReferenceExtension | null {
@@ -116,6 +154,8 @@ export function getReferenceExtension(
 /**
  * The field's reference target. Returns null when the schema isn't a
  * reference field. `displayField` defaults to `name`.
+ *
+ * @category Schema Helpers
  */
 export function getReferenceTarget(
 	schema: JSONSchema7,
@@ -129,6 +169,8 @@ export function getReferenceTarget(
  * The field's current value, pairing the stored sys_id with its display
  * label. Returns null when there's no value. `displayValue` is the
  * server-resolved label (from the form layout's recordValues).
+ *
+ * @category Form API
  */
 export function getReferenceSelection(
 	value: unknown,
@@ -146,6 +188,8 @@ export function getReferenceSelection(
  * reference extension (its display field + any pre-applied query) and
  * merged with caller `overrides`. The server still applies the field's own
  * reference qualifier from (table, field) unless `ignoreRefQual` is set.
+ *
+ * @category Schema Helpers
  */
 export function getReferenceQueryParams(
 	schema: JSONSchema7,
@@ -163,6 +207,7 @@ export function getReferenceQueryParams(
 
 /* ─── 3. async lookup ─── */
 
+/** @category Form API */
 export type LookupReferencesOptions = {
 	/** Parent record table (e.g. `sc_req_item`). */
 	table: string;
@@ -191,6 +236,8 @@ export type LookupReferencesOptions = {
  * passed through verbatim so ServiceNow's wildcard semantics are honored —
  * a leading `*` (e.g. `*abel`) performs a "contains" search, otherwise it's
  * "starts with". Returns the matched records mapped to {@link ReferenceOption}.
+ *
+ * @category Form API
  */
 export async function lookupReferences(
 	options: LookupReferencesOptions,
@@ -227,6 +274,9 @@ export async function lookupReferences(
  * sees it as emptied rather than reverting to the saved value. (Fields that
  * were never set aren't present in `data`, so this doesn't flood the payload.)
  * Returns `undefined` when there's nothing to send, so callers can omit it.
+ *
+ * @internal Wire-format helper — callers pass form state and let the fetcher
+ * serialize it; this is exported for adapter authors, not the normal path.
  */
 export function serializeReferenceChanges(
 	data: Record<string, unknown> | undefined,
@@ -240,7 +290,13 @@ export function serializeReferenceChanges(
 	return Object.keys(changes).length ? JSON.stringify(changes) : undefined;
 }
 
-/** Map a raw reference record to a normalized option. */
+/**
+ * Map a raw reference record to a normalized option.
+ *
+ * @internal Wire-format helper — {@link lookupReferences} already applies
+ * this to every record it returns; exported for adapter authors working
+ * directly against {@link fetchReferenceData}'s raw payload.
+ */
 export function toReferenceOption(
 	record: ReferenceDataRecord,
 ): ReferenceOption {

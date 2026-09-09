@@ -83,6 +83,7 @@ import type {
 
 // `sn-http-request` ships without TypeScript types today; declared as a
 // loose factory contract here. Tighten when upstream ships d.ts.
+/** @category Glide Config */
 export type SnHttpClient = {
 	request: (
 		url: string,
@@ -92,7 +93,11 @@ export type SnHttpClient = {
 	) => Promise<any>;
 };
 
-/** Per-request options handed to the client. */
+/**
+ * Per-request options handed to the client.
+ *
+ * @category Glide Config
+ */
 export type SnHttpRequestOptions = {
 	headers?: Record<string, unknown>;
 	params?: Record<string, unknown>;
@@ -153,6 +158,7 @@ async function instanceRequest(
 	});
 }
 
+/** @category Form API */
 export type FormQueryVariables = {
 	table: string;
 	sysId?: string;
@@ -164,7 +170,12 @@ export type FormQueryVariables = {
 	skipRelatedListEval?: boolean;
 } & RequestOptions;
 
-/** Combined result of one form round-trip: the layout plus data-lookup fields. */
+/**
+ * Combined result of one form round-trip: the layout plus data-lookup fields.
+ *
+ * @internal Only produced by {@link fetchFormData}, itself internal — see
+ * {@link loadGlideForm} for the public equivalent.
+ */
 export type FetchFormDataResult = {
 	layout: FormLayout;
 	/** Fields driven by data-lookup definitions (empty when the table has none). */
@@ -182,6 +193,9 @@ export type FetchFormDataResult = {
  * One round-trip to fetch schema + record + layout, plus the data-lookup field
  * map (sibling `GlideDataLookupQuery_Query.dataLookup`). Throws on GraphQL
  * errors or when `formLayout` is missing from the response.
+ *
+ * @internal Lower-level than {@link loadGlideForm}, which wraps this — reach
+ * for that instead unless bypassing the loader entirely.
  */
 export async function fetchFormData(
 	variables: FormQueryVariables,
@@ -261,6 +275,9 @@ export async function fetchFormData(
 /**
  * Fetch just the form layout (schema + record + metadata). Thin wrapper over
  * {@link fetchFormData} for callers that don't need the data-lookup field map.
+ *
+ * @internal Lower-level than {@link loadGlideForm} — reach for that instead
+ * unless bypassing the loader entirely.
  */
 export async function fetchFormLayout(
 	variables: FormQueryVariables,
@@ -270,7 +287,11 @@ export async function fetchFormLayout(
 
 /* ─── data lookup (derived field recompute) ─── */
 
-/** One field of the serialized form, as the data-lookup endpoint expects it. */
+/**
+ * One field of the serialized form, as the data-lookup endpoint expects it.
+ *
+ * @category Form API
+ */
 export type SerializedFormField = {
 	name: string;
 	value: string;
@@ -281,6 +302,9 @@ export type SerializedFormField = {
  * Serialize the form's current values into the field array the data-lookup
  * endpoint expects — `[{ name, value, displayValue }]`. `displayValue` falls
  * back to the stringified value when no resolved label is known.
+ *
+ * @internal Wire-format helper — callers pass form state and let the fetcher
+ * serialize it; this is exported for adapter authors, not the normal path.
  */
 export function serializeFormFields(
 	data: Record<string, unknown>,
@@ -292,6 +316,7 @@ export function serializeFormFields(
 	});
 }
 
+/** @category Form API */
 export type RunDataLookupParams = {
 	/** The data-lookup definition's sys_id (from {@link DataLookupField}). */
 	definitionSysId: string;
@@ -310,6 +335,8 @@ export type RunDataLookupParams = {
  * return the fields it recomputed (e.g. `priority` from `impact` + `urgency`).
  * POSTs to the platform's `/api/now/ui/datalookup/{sysId}` endpoint — the same
  * call the platform form makes. Returns an empty array when nothing was set.
+ *
+ * @category Form API
  */
 export async function runDataLookup(
 	params: RunDataLookupParams,
@@ -348,6 +375,7 @@ function assertWriteSucceeded(body: unknown): void {
 
 /* ─── single-record writes ─── */
 
+/** @category Form API */
 export type UpdateRecordOptions = {
 	table: string;
 	sysId: string;
@@ -368,6 +396,8 @@ export type UpdateRecordOptions = {
  *
  * The body also carries any message a rule pushed — read it with
  * `readSessionMessages`, or let {@link saveRecord} do it.
+ *
+ * @category Form API
  */
 export async function updateRecord(
 	options: UpdateRecordOptions,
@@ -388,6 +418,7 @@ export async function updateRecord(
 	}
 }
 
+/** @category Form API */
 export type InsertRecordOptions = {
 	table: string;
 	payload: Record<string, unknown>;
@@ -400,6 +431,8 @@ export type InsertRecordOptions = {
  *
  * Returns the created record (`record.sys_id` is the new id) *and* what the
  * rules that ran said.
+ *
+ * @category Form API
  */
 export async function insertRecord(options: InsertRecordOptions): Promise<{
 	record: { sys_id?: string } & Record<string, unknown>;
@@ -424,6 +457,7 @@ export async function insertRecord(options: InsertRecordOptions): Promise<{
 	}
 }
 
+/** @category Form API */
 export type DeleteRecordOptions = {
 	table: string;
 	sysId: string;
@@ -438,6 +472,8 @@ export type DeleteRecordOptions = {
  *
  * A rule can also narrate a delete it allowed — read those off the resolved
  * body with `readSessionMessages`.
+ *
+ * @category Form API
  */
 export async function deleteRecord(
 	options: DeleteRecordOptions,
@@ -468,6 +504,8 @@ export async function deleteRecord(
  * business rules ran, so a rule that quietly replaced a value shows up as a
  * difference. That difference is the only signal for it: the write itself
  * answers `200`.
+ *
+ * @category Form API
  */
 export type FieldWriteError = {
 	field: string;
@@ -479,6 +517,7 @@ export type FieldWriteError = {
 	submitted?: string;
 };
 
+/** @category Form API */
 export type SaveRecordResult = {
 	/** Set when the save inserted a new record. */
 	sysId?: string;
@@ -494,6 +533,7 @@ export type SaveRecordResult = {
 	serverMessages: ValidationFormMessage[];
 };
 
+/** @category Form API */
 export type SaveRecordOptions = {
 	/**
 	 * Fields to leave out of the comparison.
@@ -527,7 +567,11 @@ export type SaveRecordOptions = {
 	baseline?: Record<string, unknown>;
 } & RequestOptions;
 
-/** Dictionary types whose value is stored outside the record's own column. */
+/**
+ * Dictionary types whose value is stored outside the record's own column.
+ *
+ * @category Form API
+ */
 export function isJournalInternalType(
 	internalType: string | undefined,
 ): boolean {
@@ -567,6 +611,8 @@ const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;
  * Textual only — deliberately not parsed to an instant, since interpreting
  * either side in the wrong zone would invent a difference rather than resolve
  * one. Returns `undefined` for anything that isn't a date/time.
+ *
+ * @internal Used internally when comparing submitted vs. saved values.
  */
 export function canonicalDateTime(text: string): string | undefined {
 	const parts = DATE_TIME_TEXT.exec(text);
@@ -650,6 +696,13 @@ function reconcileSubmitted(
  * Values a rule set that we never submitted are deliberately not reported here:
  * they aren't errors, and a caller that wants them should re-read the record
  * (which is what the table-mode form does after every save).
+ *
+ * Pass `""` or `"-1"` for `sysId` to create a new record — this dispatches to
+ * {@link insertRecord} internally; any other value dispatches to
+ * {@link updateRecord}. Prefer this over calling either directly: it's the
+ * one place that does the partial-write reconciliation above for both.
+ *
+ * @category Form API
  */
 export async function saveRecord(
 	table: string,
@@ -715,10 +768,18 @@ export async function saveRecord(
 
 /* ─── form UI actions (GlideLitActions) ─── */
 
-/** Visual style hint the platform attaches to a UI action. */
+/**
+ * Visual style hint the platform attaches to a UI action.
+ *
+ * @category Form API
+ */
 export type FormActionStyle = "primary" | "destructive" | null;
 
-/** A single UI action, normalized from the GraphQL response. */
+/**
+ * A single UI action, normalized from the GraphQL response.
+ *
+ * @category Form API
+ */
 export type FormActionRecord = {
 	/** UI Action sys_id — the id to POST when executing a server action. */
 	id: string;
@@ -734,13 +795,18 @@ export type FormActionRecord = {
 	formStyle: FormActionStyle;
 };
 
-/** Server-grouped UI actions for a record. */
+/**
+ * Server-grouped UI actions for a record.
+ *
+ * @category Form API
+ */
 export type FormActionsResult = {
 	buttons: FormActionRecord[];
 	links: FormActionRecord[];
 	contextMenu: FormActionRecord[];
 };
 
+/** @category Form API */
 export type FormActionsVariables = {
 	/** Table to read actions for (e.g. `incident`). */
 	table: string;
@@ -819,6 +885,8 @@ function mapUiActionsResult(ui: {
  *
  * Returns actions grouped into `buttons` / `links` / `contextMenu`. Throws only
  * on a transport error or when *both* backends error.
+ *
+ * @category Form API
  */
 export async function fetchFormActions(
 	variables: FormActionsVariables,
@@ -883,7 +951,11 @@ export async function fetchFormActions(
 	return EMPTY_ACTIONS;
 }
 
-/** Result of running a server UI action. */
+/**
+ * Result of running a server UI action.
+ *
+ * @category Form API
+ */
 export type ExecuteFormActionResult = {
 	/** What the server did with the record. */
 	operation?: "insert" | "update" | "delete";
@@ -897,6 +969,7 @@ export type ExecuteFormActionResult = {
 	};
 };
 
+/** @category Form API */
 export type ExecuteFormActionParams = {
 	/** UI Action sys_id (from {@link FormActionRecord.id}). */
 	actionId: string;
@@ -919,6 +992,8 @@ export type ExecuteFormActionParams = {
  *
  * The request body uses the `{ name, value, displayValue }` serialization (same
  * as the data-lookup endpoint) — confirmed against a live instance.
+ *
+ * @category Form API
  */
 export async function executeFormAction(
 	params: ExecuteFormActionParams,
@@ -958,6 +1033,7 @@ export async function executeFormAction(
 
 /* ─── record list (GlideListLayout GraphQL) ─── */
 
+/** @category List API */
 export type RecordListVariables = {
 	/** Table to read (e.g. `incident`). */
 	table: string;
@@ -1001,6 +1077,7 @@ export type RecordListVariables = {
 	filters?: ListFilters;
 } & RequestOptions;
 
+/** @category List API */
 export type RecordListResult = {
 	records: ListRecord[];
 	/** Total matching rows, when the platform returns a count. */
@@ -1037,6 +1114,9 @@ export type RecordListResult = {
  *
  * Ordering rides in the `query` arg as a sysparm `ORDERBY` clause (server-side
  * sort); `count` is the total. Same-origin, `X-UserToken`-authenticated.
+ *
+ * @internal Lower-level than {@link loadGlideList}, which wraps this — reach
+ * for that instead unless bypassing the loader entirely.
  */
 export async function fetchRecordList(
 	variables: RecordListVariables,
@@ -1218,7 +1298,11 @@ function toListColumn(def: RecordListColumnDef): ListColumn {
 
 /* ─── available columns picker (fieldNameListDataRetriever + personalize_columns) ─── */
 
-/** One field a table's list layout could show, independent of what's currently displayed. */
+/**
+ * One field a table's list layout could show, independent of what's currently displayed.
+ *
+ * @category List API
+ */
 export type AvailableColumn = {
 	/** Field name — dot-walked for a related-table field (e.g. `model.display_name`). */
 	field: string;
@@ -1230,6 +1314,7 @@ export type AvailableColumn = {
 	referenceTable?: string;
 };
 
+/** @category List API */
 export type FetchAvailableColumnsVariables = {
 	/** Table to list fields for (e.g. `incident`). */
 	table: string;
@@ -1247,6 +1332,8 @@ export type FetchAvailableColumnsVariables = {
  * POSTs the `snListSelector` operation to `/api/now/graphql`. `table` is sent
  * as `referenceFieldTableName`, with `tableName` left blank — see
  * {@link SN_FIELD_NAME_LIST_QUERY}.
+ *
+ * @category List API
  */
 export async function fetchAvailableColumns(
 	variables: FetchAvailableColumnsVariables,
@@ -1288,6 +1375,7 @@ export async function fetchAvailableColumns(
 	);
 }
 
+/** @category List API */
 export type SaveListColumnsVariables = {
 	/** Table whose column preference is being saved. */
 	table: string;
@@ -1303,6 +1391,8 @@ export type SaveListColumnsVariables = {
  * field list as `sysparm_fields` (comma-joined, order preserved). A later
  * `getListLayout` fetch with no explicit `columns` override picks up this
  * preference as its default.
+ *
+ * @category List API
  */
 export async function saveListColumns(
 	variables: SaveListColumnsVariables,
@@ -1325,6 +1415,8 @@ export async function saveListColumns(
  * Variables for the reference typeahead. `table` + `field` identify the
  * reference field on the parent record; the server resolves the target
  * table and applies the field's reference qualifier itself.
+ *
+ * @category Form API
  */
 export type ReferenceDataVariables = {
 	/** Parent record's table (e.g. `sc_req_item`). */
@@ -1357,6 +1449,9 @@ export type ReferenceDataVariables = {
  * Run the reference field lookup. Returns the raw `referenceDataRetriever`
  * payload (recent + matched lists). Throws on GraphQL errors or a missing
  * payload. See {@link ReferenceDataVariables} for `chars` / `*` semantics.
+ *
+ * @internal Raw wire fetch — see {@link lookupReferences} for the normalized,
+ * `ReferenceOption`-returning entry point most callers want.
  */
 export async function fetchReferenceData(
 	variables: ReferenceDataVariables,
@@ -1408,6 +1503,7 @@ export async function fetchReferenceData(
 
 /* ─── dependent choice list (choiceDataRetriever GraphQL) ─── */
 
+/** @category List API */
 export type ChoiceDataVariables = {
 	/** Table the field belongs to (e.g. `incident`). */
 	table: string;
@@ -1428,6 +1524,8 @@ export type ChoiceDataVariables = {
  * value carried in `serializedChanges`. Used to refresh a dependent choice
  * field's options when its controlling field changes (e.g. `subcategory`
  * after `category` is picked). Returns the choices as {@link ChoiceDataOption}.
+ *
+ * @category List API
  */
 export async function fetchChoiceData(
 	variables: ChoiceDataVariables,
@@ -1467,6 +1565,7 @@ export async function fetchChoiceData(
 	return retriever.choice ?? [];
 }
 
+/** @category List API */
 export type TableChoiceOptionsVariables = {
 	/** Table the choice list is scoped to (e.g. `incident`). */
 	table: string;
@@ -1489,6 +1588,8 @@ export type TableChoiceOptionsVariables = {
  * Returns `[]` when the table has no override of its own (the common case,
  * e.g. `incident.priority` — only `task` defines it) — callers should fall
  * back to {@link fetchChoiceData} in that case; see {@link fetchListFilterChoiceOptions}.
+ *
+ * @category List API
  */
 export async function fetchTableChoiceOptions(
 	variables: TableChoiceOptionsVariables,
@@ -1515,6 +1616,8 @@ export async function fetchTableChoiceOptions(
  * the field's declaring-table list ({@link fetchChoiceData}) when the table
  * has no override. Together these resolve the same choice list the platform
  * actually displays, whichever table defines it.
+ *
+ * @category List API
  */
 export async function fetchListFilterChoiceOptions(
 	variables: TableChoiceOptionsVariables,
@@ -1524,6 +1627,7 @@ export async function fetchListFilterChoiceOptions(
 	return fetchChoiceData(variables);
 }
 
+/** @internal Only used by {@link fetchTableChoiceOptionsBatch}/{@link fetchListFilterChoiceOptionsBatch}. */
 export type TableChoiceOptionsBatchVariables = {
 	/** Table the choice lists are scoped to (e.g. `incident`). */
 	table: string;
@@ -1536,6 +1640,8 @@ export type TableChoiceOptionsBatchVariables = {
  * for every field at once (`elementIN<f1>,<f2>,...`) instead of one call per
  * field. Returns a map keyed by field name; a field with no table override
  * maps to `[]`, same as the single-field function.
+ *
+ * @internal Transport-optimization variant — see {@link fetchTableChoiceOptions}.
  */
 export async function fetchTableChoiceOptionsBatch(
 	variables: TableChoiceOptionsBatchVariables,
@@ -1565,6 +1671,7 @@ export async function fetchTableChoiceOptionsBatch(
 	return result;
 }
 
+/** @internal Only used by {@link fetchChoiceDataBatch}. */
 export type ChoiceDataBatchVariables = {
 	/** Table the fields belong to (e.g. `incident`). */
 	table: string;
@@ -1580,6 +1687,8 @@ export type ChoiceDataBatchVariables = {
  * Batched form of {@link fetchChoiceData}: aliases one `choiceDataRetriever`
  * selection per field into a single GraphQL POST instead of one round-trip
  * per field. Returns a map keyed by field name.
+ *
+ * @internal Transport-optimization variant — see {@link fetchChoiceData}.
  */
 export async function fetchChoiceDataBatch(
 	variables: ChoiceDataBatchVariables,
@@ -1668,6 +1777,8 @@ ${selections}
  * waste is bounded by the caller only including real choice-backed fields in
  * the first place (see `NowList`'s `isChoice`-gated field list), so it stays
  * small.
+ *
+ * @internal Transport-optimization variant — see {@link fetchListFilterChoiceOptions}.
  */
 export async function fetchListFilterChoiceOptionsBatch(
 	variables: TableChoiceOptionsBatchVariables,

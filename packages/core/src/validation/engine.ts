@@ -17,7 +17,11 @@ import type { FieldSpec } from "../walk";
 import { DATA_TYPE_VALIDATORS } from "./dataTypeRules";
 import { hasValue, isEditableField, validateFieldValue } from "./validate";
 
-/** Everything a rule needs to judge one field. */
+/**
+ * Everything a rule needs to judge one field.
+ *
+ * @category Validation Engine
+ */
 export type FieldContext = {
 	name: string;
 	schema: JSONSchema7;
@@ -35,20 +39,28 @@ export type FieldContext = {
  * A rule's verdict for a field. `errors` add to the field's messages;
  * `replace: true` discards any errors from earlier rules for that field (used
  * by a custom field rule that fully owns validation).
+ *
+ * @category Validation Engine
  */
 export type RuleOutcome = { errors?: string[]; replace?: boolean } | undefined;
 
-/** A single validation rule, run against every field. */
+/**
+ * A single validation rule, run against every field.
+ *
+ * @category Validation Engine
+ */
 export type FieldRule = {
 	name: string;
 	validate(ctx: FieldContext): RuleOutcome | Promise<RuleOutcome>;
 };
 
+/** @category Validation Engine */
 export type ValidationFormMessage = {
 	message: string;
 	level: "error" | "info" | "warning";
 };
 
+/** @category Validation Engine */
 export type ValidationResult = {
 	valid: boolean;
 	/** Field name → error messages. Only failing fields appear. */
@@ -57,6 +69,7 @@ export type ValidationResult = {
 	formMessages: ValidationFormMessage[];
 };
 
+/** @category Validation Engine */
 export interface ValidationEngine {
 	/** Insert a rule (runs after existing ones). Returns `this` for chaining. */
 	use(rule: FieldRule): this;
@@ -80,7 +93,12 @@ function labelFor(field: FieldSpec): string {
 	);
 }
 
-/** Build a {@link FieldContext} from a field spec and the current data. */
+/**
+ * Build a {@link FieldContext} from a field spec and the current data.
+ *
+ * @internal A custom {@link FieldRule} already receives a built `FieldContext`
+ * — this is for the engine's own per-field dispatch, not rule authors.
+ */
 export function toFieldContext(
 	field: FieldSpec,
 	data: Record<string, unknown>,
@@ -133,6 +151,8 @@ function toErrorArray(result: unknown): string[] {
 /**
  * Built-in data-type validation, keyed by dictionary internal type (see
  * {@link DATA_TYPE_VALIDATORS}). Seeded by default in every engine.
+ *
+ * @category Validation Engine
  */
 export function dataTypeRule(): FieldRule {
 	return {
@@ -147,10 +167,20 @@ export function dataTypeRule(): FieldRule {
 	};
 }
 
+/**
+ * What a {@link FieldValidateFn} can return: an error message, several, or
+ * nothing (valid).
+ *
+ * @category Validation Engine
+ */
 // biome-ignore lint/suspicious/noConfusingVoidType: a validator may return message(s) or nothing.
-type FieldValidateReturn = string | string[] | null | void;
+export type FieldValidateReturn = string | string[] | null | void;
 
-/** Callback for a per-field custom rule (see {@link customFieldRule}). */
+/**
+ * Callback for a per-field custom rule (see {@link customFieldRule}).
+ *
+ * @category Validation Engine
+ */
 export type FieldValidateFn = (input: {
 	value: unknown;
 	data: Record<string, unknown>;
@@ -161,6 +191,8 @@ export type FieldValidateFn = (input: {
  * A consumer's per-field validator (e.g. from `<NowField validate>`).
  * Calling `preventDefault()` marks the outcome authoritative — it discards the
  * built-in rules' errors for that field.
+ *
+ * @category Validation Engine
  */
 export function customFieldRule(
 	fieldName: string,
@@ -270,12 +302,18 @@ class Engine implements ValidationEngine {
 /**
  * Create an engine seeded with the default rules: mandatory, JSON-Schema
  * constraints, and built-in data-type validators.
+ *
+ * @category Validation Engine
  */
 export function createValidationEngine(): ValidationEngine {
 	return new Engine([mandatoryRule, jsonSchemaRule, dataTypeRule()]);
 }
 
-/** One-shot convenience: validate a form with a default engine. */
+/**
+ * One-shot convenience: validate a form with a default engine.
+ *
+ * @category Validation Engine
+ */
 export function validateForm(
 	fields: FieldSpec[],
 	data: Record<string, unknown>,

@@ -6,7 +6,11 @@
 import { isDisabled, isDisplayMode, isReadOnly, optionsOf } from "../schema";
 import type { FieldSpec } from "../walk";
 
-/** Empty string / whitespace / null / [] count as "no value". */
+/**
+ * Empty string / whitespace / null / [] count as "no value".
+ *
+ * @internal A one-off check most custom rules would just write inline.
+ */
 export function hasValue(value: unknown): boolean {
 	if (value == null) return false;
 	if (typeof value === "string") return value.trim() !== "";
@@ -14,7 +18,13 @@ export function hasValue(value: unknown): boolean {
 	return true;
 }
 
-/** A field the user cannot edit shouldn't be validated (they can't fix it). */
+/**
+ * A field the user cannot edit shouldn't be validated (they can't fix it).
+ *
+ * @internal Duplicates {@link isEditable}'s check over a `FieldSpec` instead
+ * of a `WidgetContext` — suppressed from the public reference pending
+ * consolidation, not a drop-in replacement for callers already on `isEditable`.
+ */
 export function isEditableField(field: FieldSpec): boolean {
 	return !isReadOnly(field) && !isDisabled(field) && !isDisplayMode(field);
 }
@@ -27,6 +37,8 @@ const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/;
  * Check a present value against its JSON-Schema constraints (`type` / `format`
  * / `pattern` / length / bounds / `enum`). Emptiness is handled separately by
  * the mandatory rule. Returns the violation messages, empty when valid.
+ *
+ * @category Validation Engine
  */
 export function validateFieldValue(field: FieldSpec, value: unknown): string[] {
 	const s = field.schema as {
