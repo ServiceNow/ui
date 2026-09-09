@@ -77,6 +77,7 @@ export {
 	type NowFormProps,
 	NowFormProvider,
 	type NowFormSchemaProps,
+	type NowFormSubmitEvent,
 	type NowFormTableProps,
 	type OfferedPlacement,
 	useFormActions,

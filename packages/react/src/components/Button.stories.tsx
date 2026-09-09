@@ -50,11 +50,11 @@ export default function Story() {
 `.trim(),
 });
 
-export const Danger: Story = {
+export const Negative: Story = {
 	args: { variant: "negative", children: "Delete" },
 };
 
-makeLiveEditStory(Danger, {
+makeLiveEditStory(Negative, {
 	availableImports,
 	code: `
 import React from "react";

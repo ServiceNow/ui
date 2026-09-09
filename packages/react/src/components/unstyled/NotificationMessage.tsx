@@ -59,8 +59,8 @@ export function NotificationMessage({
 	return (
 		<div
 			className={cx("ds-notification", `ds-notification--${level}`, className)}
-			// An error is the verdict on something the user is waiting for, so it
-			// interrupts. Anything else waits for a gap in speech.
+			// A negative outcome is the verdict on something the user is waiting
+			// for, so it interrupts. Anything else waits for a gap in speech.
 			role={level === "negative" ? "alert" : "status"}
 			{...rest}
 		>
