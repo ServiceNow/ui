@@ -10,7 +10,7 @@ import {
 import { useContext } from "react";
 import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
 import { FormContext } from "../components/FormContext";
-import { RadioGroup, RadioItem } from "../components/RadioGroup";
+import { RadioGroup, RadioGroupItem } from "../components/RadioGroup";
 import { ReadOnlyValue } from "../components/ReadOnlyValue";
 import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
@@ -87,7 +87,11 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					{options
 						.filter((opt) => opt.value !== "")
 						.map((opt) => (
-							<RadioItem key={opt.value} value={opt.value} label={opt.label} />
+							<RadioGroupItem
+								key={opt.value}
+								value={opt.value}
+								label={opt.label}
+							/>
 						))}
 				</RadioGroup>
 			)}

@@ -38,15 +38,15 @@ describe("Input", () => {
 		});
 	});
 
-	describe("leadingAffix", () => {
+	describe("startIcon", () => {
 		it("wraps input in ds-input-wrap", () => {
-			const { container } = render(<Input leadingAffix={<span>$</span>} />);
+			const { container } = render(<Input startIcon={<span>$</span>} />);
 			expect(container.querySelector(".ds-input-wrap")).toBeInTheDocument();
 		});
 
 		it("renders leading affix span", () => {
 			const { container } = render(
-				<Input leadingAffix={<span data-testid="lead">$</span>} />,
+				<Input startIcon={<span data-testid="lead">$</span>} />,
 			);
 			const affix = container.querySelector(".ds-input-wrap__affix--leading");
 			expect(affix).toBeInTheDocument();
@@ -54,22 +54,22 @@ describe("Input", () => {
 		});
 
 		it("does not render trailing affix span", () => {
-			const { container } = render(<Input leadingAffix={<span>$</span>} />);
+			const { container } = render(<Input startIcon={<span>$</span>} />);
 			expect(
 				container.querySelector(".ds-input-wrap__affix--trailing"),
 			).toBeNull();
 		});
 	});
 
-	describe("trailingAffix", () => {
+	describe("endIcon", () => {
 		it("wraps input in ds-input-wrap", () => {
-			const { container } = render(<Input trailingAffix={<span>kg</span>} />);
+			const { container } = render(<Input endIcon={<span>kg</span>} />);
 			expect(container.querySelector(".ds-input-wrap")).toBeInTheDocument();
 		});
 
 		it("renders trailing affix span", () => {
 			const { container } = render(
-				<Input trailingAffix={<span data-testid="trail">kg</span>} />,
+				<Input endIcon={<span data-testid="trail">kg</span>} />,
 			);
 			const affix = container.querySelector(".ds-input-wrap__affix--trailing");
 			expect(affix).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("Input", () => {
 		});
 
 		it("does not render leading affix span", () => {
-			const { container } = render(<Input trailingAffix={<span>kg</span>} />);
+			const { container } = render(<Input endIcon={<span>kg</span>} />);
 			expect(
 				container.querySelector(".ds-input-wrap__affix--leading"),
 			).toBeNull();
@@ -87,7 +87,7 @@ describe("Input", () => {
 	describe("both affixes", () => {
 		it("renders both leading and trailing affix spans", () => {
 			const { container } = render(
-				<Input leadingAffix={<span>$</span>} trailingAffix={<span>kg</span>} />,
+				<Input startIcon={<span>$</span>} endIcon={<span>kg</span>} />,
 			);
 			expect(
 				container.querySelector(".ds-input-wrap__affix--leading"),

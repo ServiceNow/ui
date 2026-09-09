@@ -208,17 +208,6 @@ describe("NowList — data mode", () => {
 		expect(rows[1]).not.toHaveAttribute("tabindex");
 	});
 
-	it("uses getRowKey when provided", () => {
-		render(
-			<NowList
-				records={records}
-				columns={[{ field: "number" }]}
-				getRowKey={(r) => `key-${r.sysId}`}
-			/>,
-		);
-		expect(screen.getByRole("table")).toBeInTheDocument();
-	});
-
 	it("respects column label override", () => {
 		render(
 			<NowList

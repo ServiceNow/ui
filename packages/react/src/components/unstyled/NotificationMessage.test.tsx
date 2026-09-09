@@ -3,21 +3,21 @@ import { describe, expect, it, vi } from "vitest";
 import { NotificationMessage, NotificationStack } from "./NotificationMessage";
 
 describe("NotificationMessage", () => {
-	it("renders its text at info level by default", () => {
+	it("renders its text at neutral level by default", () => {
 		const { container } = render(
 			<NotificationMessage>Linked tasks were reassigned.</NotificationMessage>,
 		);
 		const card = container.firstElementChild;
-		expect(card).toHaveClass("ds-notification", "ds-notification--info");
+		expect(card).toHaveClass("ds-notification", "ds-notification--neutral");
 		expect(
 			screen.getByText("Linked tasks were reassigned."),
 		).toBeInTheDocument();
 	});
 
 	it.each([
-		["error", "alert"],
-		["warning", "status"],
-		["info", "status"],
+		["negative", "alert"],
+		["caution", "status"],
+		["neutral", "status"],
 	] as const)("announces %s with role=%s", (level, role) => {
 		const { container } = render(
 			<NotificationMessage level={level}>Message</NotificationMessage>,

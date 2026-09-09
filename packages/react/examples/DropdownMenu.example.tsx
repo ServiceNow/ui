@@ -20,7 +20,7 @@ export default function Example() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" iconOnly aria-label="Record actions">
+				<Button variant="bare" iconOnly aria-label="Record actions">
 					<DotsHorizontalIcon />
 				</Button>
 			</DropdownMenuTrigger>
@@ -47,7 +47,7 @@ export default function Example() {
 				</DropdownMenuCheckboxItem>
 
 				<DropdownMenuSeparator />
-				<DropdownMenuItem variant="danger">Delete</DropdownMenuItem>
+				<DropdownMenuItem variant="negative">Delete</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

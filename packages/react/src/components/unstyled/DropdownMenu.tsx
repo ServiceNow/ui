@@ -44,24 +44,24 @@ export interface DropdownMenuItemProps
 	 */
 	shortcut?: React.ReactNode;
 	/**
-	 * `"danger"` styles the row as destructive.
-	 * @default "default"
+	 * `"negative"` styles the row as destructive.
+	 * @default "bare"
 	 */
-	variant?: "default" | "danger";
+	variant?: "bare" | "negative";
 }
 
 export const DropdownMenuItem = React.forwardRef<
 	HTMLDivElement,
 	DropdownMenuItemProps
 >(function DropdownMenuItem(
-	{ className, children, shortcut, variant = "default", ...rest },
+	{ className, children, shortcut, variant = "bare", ...rest },
 	ref,
 ) {
 	return (
 		<RadixDropdown.Item
 			ref={ref}
 			className={cx("ds-menu-item", className)}
-			data-variant={variant === "danger" ? "danger" : undefined}
+			data-variant={variant === "negative" ? "negative" : undefined}
 			{...rest}
 		>
 			{children}

@@ -17,11 +17,11 @@ type Story = StoryObj<typeof meta>;
 
 const availableImports = baseAvailableImports();
 
-export const Info: Story = {
+export const Neutral: Story = {
 	args: { children: "Linked tasks were reassigned." },
 };
 
-makeLiveEditStory(Info, {
+makeLiveEditStory(Neutral, {
 	availableImports,
 	code: `
 import React from "react";
@@ -33,14 +33,14 @@ export default function Story() {
 `.trim(),
 });
 
-export const Warning: Story = {
-	args: { level: "warning", children: "Two attachments were skipped." },
+export const Caution: Story = {
+	args: { level: "caution", children: "Two attachments were skipped." },
 };
 
-export const ErrorLevel: Story = {
-	name: "Error",
+export const NegativeLevel: Story = {
+	name: "Negative",
 	args: {
-		level: "error",
+		level: "negative",
 		children: "This claim is locked and may not be saved.",
 	},
 };
@@ -57,10 +57,10 @@ export const AllLevels: Story = {
 	render: () => (
 		<NotificationStack>
 			<NotificationMessage>Linked tasks were reassigned.</NotificationMessage>
-			<NotificationMessage level="warning">
+			<NotificationMessage level="caution">
 				Two attachments were skipped.
 			</NotificationMessage>
-			<NotificationMessage level="error">
+			<NotificationMessage level="negative">
 				This claim is locked and may not be saved.
 			</NotificationMessage>
 		</NotificationStack>

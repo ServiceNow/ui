@@ -183,14 +183,6 @@ export type NowListColumnsChangeEvent = {
 	preventDefault: () => void;
 };
 
-// The filter model — operators, query building, and record matching — lives in
-// `@servicenow/core-components` so the same semantics drive server-side (query)
-// and client-side (predicate) filtering. These aliases keep the public
-// `NowList*` names stable for consumers of the React package.
-export type NowListFilterOperator = ListFilterOperator;
-export type NowListFilter = ListFilter;
-export type NowListFilters = ListFilters;
-
 /**
  * How long to wait after the last keystroke before committing a filter value
  * server-side (table mode). Keeps typing from firing a fetch per character.
@@ -203,7 +195,7 @@ const FILTER_DEBOUNCE_MS = 300;
 const TOOLTIP_DELAY_MS = 300;
 
 /** Count the applied filters in a filter map (drives the toggle badge). */
-function activeFilterCount(filters: NowListFilters | undefined): number {
+function activeFilterCount(filters: ListFilters | undefined): number {
 	if (!filters) return 0;
 	let count = 0;
 	for (const key in filters) if (isListFilterActive(filters[key])) count++;
@@ -225,8 +217,6 @@ export type NowListCommonProps = {
 	caption?: React.ReactNode;
 	/** Called when a row is clicked or activated via keyboard. Makes rows interactive. */
 	onRowClick?: (record: ListRecord) => void;
-	/** Row key. Defaults to the record's sys_id (falling back to index). */
-	getRowKey?: (record: ListRecord, index: number) => string;
 	/**
 	 * Shown when there are zero rows.
 	 * @default "No records."
@@ -400,7 +390,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const [groupBy, setGroupBy] = React.useState<string | undefined>(
 		initialGroupBy,
 	);
-	const [filters, setFilters] = React.useState<NowListFilters>({});
+	const [filters, setFilters] = React.useState<ListFilters>({});
 	const [pageSize, setPageSize] = React.useState(defaultLimit);
 	const [offset, setOffset] = React.useState(0);
 	// The platform pages grouped results by a fixed server-side window (≈ its
@@ -420,7 +410,7 @@ function GlideBackedList(props: NowListTableProps) {
 	// Changing a filter re-queries server-side, so reset to the first page (the
 	// current offset may no longer exist in the narrowed result set). Pass `null`
 	// to clear a column's filter.
-	function handleFilterChange(field: string, filter: NowListFilter | null) {
+	function handleFilterChange(field: string, filter: ListFilter | null) {
 		setOffset(0);
 		setFilters((prev) => {
 			const next = { ...prev };
@@ -658,8 +648,8 @@ function DataList(props: NowListDataProps) {
 	);
 	// Filtering is client-side here too — narrow the rows before they reach the
 	// view (so grouping/paging see the filtered set).
-	const [filters, setFilters] = React.useState<NowListFilters>({});
-	function handleFilterChange(field: string, filter: NowListFilter | null) {
+	const [filters, setFilters] = React.useState<ListFilters>({});
+	function handleFilterChange(field: string, filter: ListFilter | null) {
 		setFilters((prev) => {
 			const next = { ...prev };
 			if (filter === null) delete next[field];
@@ -706,12 +696,12 @@ type ListViewProps = NowListCommonProps & {
 	 */
 	onGroupByChange?: (field: string | undefined) => void;
 	/** Active per-column filters, keyed by field (see `hideFilter`). */
-	filters?: NowListFilters;
+	filters?: ListFilters;
 	/**
 	 * Change a column's filter (or clear it with `null`). Provided by the mode
 	 * components; the filter row calls it as the user edits.
 	 */
-	onFilterChange?: (field: string, filter: NowListFilter | null) => void;
+	onFilterChange?: (field: string, filter: ListFilter | null) => void;
 	/**
 	 * Debounce (ms) before a typed filter value is committed. Table mode passes a
 	 * non-zero delay (server-side, so avoid a fetch per keystroke); data mode
@@ -825,7 +815,7 @@ function CellActionsMenu({
 	onFilter,
 }: {
 	value: string;
-	onFilter: (filter: NowListFilter) => void;
+	onFilter: (filter: ListFilter) => void;
 }) {
 	const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 	return (
@@ -1026,9 +1016,9 @@ function ColumnFilter({
 	choiceOptions,
 }: {
 	label: string;
-	filter: NowListFilter | undefined;
+	filter: ListFilter | undefined;
 	debounceMs?: number;
-	onChange: (filter: NowListFilter | null) => void;
+	onChange: (filter: ListFilter | null) => void;
 	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
 	choiceOptions: ChoiceDataOption[] | null;
 }) {
@@ -1095,7 +1085,7 @@ function ColumnFilter({
 		onChange({ operator: "in", value: next });
 	};
 	const selectedChoiceValues = draft ? draft.split(",").filter(Boolean) : [];
-	const changeOperator = (next: NowListFilterOperator) => {
+	const changeOperator = (next: ListFilterOperator) => {
 		// Switching to a unary operator drops the value (and applies immediately);
 		// otherwise carry the current draft over. Either way commit now.
 		clearTimer();
@@ -1117,7 +1107,7 @@ function ColumnFilter({
 					<span className="ds-list__filter-op-label">Operator</span>
 					<Select
 						value={operator}
-						onValueChange={(v) => changeOperator(v as NowListFilterOperator)}
+						onValueChange={(v) => changeOperator(v as ListFilterOperator)}
 					>
 						<SelectTrigger
 							className="ds-list__filter-op-trigger"
@@ -1204,7 +1194,7 @@ function ListActionButton({
 		<Tooltip>
 			<TooltipTrigger asChild>
 				<Button
-					variant="ghost"
+					variant="bare"
 					iconOnly
 					className={className}
 					aria-label={label}
@@ -1226,7 +1216,6 @@ function ListView({
 	className,
 	caption,
 	onRowClick,
-	getRowKey,
 	emptyMessage,
 	sort,
 	onSort,
@@ -1337,7 +1326,7 @@ function ListView({
 
 	const renderRow = (record: ListRecord, rowIndex: number) => (
 		<tr
-			key={getRowKey?.(record, rowIndex) ?? record.sysId ?? rowIndex}
+			key={record.sysId ?? rowIndex}
 			className="ds-list__row"
 			data-clickable={clickable || undefined}
 			tabIndex={clickable ? 0 : undefined}
@@ -1579,7 +1568,7 @@ function ListView({
 							{groups && !isEmpty ? (
 								// Grouped: one <tbody> per group, with a collapsible header
 								// row spanning every column. `rowIndex` runs across all
-								// groups so row keys and getRowKey indices stay unique.
+								// groups so the row-key fallback index stays unique.
 								(() => {
 									let rowIndex = 0;
 									return groups.map((group) => {
@@ -2114,7 +2103,7 @@ function EditColumnsDialog({
 					{search ? (
 						<Button
 							type="button"
-							variant="ghost"
+							variant="bare"
 							size="sm"
 							iconOnly
 							className="ds-list-columns__search-clear"

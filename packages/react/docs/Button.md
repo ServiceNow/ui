@@ -28,16 +28,16 @@ export default function Example() {
 		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
 			<Button onClick={() => console.log("saved")}>Save</Button>
 			<Button variant="secondary">Cancel</Button>
-			<Button variant="tertiary" leadingIcon={<PlusIcon />}>
+			<Button variant="tertiary" startIcon={<PlusIcon />}>
 				Add note
 			</Button>
-			<Button variant="danger" leadingIcon={<TrashIcon />}>
+			<Button variant="negative" startIcon={<TrashIcon />}>
 				Delete
 			</Button>
-			<Button variant="ghost" size="sm">
+			<Button variant="bare" size="sm">
 				Skip
 			</Button>
-			<Button variant="ghost" iconOnly aria-label="Delete attachment">
+			<Button variant="bare" iconOnly aria-label="Delete attachment">
 				<TrashIcon />
 			</Button>
 			<Button disabled>Unavailable</Button>
@@ -58,8 +58,8 @@ Also accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from
 | `variant` | `ButtonVariant` | No | `"primary"` | Visual emphasis. |
 | `size` | `ButtonSize` | No | `"md"` | Height/padding scale. |
 | `iconOnly` | `boolean` | No | `false` | Render as a square icon button — equal padding, no text gap. Pass a single icon as `children` and set an `aria-label`. |
-| `leadingIcon` | `React.ReactNode` | No | - | Icon rendered before the label. |
-| `trailingIcon` | `React.ReactNode` | No | - | Icon rendered after the label. |
+| `startIcon` | `React.ReactNode` | No | - | Icon rendered before the label. |
+| `endIcon` | `React.ReactNode` | No | - | Icon rendered after the label. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `type` defaults to `"button"`, not the HTML default of `"submit"` — a button
@@ -75,7 +75,7 @@ inside a form won't submit it unless you ask for that explicitly:
 <!-- The below content is automatically added from ./generated/Button.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'danger' \| 'ghost'` | Visual emphasis of a button. One `primary` per view; `danger` for destructive actions; `ghost` for chrome that shouldn't compete with content. |
+| `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'negative' \| 'bare'` | Visual emphasis of a button. One `primary` per view; `negative` for destructive actions; `bare` for chrome that shouldn't compete with content. |
 | `ButtonSize` | `'sm' \| 'md' \| 'lg'` | Button height/padding scale. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -86,12 +86,12 @@ inside a form won't submit it unless you ask for that explicitly:
 | `primary` | The one action the view is about. At most one per view. |
 | `secondary` | Real alternatives to the primary action — Cancel, Back. |
 | `tertiary` | Useful-but-quiet actions that still need a visible edge. |
-| `danger` | Destructive actions. Always confirm first — see [AlertDialog](./AlertDialog.md). |
-| `ghost` | Chrome that shouldn't compete with content: toolbar icons, row actions. |
+| `negative` | Destructive actions. Always confirm first — see [AlertDialog](./AlertDialog.md). |
+| `bare` | Chrome that shouldn't compete with content: toolbar icons, row actions. |
 
 ## Icons
 
-`leadingIcon` and `trailingIcon` sit either side of the label and are wrapped in
+`startIcon` and `endIcon` sit either side of the label and are wrapped in
 a decorative span, so they're skipped by assistive technology — the label
 carries the meaning.
 
@@ -99,7 +99,7 @@ carries the meaning.
 unless you name it:
 
 ```tsx
-<Button variant="ghost" iconOnly aria-label="Delete attachment">
+<Button variant="bare" iconOnly aria-label="Delete attachment">
 	<TrashIcon />
 </Button>
 ```

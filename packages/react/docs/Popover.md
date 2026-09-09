@@ -41,7 +41,7 @@ export default function Example() {
 	return (
 		<Popover>
 			<PopoverTrigger asChild>
-				<Button variant="secondary" leadingIcon={<MixerHorizontalIcon />}>
+				<Button variant="secondary" startIcon={<MixerHorizontalIcon />}>
 					Filter
 				</Button>
 			</PopoverTrigger>
@@ -127,7 +127,7 @@ it sits in:
 		<div className="row">
 			<span>Assignment group</span>
 			<PopoverTrigger asChild>
-				<Button variant="ghost" iconOnly aria-label="Edit">
+				<Button variant="bare" iconOnly aria-label="Edit">
 					<Pencil1Icon />
 				</Button>
 			</PopoverTrigger>

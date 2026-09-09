@@ -174,7 +174,7 @@ describe("useGlideSubmit", () => {
 		it("forwards them from a resolved save", async () => {
 			vi.mocked(saveRecord).mockResolvedValue({
 				...SAVED,
-				serverMessages: [{ level: "info", message: "claim queued" }],
+				serverMessages: [{ level: "neutral", message: "claim queued" }],
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
@@ -182,7 +182,7 @@ describe("useGlideSubmit", () => {
 				res = await result.current.submit({ state: "1" });
 			});
 			expect(res?.serverMessages).toEqual([
-				{ level: "info", message: "claim queued" },
+				{ level: "neutral", message: "claim queued" },
 			]);
 			// Messages are not a failure signal.
 			expect(res?.status).toBe("success");
@@ -194,7 +194,7 @@ describe("useGlideSubmit", () => {
 				status: "partial",
 				fieldErrors: [{ field: "state", message: "replaced" }],
 				serverValues: { state: "3" },
-				serverMessages: [{ level: "warning", message: "state was corrected" }],
+				serverMessages: [{ level: "caution", message: "state was corrected" }],
 			});
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
@@ -202,7 +202,7 @@ describe("useGlideSubmit", () => {
 				res = await result.current.submit({ state: "1" });
 			});
 			expect(res?.serverMessages).toEqual([
-				{ level: "warning", message: "state was corrected" },
+				{ level: "caution", message: "state was corrected" },
 			]);
 			expect(res?.fieldErrors).toEqual({ state: ["replaced"] });
 		});
@@ -222,14 +222,14 @@ describe("useGlideSubmit", () => {
 		 */
 		it("exposes them on error when a rule refused the write", async () => {
 			vi.mocked(saveRecord).mockRejectedValue(
-				abortFailure([{ level: "info", message: "this claim is locked" }]),
+				abortFailure([{ level: "neutral", message: "this claim is locked" }]),
 			);
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			await act(async () => {
 				await result.current.submit({}).catch(() => {});
 			});
 			expect(result.current.error?.serverMessages).toEqual([
-				{ level: "info", message: "this claim is locked" },
+				{ level: "neutral", message: "this claim is locked" },
 			]);
 		});
 	});

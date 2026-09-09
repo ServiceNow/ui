@@ -10,14 +10,14 @@ export interface InputProps
 	 */
 	invalid?: boolean;
 	/** Icon or short text pinned inside the field's leading edge. */
-	leadingAffix?: React.ReactNode;
+	startIcon?: React.ReactNode;
 	/** Icon or short text pinned inside the field's trailing edge. */
-	trailingAffix?: React.ReactNode;
+	endIcon?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 	function Input(
-		{ className, invalid, leadingAffix, trailingAffix, style, ...rest },
+		{ className, invalid, startIcon, endIcon, style, ...rest },
 		ref,
 	) {
 		const input = (
@@ -30,25 +30,25 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 			/>
 		);
 
-		if (!leadingAffix && !trailingAffix) return input;
+		if (!startIcon && !endIcon) return input;
 
 		return (
 			<span
 				className="ds-input-wrap"
 				style={{
-					["--_pad-left" as string]: leadingAffix ? "28px" : undefined,
-					["--_pad-right" as string]: trailingAffix ? "28px" : undefined,
+					["--_pad-left" as string]: startIcon ? "28px" : undefined,
+					["--_pad-right" as string]: endIcon ? "28px" : undefined,
 				}}
 			>
-				{leadingAffix ? (
+				{startIcon ? (
 					<span className="ds-input-wrap__affix ds-input-wrap__affix--leading">
-						{leadingAffix}
+						{startIcon}
 					</span>
 				) : null}
 				{input}
-				{trailingAffix ? (
+				{endIcon ? (
 					<span className="ds-input-wrap__affix ds-input-wrap__affix--trailing">
-						{trailingAffix}
+						{endIcon}
 					</span>
 				) : null}
 			</span>

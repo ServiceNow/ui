@@ -9,6 +9,9 @@ export type {
 	FieldSpec,
 	ListColumn,
 	ListFieldValue,
+	ListFilter,
+	ListFilterOperator,
+	ListFilters,
 	ListRecord,
 	LoadGlideListOptions,
 	LoadGlideListResult,
@@ -53,7 +56,6 @@ export * from "./components/unstyled/NotificationMessage";
 export {
 	NowField,
 	type NowFieldProps,
-	type NowFieldRenderContext,
 } from "./components/unstyled/NowField";
 export {
 	type BucketOptions,
@@ -63,6 +65,7 @@ export {
 	type FormMessageOptions,
 	FormMessages,
 	type FormMessagesProps,
+	formActionStyleToVariant,
 	type MessageBucket,
 	type MessageLevel,
 	type MessageOperation,
@@ -74,6 +77,7 @@ export {
 	type NowFormProps,
 	NowFormProvider,
 	type NowFormSchemaProps,
+	type NowFormSubmitEvent,
 	type NowFormTableProps,
 	type OfferedPlacement,
 	useFormActions,

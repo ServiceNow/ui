@@ -98,7 +98,7 @@ Also accepts every prop of the Radix `Dialog.Content` primitive (from `@radix-ui
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `showCloseButton` | `boolean` | No | `true` | Render the built-in "✕" close button in the corner. Turn off only when the dialog offers another way out — Escape and the overlay click still work. |
+| `hideCloseButton` | `boolean` | No | `false` | Hide the built-in "✕" close button in the corner. Set only when the dialog offers another way out — Escape and the overlay click still work. |
 
 ### `DialogTitle`
 
@@ -148,14 +148,14 @@ const [open, setOpen] = useState(false);
 overlay, and `DialogClose` — so unsaved-changes checks belong there rather than on
 individual buttons.
 
-## Keeping the close button
+## Hiding the close button
 
-`showCloseButton` defaults to `true`. Turn it off only when the dialog offers
+`hideCloseButton` defaults to `false`. Set it only when the dialog offers
 another obvious way out; Escape and the overlay click keep working either way, so
 this is about the visible affordance, not about trapping the user.
 
 ```tsx
-<DialogContent showCloseButton={false}>…</DialogContent>
+<DialogContent hideCloseButton>…</DialogContent>
 ```
 
 ## Accessibility

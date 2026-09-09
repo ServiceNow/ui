@@ -58,6 +58,7 @@ export {
 export {
 	NowForm,
 	type NowFormProps,
+	type NowFormSubmitEvent,
 } from "./components/NowForm";
 export {
 	NowList,

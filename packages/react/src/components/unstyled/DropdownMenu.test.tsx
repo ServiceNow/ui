@@ -110,7 +110,7 @@ describe("DropdownMenuItem", () => {
 	});
 
 	describe("variant", () => {
-		it("does not set data-variant for default variant", () => {
+		it("does not set data-variant for bare variant", () => {
 			render(
 				<OpenMenu>
 					<DropdownMenuItem data-testid="item">Action</DropdownMenuItem>
@@ -119,17 +119,17 @@ describe("DropdownMenuItem", () => {
 			expect(screen.getByTestId("item")).not.toHaveAttribute("data-variant");
 		});
 
-		it("sets data-variant=danger for danger variant", () => {
+		it("sets data-variant=negative for negative variant", () => {
 			render(
 				<OpenMenu>
-					<DropdownMenuItem data-testid="item" variant="danger">
+					<DropdownMenuItem data-testid="item" variant="negative">
 						Delete
 					</DropdownMenuItem>
 				</OpenMenu>,
 			);
 			expect(screen.getByTestId("item")).toHaveAttribute(
 				"data-variant",
-				"danger",
+				"negative",
 			);
 		});
 	});

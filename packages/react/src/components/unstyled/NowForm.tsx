@@ -151,12 +151,17 @@ registerDefaultWidgets();
  */
 const SAVE_DELETE_VERB = /^sysverb_(ws_)?(update|insert|save|delete)/;
 
-/** Map a platform UI Action's style hint to a Button variant. */
-function actionStyleToVariant(
+/**
+ * Map a platform UI Action's style hint ({@link FormActionRecord.formStyle},
+ * server-shaped: `"primary" | "destructive" | null`) to a {@link ButtonVariant}.
+ * Exported so consumers rendering their own action buttons (e.g. from
+ * {@link useGlideActions}) don't each write this ternary by hand.
+ */
+export function formActionStyleToVariant(
 	style: FormActionRecord["formStyle"],
 ): ButtonVariant {
 	if (style === "primary") return "primary";
-	if (style === "destructive") return "danger";
+	if (style === "destructive") return "negative";
 	return "secondary";
 }
 
@@ -185,9 +190,6 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 		confirmVariant: c.confirmVariant ?? action.variant ?? "primary",
 	};
 }
-
-/** A form-level message (mandatory/error summary, or consumer-supplied). */
-export type FormMessage = ValidationFormMessage;
 
 /**
  * Thrown by `validateField(name)` for a name not in this form. Distinct from
@@ -221,7 +223,7 @@ export class UnknownFieldError extends Error {}
  * - `preventDefault()` is idempotent.
  * - In schema mode (BYO) there's no default save, so `preventDefault` is a no-op.
  */
-export type SubmitEvent = {
+export type NowFormSubmitEvent = {
 	/** Current form values at the moment the user clicked Save. */
 	data: Record<string, unknown>;
 	/**
@@ -247,13 +249,13 @@ export type SubmitEvent = {
 	 * Append summary messages to the form's error UI (does not replace
 	 * existing messages from this or an earlier `setFormMessages` call).
 	 */
-	setFormMessages: (messages: FormMessage[]) => void;
+	setFormMessages: (messages: ValidationFormMessage[]) => void;
 };
 
-type SubmitHandler = (event: SubmitEvent) => void | Promise<void>;
+type SubmitHandler = (event: NowFormSubmitEvent) => void | Promise<void>;
 
 /**
- * Argument passed to a consumer's `onDelete`. Mirrors {@link SubmitEvent}:
+ * Argument passed to a consumer's `onDelete`. Mirrors {@link NowFormSubmitEvent}:
  * the form's default delete (Glide delete in table mode) runs AFTER your
  * handler resolves, UNLESS you call `preventDefault()`. Use the intercept to
  * confirm-with-your-own-modal, run a soft delete, or replace the default
@@ -656,7 +658,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 				name: `platform:${a.id || a.actionName}`,
 				label: a.name,
 				title: a.hint,
-				variant: actionStyleToVariant(a.formStyle),
+				variant: formActionStyleToVariant(a.formStyle),
 				onClick: async (ctx) => {
 					await executeFormAction({
 						actionId: a.id,
@@ -698,7 +700,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 
 	if (error) {
 		return (
-			<NotificationMessage level="error">
+			<NotificationMessage level="negative">
 				Error loading {table}: {error}
 			</NotificationMessage>
 		);
@@ -1140,7 +1142,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							addMessages("action", [
 								{
 									operation: "save",
-									level: "warning",
+									level: "caution",
 									text: `Saved, but the server replaced what you entered for: ${outcome.replacedFields
 										.map((name) => labelForField(validationFields, name))
 										.join(", ")}`,
@@ -1169,7 +1171,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				addMessages("action", [
 					{
 						operation: "save",
-						level: "error",
+						level: "negative",
 						text: writeError.message,
 						...(writeError.detail ? { detail: writeError.detail } : {}),
 					},
@@ -1295,7 +1297,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				addMessages("action", [
 					{
 						operation: "ui-action",
-						level: "error",
+						level: "negative",
 						text: writeError.message,
 						...(writeError.detail ? { detail: writeError.detail } : {}),
 					},

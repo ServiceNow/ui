@@ -279,26 +279,26 @@ describe("toFormMessages", () => {
 			]),
 		);
 		expect(messages).toEqual([
-			{ message: "bad", level: "error" },
-			{ message: "careful", level: "warning" },
-			{ message: "fyi", level: "info" },
+			{ message: "bad", level: "negative" },
+			{ message: "careful", level: "caution" },
+			{ message: "fyi", level: "neutral" },
 		]);
 	});
 
-	it("treats an unknown or missing level as info rather than dropping it", () => {
+	it("treats an unknown or missing level as neutral rather than dropping it", () => {
 		const messages = toFormMessages(
 			loadedForm([
 				{ message: "no level", level: "" },
 				{ message: "odd level", level: "trivial" },
 			]),
 		);
-		expect(messages.map((m) => m.level)).toEqual(["info", "info"]);
+		expect(messages.map((m) => m.level)).toEqual(["neutral", "neutral"]);
 	});
 
 	it("matches a level case-insensitively", () => {
 		expect(
 			toFormMessages(loadedForm([{ message: "x", level: "ERROR" }]))[0],
-		).toEqual({ message: "x", level: "error" });
+		).toEqual({ message: "x", level: "negative" });
 	});
 
 	// Captured from a live instance: reading the example app's business rule
@@ -318,7 +318,7 @@ describe("toFormMessages", () => {
 		expect(messages).toEqual([
 			{
 				message: "This record is in the incident-manager-app application.",
-				level: "info",
+				level: "neutral",
 			},
 		]);
 	});
@@ -331,7 +331,7 @@ describe("toFormMessages", () => {
 			toFormMessages(loadedForm([{ message: raw, level: "info" }]), {
 				stripMarkup: false,
 			}),
-		).toEqual([{ message: raw, level: "info" }]);
+		).toEqual([{ message: raw, level: "neutral" }]);
 	});
 
 	it("keeps lastErrorMessage's markup too, and still drops the empties", () => {
@@ -342,7 +342,7 @@ describe("toFormMessages", () => {
 					stripMarkup: false,
 				},
 			),
-		).toEqual([{ message: "<b>x</b>", level: "error" }]);
+		).toEqual([{ message: "<b>x</b>", level: "negative" }]);
 	});
 
 	it("decodes the entities the platform's templates emit", () => {
@@ -392,15 +392,15 @@ describe("toFormMessages", () => {
 					{ message: "kept", level: "info" },
 				]),
 			),
-		).toEqual([{ message: "kept", level: "info" }]);
+		).toEqual([{ message: "kept", level: "neutral" }]);
 	});
 
 	it("folds in lastErrorMessage as an error, ahead of the form messages", () => {
 		expect(
 			toFormMessages(loadedForm([{ message: "fyi", level: "info" }], "Boom")),
 		).toEqual([
-			{ message: "Boom", level: "error" },
-			{ message: "fyi", level: "info" },
+			{ message: "Boom", level: "negative" },
+			{ message: "fyi", level: "neutral" },
 		]);
 	});
 

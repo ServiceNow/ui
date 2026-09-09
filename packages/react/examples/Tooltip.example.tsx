@@ -14,7 +14,7 @@ export default function Example() {
 			<div style={{ display: "flex", gap: 12, alignItems: "center" }}>
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<Button variant="ghost" iconOnly aria-label="About priority">
+						<Button variant="bare" iconOnly aria-label="About priority">
 							<InfoCircledIcon />
 						</Button>
 					</TooltipTrigger>

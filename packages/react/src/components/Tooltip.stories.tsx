@@ -147,7 +147,7 @@ export const FastDelay: Story = {
 		<TooltipProvider delayDuration={100} disableHoverableContent>
 			<Tooltip>
 				<TooltipTrigger asChild>
-					<Button variant="ghost">Quick tooltip</Button>
+					<Button variant="bare">Quick tooltip</Button>
 				</TooltipTrigger>
 				<TooltipContent>Shows almost instantly</TooltipContent>
 			</Tooltip>
@@ -166,7 +166,7 @@ export default function Story() {
     <TooltipProvider delayDuration={100} disableHoverableContent>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="ghost">Quick tooltip</Button>
+          <Button variant="bare">Quick tooltip</Button>
         </TooltipTrigger>
         <TooltipContent>Shows almost instantly</TooltipContent>
       </Tooltip>

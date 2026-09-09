@@ -6,7 +6,7 @@ import {
 	Field,
 	Input,
 	RadioGroup,
-	RadioItem,
+	RadioGroupItem,
 } from "@servicenow/react-components";
 import { useState } from "react";
 import ByoSchema from "./variants/ByoSchema";
@@ -100,7 +100,7 @@ export default function App() {
 							onValueChange={(v) => setVariant(v as VariantId)}
 						>
 							{VARIANTS.map((v) => (
-								<RadioItem
+								<RadioGroupItem
 									key={v.id}
 									value={v.id}
 									label={

@@ -3,7 +3,7 @@
 A set of mutually exclusive options, all visible at once.
 
 ```ts
-import { RadioGroup, RadioItem } from "@servicenow/react-components/RadioGroup";
+import { RadioGroup, RadioGroupItem } from "@servicenow/react-components/RadioGroup";
 ```
 
 ## When to use
@@ -20,7 +20,10 @@ Past about five options, use [Select](./Select.md); past a few dozen, use
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/RadioGroup.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/RadioGroup.example.tsx -->
 ```tsx
-import { RadioGroup, RadioItem } from "@servicenow/react-components/RadioGroup";
+import {
+	RadioGroup,
+	RadioGroupItem,
+} from "@servicenow/react-components/RadioGroup";
 import { useState } from "react";
 
 export default function Example() {
@@ -31,18 +34,18 @@ export default function Example() {
 			<fieldset style={{ border: 0, padding: 0 }}>
 				<legend>Impact</legend>
 				<RadioGroup value={impact} onValueChange={setImpact}>
-					<RadioItem value="1" label="High — the whole site is affected" />
-					<RadioItem value="2" label="Medium — one team is affected" />
-					<RadioItem value="3" label="Low — one person is affected" />
+					<RadioGroupItem value="1" label="High — the whole site is affected" />
+					<RadioGroupItem value="2" label="Medium — one team is affected" />
+					<RadioGroupItem value="3" label="Low — one person is affected" />
 				</RadioGroup>
 			</fieldset>
 
 			<fieldset style={{ border: 0, padding: 0 }}>
 				<legend>Contact preference</legend>
 				<RadioGroup defaultValue="email" orientation="horizontal">
-					<RadioItem value="email" label="Email" />
-					<RadioItem value="phone" label="Phone" />
-					<RadioItem value="none" label="Don't contact me" disabled />
+					<RadioGroupItem value="email" label="Email" />
+					<RadioGroupItem value="phone" label="Phone" />
+					<RadioGroupItem value="none" label="Don't contact me" disabled />
 				</RadioGroup>
 			</fieldset>
 		</div>
@@ -57,11 +60,11 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/RadioGroup.props.generated.md -->
 ### `RadioGroup`
 
-The group wrapper. Owns the selected `value` and the arrow-key roving focus shared by its `RadioItem` children. Defaults `orientation` to `"vertical"`, which also drives the stacked vs. inline layout.
+The group wrapper. Owns the selected `value` and the arrow-key roving focus shared by its `RadioGroupItem` children. Defaults `orientation` to `"vertical"`, which also drives the stacked vs. inline layout.
 
 Accepts every prop of the Radix `Radio.Root` primitive (from `@radix-ui/react-radio-group`).
 
-### `RadioItem`
+### `RadioGroupItem`
 
 Also accepts every prop of the Radix `Radio.Item` primitive (from `@radix-ui/react-radio-group`).
 
@@ -84,14 +87,14 @@ keys move the selection. Use `"horizontal"` only for two or three short labels:
 
 ```tsx
 <RadioGroup orientation="horizontal">
-	<RadioItem value="email" label="Email" />
-	<RadioItem value="phone" label="Phone" />
+	<RadioGroupItem value="email" label="Email" />
+	<RadioGroupItem value="phone" label="Phone" />
 </RadioGroup>
 ```
 
 ## Labels
 
-`label` on `RadioItem` wraps the control and text in a `<label>` with a generated
+`label` on `RadioGroupItem` wraps the control and text in a `<label>` with a generated
 id, so clicking the text selects the option. Omit it to render the bare radio and
 supply your own label.
 

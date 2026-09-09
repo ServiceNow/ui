@@ -42,7 +42,7 @@ export default function Example() {
 				<ContextMenuSeparator />
 				<ContextMenuCheckboxItem checked>Watch record</ContextMenuCheckboxItem>
 				<ContextMenuSeparator />
-				<ContextMenuItem variant="danger">Delete</ContextMenuItem>
+				<ContextMenuItem variant="negative">Delete</ContextMenuItem>
 			</ContextMenuContent>
 		</ContextMenu>
 	);

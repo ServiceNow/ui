@@ -144,7 +144,7 @@ selective mode or per-field overrides.
 ### `render` context shape
 
 ```ts
-type NowFieldRenderContext = {
+type WidgetContext = {
     name: string
     schema: JSONSchema7
     ui?: UIOptions
@@ -191,7 +191,6 @@ two mutually-exclusive modes.
 |---|---|---|
 | `caption` | `React.ReactNode` | Accessible list title, shown above the table. |
 | `onRowClick` | `(record: ListRecord) => void` | Makes rows interactive (click + keyboard). |
-| `getRowKey` | `(record, index) => string` | Row key. Defaults to the record's `sysId` (falling back to index). |
 | `emptyMessage` | `React.ReactNode` | Shown when there are zero rows. Defaults to `"No records."`. |
 | `defaultGroupBy` | `string` | Group rows by a field into collapsible sections. Server-side in table mode, client-side in data mode. |
 | `hideFilter` | `boolean` | Drop the per-column filter row (shown by default). Opt out one column with `column.filterable: false`. |

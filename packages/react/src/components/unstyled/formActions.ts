@@ -137,12 +137,12 @@ export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 		actions.push({
 			name: "delete",
 			label: opts.deleteLabel,
-			variant: "danger",
+			variant: "negative",
 			confirm: {
 				title: "Delete this record?",
 				description: "This can't be undone.",
 				confirmLabel: opts.deleteLabel,
-				confirmVariant: "danger",
+				confirmVariant: "negative",
 			},
 			// A record that doesn't exist yet can't be deleted.
 			hidden: (ctx) => ctx.mode === "create",

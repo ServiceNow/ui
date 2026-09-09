@@ -10,18 +10,18 @@ export const DialogClose = RadixDialog.Close;
 export interface DialogContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDialog.Content> {
 	/**
-	 * Render the built-in "✕" close button in the corner. Turn off only when the
+	 * Hide the built-in "✕" close button in the corner. Set only when the
 	 * dialog offers another way out — Escape and the overlay click still work.
-	 * @default true
+	 * @default false
 	 */
-	showCloseButton?: boolean;
+	hideCloseButton?: boolean;
 }
 
 export const DialogContent = React.forwardRef<
 	HTMLDivElement,
 	DialogContentProps
 >(function DialogContent(
-	{ className, children, showCloseButton = true, ...rest },
+	{ className, children, hideCloseButton = false, ...rest },
 	ref,
 ) {
 	return (
@@ -33,7 +33,7 @@ export const DialogContent = React.forwardRef<
 				{...rest}
 			>
 				{children}
-				{showCloseButton ? (
+				{!hideCloseButton ? (
 					<RadixDialog.Close className="ds-dialog-close" aria-label="Close">
 						<Cross2Icon />
 					</RadixDialog.Close>

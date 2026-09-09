@@ -55,7 +55,7 @@ export default function Example() {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger asChild>
-				<Button variant="ghost" iconOnly aria-label="Record actions">
+				<Button variant="bare" iconOnly aria-label="Record actions">
 					<DotsHorizontalIcon />
 				</Button>
 			</DropdownMenuTrigger>
@@ -82,7 +82,7 @@ export default function Example() {
 				</DropdownMenuCheckboxItem>
 
 				<DropdownMenuSeparator />
-				<DropdownMenuItem variant="danger">Delete</DropdownMenuItem>
+				<DropdownMenuItem variant="negative">Delete</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
@@ -127,7 +127,7 @@ Also accepts every prop of the Radix `Dropdown.Item` primitive (from `@radix-ui/
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `shortcut` | `React.ReactNode` | No | - | Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only — binding the key is up to you. |
-| `variant` | `'danger' \| 'default'` | No | `"default"` | `"danger"` styles the row as destructive. |
+| `variant` | `'negative' \| 'bare'` | No | `"bare"` | `"negative"` styles the row as destructive. |
 
 ### `DropdownMenuCheckboxItem`
 
@@ -173,7 +173,7 @@ _`DropdownMenu` exports no additional types._
 | `DropdownMenuTrigger` | The button. Use `asChild` to keep your own. |
 | `DropdownMenuContent` | The surface, portaled to `<body>`. Accepts `side` / `align`. |
 | `DropdownMenuLabel` | A non-selectable heading. |
-| `DropdownMenuItem` | A command row. Supports `shortcut` and `variant="danger"`. |
+| `DropdownMenuItem` | A command row. Supports `shortcut` and `variant="negative"`. |
 | `DropdownMenuCheckboxItem` | A row with a checkmark, for independent toggles. |
 | `DropdownMenuRadioGroup` / `DropdownMenuRadioItem` | One-of-many rows. |
 | `DropdownMenuSub` / `DropdownMenuSubTrigger` / `DropdownMenuSubContent` | A nested submenu. |
@@ -212,5 +212,5 @@ checkbox items — prevent the default in `onSelect`:
 - `shortcut` renders a display hint only; binding the key is yours.
 - Items are `<div role="menuitem">`, so an item can't submit a form. Do the work in
   `onSelect` / `onClick`.
-- A `danger` item still needs a confirmation step for anything irreversible — see
+- A `negative` item still needs a confirmation step for anything irreversible — see
   [AlertDialog](./AlertDialog.md).

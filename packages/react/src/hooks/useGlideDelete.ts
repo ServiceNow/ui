@@ -4,7 +4,7 @@
  * Delete action; exposed for consumers who want to drive delete manually.
  *
  *     const { remove, status, error } = useGlideDelete('sys_user', sysId)
- *     <Button variant="danger" onClick={() => remove()}>Delete</Button>
+ *     <Button variant="negative" onClick={() => remove()}>Delete</Button>
  *
  * A business rule can block a delete just as it can block a save, so `error`
  * carries the normalized {@link GlideWriteError} — `error.message` is safe to

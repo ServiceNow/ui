@@ -50,7 +50,7 @@ export default function DeleteIncidentButton({
 		<span onClick={(e) => e.stopPropagation()}>
 			<AlertDialog>
 				<AlertDialogTrigger asChild>
-					<Button variant="danger" disabled={deleting}>
+					<Button variant="negative" disabled={deleting}>
 						{deleting ? "Deleting…" : "Delete"}
 					</Button>
 				</AlertDialogTrigger>
@@ -64,7 +64,7 @@ export default function DeleteIncidentButton({
 							<Button variant="secondary">Cancel</Button>
 						</AlertDialogCancel>
 						<AlertDialogAction asChild>
-							<Button variant="danger" onClick={handleDelete}>
+							<Button variant="negative" onClick={handleDelete}>
 								Delete
 							</Button>
 						</AlertDialogAction>

@@ -24,9 +24,12 @@ export const SESSION_MESSAGE_HEADERS = {
 } as const;
 
 /**
- * The platform sends `"info"` / `"warning"` / `"error"`, defaulting to `"info"`
- * when a producer omits the level. Anything else (or nothing) is treated as
- * informational rather than dropped — the message text is still worth showing.
+ * The platform sends `"info"` / `"warning"` / `"error"`, mapped here onto our
+ * own {@link ValidationFormMessage.level} vocabulary (`"neutral"` / `"caution"`
+ * / `"negative"`) so a form renders server and client messages through one
+ * set of styles. Defaults to `"neutral"` when a producer omits the level, or
+ * sends something we don't recognize — the message text is still worth
+ * showing.
  *
  * @category Form API
  */
@@ -34,9 +37,9 @@ export function toMessageLevel(
 	level: string | undefined,
 ): ValidationFormMessage["level"] {
 	const normalized = (level ?? "").trim().toLowerCase();
-	return normalized === "error" || normalized === "warning"
-		? normalized
-		: "info";
+	if (normalized === "error") return "negative";
+	if (normalized === "warning") return "caution";
+	return "neutral";
 }
 
 /**

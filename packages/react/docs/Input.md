@@ -59,7 +59,7 @@ export default function Example() {
 			<Field label="Search" htmlFor="search">
 				<Input
 					id="search"
-					leadingAffix={<MagnifyingGlassIcon />}
+					startIcon={<MagnifyingGlassIcon />}
 					placeholder="Search incidents"
 				/>
 			</Field>
@@ -84,8 +84,8 @@ Also accepts every prop of `React.InputHTMLAttributes<HTMLInputElement>` (from `
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. Pair with a visible message (see `Field`'s `error`). |
-| `leadingAffix` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's leading edge. |
-| `trailingAffix` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's trailing edge. |
+| `startIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's leading edge. |
+| `endIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's trailing edge. |
 
 ### `Field`
 
@@ -135,15 +135,15 @@ user reads.
 
 `hint` is hidden while `error` is set, so the two never stack.
 
-## Affixes
+## Icons
 
-`leadingAffix` / `trailingAffix` pin content inside the field's edges and add the
+`startIcon` / `endIcon` pin content inside the field's edges and add the
 padding to match. They're for a search icon or a unit — not for buttons, which
 can't be reached inside the field's box:
 
 ```tsx
-<Input leadingAffix={<MagnifyingGlassIcon />} placeholder="Search incidents" />
-<Input trailingAffix="%" inputMode="numeric" />
+<Input startIcon={<MagnifyingGlassIcon />} placeholder="Search incidents" />
+<Input endIcon="%" inputMode="numeric" />
 ```
 
 ## Accessibility

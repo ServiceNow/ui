@@ -12,11 +12,11 @@
 	font-family: var(--ds-font-family-body);
 }
 
-.ds-notification--error {
+.ds-notification--negative {
 	border-color: var(--ds-text-negative);
 }
 
-.ds-notification--warning {
+.ds-notification--caution {
 	border-color: var(--ds-text-caution);
 }
 
@@ -28,11 +28,11 @@
 	color: var(--ds-text-secondary);
 }
 
-.ds-notification--error .ds-notification__text {
+.ds-notification--negative .ds-notification__text {
 	color: var(--ds-text-negative);
 }
 
-.ds-notification--warning .ds-notification__text {
+.ds-notification--caution .ds-notification__text {
 	color: var(--ds-text-caution);
 }
 

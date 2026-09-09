@@ -16,8 +16,6 @@
 import type { UIOptions, WidgetContext } from "@servicenow/core-components";
 import type { ReactNode } from "react";
 
-export type NowFieldRenderContext = WidgetContext;
-
 /**
  * Argument passed to a field-level {@link NowFieldProps.validate}.
  * Calling `preventDefault()` makes this validator's result authoritative for
@@ -70,7 +68,7 @@ export type NowFieldProps = {
 	 * Custom render. When provided, everything except `name` is ignored and
 	 * the function fully owns the field's UI.
 	 */
-	render?: (ctx: NowFieldRenderContext) => ReactNode;
+	render?: (ctx: WidgetContext) => ReactNode;
 	/**
 	 * Custom validation for this field, run on submit. See
 	 * {@link FieldValidateHandler}.

@@ -96,7 +96,7 @@ export function mapDaisy() {
 		".btn": ".ds-button",
 		".btn-primary": ".ds-button--primary",
 		".btn-secondary": ".ds-button--secondary",
-		".btn-ghost": ".ds-button--ghost",
+		".btn-ghost": ".ds-button--bare",
 		".btn-link": ".ds-button--link",
 		".btn-active": ".ds-button--active",
 		".btn-disabled": ".ds-button--disabled",

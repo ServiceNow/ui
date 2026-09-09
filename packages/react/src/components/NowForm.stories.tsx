@@ -387,7 +387,7 @@ export const InterceptSubmit: Story = {
 					if (d.locked_out && d.active) {
 						messages.push({
 							message: "A locked-out user cannot also be marked Active",
-							level: "error",
+							level: "negative",
 						});
 					}
 					if (messages.length > 0) {
@@ -467,7 +467,7 @@ export default function Story() {
         if (data.locked_out && data.active) {
           messages.push({
             message: 'A locked-out user cannot also be marked Active',
-            level: 'error',
+            level: 'negative',
           });
         }
         if (messages.length > 0) {
@@ -1359,7 +1359,7 @@ export const InterceptSubmitInteraction: Story = {
 					if (d.locked_out && d.active) {
 						messages.push({
 							message: "A locked-out user cannot also be marked Active",
-							level: "error",
+							level: "negative",
 						});
 					}
 					if (messages.length > 0) {
@@ -1455,7 +1455,7 @@ export const KitchenSinkInteraction: Story = {
 		await expect(descArea).toHaveValue("Keys are unresponsive");
 
 		// ── 3. Radio widget — priority (initial "2 - High"; switch to Critical). ─
-		// RadioItem renders a Radix <button role="radio"> linked via htmlFor.
+		// RadioGroupItem renders a Radix <button role="radio"> linked via htmlFor.
 		const criticalRadio = canvas.getByLabelText("1 - Critical");
 		await user.click(criticalRadio);
 		await expect(criticalRadio).toHaveAttribute("aria-checked", "true");

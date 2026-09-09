@@ -2,15 +2,15 @@ import React from "react";
 import { cx } from "../../lib/cx";
 
 /**
- * Visual emphasis of a button. One `primary` per view; `danger` for
- * destructive actions; `ghost` for chrome that shouldn't compete with content.
+ * Visual emphasis of a button. One `primary` per view; `negative` for
+ * destructive actions; `bare` for chrome that shouldn't compete with content.
  */
 export type ButtonVariant =
 	| "primary"
 	| "secondary"
 	| "tertiary"
-	| "danger"
-	| "ghost";
+	| "negative"
+	| "bare";
 
 /** Button height/padding scale. */
 export type ButtonSize = "sm" | "md" | "lg";
@@ -34,9 +34,9 @@ export interface ButtonProps
 	 */
 	iconOnly?: boolean;
 	/** Icon rendered before the label. */
-	leadingIcon?: React.ReactNode;
+	startIcon?: React.ReactNode;
 	/** Icon rendered after the label. */
-	trailingIcon?: React.ReactNode;
+	endIcon?: React.ReactNode;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -45,8 +45,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 			variant = "primary",
 			size = "md",
 			iconOnly = false,
-			leadingIcon,
-			trailingIcon,
+			startIcon,
+			endIcon,
 			className,
 			children,
 			type = "button",
@@ -67,13 +67,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 				)}
 				{...rest}
 			>
-				{leadingIcon ? (
-					<span className="ds-button__icon">{leadingIcon}</span>
+				{startIcon ? (
+					<span className="ds-button__icon">{startIcon}</span>
 				) : null}
 				{children}
-				{trailingIcon ? (
-					<span className="ds-button__icon">{trailingIcon}</span>
-				) : null}
+				{endIcon ? <span className="ds-button__icon">{endIcon}</span> : null}
 			</button>
 		);
 	},

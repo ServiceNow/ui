@@ -1,5 +1,6 @@
 import { Button } from "@servicenow/react-components/Button";
 import { useGlideActions } from "@servicenow/react-components/hooks/useGlideActions";
+import { formActionStyleToVariant } from "@servicenow/react-components/NowForm";
 
 export default function Example({
 	sysId,
@@ -24,13 +25,7 @@ export default function Example({
 				<Button
 					key={action.id}
 					title={action.hint}
-					variant={
-						action.formStyle === "primary"
-							? "primary"
-							: action.formStyle === "destructive"
-								? "danger"
-								: "secondary"
-					}
+					variant={formActionStyleToVariant(action.formStyle)}
 					onClick={() => console.log("run", action.actionName)}
 				>
 					{action.name}

@@ -22,8 +22,8 @@ describe("Button", () => {
 			"primary",
 			"secondary",
 			"tertiary",
-			"danger",
-			"ghost",
+			"negative",
+			"bare",
 		] as const)("applies %s variant class", (variant) => {
 			render(<Button variant={variant}>Click me</Button>);
 			expect(screen.getByRole("button")).toHaveClass(`ds-button--${variant}`);
@@ -59,7 +59,7 @@ describe("Button", () => {
 		});
 	});
 
-	describe("leadingIcon", () => {
+	describe("startIcon", () => {
 		it("renders nothing before children when not provided", () => {
 			render(<Button>Label</Button>);
 			expect(
@@ -68,7 +68,7 @@ describe("Button", () => {
 		});
 
 		it("renders icon span before children when provided", () => {
-			render(<Button leadingIcon={<svg data-testid="icon" />}>Label</Button>);
+			render(<Button startIcon={<svg data-testid="icon" />}>Label</Button>);
 			const button = screen.getByRole("button");
 			const icon = button.querySelector(".ds-button__icon");
 			expect(icon).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("Button", () => {
 		});
 	});
 
-	describe("trailingIcon", () => {
+	describe("endIcon", () => {
 		it("renders nothing after children when not provided", () => {
 			render(<Button>Label</Button>);
 			expect(
@@ -86,7 +86,7 @@ describe("Button", () => {
 		});
 
 		it("renders icon span after children when provided", () => {
-			render(<Button trailingIcon={<svg data-testid="icon" />}>Label</Button>);
+			render(<Button endIcon={<svg data-testid="icon" />}>Label</Button>);
 			const button = screen.getByRole("button");
 			const icon = button.querySelector(".ds-button__icon");
 			expect(icon).toBeInTheDocument();
@@ -98,8 +98,8 @@ describe("Button", () => {
 		it("renders leading and trailing icons around children", () => {
 			render(
 				<Button
-					leadingIcon={<svg data-testid="leading" />}
-					trailingIcon={<svg data-testid="trailing" />}
+					startIcon={<svg data-testid="leading" />}
+					endIcon={<svg data-testid="trailing" />}
 				>
 					Label
 				</Button>,

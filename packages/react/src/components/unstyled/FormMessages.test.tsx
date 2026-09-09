@@ -72,10 +72,10 @@ describe("FormMessages", () => {
 				<FormMessages offers="top" />
 			</Harness>,
 		);
-		publish((s) => s.add("load", [{ text: "read failed", level: "error" }]));
+		publish((s) => s.add("load", [{ text: "read failed", level: "negative" }]));
 		expect(
 			screen.getByText("read failed").closest(".ds-notification"),
-		).toHaveClass("ds-notification--error");
+		).toHaveClass("ds-notification--negative");
 	});
 
 	it("keeps publish order, oldest first", () => {
