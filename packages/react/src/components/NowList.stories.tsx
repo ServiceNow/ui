@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { hasStoredConnection } from "../stories/connect";
 import { listColumns, listRecords } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowList } from "./NowList";
@@ -74,10 +75,11 @@ const columns = [
 `.trim();
 
 // Table mode fetches live rows through the Storybook dev-server proxy (see
-// .storybook/instance-proxy.ts) — only reachable under `storybook dev`.
-// `import.meta.env.DEV` is false in the deployed static build, so Default
-// falls back to the inline sample records there.
-const useLive = import.meta.env.DEV;
+// .storybook/instance-proxy.ts) — only reachable under `storybook dev`. In
+// the deployed static build `import.meta.env.DEV` is false, but a viewer who
+// connected a real instance via the `Connect` banner still gets the live
+// sample — see `hasStoredConnection` and its use in NowForm.stories.tsx.
+const useLive = import.meta.env.DEV || hasStoredConnection();
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Default — explicit records + columns
