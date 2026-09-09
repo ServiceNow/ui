@@ -11,7 +11,7 @@
  *
  *     <NowFormProvider>
  *       <header><NowFormActions /></header>
- *       <NowForm table="incident" hideActions />
+ *       <NowForm table="incident" actions={{ hideActions: true }} />
  *     </NowFormProvider>
  *
  * Two contexts:

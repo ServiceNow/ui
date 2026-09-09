@@ -16,7 +16,7 @@ you rarely reach for it directly — the cases are hand-built forms that need to
 match a schema-driven one, and custom widgets that render their own read-only
 state.
 
-For a whole form of read-only fields, `displayMode="display"` on the form drops
+For a whole form of read-only fields, `mode="display"` on the form drops
 the input chrome entirely, which reads better than a screen full of grey boxes.
 
 ## Basic usage

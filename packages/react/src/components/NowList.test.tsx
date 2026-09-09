@@ -337,6 +337,87 @@ describe("NowList — data mode", () => {
 	});
 });
 
+/* ─── typeRenderers ─── */
+
+describe("NowList — typeRenderers", () => {
+	const rec: ListRecord[] = [
+		makeRecord("1", { active: { value: "true", displayValue: "true" } }),
+	];
+
+	it("applies a type-level renderer to every column of that internalType", () => {
+		render(
+			<NowList
+				records={rec}
+				columns={[{ field: "active", internalType: "boolean" }]}
+				typeRenderers={{
+					boolean: (record) => (
+						<span data-testid="bool-cell">
+							{record.fields.active?.value === "true" ? "Yes" : "No"}
+						</span>
+					),
+				}}
+			/>,
+		);
+		expect(screen.getByTestId("bool-cell")).toHaveTextContent("Yes");
+	});
+
+	it("lets a column-level render win over a type-level renderer for the same column", () => {
+		render(
+			<NowList
+				records={rec}
+				columns={[
+					{
+						field: "active",
+						internalType: "boolean",
+						render: () => <span data-testid="column-cell" />,
+					},
+				]}
+				typeRenderers={{
+					boolean: () => <span data-testid="type-cell" />,
+				}}
+			/>,
+		);
+		expect(screen.getByTestId("column-cell")).toBeInTheDocument();
+		expect(screen.queryByTestId("type-cell")).not.toBeInTheDocument();
+	});
+
+	it("does not apply a type-level renderer to a column of a different internalType", () => {
+		render(
+			<NowList
+				records={rec}
+				columns={[{ field: "active", internalType: "string" }]}
+				typeRenderers={{
+					boolean: () => <span data-testid="bool-cell" />,
+				}}
+			/>,
+		);
+		expect(screen.queryByTestId("bool-cell")).not.toBeInTheDocument();
+		expect(screen.getByText("true")).toBeInTheDocument();
+	});
+
+	it("does not mark a type-rendered reference cell as data-reference", () => {
+		const refRecords: ListRecord[] = [
+			{
+				sysId: "1",
+				fields: {
+					caller: { value: "sys123", displayValue: "Alice", link: "sys123" },
+				},
+			},
+		];
+		const { container } = render(
+			<NowList
+				records={refRecords}
+				columns={[{ field: "caller", internalType: "reference" }]}
+				typeRenderers={{
+					reference: () => <span data-testid="ref-cell" />,
+				}}
+			/>,
+		);
+		expect(screen.getByTestId("ref-cell")).toBeInTheDocument();
+		expect(container.querySelector('[data-reference="true"]')).toBeNull();
+	});
+});
+
 /* ─── table mode ─── */
 
 describe("NowList — table mode", () => {

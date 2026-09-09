@@ -19,6 +19,16 @@ Use [Select](./Select.md) when the options are known and few. The dividing line 
 whether the list can be fetched up front: if it can, Select is simpler for
 everyone.
 
+## Multi-select isn't supported yet
+
+`Typeahead` and [`useReferenceLookup`](./useReferenceLookup.md) are single-select
+only — there's no `multiple` prop or chip/tag UI for picking more than one option.
+The transport already carries multi-valued fields (a `glide_list`/`watch_list`
+field's `RecordValue.valuesList`), but nothing in this component renders one. If
+your schema has a multi-valued reference field, the [reference
+widget](./useReferenceLookup.md) will render it as a single-select control against
+a value that's actually a list — don't wire it up until multi-select lands.
+
 ## Basic usage
 
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Typeahead.example.tsx) -->

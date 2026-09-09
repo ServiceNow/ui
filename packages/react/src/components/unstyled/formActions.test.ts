@@ -19,6 +19,7 @@ const ctx = (mode: "create" | "edit"): FormActionContext => ({
 	data: {},
 	mode,
 	reload: async () => {},
+	addMessages: () => {},
 });
 
 describe("buildDefaultActions", () => {

@@ -56,7 +56,7 @@ export function NowFormFixtureExample() {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={setData}
-				submitLabel="Update"
+				actions={{ submit: { label: "Update" } }}
 			/>
 		</>
 	);

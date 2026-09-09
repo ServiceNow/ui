@@ -289,7 +289,12 @@ describe("NowForm — schema mode", () => {
 		});
 
 		it("renders a Save button when onSubmit is provided", () => {
-			render(<NowForm schema={simpleSchema} onSubmit={vi.fn()} />);
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{ submit: { onSubmit: vi.fn() } }}
+				/>,
+			);
 			expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
 		});
 
@@ -297,8 +302,7 @@ describe("NowForm — schema mode", () => {
 			render(
 				<NowForm
 					schema={simpleSchema}
-					onSubmit={vi.fn()}
-					submitLabel="Update"
+					actions={{ submit: { onSubmit: vi.fn(), label: "Update" } }}
 				/>,
 			);
 			expect(
@@ -312,7 +316,7 @@ describe("NowForm — schema mode", () => {
 				<NowForm
 					schema={simpleSchema}
 					data={{ name: "Alice", email: "a@b.com" }}
-					onSubmit={onSubmit}
+					actions={{ submit: { onSubmit } }}
 				/>,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
@@ -334,7 +338,7 @@ describe("NowForm — schema mode", () => {
 					}),
 			);
 			const { container } = render(
-				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} actions={{ submit: { onSubmit } }} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -356,7 +360,7 @@ describe("NowForm — schema mode", () => {
 					}),
 			);
 			const { container } = render(
-				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} actions={{ submit: { onSubmit } }} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -383,7 +387,7 @@ describe("NowForm — schema mode", () => {
 		it("shows an error message when onSubmit throws", async () => {
 			const onSubmit = vi.fn().mockRejectedValue(new Error("Server error"));
 			const { container } = render(
-				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} actions={{ submit: { onSubmit } }} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -394,7 +398,7 @@ describe("NowForm — schema mode", () => {
 		it("coerces non-Error submission failures to a string message", async () => {
 			const onSubmit = vi.fn().mockRejectedValue("plain string error");
 			const { container } = render(
-				<NowForm schema={simpleSchema} onSubmit={onSubmit} />,
+				<NowForm schema={simpleSchema} actions={{ submit: { onSubmit } }} />,
 			);
 			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 			await waitFor(() =>
@@ -406,7 +410,9 @@ describe("NowForm — schema mode", () => {
 	describe("actions footer", () => {
 		it("renders a Cancel button when onCancel is provided and calls it", async () => {
 			const onCancel = vi.fn();
-			render(<NowForm schema={simpleSchema} onCancel={onCancel} />);
+			render(
+				<NowForm schema={simpleSchema} actions={{ cancel: { onCancel } }} />,
+			);
 			const cancel = screen.getByRole("button", { name: "Cancel" });
 			await act(async () => {
 				fireEvent.click(cancel);
@@ -415,7 +421,12 @@ describe("NowForm — schema mode", () => {
 		});
 
 		it("does not render Delete in schema mode without onDelete", () => {
-			render(<NowForm schema={simpleSchema} onSubmit={vi.fn()} />);
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{ submit: { onSubmit: vi.fn() } }}
+				/>,
+			);
 			expect(
 				screen.queryByRole("button", { name: "Delete" }),
 			).not.toBeInTheDocument();
@@ -428,7 +439,7 @@ describe("NowForm — schema mode", () => {
 					schema={simpleSchema}
 					data={{ name: "Bob", email: "" }}
 					onChange={vi.fn()}
-					onDelete={onDelete}
+					actions={{ delete: { onDelete } }}
 				/>,
 			);
 			// Clicking Delete opens a confirmation dialog rather than running.
@@ -451,7 +462,9 @@ describe("NowForm — schema mode", () => {
 
 		it("does not run a confirmed action when the user cancels the dialog", async () => {
 			const onDelete = vi.fn();
-			render(<NowForm schema={simpleSchema} onDelete={onDelete} />);
+			render(
+				<NowForm schema={simpleSchema} actions={{ delete: { onDelete } }} />,
+			);
 			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 			const dialog = await screen.findByRole("alertdialog");
 			fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -460,7 +473,11 @@ describe("NowForm — schema mode", () => {
 
 		it("hides Delete in create mode", () => {
 			render(
-				<NowForm schema={simpleSchema} mode="create" onDelete={vi.fn()} />,
+				<NowForm
+					schema={simpleSchema}
+					mode="create"
+					actions={{ delete: { onDelete: vi.fn() } }}
+				/>,
 			);
 			expect(
 				screen.queryByRole("button", { name: "Delete" }),
@@ -472,7 +489,7 @@ describe("NowForm — schema mode", () => {
 			render(
 				<NowForm
 					schema={simpleSchema}
-					actions={[{ name: "ping", label: "Ping", onClick }]}
+					actions={{ custom: [{ name: "ping", label: "Ping", onClick }] }}
 				/>,
 			);
 			expect(
@@ -488,7 +505,9 @@ describe("NowForm — schema mode", () => {
 			const onCancel = vi.fn(() => {
 				throw new Error("cancel failed");
 			});
-			render(<NowForm schema={simpleSchema} onCancel={onCancel} />);
+			render(
+				<NowForm schema={simpleSchema} actions={{ cancel: { onCancel } }} />,
+			);
 			fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 			await waitFor(() =>
 				expect(screen.getByText("cancel failed")).toBeInTheDocument(),
@@ -502,7 +521,7 @@ describe("NowForm — schema mode", () => {
 			const { container } = render(
 				<NowForm
 					schema={simpleSchema}
-					actions={[{ name: "ping", label: "Ping", onClick }]}
+					actions={{ custom: [{ name: "ping", label: "Ping", onClick }] }}
 				/>,
 			);
 			const ping = screen.getByRole("button", { name: "Ping" });
@@ -519,6 +538,73 @@ describe("NowForm — schema mode", () => {
 			});
 			await waitFor(() => expect(onClick).toHaveBeenCalledTimes(2));
 			expect(container.querySelectorAll(".ds-notification")).toHaveLength(1);
+		});
+
+		it("lets a custom action report its own success via ctx.addMessages", async () => {
+			const onClick = vi.fn((ctx: { addMessages: (m: unknown[]) => void }) => {
+				ctx.addMessages([{ level: "neutral", text: "Assigned to you." }]);
+			});
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{ custom: [{ name: "assign", label: "Assign", onClick }] }}
+				/>,
+			);
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+			});
+			expect(screen.getByText("Assigned to you.")).toBeInTheDocument();
+		});
+
+		it("clears a custom action's own message before the next run", async () => {
+			let call = 0;
+			const onClick = vi.fn((ctx: { addMessages: (m: unknown[]) => void }) => {
+				call += 1;
+				ctx.addMessages([{ level: "neutral", text: `Run ${call}` }]);
+			});
+			const { container } = render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{ custom: [{ name: "assign", label: "Assign", onClick }] }}
+				/>,
+			);
+			const button = screen.getByRole("button", { name: "Assign" });
+			await act(async () => {
+				fireEvent.click(button);
+			});
+			await waitFor(() =>
+				expect(screen.getByText("Run 1")).toBeInTheDocument(),
+			);
+			await act(async () => {
+				fireEvent.click(button);
+			});
+			await waitFor(() =>
+				expect(screen.getByText("Run 2")).toBeInTheDocument(),
+			);
+			expect(screen.queryByText("Run 1")).not.toBeInTheDocument();
+			expect(container.querySelectorAll(".ds-notification")).toHaveLength(1);
+		});
+
+		it("shows both a custom addMessages call and the automatic failure banner if the action still throws", async () => {
+			const onClick = vi.fn((ctx: { addMessages: (m: unknown[]) => void }) => {
+				ctx.addMessages([
+					{ level: "caution", text: "Some tasks could not be reassigned." },
+				]);
+				throw new Error("Assign failed");
+			});
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{ custom: [{ name: "assign", label: "Assign", onClick }] }}
+				/>,
+			);
+			await act(async () => {
+				fireEvent.click(screen.getByRole("button", { name: "Assign" }));
+			});
+			expect(
+				screen.getByText("Some tasks could not be reassigned."),
+			).toBeInTheDocument();
+			expect(screen.getByText("Assign failed")).toBeInTheDocument();
 		});
 	});
 
@@ -730,9 +816,9 @@ describe("NowForm — schema mode", () => {
 		});
 	});
 
-	describe("form-level readOnly", () => {
-		it("defaults every field to ui:readonly when readOnly is set", () => {
-			render(<NowForm schema={simpleSchema} readOnly />);
+	describe('form-level mode="readonly"', () => {
+		it('defaults every field to ui:readonly when mode is "readonly"', () => {
+			render(<NowForm schema={simpleSchema} mode="readonly" />);
 			for (const call of vi.mocked(dispatchWidget).mock.calls) {
 				expect(call[1]).toEqual(
 					expect.objectContaining({ "ui:readonly": true }),
@@ -745,7 +831,7 @@ describe("NowForm — schema mode", () => {
 				<NowForm
 					schema={simpleSchema}
 					ui={{ fields: { name: { "ui:readonly": false } } }}
-					readOnly
+					mode="readonly"
 				/>,
 			);
 			// dispatchWidget is called as (schema, ui); find the "name" field by
@@ -757,15 +843,51 @@ describe("NowForm — schema mode", () => {
 				expect.objectContaining({ "ui:readonly": false }),
 			);
 		});
+
+		it("hides Save and Delete even with onSubmit/onDelete wired, but keeps Cancel", () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					data={{ name: "Alice", email: "alice@example.com" }}
+					mode="readonly"
+					actions={{
+						submit: { onSubmit: vi.fn() },
+						delete: { onDelete: vi.fn() },
+						cancel: { onCancel: vi.fn() },
+					}}
+				/>,
+			);
+			expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Cancel" }),
+			).toBeInTheDocument();
+		});
+
+		it("hides Save and Delete in readonly mode even when hideAction is explicitly forced false", () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					data={{ name: "Alice", email: "alice@example.com" }}
+					mode="readonly"
+					actions={{
+						submit: { onSubmit: vi.fn(), hideAction: false },
+						delete: { onDelete: vi.fn(), hideAction: false },
+					}}
+				/>,
+			);
+			expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+		});
 	});
 
-	describe("form-level displayMode", () => {
-		it("renders every field as plain read-only text when displayMode is 'display'", () => {
+	describe('form-level mode="display"', () => {
+		it('renders every field as plain read-only text when mode is "display"', () => {
 			const { container } = render(
 				<NowForm
 					schema={simpleSchema}
 					data={{ name: "Alice", email: "alice@example.com" }}
-					displayMode="display"
+					mode="display"
 				/>,
 			);
 			// No interactive widgets are dispatched…
@@ -782,7 +904,7 @@ describe("NowForm — schema mode", () => {
 				<NowForm
 					schema={simpleSchema}
 					data={{ name: "", email: "" }}
-					displayMode="display"
+					mode="display"
 				/>,
 			);
 			expect(
@@ -792,6 +914,21 @@ describe("NowForm — schema mode", () => {
 					) as HTMLInputElement
 				)?.value,
 			).toBe("—");
+		});
+
+		it("renders no footer actions in display mode even with onSubmit/onDelete wired", () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					data={{ name: "Alice", email: "alice@example.com" }}
+					mode="display"
+					actions={{
+						submit: { onSubmit: vi.fn() },
+						delete: { onDelete: vi.fn() },
+					}}
+				/>,
+			);
+			expect(screen.queryByRole("button")).toBeNull();
 		});
 	});
 
@@ -1092,7 +1229,7 @@ describe("NowForm — schema mode", () => {
 					<NowForm
 						schema={simpleSchema}
 						defaultData={{ name: "", email: "" }}
-						onSubmit={onSubmit}
+						actions={{ submit: { onSubmit } }}
 					/>
 				</NowFormProvider>,
 			);
@@ -1120,7 +1257,7 @@ describe("NowForm — schema mode", () => {
 					<NowForm
 						schema={simpleSchema}
 						defaultData={{ name: "", email: "" }}
-						onSubmit={onSubmit}
+						actions={{ submit: { onSubmit } }}
 					/>
 				</NowFormProvider>,
 			);
@@ -1242,7 +1379,11 @@ describe("NowForm — table mode", () => {
 		});
 		const onSubmit = vi.fn(); // does not call preventDefault
 		const { container } = render(
-			<NowForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{ submit: { onSubmit } }}
+			/>,
 		);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => {
@@ -1269,7 +1410,11 @@ describe("NowForm — table mode", () => {
 			},
 		);
 		const { container } = render(
-			<NowForm table="incident" sysId="abc123" onSubmit={onSubmit} />,
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{ submit: { onSubmit } }}
+			/>,
 		);
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
@@ -1657,7 +1802,7 @@ describe("NowForm — table mode", () => {
 				cause: new Error("boom"),
 			}),
 		);
-		const onDeleted = vi.fn();
+		const onSuccess = vi.fn();
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
 			error: null,
@@ -1668,7 +1813,7 @@ describe("NowForm — table mode", () => {
 			status: "idle",
 			error: null,
 		});
-		render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+		render(<NowForm table="incident" sysId="abc123" actions={{ onSuccess }} />);
 		await act(async () => {
 			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 		});
@@ -1686,7 +1831,7 @@ describe("NowForm — table mode", () => {
 			).toBeInTheDocument(),
 		);
 		// Navigation away must not fire for a delete that did not happen.
-		expect(onDeleted).not.toHaveBeenCalled();
+		expect(onSuccess).not.toHaveBeenCalled();
 		expect(screen.getByTestId("field-name")).toBeInTheDocument();
 	});
 
@@ -1700,21 +1845,27 @@ describe("NowForm — table mode", () => {
 		expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
 	});
 
-	it("suppresses the Delete button when deletable is false", () => {
+	it("suppresses the Delete button when actions.delete.hideAction is true", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowForm table="incident" sysId="abc123" deletable={false} />);
+		render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{ delete: { hideAction: true } }}
+			/>,
+		);
 		expect(
 			screen.queryByRole("button", { name: "Delete" }),
 		).not.toBeInTheDocument();
 	});
 
-	it("runs the Glide delete then onDeleted when Delete is clicked", async () => {
+	it('runs the Glide delete then fires onSuccess with operation:"delete" when Delete is clicked', async () => {
 		const remove = vi.fn().mockResolvedValue([]);
-		const onDeleted = vi.fn();
+		const onSuccess = vi.fn();
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
 			error: null,
@@ -1725,13 +1876,15 @@ describe("NowForm — table mode", () => {
 			status: "idle",
 			error: null,
 		});
-		render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+		render(<NowForm table="incident" sysId="abc123" actions={{ onSuccess }} />);
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 		const dialog = await screen.findByRole("alertdialog");
 		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
 		await waitFor(() => {
 			expect(remove).toHaveBeenCalledOnce();
-			expect(onDeleted).toHaveBeenCalledOnce();
+			expect(onSuccess).toHaveBeenCalledWith(
+				expect.objectContaining({ operation: "delete" }),
+			);
 		});
 	});
 
@@ -1752,7 +1905,13 @@ describe("NowForm — table mode", () => {
 				preventDefault();
 			},
 		);
-		render(<NowForm table="incident" sysId="abc123" onDelete={onDelete} />);
+		render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{ delete: { onDelete } }}
+			/>,
+		);
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 		const dialog = await screen.findByRole("alertdialog");
 		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
@@ -1799,7 +1958,7 @@ describe("NowForm — table mode", () => {
 					cause: new Error("Request failed with status code 403"),
 				}),
 			);
-			const onDeleted = vi.fn();
+			const onSuccess = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
 				error: null,
@@ -1810,7 +1969,9 @@ describe("NowForm — table mode", () => {
 				status: "error",
 				error: null,
 			});
-			render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+			render(
+				<NowForm table="incident" sysId="abc123" actions={{ onSuccess }} />,
+			);
 			await confirmDelete();
 
 			await waitFor(() =>
@@ -1822,7 +1983,7 @@ describe("NowForm — table mode", () => {
 			expect(
 				screen.getByText("This change was blocked by a rule on the server."),
 			).toBeInTheDocument();
-			expect(onDeleted).not.toHaveBeenCalled();
+			expect(onSuccess).not.toHaveBeenCalled();
 		});
 
 		it("shows a message a rule pushed while allowing the delete", async () => {
@@ -1831,7 +1992,7 @@ describe("NowForm — table mode", () => {
 				.mockResolvedValue([
 					{ level: "neutral", message: "Linked tasks were reassigned." },
 				]);
-			const onDeleted = vi.fn();
+			const onSuccess = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
 				error: null,
@@ -1842,7 +2003,9 @@ describe("NowForm — table mode", () => {
 				status: "idle",
 				error: null,
 			});
-			render(<NowForm table="incident" sysId="abc123" onDeleted={onDeleted} />);
+			render(
+				<NowForm table="incident" sysId="abc123" actions={{ onSuccess }} />,
+			);
 			await confirmDelete();
 
 			await waitFor(() =>
@@ -1850,7 +2013,48 @@ describe("NowForm — table mode", () => {
 					screen.getByText("Linked tasks were reassigned."),
 				).toBeInTheDocument(),
 			);
-			expect(onDeleted).toHaveBeenCalledOnce();
+			expect(onSuccess).toHaveBeenCalledWith(
+				expect.objectContaining({ operation: "delete" }),
+			);
+		});
+
+		it("still shows a rule's success message when onSuccess itself throws", async () => {
+			const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+			const remove = vi
+				.fn()
+				.mockResolvedValue([
+					{ level: "neutral", message: "Linked tasks were reassigned." },
+				]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					actions={{
+						onSuccess: () => {
+							throw new Error("boom in onSuccess");
+						},
+					}}
+				/>,
+			);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("Linked tasks were reassigned."),
+				).toBeInTheDocument(),
+			);
+			expect(errorSpy).toHaveBeenCalled();
+			errorSpy.mockRestore();
 		});
 
 		/** A rule may pass markup to `gs.addInfoMessage`; the form renders text. */
@@ -1942,7 +2146,13 @@ describe("NowForm — table mode", () => {
 			const onDelete = vi.fn(() => {
 				throw new Error("pick a reason before deleting");
 			});
-			render(<NowForm table="incident" sysId="abc123" onDelete={onDelete} />);
+			render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					actions={{ delete: { onDelete } }}
+				/>,
+			);
 			await confirmDelete();
 
 			await waitFor(() =>
@@ -1950,6 +2160,59 @@ describe("NowForm — table mode", () => {
 					screen.getByText("pick a reason before deleting"),
 				).toBeInTheDocument(),
 			);
+		});
+
+		/** A delete failure is tagged "delete", not "ui-action" — see executeAction. */
+		it("keeps a delete failure banner when an unrelated custom action runs afterward", async () => {
+			const remove = vi.fn().mockRejectedValue(
+				new GlideWriteFailure({
+					kind: "business-rule-abort",
+					message: "This change was blocked by a rule on the server.",
+					status: 403,
+					cause: new Error("boom"),
+				}),
+			);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: {
+					buttons: [
+						{
+							id: "a1",
+							name: "Resolve",
+							actionName: "resolve_incident",
+							order: 1,
+							formStyle: null,
+						},
+					],
+					links: [],
+					contextMenu: [],
+				},
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			await confirmDelete();
+			await waitFor(() =>
+				expect(
+					screen.getByText("This change was blocked by a rule on the server."),
+				).toBeInTheDocument(),
+			);
+
+			fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+			await waitFor(() => expect(executeFormAction).toHaveBeenCalled());
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument();
 		});
 	});
 
@@ -2212,7 +2475,7 @@ describe("NowForm — table mode", () => {
 					schema={requiredSchema}
 					data={{ name: "" }}
 					onChange={vi.fn()}
-					onSubmit={vi.fn()}
+					actions={{ submit: { onSubmit: vi.fn() } }}
 				/>,
 			);
 			submitForm(container);
@@ -2300,12 +2563,12 @@ describe("NowForm — table mode", () => {
 						schema={requiredSchema}
 						data={{ name: "" }}
 						onChange={vi.fn()}
-						onSubmit={vi.fn()}
 						messageOptions={{
 							onMessage: (e) => {
 								if (e.operation === "validate") e.preventDefault();
 							},
 						}}
+						actions={{ submit: { onSubmit: vi.fn() } }}
 					/>,
 				);
 				submitForm(container);
@@ -2358,7 +2621,11 @@ describe("NowForm — table mode", () => {
 			it("falls back into the form when no action bar is mounted", async () => {
 				rejectingSave();
 				const { container } = render(
-					<NowForm table="incident" sysId="abc123" hideActions />,
+					<NowForm
+						table="incident"
+						sysId="abc123"
+						actions={{ hideActions: true }}
+					/>,
 				);
 				submitForm(container);
 				await waitFor(() =>
@@ -2383,7 +2650,11 @@ describe("NowForm — table mode", () => {
 						<header data-testid="header">
 							<NowFormActions />
 						</header>
-						<NowForm table="incident" sysId="abc123" hideActions />
+						<NowForm
+							table="incident"
+							sysId="abc123"
+							actions={{ hideActions: true }}
+						/>
 					</NowFormProvider>,
 				);
 				fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -2724,6 +2995,30 @@ describe("NowForm — table mode", () => {
 				expect.objectContaining({ enabled: false }),
 			);
 		});
+
+		it("also hides actions that rode along with the combined form response when platformActions is false", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					actions: actionsResult([
+						{
+							id: "a1",
+							name: "Resolve",
+							actionName: "resolve_incident",
+							order: 1,
+							formStyle: null,
+						},
+					]),
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm table="incident" sysId="abc123" platformActions={false} />,
+			);
+			expect(
+				screen.queryByRole("button", { name: "Resolve" }),
+			).not.toBeInTheDocument();
+		});
 	});
 });
 
@@ -2750,7 +3045,7 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -2763,15 +3058,15 @@ describe("NowForm — validation", () => {
 		expect(onSubmit).not.toHaveBeenCalled();
 	});
 
-	it("does not block submit on an empty required field when the form is form-level readOnly", async () => {
+	it('does not block submit on an empty required field when the form mode is "readonly"', async () => {
 		const onSubmit = vi.fn();
 		const { container } = render(
 			<NowForm
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
-				readOnly
+				mode="readonly"
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -2788,7 +3083,7 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			>
 				<NowField name="name" readOnly />
 				<NowField name="email" />
@@ -2808,7 +3103,7 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -2822,7 +3117,7 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "nope" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -2842,7 +3137,7 @@ describe("NowForm — validation", () => {
 			<NowForm
 				schema={requiredSchema}
 				defaultData={{ name: "", email: "" }}
-				onSubmit={vi.fn()}
+				actions={{ submit: { onSubmit: vi.fn() } }}
 			/>,
 		);
 		submit(container);
@@ -2864,7 +3159,7 @@ describe("NowForm — validation", () => {
 			<NowForm
 				schema={requiredSchema}
 				defaultData={{ name: "", email: "nope" }}
-				onSubmit={vi.fn()}
+				actions={{ submit: { onSubmit: vi.fn() } }}
 			/>,
 		);
 		submit(container);
@@ -2908,7 +3203,7 @@ describe("NowForm — validation", () => {
 			<NowForm
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
-				onSubmit={vi.fn()}
+				actions={{ submit: { onSubmit: vi.fn() } }}
 			/>,
 		);
 		submit(container);
@@ -2939,7 +3234,7 @@ describe("NowForm — validation", () => {
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -2961,7 +3256,7 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -2985,7 +3280,7 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -3013,7 +3308,7 @@ describe("NowForm — validation", () => {
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={onChange}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -3033,7 +3328,7 @@ describe("NowForm — validation", () => {
 				schema={simpleSchema}
 				data={nextData}
 				onChange={onChange}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		await waitFor(() =>
@@ -3051,7 +3346,7 @@ describe("NowForm — validation", () => {
 			<NowForm
 				schema={simpleSchema}
 				defaultData={{ name: "Alice", email: "a@b.com" }}
-				actions={[{ name: "assign", label: "Assign", onClick }]}
+				actions={{ custom: [{ name: "assign", label: "Assign", onClick }] }}
 			/>,
 		);
 		await act(async () => {
@@ -3080,8 +3375,10 @@ describe("NowForm — validation", () => {
 				schema={requiredSchema}
 				data={{ name: "", email: "" }}
 				onChange={vi.fn()}
-				onSubmit={vi.fn()}
-				actions={[{ name: "refresh", label: "Refresh", onClick: onRefresh }]}
+				actions={{
+					submit: { onSubmit: vi.fn() },
+					custom: [{ name: "refresh", label: "Refresh", onClick: onRefresh }],
+				}}
 			/>,
 		);
 		submit(container);
@@ -3117,7 +3414,7 @@ describe("NowForm — validation", () => {
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -3145,7 +3442,7 @@ describe("NowForm — validation", () => {
 				schema={simpleSchema}
 				data={{ name: "Alice", email: "a@b.com" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		submit(container);
@@ -3162,7 +3459,7 @@ describe("NowForm — validation", () => {
 				schema={simpleSchema}
 				data={{ name: "bad", email: "" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			>
 				<NowField
 					name="name"
@@ -3219,7 +3516,7 @@ describe("NowForm — validation", () => {
 				schema={dependentSchema}
 				data={{ subcategory: "disk" }}
 				onChange={vi.fn()}
-				onSubmit={onSubmit}
+				actions={{ submit: { onSubmit } }}
 			/>,
 		);
 		await waitFor(() => expect(screen.getByTestId("field-subcategory")));
@@ -3275,5 +3572,587 @@ describe("NowForm — data-type validators", () => {
 		});
 		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
 		await waitFor(() => expect(submit).toHaveBeenCalled());
+	});
+});
+
+/* ─── onSuccess / onError ─── */
+
+describe("NowForm — onSuccess", () => {
+	it('fires with operation:"submit" after a successful onSubmit', async () => {
+		const onSuccess = vi.fn();
+		const { container } = render(
+			<NowForm
+				schema={simpleSchema}
+				data={{ name: "Ada", email: "" }}
+				onChange={vi.fn()}
+				actions={{ submit: { onSubmit: vi.fn() }, onSuccess }}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(onSuccess).toHaveBeenCalledWith(
+				expect.objectContaining({ operation: "submit" }),
+			),
+		);
+	});
+
+	it("fires even when onSubmit calls preventDefault (there's no default save to skip in schema mode)", async () => {
+		const onSuccess = vi.fn();
+		const onSubmit = vi.fn((e: { preventDefault: () => void }) =>
+			e.preventDefault(),
+		);
+		const { container } = render(
+			<NowForm
+				schema={simpleSchema}
+				data={{ name: "Ada", email: "" }}
+				onChange={vi.fn()}
+				actions={{ submit: { onSubmit }, onSuccess }}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+	});
+
+	it("does not fire when validation blocks the submit", async () => {
+		const onSuccess = vi.fn();
+		const onSubmit = vi.fn();
+		const requiredSchema = {
+			type: "object" as const,
+			required: ["name"],
+			properties: { name: { type: "string" as const, title: "Name" } },
+		};
+		const { container } = render(
+			<NowForm
+				schema={requiredSchema}
+				data={{ name: "" }}
+				onChange={vi.fn()}
+				actions={{ submit: { onSubmit }, onSuccess }}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(screen.getByText("This field is required")).toBeInTheDocument(),
+		);
+		expect(onSubmit).not.toHaveBeenCalled();
+		expect(onSuccess).not.toHaveBeenCalled();
+	});
+
+	it("does not fire when onSubmit throws", async () => {
+		const onSuccess = vi.fn();
+		const onSubmit = vi.fn().mockRejectedValue(new Error("boom"));
+		const { container } = render(
+			<NowForm
+				schema={simpleSchema}
+				data={{ name: "Ada", email: "" }}
+				onChange={vi.fn()}
+				actions={{ submit: { onSubmit }, onSuccess }}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+		expect(onSuccess).not.toHaveBeenCalled();
+	});
+
+	it('fires with operation:"submit" after the auto-wired Glide save resolves, with no onSubmit needed', async () => {
+		const onSuccess = vi.fn();
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada", email: "" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const { container } = render(
+			<NowForm table="incident" sysId="abc123" actions={{ onSuccess }} />,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(onSuccess).toHaveBeenCalledWith(
+				expect.objectContaining({ operation: "submit" }),
+			),
+		);
+	});
+
+	it("suppresses the default 'replaced fields' caution banner when preventDefault is called", async () => {
+		const submit = vi.fn().mockResolvedValue(
+			submitResult({
+				status: "partial",
+				fieldWriteErrors: [
+					{ field: "name", message: "replaced", value: "Bob" },
+				],
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const onSuccess = vi.fn(
+			(e: { operation: string; preventDefault: () => void }) => {
+				e.preventDefault();
+			},
+		);
+		const { container } = render(
+			<NowForm table="incident" sysId="abc123" actions={{ onSuccess }} />,
+		);
+		submitForm(container);
+		await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+		expect(screen.queryByText(/the server replaced/i)).not.toBeInTheDocument();
+	});
+
+	it("still shows the default 'replaced fields' caution banner when onSuccess itself throws", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const submit = vi.fn().mockResolvedValue(
+			submitResult({
+				status: "partial",
+				fieldWriteErrors: [
+					{ field: "name", message: "replaced", value: "Bob" },
+				],
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onSuccess: () => {
+						throw new Error("boom in onSuccess");
+					},
+				}}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(screen.getByText(/the server replaced/i)).toBeInTheDocument(),
+		);
+		expect(errorSpy).toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+
+	it("does not report a submit failure when onSuccess itself throws (the save already succeeded)", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const onError = vi.fn();
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onSuccess: () => {
+						throw new Error("boom in onSuccess");
+					},
+					onError,
+				}}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() => expect(submit).toHaveBeenCalled());
+		await waitFor(() => expect(errorSpy).toHaveBeenCalled());
+		// The throw is a bug in the consumer's callback, not a failed save — it
+		// must not be re-reported through onError or the negative save banner.
+		expect(onError).not.toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+});
+
+describe("NowForm — onError", () => {
+	it('fires with operation:"submit" and the normalized error when the default save fails', async () => {
+		const onError = vi.fn();
+		const submit = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const { container } = render(
+			<NowForm table="incident" sysId="abc123" actions={{ onError }} />,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(onError).toHaveBeenCalledWith(
+				expect.objectContaining({
+					operation: "submit",
+					error: expect.objectContaining({
+						message: "This change was blocked by a rule on the server.",
+					}),
+				}),
+			),
+		);
+	});
+
+	it("suppresses the default negative banner when preventDefault is called", async () => {
+		const submit = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const onError = vi.fn(
+			(e: { operation: string; preventDefault: () => void }) => {
+				e.preventDefault();
+			},
+		);
+		const { container } = render(
+			<NowForm table="incident" sysId="abc123" actions={{ onError }} />,
+		);
+		submitForm(container);
+		await waitFor(() => expect(onError).toHaveBeenCalledOnce());
+		expect(
+			screen.queryByText("This change was blocked by a rule on the server."),
+		).not.toBeInTheDocument();
+	});
+
+	it("still shows the default negative banner when onError itself throws", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const submit = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onError: () => {
+						throw new Error("boom in onError");
+					},
+				}}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument(),
+		);
+		expect(errorSpy).toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+
+	it('fires with operation:"delete" when the default delete fails', async () => {
+		const onError = vi.fn();
+		const remove = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(<NowForm table="incident" sysId="abc123" actions={{ onError }} />);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() =>
+			expect(onError).toHaveBeenCalledWith(
+				expect.objectContaining({ operation: "delete" }),
+			),
+		);
+	});
+
+	it("does not report a delete failure when onSuccess itself throws (the delete already succeeded)", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const remove = vi.fn().mockResolvedValue([]);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		const onError = vi.fn();
+		render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onSuccess: () => {
+						throw new Error("boom in onSuccess");
+					},
+					onError,
+				}}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() => expect(remove).toHaveBeenCalled());
+		await waitFor(() => expect(errorSpy).toHaveBeenCalled());
+		expect(onError).not.toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+
+	it("still shows the default negative banner for a failed delete when onError itself throws", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const remove = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onError: () => {
+						throw new Error("boom in onError");
+					},
+				}}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() =>
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument(),
+		);
+		expect(errorSpy).toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+});
+
+/* ─── widgetMap ─── */
+
+describe("NowForm — widgetMap", () => {
+	it("uses widgetMap by schema type instead of the registry when the field's type matches", () => {
+		const customWidget = (ctx: WidgetContext) => (
+			<div data-testid={`custom-${ctx.name}`} />
+		);
+		const schema = {
+			type: "object" as const,
+			properties: { active: { type: "boolean" as const, title: "Active" } },
+		};
+		render(<NowForm schema={schema} widgetMap={{ boolean: customWidget }} />);
+		expect(screen.getByTestId("custom-active")).toBeInTheDocument();
+		expect(vi.mocked(dispatchWidget)).not.toHaveBeenCalled();
+	});
+
+	it("prefers a format match over a type match when both are present", () => {
+		const byFormat = (ctx: WidgetContext) => (
+			<div data-testid={`format-${ctx.name}`} />
+		);
+		const byType = (ctx: WidgetContext) => (
+			<div data-testid={`type-${ctx.name}`} />
+		);
+		const schema = {
+			type: "object" as const,
+			properties: {
+				start: { type: "string" as const, format: "date", title: "Start" },
+			},
+		};
+		render(
+			<NowForm
+				schema={schema}
+				widgetMap={{ date: byFormat, string: byType }}
+			/>,
+		);
+		expect(screen.getByTestId("format-start")).toBeInTheDocument();
+		expect(screen.queryByTestId("type-start")).not.toBeInTheDocument();
+	});
+
+	it("falls back to the registry when no widgetMap entry matches the field", () => {
+		const schema = {
+			type: "object" as const,
+			properties: { name: { type: "string" as const, title: "Name" } },
+		};
+		render(<NowForm schema={schema} widgetMap={{ boolean: () => null }} />);
+		expect(screen.getByTestId("field-name")).toBeInTheDocument();
+	});
+
+	it("still lets a <NowField render> override win over widgetMap", () => {
+		const schema = {
+			type: "object" as const,
+			properties: { name: { type: "string" as const, title: "Name" } },
+		};
+		render(
+			<NowForm
+				schema={schema}
+				selective
+				widgetMap={{ string: () => <div data-testid="mapped" /> }}
+			>
+				<NowField name="name" render={() => <div data-testid="rendered" />} />
+			</NowForm>,
+		);
+		expect(screen.getByTestId("rendered")).toBeInTheDocument();
+		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
+	});
+
+	it("lets an explicit <NowField widget> win over a matching widgetMap entry", () => {
+		const mapped = () => <div data-testid="mapped" />;
+		render(
+			<NowForm schema={simpleSchema} selective widgetMap={{ string: mapped }}>
+				<NowField name="name" widget="textarea" />
+			</NowForm>,
+		);
+		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
+		expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect.any(Object),
+			expect.objectContaining({ "ui:widget": "textarea" }),
+		);
+	});
+});
+
+/* ─── allowDangerousMarkup ─── */
+
+describe("NowForm — allowDangerousMarkup", () => {
+	it("keeps a rule's markup characters verbatim when set", async () => {
+		const remove = vi
+			.fn()
+			.mockResolvedValue([
+				{ level: "neutral", message: "<b>Linked</b> tasks" },
+			]);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(<NowForm table="incident" sysId="abc123" allowDangerousMarkup />);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() =>
+			expect(screen.getByText("<b>Linked</b> tasks")).toBeInTheDocument(),
+		);
+	});
+
+	it("lets an explicit messageOptions.session.stripMarkup win over allowDangerousMarkup", async () => {
+		const remove = vi
+			.fn()
+			.mockResolvedValue([
+				{ level: "neutral", message: "<b>Linked</b> tasks" },
+			]);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				allowDangerousMarkup
+				messageOptions={{ session: { stripMarkup: true } }}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() =>
+			expect(screen.getByText("Linked tasks")).toBeInTheDocument(),
+		);
+	});
+
+	it("logs a console warning once when enabled", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		render(<NowForm schema={simpleSchema} allowDangerousMarkup />);
+		expect(warn).toHaveBeenCalledWith(
+			expect.stringContaining("allowDangerousMarkup"),
+		);
+		warn.mockRestore();
 	});
 });

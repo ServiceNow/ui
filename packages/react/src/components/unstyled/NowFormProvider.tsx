@@ -17,7 +17,7 @@
  *         <BackButton />
  *         <NowFormActions />
  *       </header>
- *       <NowForm table="incident" hideActions />
+ *       <NowForm table="incident" actions={{ hideActions: true }} />
  *     </NowFormProvider>
  *
  *     function BackButton() {

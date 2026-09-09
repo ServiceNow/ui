@@ -189,8 +189,12 @@ export function createRoutePages({
 						<NowForm
 							table={table}
 							sysId={sysId}
-							onDeleted={backToList}
-							hideActions
+							actions={{
+								onSuccess: (event) => {
+									if (event.operation === "delete") backToList();
+								},
+								hideActions: true,
+							}}
 						/>
 					</div>
 				</main>
@@ -219,13 +223,12 @@ export function createRoutePages({
 						{/* No sysId → create mode: loads defaults, Save inserts. */}
 						<NowForm
 							table={table}
-							onCancel={backToList}
 							onCreated={(newSysId) =>
 								navigate(
 									path(`/record/${encodeURIComponent(table)}/${newSysId}`),
 								)
 							}
-							hideActions
+							actions={{ cancel: { onCancel: backToList }, hideActions: true }}
 						/>
 					</div>
 				</main>

@@ -116,7 +116,7 @@ to the nearest form:
 	<header>
 		<FormMessages offers="actionbar" />
 	</header>
-	<NowForm table="incident" sysId={sysId} hideActions />
+	<NowForm table="incident" sysId={sysId} actions={{ hideActions: true }} />
 </NowFormProvider>
 ```
 
