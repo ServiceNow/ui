@@ -1,13 +1,12 @@
 import type { Tester } from "@servicenow/core-components";
 import {
 	isDisabled,
-	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
-import { FieldWrapper } from "../components/FieldWrapper";
-import { Input } from "../components/Input";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
+import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
 export const stringTester: Tester = (schema) =>
@@ -19,7 +18,6 @@ export const stringWidget: ReactWidget = (ctx) => {
 		<FieldWrapper ctx={ctx}>
 			<Input
 				name={ctx.name}
-				invalid={isInvalid(ctx)}
 				value={(ctx.value as string | undefined) ?? ""}
 				onChange={(e) => ctx.setValue(e.target.value)}
 				required={ctx.required || undefined}

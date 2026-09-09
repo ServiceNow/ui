@@ -141,21 +141,25 @@ consequences:
 ## Writing a widget
 
 Render inside [`FieldWrapper`](./FieldWrapper.md) so the field inherits the form's
-label, required marker, hint tooltip, and layout hooks. Reflect `ctx.errors` on your
-control so the error state matches the message the form renders:
+label (wired to your control via `id`/`htmlFor`), required marker, hint tooltip,
+and layout hooks:
 
 ```tsx
 widget: (ctx) => (
 	<FieldWrapper ctx={ctx}>
 		<Input
 			value={String(ctx.value ?? "")}
-			invalid={!!ctx.errors?.length}
 			readOnly={isReadOnly(ctx)}
 			onChange={(event) => ctx.setValue(event.target.value)}
 		/>
 	</FieldWrapper>
 )
 ```
+
+`Input` (like `Textarea`/`Select`/`Typeahead`) picks up its `id`/
+`aria-describedby`/`aria-invalid` from the field on its own — no need to reflect
+`ctx.errors` by hand. A widget built from a bare native element instead needs
+`useFieldA11y()`; see [`FieldWrapper`](./FieldWrapper.md#also-exported).
 
 `WidgetContext` gives you `name`, `schema`, `ui`, `value`, `setValue`,
 `displayValue`, `required`, `errors`, and `setOptions`. The helpers in

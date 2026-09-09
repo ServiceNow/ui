@@ -1,9 +1,11 @@
 import type { WidgetContext } from "@servicenow/core-components";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { FieldA11yContext } from "../components/unstyled/FieldWrapper";
 
-vi.mock("../components/FormContext", () => ({
+vi.mock("../components/unstyled/FormContext", () => ({
 	useFormContext: vi.fn(),
 }));
 
@@ -11,7 +13,7 @@ vi.mock("../hooks/useReferenceLookup", () => ({
 	useReferenceLookup: vi.fn(),
 }));
 
-import { useFormContext } from "../components/FormContext";
+import { useFormContext } from "../components/unstyled/FormContext";
 import type { UseReferenceLookupResult } from "../hooks/useReferenceLookup";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";
 import { referenceWidget } from "./Reference";
@@ -54,6 +56,22 @@ function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
 	};
 }
 
+/** Simulates the id/invalid wiring `<NowForm>`'s `FieldRenderer` publishes. */
+function renderInField(node: ReactNode, invalid = true) {
+	return render(
+		<FieldA11yContext.Provider
+			value={{
+				id: "field-sys_user",
+				hintId: undefined,
+				describedBy: undefined,
+				invalid,
+			}}
+		>
+			{node}
+		</FieldA11yContext.Provider>,
+	);
+}
+
 beforeEach(() => {
 	vi.mocked(useFormContext).mockReturnValue(makeFormCtx());
 	vi.mocked(useReferenceLookup).mockReturnValue(makeRefLookup());
@@ -90,8 +108,8 @@ describe("referenceWidget", () => {
 			).toBeInTheDocument();
 		});
 
-		it("marks the static Input aria-invalid when ctx.errors is set", () => {
-			render(referenceWidget(makeCtx({ errors: ["Required"] })));
+		it("marks the static Input aria-invalid via the field's a11y context", () => {
+			renderInField(referenceWidget(makeCtx({ errors: ["Required"] })));
 			expect(screen.getByRole("textbox")).toHaveAttribute(
 				"aria-invalid",
 				"true",
@@ -137,11 +155,11 @@ describe("referenceWidget", () => {
 			expect(input).toBeDisabled();
 		});
 
-		it("marks the static Input aria-invalid when read-only with a table and ctx.errors is set", () => {
+		it("marks the static Input aria-invalid via the field's a11y context when read-only with a table", () => {
 			vi.mocked(useFormContext).mockReturnValue(
 				makeFormCtx({ table: "incident" }),
 			);
-			render(
+			renderInField(
 				referenceWidget(
 					makeCtx({ ui: { "ui:readonly": true }, errors: ["Required"] }),
 				),
@@ -217,13 +235,50 @@ describe("referenceWidget", () => {
 		});
 	});
 
-	describe("aria-label", () => {
-		it("sets aria-label from ctx.name on static input", () => {
-			render(referenceWidget(makeCtx({ name: "caller_id" })));
-			expect(screen.getByRole("textbox")).toHaveAttribute(
-				"aria-label",
-				"caller_id",
+	describe("field a11y wiring", () => {
+		it("does not set aria-label on the static input — the field's <label> names it instead", () => {
+			renderInField(
+				referenceWidget(
+					makeCtx({ name: "caller_id", schema: { title: "Caller" } as never }),
+				),
+				false,
 			);
+			const input = screen.getByRole("textbox");
+			expect(input).not.toHaveAttribute("aria-label");
+			expect(screen.getByLabelText("Caller")).toBe(input);
+		});
+
+		it("does not set aria-label on the Typeahead — the field's <label> names it instead", () => {
+			vi.mocked(useFormContext).mockReturnValue(
+				makeFormCtx({ table: "incident", sysId: "abc123" }),
+			);
+			renderInField(
+				referenceWidget(
+					makeCtx({ name: "caller_id", schema: { title: "Caller" } as never }),
+				),
+				false,
+			);
+			const combobox = screen.getByRole("combobox");
+			expect(combobox).not.toHaveAttribute("aria-label");
+			expect(screen.getByLabelText("Caller")).toBe(combobox);
+		});
+
+		it("takes its id and aria-describedby from the field's a11y context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-sys_user",
+						hintId: "field-sys_user-hint",
+						describedBy: "field-sys_user-hint",
+						invalid: false,
+					}}
+				>
+					{referenceWidget(makeCtx())}
+				</FieldA11yContext.Provider>,
+			);
+			const input = screen.getByRole("textbox");
+			expect(input).toHaveAttribute("id", "field-sys_user");
+			expect(input).toHaveAttribute("aria-describedby", "field-sys_user-hint");
 		});
 	});
 

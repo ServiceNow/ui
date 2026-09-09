@@ -589,6 +589,13 @@ registerWidget({
 })
 ```
 
+`FieldWrapper` generates the field's `id`/label association and its hint text, but a
+bare `<input>` like the one above still needs `id`/`aria-describedby`/`aria-invalid`
+wired by hand — `useFieldA11y()` (also from `@servicenow/react-components`) returns
+that field's `{ id, describedBy, invalid }`, or `null` outside a field. `Input`,
+`Textarea`, `Select`, and `Typeahead` already consume it themselves, so a custom
+widget built from one of those needs no extra wiring at all.
+
 ### Replace the default catalog
 
 ```tsx

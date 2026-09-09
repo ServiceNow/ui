@@ -52,8 +52,10 @@ export * from "./components/ContextMenu";
 export * from "./components/Dialog";
 export * from "./components/DropdownMenu";
 export {
+	type FieldA11y,
 	FieldWrapper,
 	type FieldWrapperProps,
+	useFieldA11y,
 } from "./components/FieldWrapper";
 export * from "./components/HoverCard";
 export * from "./components/Input";

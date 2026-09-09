@@ -2,21 +2,20 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	isDisabled,
-	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
 import { useContext } from "react";
-import { FieldWrapper } from "../components/FieldWrapper";
-import { FormContext } from "../components/FormContext";
-import { ReadOnlyValue } from "../components/ReadOnlyValue";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
+import { FormContext } from "../components/unstyled/FormContext";
+import { ReadOnlyValue } from "../components/unstyled/ReadOnlyValue";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "../components/Select";
+} from "../components/unstyled/Select";
 import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
 
@@ -90,10 +89,7 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				required={ctx.required || undefined}
 				disabled={isDisabled(ctx) || undefined}
 			>
-				<SelectTrigger
-					aria-required={showRequired || undefined}
-					aria-invalid={isInvalid(ctx) || undefined}
-				>
+				<SelectTrigger aria-required={showRequired || undefined}>
 					<SelectValue placeholder={placeholderOf(ctx)} />
 				</SelectTrigger>
 				<SelectContent>

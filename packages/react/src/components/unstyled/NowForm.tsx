@@ -32,6 +32,7 @@ import {
 	executeFormAction,
 	type FieldSpec,
 	type GlideWriteError,
+	hintOf,
 	isDisplayMode,
 	isJournalInternalType,
 	type Option,
@@ -82,7 +83,7 @@ import {
 	AlertDialogTitle,
 } from "./AlertDialog";
 import { Button, type ButtonVariant } from "./Button";
-import { FieldWrapper } from "./FieldWrapper";
+import { FieldA11yContext, FieldWrapper } from "./FieldWrapper";
 import {
 	FormActionsContext,
 	type FormActionsValue,
@@ -1618,6 +1619,12 @@ function FieldRenderer({
 	onOptionsChange?: (name: string, options: Option[]) => void;
 }) {
 	const hasErrors = !!errors && errors.length > 0;
+	// Stable across re-renders for the lifetime of this field (same Fiber, kept
+	// by the `key={name}` on the caller's `<FieldRenderer>`), and unique across
+	// however many `<NowForm>` instances share one React root — React's own
+	// caveat on `useId()` is that ids from *different* roots can collide unless
+	// each root sets its own `identifierPrefix`, which is on the app to do.
+	const fieldId = useId();
 	// Stable across re-renders (unlike an inline arrow in `ctx`) so the
 	// dependent-choice `useEffect` in Select/Radio that depends on it doesn't
 	// re-fire on every unrelated keystroke elsewhere in the form.
@@ -1637,8 +1644,6 @@ function FieldRenderer({
 		setValue: (next: unknown) => setValue(field.name, next),
 		displayValue,
 		required: field.required,
-		// Widgets pass this to their control as `invalid`, so it shows the
-		// error state (red border + aria-invalid).
 		errors: hasErrors ? errors : undefined,
 		setOptions,
 	};
@@ -1658,27 +1663,41 @@ function FieldRenderer({
 		content = dispatchWidget(ctx.schema, ctx.ui)(ctx);
 	}
 
+	// One id namespace for this field, shared by its label, its hint (kept in
+	// the DOM for aria-describedby even while the tooltip is closed), and its
+	// error list — so `Input`/`Textarea`/`Select`/`Typeahead` can wire their own
+	// `id`/`aria-describedby`/`aria-invalid` from context instead of every
+	// widget threading `ctx.errors` through by hand.
+	const hintId = hintOf(ctx) ? `${fieldId}-hint` : undefined;
+	const errorId = hasErrors ? `${fieldId}-error` : undefined;
+	const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+
 	// Group the control and its messages so the form's inter-field gap sits
 	// around the pair, not between them — the errors read as part of the field.
 	// The messages live outside the widget's own wrapper so they surface for
 	// every widget uniformly (including those that render their own wrapper).
 	return (
-		<div className="ds-form__field-group">
-			{content}
-			{hasErrors && (
-				<div
-					className="ds-form__field-errors"
-					data-field-error={field.name}
-					role="alert"
-				>
-					{errors.map((msg, i) => (
-						<p key={i} className="ds-form__field-error">
-							{msg}
-						</p>
-					))}
-				</div>
-			)}
-		</div>
+		<FieldA11yContext.Provider
+			value={{ id: fieldId, hintId, describedBy, invalid: hasErrors }}
+		>
+			<div className="ds-form__field-group">
+				{content}
+				{hasErrors && (
+					<div
+						id={errorId}
+						className="ds-form__field-errors"
+						data-field-error={field.name}
+						role="alert"
+					>
+						{errors.map((msg, i) => (
+							<p key={i} className="ds-form__field-error">
+								{msg}
+							</p>
+						))}
+					</div>
+				)}
+			</div>
+		</FieldA11yContext.Provider>
 	);
 }
 

@@ -46,8 +46,10 @@ export * from "./components/unstyled/ContextMenu";
 export * from "./components/unstyled/Dialog";
 export * from "./components/unstyled/DropdownMenu";
 export {
+	type FieldA11y,
 	FieldWrapper,
 	type FieldWrapperProps,
+	useFieldA11y,
 } from "./components/unstyled/FieldWrapper";
 export * from "./components/unstyled/HoverCard";
 export * from "./components/unstyled/Input";

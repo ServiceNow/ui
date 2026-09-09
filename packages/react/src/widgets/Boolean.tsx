@@ -6,8 +6,11 @@ import {
 	isReadOnly,
 	labelOf,
 } from "@servicenow/core-components";
-import { Checkbox } from "../components/Checkbox";
-import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
+import { Checkbox } from "../components/unstyled/Checkbox";
+import {
+	extraHtmlAttrs,
+	withHintTooltip,
+} from "../components/unstyled/FieldWrapper";
 import type { ReactWidget } from "../widget-types";
 
 export const booleanTester: Tester = (schema) =>

@@ -6,6 +6,7 @@ import {
 import React from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../../lib/cx";
+import { useFieldA11y } from "./FieldWrapper";
 
 /**
  * Typeahead — a single-select combobox: a text input that surfaces an
@@ -65,7 +66,10 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	disabled?: boolean;
 	/** Mark the field as required (`aria-required`). */
 	required?: boolean;
-	/** Mark the field as failing validation (`aria-invalid`). */
+	/**
+	 * Mark the field as failing validation (`aria-invalid`). Inside a
+	 * `<NowForm>` field this defaults to whether that field has errors.
+	 */
 	invalid?: boolean;
 	/**
 	 * Shown while the query is empty.
@@ -84,7 +88,10 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	 * @default 10
 	 */
 	maxVisibleOptions?: number;
-	/** `id` of the input. Generated when omitted. */
+	/**
+	 * `id` of the input. Inside a `<NowForm>` field this defaults to that
+	 * field's id (so its `<label>` points here); otherwise a generated one.
+	 */
 	id?: string;
 	/** `name` of the input, for form submission. */
 	name?: string;
@@ -92,6 +99,8 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	className?: string;
 	/** Accessible name for the input, when no visible `<label>` points at it. */
 	"aria-label"?: string;
+	/** `id`(s) of the text describing the input (hint, error, …). */
+	"aria-describedby"?: string;
 }
 
 export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
@@ -115,6 +124,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	name,
 	className,
 	"aria-label": ariaLabel,
+	"aria-describedby": describedByProp,
 }: TypeaheadProps<T>) {
 	const [open, setOpen] = React.useState(false);
 	// `dirty` = the user has typed since focusing, so show `search` instead of
@@ -128,7 +138,10 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	const panelRef = React.useRef<HTMLDivElement>(null);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const reactId = React.useId();
-	const baseId = id ?? `ds-typeahead-${reactId}`;
+	const fieldA11y = useFieldA11y();
+	const baseId = id ?? fieldA11y?.id ?? `ds-typeahead-${reactId}`;
+	const resolvedInvalid = invalid ?? fieldA11y?.invalid ?? false;
+	const resolvedDescribedBy = describedByProp ?? fieldA11y?.describedBy;
 	const listId = `${baseId}-list`;
 	const optionId = (i: number) => `${baseId}-opt-${i}`;
 
@@ -392,8 +405,9 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 						open && active >= 0 ? optionId(active) : undefined
 					}
 					aria-label={ariaLabel}
+					aria-describedby={resolvedDescribedBy}
 					aria-required={required || undefined}
-					aria-invalid={invalid || undefined}
+					aria-invalid={resolvedInvalid || undefined}
 					autoComplete="off"
 					disabled={disabled}
 					placeholder={placeholder ?? "Search…"}

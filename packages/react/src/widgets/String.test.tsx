@@ -1,6 +1,7 @@
 import type { WidgetContext } from "@servicenow/core-components";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { FieldA11yContext } from "../components/unstyled/FieldWrapper";
 import { stringWidget } from "./String";
 
 function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
@@ -35,8 +36,19 @@ describe("stringWidget", () => {
 			expect(screen.getByRole("textbox")).toHaveAttribute("name", "first_name");
 		});
 
-		it("marks the input invalid when ctx.errors is present", () => {
-			render(stringWidget(makeCtx({ errors: ["Required"] })));
+		it("marks the input invalid via the field's a11y context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: undefined,
+						describedBy: undefined,
+						invalid: true,
+					}}
+				>
+					{stringWidget(makeCtx({ errors: ["Required"] }))}
+				</FieldA11yContext.Provider>,
+			);
 			expect(screen.getByRole("textbox")).toHaveAttribute(
 				"aria-invalid",
 				"true",
@@ -46,6 +58,54 @@ describe("stringWidget", () => {
 		it("is not invalid without errors", () => {
 			render(stringWidget(makeCtx()));
 			expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
+		});
+
+		it("is not invalid outside a field, even with ctx.errors set", () => {
+			render(stringWidget(makeCtx({ errors: ["Required"] })));
+			expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
+		});
+	});
+
+	describe("field a11y wiring", () => {
+		it("takes its id and aria-describedby from the field's a11y context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-testfield",
+						hintId: "field-testfield-hint",
+						describedBy: "field-testfield-hint",
+						invalid: false,
+					}}
+				>
+					{stringWidget(makeCtx())}
+				</FieldA11yContext.Provider>,
+			);
+			const input = screen.getByRole("textbox");
+			expect(input).toHaveAttribute("id", "field-testfield");
+			expect(input).toHaveAttribute("aria-describedby", "field-testfield-hint");
+		});
+
+		it("associates the label with the control via htmlFor", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "field-testfield",
+						hintId: undefined,
+						describedBy: undefined,
+						invalid: false,
+					}}
+				>
+					{stringWidget(makeCtx({ schema: { type: "string", title: "Name" } }))}
+				</FieldA11yContext.Provider>,
+			);
+			expect(screen.getByLabelText("Name")).toBe(screen.getByRole("textbox"));
+		});
+
+		it("has no id/describedby outside a field (standalone render)", () => {
+			render(stringWidget(makeCtx()));
+			const input = screen.getByRole("textbox");
+			expect(input).not.toHaveAttribute("id");
+			expect(input).not.toHaveAttribute("aria-describedby");
 		});
 	});
 

@@ -222,7 +222,11 @@ Two different things:
 - Field labels, required markers, and hint tooltips come from
   [`FieldWrapper`](./FieldWrapper.md). A read-only or display-mode field drops the
   required marker, since it can't be filled in.
-- Validation messages render inline per field and as a form-level summary; the
-  widgets set `aria-invalid` from the same state.
+- Validation messages render inline per field and as a form-level summary. Each
+  field publishes its own `id`/`aria-describedby`/`aria-invalid` (so the label,
+  hint, and error region are all wired to the control that has them) —
+  [`Input`/`Textarea`/`Select`/`Typeahead`](./FieldWrapper.md#also-exported)
+  read it automatically.
 - Custom widgets are yours to make accessible. Render inside `FieldWrapper` and it
-  handles the label wiring for you.
+  handles the label wiring for you; a widget built from a bare native element
+  (not one of the four above) still needs `useFieldA11y()` wired by hand.

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
+import { FieldA11yContext } from "./FieldWrapper";
 import {
 	Select,
 	SelectContent,
@@ -79,6 +80,61 @@ describe("SelectTrigger", () => {
 			);
 			expect(ref.current).toBeInstanceOf(HTMLButtonElement);
 			expect(ref.current).toBe(screen.getByTestId("trigger"));
+		});
+	});
+
+	describe("field a11y context", () => {
+		it("takes id/aria-describedby/aria-invalid from the nearest field", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: "f1-hint",
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<BasicSelect />
+				</FieldA11yContext.Provider>,
+			);
+			const trigger = screen.getByTestId("trigger");
+			expect(trigger).toHaveAttribute("id", "f1");
+			expect(trigger).toHaveAttribute("aria-describedby", "f1-hint");
+			expect(trigger).toHaveAttribute("aria-invalid", "true");
+		});
+
+		it("lets an explicit prop win over the field's context", () => {
+			render(
+				<FieldA11yContext.Provider
+					value={{
+						id: "f1",
+						hintId: undefined,
+						describedBy: "f1-hint",
+						invalid: true,
+					}}
+				>
+					<Select>
+						<SelectTrigger
+							data-testid="trigger"
+							id="own-id"
+							aria-invalid={false}
+						>
+							<SelectValue />
+						</SelectTrigger>
+					</Select>
+				</FieldA11yContext.Provider>,
+			);
+			const trigger = screen.getByTestId("trigger");
+			expect(trigger).toHaveAttribute("id", "own-id");
+			expect(trigger).not.toHaveAttribute("aria-invalid");
+		});
+
+		it("has no id/describedby/invalid outside a field", () => {
+			render(<BasicSelect />);
+			const trigger = screen.getByTestId("trigger");
+			expect(trigger).not.toHaveAttribute("id");
+			expect(trigger).not.toHaveAttribute("aria-describedby");
+			expect(trigger).not.toHaveAttribute("aria-invalid");
 		});
 	});
 });

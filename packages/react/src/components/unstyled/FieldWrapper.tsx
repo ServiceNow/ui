@@ -18,13 +18,47 @@ import {
 	isEditable,
 	labelOf,
 } from "@servicenow/core-components";
-import type { ReactElement, ReactNode } from "react";
+import {
+	type CSSProperties,
+	createContext,
+	type ReactElement,
+	type ReactNode,
+	useContext,
+} from "react";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
 } from "./Tooltip";
+
+/**
+ * A field's id/describedby/invalid state, published by `<NowForm>` around
+ * each field so `Input`/`Textarea`/`Select`/`Typeahead` can wire their own
+ * `id`/`aria-describedby`/`aria-invalid` without every widget author
+ * threading `ctx.errors` through by hand. An explicit prop on the control
+ * always wins over what this reports.
+ */
+export type FieldA11y = {
+	/** Target of the field's `<label htmlFor>`, and the control's own `id`. */
+	id: string;
+	/** `id` of the field's hint text, when it has one — always in the DOM (not just while the tooltip is open) so it stays describable. */
+	hintId: string | undefined;
+	/** Space-separated ids of the hint/error text describing this field. Feed straight to `aria-describedby`. */
+	describedBy: string | undefined;
+	/** Whether this field currently has validation errors. */
+	invalid: boolean;
+};
+
+export const FieldA11yContext = createContext<FieldA11y | null>(null);
+
+/**
+ * The nearest `<NowForm>` field's a11y wiring, or `null` outside one (a
+ * standalone render — tests, a widget used without `<NowForm>`).
+ */
+export function useFieldA11y(): FieldA11y | null {
+	return useContext(FieldA11yContext);
+}
 
 /**
  * Wrap a field element so its hint/description shows as a tooltip on hover
@@ -73,6 +107,23 @@ export function extraHtmlAttrs(ui: UIOptions | undefined): {
 	return { extraClass, attrs };
 }
 
+/**
+ * Standard "visually hidden, still in the accessibility tree" recipe. Inline
+ * rather than a class: this file ships no stylesheet, and the `/unstyled`
+ * entry point must render correctly with zero CSS loaded.
+ */
+const VISUALLY_HIDDEN: CSSProperties = {
+	position: "absolute",
+	width: 1,
+	height: 1,
+	padding: 0,
+	margin: -1,
+	overflow: "hidden",
+	clip: "rect(0, 0, 0, 0)",
+	whiteSpace: "nowrap",
+	border: 0,
+};
+
 export function FieldWrapper({
 	ctx,
 	modifier,
@@ -80,6 +131,7 @@ export function FieldWrapper({
 	labelTag = "label",
 	children,
 }: FieldWrapperProps) {
+	const a11y = useFieldA11y();
 	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
 	const wrapperClass = `ds-form__field${modifier ? ` ds-form__field--${modifier}` : ""}${extraClass ? ` ${extraClass}` : ""}`;
 	// A read-only / disabled / display-mode field can't be filled in, so the
@@ -89,6 +141,9 @@ export function FieldWrapper({
 	const label = labelOf(ctx);
 	const hint = hintOf(ctx);
 	const LabelTag = labelTag;
+	// <legend> has no `for` attribute — a <fieldset> group is named by
+	// containment, not by pointing at one control.
+	const labelFor = labelTag === "label" ? a11y?.id : undefined;
 
 	const field = (
 		<div
@@ -97,7 +152,7 @@ export function FieldWrapper({
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
 			{showLabel && (
-				<LabelTag className={labelClass}>
+				<LabelTag className={labelClass} htmlFor={labelFor}>
 					{label}
 					{showRequired && (
 						<span className="ds-form__required-marker" aria-hidden="true">
@@ -105,6 +160,15 @@ export function FieldWrapper({
 						</span>
 					)}
 				</LabelTag>
+			)}
+			{/* Kept in the DOM (not just while the tooltip below is open) so
+			    `aria-describedby` on the control can reliably describe it. Inline,
+			    not a CSS class — this file has no stylesheet of its own, and the
+			    `/unstyled` entry point must render correctly with zero CSS loaded. */}
+			{hint && a11y?.hintId && (
+				<span id={a11y.hintId} style={VISUALLY_HIDDEN}>
+					{hint}
+				</span>
 			)}
 			{children}
 		</div>

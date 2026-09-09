@@ -2,6 +2,7 @@ import { CheckIcon, ChevronDownIcon } from "@radix-ui/react-icons";
 import * as RadixSelect from "@radix-ui/react-select";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { useFieldA11y } from "./FieldWrapper";
 
 export const Select = RadixSelect.Root;
 export const SelectGroup = RadixSelect.Group;
@@ -17,10 +18,24 @@ export interface SelectTriggerProps
 export const SelectTrigger = React.forwardRef<
 	HTMLButtonElement,
 	SelectTriggerProps
->(function SelectTrigger({ className, children, ...rest }, ref) {
+>(function SelectTrigger(
+	{
+		className,
+		children,
+		id,
+		"aria-describedby": describedBy,
+		"aria-invalid": ariaInvalid,
+		...rest
+	},
+	ref,
+) {
+	const fieldA11y = useFieldA11y();
 	return (
 		<RadixSelect.Trigger
 			ref={ref}
+			id={id ?? fieldA11y?.id}
+			aria-describedby={describedBy ?? fieldA11y?.describedBy}
+			aria-invalid={(ariaInvalid ?? fieldA11y?.invalid) || undefined}
 			className={cx("ds-select-trigger", className)}
 			{...rest}
 		>

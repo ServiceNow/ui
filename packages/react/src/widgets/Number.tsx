@@ -2,13 +2,12 @@ import type { Tester } from "@servicenow/core-components";
 import {
 	hasOptions,
 	isDisabled,
-	isInvalid,
 	isReadOnly,
 	placeholderOf,
 } from "@servicenow/core-components";
 import type { JSONSchema7 } from "json-schema";
-import { FieldWrapper } from "../components/FieldWrapper";
-import { Input } from "../components/Input";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
+import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
 export const numberTester: Tester = (schema) => {
@@ -34,7 +33,6 @@ export const numberWidget: ReactWidget = (ctx) => {
 			<Input
 				type="number"
 				name={ctx.name}
-				invalid={isInvalid(ctx)}
 				value={displayValue}
 				step={step}
 				min={typeof s.minimum === "number" ? s.minimum : undefined}

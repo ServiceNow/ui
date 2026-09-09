@@ -8,10 +8,13 @@ import {
 	labelOf,
 } from "@servicenow/core-components";
 import { useContext } from "react";
-import { extraHtmlAttrs, withHintTooltip } from "../components/FieldWrapper";
-import { FormContext } from "../components/FormContext";
-import { RadioGroup, RadioGroupItem } from "../components/RadioGroup";
-import { ReadOnlyValue } from "../components/ReadOnlyValue";
+import {
+	extraHtmlAttrs,
+	withHintTooltip,
+} from "../components/unstyled/FieldWrapper";
+import { FormContext } from "../components/unstyled/FormContext";
+import { RadioGroup, RadioGroupItem } from "../components/unstyled/RadioGroup";
+import { ReadOnlyValue } from "../components/unstyled/ReadOnlyValue";
 import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
 
