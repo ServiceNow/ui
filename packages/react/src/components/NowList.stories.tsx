@@ -6,7 +6,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowList } from "./NowList";
 
 const meta = {
-	title: "NowList",
+	title: "Components/NowList",
 	component: NowList,
 	parameters: { layout: "padded" },
 	argTypes: {

@@ -9,7 +9,7 @@ import {
 } from "./Accordion";
 
 const meta = {
-	title: "Accordion",
+	title: "Components/Primitives/Accordion",
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof Accordion>;
 

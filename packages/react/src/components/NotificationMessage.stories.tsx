@@ -6,7 +6,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NotificationMessage, NotificationStack } from "./NotificationMessage";
 
 const meta = {
-	title: "NotificationMessage",
+	title: "Components/Primitives/NotificationMessage",
 	component: NotificationMessage,
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof NotificationMessage>;

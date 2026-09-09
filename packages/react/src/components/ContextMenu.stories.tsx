@@ -15,7 +15,7 @@ import {
 } from "./ContextMenu";
 
 const meta = {
-	title: "ContextMenu",
+	title: "Components/Primitives/ContextMenu",
 	parameters: { layout: "padded" },
 	args: { onOpenChange: fn() },
 } satisfies Meta<typeof ContextMenu>;

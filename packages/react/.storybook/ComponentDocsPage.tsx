@@ -11,6 +11,7 @@ import {
 } from "@storybook/addon-docs/blocks";
 import type { ReactNode } from "react";
 import { docExamples } from "./doc-examples";
+import { componentNameFromTitle } from "./story-title";
 
 const generatedDocs = import.meta.glob("../docs/*.md", {
 	query: "?raw",
@@ -83,7 +84,8 @@ function ExamplePreview({ children }: { children: ReactNode }) {
  */
 export function ComponentDocsPage() {
 	const { preparedMeta } = useOf("meta", ["meta"]);
-	const doc = docsByComponentTitle[preparedMeta.title];
+	const componentName = componentNameFromTitle(preparedMeta.title);
+	const doc = docsByComponentTitle[componentName];
 
 	if (!doc) {
 		return (
@@ -105,10 +107,8 @@ export function ComponentDocsPage() {
 	// Split the page around the example's snippet so the running example can go
 	// above it. A page without a runnable example (see doc-examples.tsx) just
 	// renders as one piece.
-	const Example = docExamples[preparedMeta.title];
-	const markerAt = Example
-		? doc.indexOf(EXAMPLE_MARKER(preparedMeta.title))
-		: -1;
+	const Example = docExamples[componentName];
+	const markerAt = Example ? doc.indexOf(EXAMPLE_MARKER(componentName)) : -1;
 
 	if (markerAt === -1) {
 		return <Markdown options={markdownOptions}>{doc}</Markdown>;

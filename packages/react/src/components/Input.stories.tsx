@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Input } from "./Input";
 
 const meta = {
-	title: "Input",
+	title: "Components/Primitives/Input",
 	component: Input,
 	parameters: { layout: "centered" },
 	args: { onChange: fn() },

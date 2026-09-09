@@ -21,7 +21,7 @@ type SchemaFormArgs = Extract<NowFormProps, { schema: JSONSchema7 }> & {
 };
 
 const meta = {
-	title: "NowForm",
+	title: "Components/NowForm",
 	component: NowForm,
 	parameters: { layout: "padded" },
 	argTypes: { onSubmit: { action: "submitted" } },

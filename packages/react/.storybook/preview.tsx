@@ -3,6 +3,7 @@ import type * as Monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { setupMonaco } from "storybook-addon-code-editor";
 import { Connect } from "../src/stories/connect";
 import { ComponentDocsPage } from "./ComponentDocsPage";
+import { componentNameFromTitle } from "./story-title";
 
 declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
 
@@ -115,14 +116,16 @@ const preview: Preview = {
 	// `useConnected()` and opts into fetching for real. Every other story's
 	// title doesn't match, so it renders unwrapped.
 	decorators: [
-		(Story, context) =>
-			context.title === "NowForm" || context.title === "NowList" ? (
+		(Story, context) => {
+			const name = componentNameFromTitle(context.title);
+			return name === "NowForm" || name === "NowList" ? (
 				<Connect>
 					<Story />
 				</Connect>
 			) : (
 				<Story />
-			),
+			);
+		},
 	],
 	parameters: {
 		layout: "padded",
@@ -134,6 +137,22 @@ const preview: Preview = {
 		actions: { disable: true },
 		interactions: { disable: true },
 		docs: { page: ComponentDocsPage },
+		options: {
+			// storySort's source text is extracted and re-evaluated as plain JS
+			// (by the Node-side index generator, and again in the manager) — no
+			// TS syntax and no closures over anything outside the function, so
+			// this stays a self-contained, untyped comparator.
+			// NowForm, then NowList, then everything else alphabetically —
+			// `includes` rather than an exact match so this doesn't care about
+			// the "Components/" prefix or a decorated title.
+			storySort: (a, b) => {
+				if (a.title.includes("NowForm")) return -1;
+				if (b.title.includes("NowForm")) return 1;
+				if (a.title.includes("NowList")) return -1;
+				if (b.title.includes("NowList")) return 1;
+				return a.title.localeCompare(b.title, undefined, { numeric: true });
+			},
+		},
 	},
 };
 

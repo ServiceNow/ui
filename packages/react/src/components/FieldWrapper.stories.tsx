@@ -6,7 +6,7 @@ import { FieldWrapper } from "./FieldWrapper";
 import { Input } from "./Input";
 
 const meta = {
-	title: "FieldWrapper",
+	title: "Components/Primitives/FieldWrapper",
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof FieldWrapper>;
 
