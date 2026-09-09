@@ -26,7 +26,7 @@ pure lookups, unlike `lookupReferences` (the actual network search, on
 The name of the field this one depends on, or null when it's independent. Reads the `x-snc-dependent` extension; a consumer can watch the named field and refresh this field's options (choices / reference matches) when it changes.
 
 ```ts
-function getDependentField(schema: JSONSchema7): string;
+function getDependentField(schema: JSONSchema7): string \| null;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -39,7 +39,7 @@ function getDependentField(schema: JSONSchema7): string;
 Read the raw `x-snc-reference` extension, or null if absent/malformed.
 
 ```ts
-function getReferenceExtension(schema: JSONSchema7): ReferenceExtension;
+function getReferenceExtension(schema: JSONSchema7): ReferenceExtension \| null;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -52,7 +52,7 @@ function getReferenceExtension(schema: JSONSchema7): ReferenceExtension;
 The field's reference target. Returns null when the schema isn't a reference field. `displayField` defaults to `name`.
 
 ```ts
-function getReferenceTarget(schema: JSONSchema7): ReferenceTarget;
+function getReferenceTarget(schema: JSONSchema7): ReferenceTarget \| null;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -65,7 +65,7 @@ function getReferenceTarget(schema: JSONSchema7): ReferenceTarget;
 Build the query/filter params for a lookup, seeded from the schema's reference extension (its display field + any pre-applied query) and merged with caller `overrides`. The server still applies the field's own reference qualifier from (table, field) unless `ignoreRefQual` is set.
 
 ```ts
-function getReferenceQueryParams(schema: JSONSchema7, overrides: ReferenceQueryParams): ReferenceQueryParams;
+function getReferenceQueryParams(schema: JSONSchema7, overrides?: ReferenceQueryParams): ReferenceQueryParams;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -92,7 +92,7 @@ function labelOf(ctx: WidgetContext): string;
 The field's supporting hint text: `ui:description`, falling back to the schema's `description`. `undefined` when neither is set.
 
 ```ts
-function hintOf(ctx: WidgetContext): string;
+function hintOf(ctx: WidgetContext): string \| undefined;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -105,7 +105,7 @@ function hintOf(ctx: WidgetContext): string;
 The field's placeholder text (`ui:placeholder`), when set.
 
 ```ts
-function placeholderOf(ctx: WidgetContext): string;
+function placeholderOf(ctx: WidgetContext): string \| undefined;
 ```
 
 | Param | Type | Required | Default | Description |

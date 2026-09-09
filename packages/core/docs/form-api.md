@@ -90,12 +90,12 @@ function deleteRecord(options: DeleteRecordOptions): Promise<unknown>;
 Dictionary types whose value is stored outside the record's own column.
 
 ```ts
-function isJournalInternalType(internalType: string): boolean;
+function isJournalInternalType(internalType: string \| undefined): boolean;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `internalType` | `string` | Yes | - |  |
+| `internalType` | `string \| undefined` | Yes | - |  |
 
 
 ### `saveRecord`
@@ -103,7 +103,7 @@ function isJournalInternalType(internalType: string): boolean;
 Save one record and report what the server actually kept. A rejected write (a rule aborting, an ACL denial) throws — see `updateRecord`. A write that succeeded but did not keep every submitted value comes back as `status: 'partial'` with the offending fields, because that case is indistinguishable from a clean save by status alone and would otherwise let a caller close over silently discarded edits. That holds for an insert as much as an update: a before rule fires on both, and the created record comes back echoed the same way. Values a rule set that we never submitted are deliberately not reported here: they aren't errors, and a caller that wants them should re-read the record (which is what the table-mode form does after every save). Pass `""` or `"-1"` for `sysId` to create a new record — this dispatches to `insertRecord` internally; any other value dispatches to `updateRecord`. Prefer this over calling either directly: it's the one place that does the partial-write reconciliation above for both.
 
 ```ts
-function saveRecord(table: string, sysId: string, payload: Record<string, unknown>, options: SaveRecordOptions): Promise<SaveRecordResult>;
+function saveRecord(table: string, sysId: string, payload: Record<string, unknown>, options?: SaveRecordOptions): Promise<SaveRecordResult>;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -171,7 +171,7 @@ function throwGlideWriteError(err: unknown): never;
 Fetch the schema + layout + record values for a Glide table (and optionally a record). Omit `sysId` to request the empty form layout
 
 ```ts
-function loadGlideForm(table: string, sysId?: string, options: LoadGlideFormOptions): Promise<LoadGlideFormResult>;
+function loadGlideForm(table: string, sysId?: string, options?: LoadGlideFormOptions): Promise<LoadGlideFormResult>;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -186,7 +186,7 @@ function loadGlideForm(table: string, sysId?: string, options: LoadGlideFormOpti
 Normalize the messages the server attached to a form load into the same shape client validation produces, so an adapter renders both through one path. The record's `lastErrorMessage` comes first (it reports a failure); `formMessages` follow in server order. Empty messages are dropped. > These are **not** business-rule messages. `formMessages` only ever carries > `ScopeConflictMessageEvaluator` output — the platform filters every other > evaluator out of the extension point — so this is usually empty, and is > non-empty mainly for an admin editing a record in another application's > scope. A rule's `gs.addErrorMessage` is not reachable on the read path; it > is reachable on the write path, via `readSessionMessages`.
 
 ```ts
-function toFormMessages(result: LoadGlideFormResult, options: ToFormMessagesOptions): ValidationFormMessage[];
+function toFormMessages(result: LoadGlideFormResult, options?: ToFormMessagesOptions): ValidationFormMessage[];
 ```
 
 | Param | Type | Required | Default | Description |
@@ -226,7 +226,7 @@ function readSessionMessages(payload: unknown): ValidationFormMessage[];
 The field's current value, pairing the stored sys_id with its display label. Returns null when there's no value. `displayValue` is the server-resolved label (from the form layout's recordValues).
 
 ```ts
-function getReferenceSelection(value: unknown, displayValue?: string): ReferenceSelection;
+function getReferenceSelection(value: unknown, displayValue?: string): ReferenceSelection \| null;
 ```
 
 | Param | Type | Required | Default | Description |

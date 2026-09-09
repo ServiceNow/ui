@@ -8,7 +8,9 @@
 	"entryPoints": ["src/index.ts"],
 	"exclude": ["**/*.test.ts", "**/*.d.ts"],
 	"json": "docs/typedoc/documentation.json",
-	"tsconfig": "./tsconfig.json",
+	// Docs-only tsconfig with strictNullChecks on (the repo base has `strict`
+	// off), so nullable/union types aren't collapsed in generated signatures.
+	"tsconfig": "./tsconfig.docs.json",
 	// Source links embed the current commit SHA, so leaving them on would churn
 	// every file in docs/typedoc/ on every commit. Nothing downstream reads them.
 	"disableSources": true,

@@ -76,7 +76,8 @@ function renderFunction(fn: Node): string {
 	const params = sig.parameters ?? [];
 	const paramList = params
 		.map((p) => {
-			const optional = p.flags?.isOptional ? "?" : "";
+			const optional =
+				p.flags?.isOptional || p.defaultValue !== undefined ? "?" : "";
 			return `${p.name}${optional}: ${formatType(p.type)}`;
 		})
 		.join(", ");

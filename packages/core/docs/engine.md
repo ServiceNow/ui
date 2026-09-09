@@ -125,7 +125,7 @@ A single validation rule, run against every field.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `name` | `string` | Yes | - |  |
-| `validate` | `(ctx: FieldContext) => { errors?: string[]; replace?: boolean } \| Promise<{ errors?: string[]; replace?: boolean }>` | Yes | - |  |
+| `validate` | `(ctx: FieldContext) => RuleOutcome \| Promise<RuleOutcome>` | Yes | - |  |
 
 ### `ValidationFormMessage`
 

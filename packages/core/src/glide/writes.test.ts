@@ -163,7 +163,7 @@ describe("single-record writes — a business rule abort", () => {
 	 * a known abort to `unknown` — losing the reason the user is shown.
 	 */
 	it("keeps the verdict when a 200-with-failure is forwarded through the catch", async () => {
-		const { client } = okClient({ status: "failure", ...ABORT_BODY });
+		const { client } = okClient(ABORT_BODY);
 		const err = await expectFailure(
 			updateRecord({
 				table: "incident",

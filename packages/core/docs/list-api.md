@@ -100,7 +100,7 @@ function fetchListFilterChoiceOptions(variables: TableChoiceOptionsVariables): P
 Look up an operator's definition (label / query token / unary).
 
 ```ts
-function getListFilterOperator(value: ListFilterOperator): ListFilterOperatorDef;
+function getListFilterOperator(value: ListFilterOperator): ListFilterOperatorDef \| undefined;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -113,12 +113,12 @@ function getListFilterOperator(value: ListFilterOperator): ListFilterOperatorDef
 A filter counts as "applied" when it can actually narrow the results: a unary operator (`is empty` / `is not empty`) always does; a value operator does only once its value is non-blank. Only applied filters build query clauses or take part in matching.
 
 ```ts
-function isListFilterActive(filter: ListFilter): filter is ListFilter;
+function isListFilterActive(filter: ListFilter \| undefined): filter is ListFilter;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `filter` | `ListFilter` | Yes | - |  |
+| `filter` | `ListFilter \| undefined` | Yes | - |  |
 
 
 ### `recordMatchesFilters`
@@ -140,7 +140,7 @@ function recordMatchesFilters(record: ListRecord, filters: ListFilters): boolean
 Fetch a page of records for `table`. Thin wrapper over `fetchRecordList` — see `LoadGlideListOptions` for the accepted filters, sort, paging, and grouping options.
 
 ```ts
-function loadGlideList(table: string, options: LoadGlideListOptions): Promise<RecordListResult>;
+function loadGlideList(table: string, options?: LoadGlideListOptions): Promise<RecordListResult>;
 ```
 
 | Param | Type | Required | Default | Description |
