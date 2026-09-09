@@ -24,9 +24,7 @@ export type FormFixture = {
 
 /* ── sys_user ──────────────────────────────────────────────────────────────
  * Real GraphQL formLayout response for sys_user.
- * Used by: Default, Schema filtered, UI overrides, Custom render,
- *          Intercept submit presets (all were table-mode in the POC —
- *          rendered here in schema mode with the same data).
+ * Used by NowForm.stories.tsx's Default, Selective, and Advanced stories.
  * ───────────────────────────────────────────────────────────────────────── */
 
 const sysUserSchema = {

@@ -65,7 +65,7 @@ const sysUserImports = {
 const useLiveProxy = import.meta.env.DEV || hasStoredConnection();
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 1. Default — sys_user full form  (table mode in POC → schema mode here)
+ * 1. Default — sys_user full form
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const Default: Story = {
@@ -252,18 +252,15 @@ ${useLiveProxy ? selectiveSchemaSnippet : selectiveLiveSnippet}
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 3. Advanced — most of what the removed per-feature stories (UI overrides,
- * Validation, Messages) showed, folded into one form, each field carrying
+ * 3. Advanced — one form combining several features, each field carrying
  * one or more of them: a custom render escape hatch, per-field
  * placeholder/description/widget overrides, a field-level `validate`
  * function, an intercepted submit that reuses the validation engine for
  * checks the schema can't express, and messages routed to a toast instead of
  * the action bar. `selective` trims sys_user's ~20 fields down to just the
  * ones carrying a feature (plus the two the intercept's cross-field check
- * needs) — Kitchen sink's widget variety and Empty's blank-schema baseline
- * don't fit this format and aren't reflected here. Same "swap
- * schema/ui/data/onChange for table/sysId" rule applies for the live
- * version — none of the above are schema-source-specific.
+ * needs). Same "swap schema/ui/data/onChange for table/sysId" rule applies
+ * for the live version — none of the above are schema-source-specific.
  * ───────────────────────────────────────────────────────────────────────── */
 
 // A field-level validator, shaped to be usable both as a NowField `validate`
@@ -433,7 +430,7 @@ export const Advanced: Story = {
 		return (
 			<NowFormProvider>
 				<style>{`
-					/* 1. Fix the Grid Layout */
+					/* Grid layout */
   					.advanced-story .ds-form {
   					  display: grid;
   					  grid-template-columns: 1fr 1fr 1fr;
@@ -452,7 +449,7 @@ export const Advanced: Story = {
   					  margin-top: 0;
   					}
 
-  					/* 2. Fix the Field Container */
+  					/* Field container */
   					.ds-form__field {
   					  position: relative;
   					  display: flex;
@@ -461,7 +458,7 @@ export const Advanced: Story = {
   					  padding-top: 10px;
   					}
 
-  					/* 3. Fix the Label - Added missing closing brace and fixed syntax */
+  					/* Label */
   					.ds-form__label {
   					  display: inline-block;
   					  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
@@ -477,7 +474,7 @@ export const Advanced: Story = {
   					  font-weight: bold;
   					}
 
-  					/* 4. Fix the Input - Added missing closing braces */
+  					/* Input */
   					.ds-form__field input {
   					  transition: border-color 0.3s ease, box-shadow 0.3s ease;
   					  border: 1px solid #ddd;
@@ -680,7 +677,7 @@ export default function Story() {
   ${useLiveProxy ? "" : "const [data, setData] = useState(initialData);\n  "}return (
     <NowFormProvider>
       <style>{\`
-        /* 1. Fix the Grid Layout */
+        /* Grid layout */
   		.advanced-story .ds-form {
   		  display: grid;
   		  grid-template-columns: 1fr 1fr 1fr;
@@ -697,8 +694,8 @@ export default function Story() {
   		  padding-top: 0;
   		  margin-top: 0;
   		}
-		
-  		/* 2. Fix the Field Container */
+
+  		/* Field container */
   		.ds-form__field {
   		  position: relative;
   		  display: flex;
@@ -706,8 +703,8 @@ export default function Story() {
   		  overflow: visible;
   		  padding-top: 10px;
   		}
-		
-  		/* 3. Fix the Label - Added missing closing brace and fixed syntax */
+
+  		/* Label */
   		.ds-form__label {
   		  display: inline-block;
   		  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
@@ -715,22 +712,22 @@ export default function Story() {
   		  margin-bottom: 4px;
   		  cursor: default;
   		}
-		
+
   		.ds-form__field:hover .ds-form__label,
   		.ds-form__field:focus-within .ds-form__label {
   		  transform: scale(1.15) translateX(2px);
   		  color: #3b82f6;
   		  font-weight: bold;
   		}
-		
-  		/* 4. Fix the Input - Added missing closing braces */
+
+  		/* Input */
   		.ds-form__field input {
   		  transition: border-color 0.3s ease, box-shadow 0.3s ease;
   		  border: 1px solid #ddd;
   		  padding: 8px;
   		  border-radius: 4px;
   		}
-		
+
   		.ds-form__field:focus-within input {
   		  border-color: #3b82f6;
   		  box-shadow: 0 2px 0 -1px #3b82f6;

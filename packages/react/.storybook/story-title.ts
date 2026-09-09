@@ -7,5 +7,6 @@
  * a title is grouped or decorated for the sidebar.
  */
 export function componentNameFromTitle(title: string): string {
-	return title.split("/").pop()!.trim().split(/\s+/)[0];
+	const segments = title.split("/");
+	return segments[segments.length - 1].trim().split(/\s+/)[0];
 }
