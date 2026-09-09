@@ -263,55 +263,82 @@ const codeBlockStyle = {
 	whiteSpace: "pre" as const,
 };
 
-// Every path NowForm/NowList need reads/writes through, regardless of auth
-// method. OAuth mode adds the token-exchange endpoint on top of these.
-const CORS_DATA_API_PATHS = [
-	"/api/now/graphql",
-	"/api/now/ui",
-	"/api/now/table/sys_choice",
-];
+// Every REST API namespace NowForm/NowList need reads/writes through,
+// regardless of auth method — one `sys_cors_rule` per namespace (scoped via
+// `rest_api`, not a per-table/per-path `resource_path`) covers every table
+// and sub-path under it. OAuth mode adds the token-exchange endpoint on top
+// of these, which isn't a `now/*` REST API and so stays a Web Resource Path
+// rule of its own.
+const CORS_REST_APIS = ["now/graphql", "now/ui", "now/table"];
 
 /**
  * Builds the background script users paste into System Definition >
  * Scripts - Background to create/update every `sys_cors_rule` this origin
  * needs — see the script's own header comment for the why. Field names
- * (`resource_path`, `use_resource_path`, etc.) are confirmed against a
- * working rule's exported XML.
+ * (`rest_api`, `resource_path`, `use_resource_path`, etc.) are confirmed
+ * against a working rule's exported XML.
  */
 function buildCorsBackgroundScript(origin: string, authMode: AuthMode): string {
-	const paths =
-		authMode === "oauth"
-			? ["/oauth_token.do", ...CORS_DATA_API_PATHS]
-			: CORS_DATA_API_PATHS;
-	const pathsLiteral = paths
-		.map((path) => `\t\t${JSON.stringify(path)}`)
-		.join(",\n");
+	const restApisLiteral = CORS_REST_APIS.map(
+		(restApi) => `\t\t${JSON.stringify(restApi)}`,
+	).join(",\n");
 	const oauthNote = authMode === "oauth" ? " and the OAuth token exchange" : "";
+	const oauthBlock =
+		authMode === "oauth"
+			? `
 
-	return `// ServiceNow scopes sys_cors_rule by Web Resource Path rather than one
-// rule covering every endpoint, so each path NowForm/NowList${oauthNote} call
-// needs its own record for this origin (${origin}). Run this once in
-// System Definition > Scripts - Background (requires security_admin) — it
-// creates or updates all of them in one shot.
+	// /oauth_token.do isn't a now/* REST API, so it can't be scoped via
+	// \`rest_api\` — it needs its own Web Resource Path rule.
+	var rule = new GlideRecord("sys_cors_rule");
+	rule.addQuery("domain", origin);
+	rule.addQuery("resource_path", "/oauth_token.do");
+	rule.addQuery("use_resource_path", true);
+	rule.query();
+	if (!rule.next()) {
+		rule.initialize();
+	}
+	rule.name = "storybook connect (/oauth_token.do)";
+	rule.domain = origin;
+	rule.use_resource_path = true;
+	rule.resource_path = "/oauth_token.do";
+	rule.get = true;
+	rule.post = true;
+	rule.put = true;
+	rule.patch = true;
+	rule["delete"] = true;
+	rule.access_control_allow_credentials = true;
+	rule.access_control_allow_headers = "*";
+	rule.exposed_headers = "Access-Control-Allow-Origin";
+	rule.max_age = 3600;
+	rule.active = true;
+	var oauthSysId = rule.update();
+	gs.info("sys_cors_rule for /oauth_token.do: " + oauthSysId);`
+			: "";
+
+	return `// ServiceNow scopes sys_cors_rule by REST API namespace (\`rest_api\`), so
+// each namespace NowForm/NowList${oauthNote} call needs its own record for
+// this origin (${origin}). Run this once in System Definition >
+// Scripts - Background (requires security_admin) — it creates or updates
+// all of them in one shot.
 (function () {
 	var origin = ${JSON.stringify(origin)};
-	var resourcePaths = [
-${pathsLiteral}
+	var restApis = [
+${restApisLiteral}
 	];
 
-	resourcePaths.forEach(function (resourcePath) {
+	restApis.forEach(function (restApi) {
 		var rule = new GlideRecord("sys_cors_rule");
 		rule.addQuery("domain", origin);
-		rule.addQuery("resource_path", resourcePath);
-		rule.addQuery("use_resource_path", true);
+		rule.addQuery("rest_api", restApi);
+		rule.addQuery("use_resource_path", false);
 		rule.query();
 		if (!rule.next()) {
 			rule.initialize();
 		}
-		rule.name = "storybook connect (" + resourcePath + ")";
+		rule.name = "storybook connect (" + restApi + ")";
 		rule.domain = origin;
-		rule.use_resource_path = true;
-		rule.resource_path = resourcePath;
+		rule.use_resource_path = false;
+		rule.rest_api = restApi;
 		rule.get = true;
 		rule.post = true;
 		rule.put = true;
@@ -326,8 +353,8 @@ ${pathsLiteral}
 		rule.max_age = 3600;
 		rule.active = true;
 		var sysId = rule.update();
-		gs.info("sys_cors_rule for " + resourcePath + ": " + sysId);
-	});
+		gs.info("sys_cors_rule for " + restApi + ": " + sysId);
+	});${oauthBlock}
 })();`;
 }
 

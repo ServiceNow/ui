@@ -180,7 +180,7 @@ describe("Connect", () => {
 		expect(window.location.reload).toHaveBeenCalled();
 	});
 
-	it("reveals the CORS setup script once a base URL is entered, listing the data API paths", async () => {
+	it("reveals the CORS setup script once a base URL is entered, listing the data REST API namespaces", async () => {
 		render(
 			<Connect>
 				<div />
@@ -195,8 +195,9 @@ describe("Connect", () => {
 		await user.click(screen.getByRole("button", { name: "View script" }));
 
 		const script = screen.getByText(/sys_cors_rule/).textContent ?? "";
-		expect(script).toContain("/api/now/graphql");
-		expect(script).toContain("/api/now/table/sys_choice");
+		expect(script).toContain("now/graphql");
+		expect(script).toContain("now/ui");
+		expect(script).toContain("now/table");
 		expect(script).not.toContain("/oauth_token.do");
 	});
 
