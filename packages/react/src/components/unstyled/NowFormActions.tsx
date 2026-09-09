@@ -35,8 +35,9 @@ export type NowFormActionsProps = {
 	className?: string;
 	/**
 	 * Override a specific action's rendered label and/or variant by its
-	 * `name` (`"save"`, `"delete"`, `"cancel"`, or a platform action's
-	 * `"platform:<id>"`) at this render site, without touching the form's own
+	 * `name` (`"save"`, `"delete"`, `"cancel"`, a platform action's
+	 * `"platform:<id>"`, or a custom action's own `name`) at this render
+	 * site, without touching the form's own
 	 * `actions.submit`/`actions.delete`/`actions.cancel` config — e.g. so a
 	 * header bar can say "Publish" while the footer still says "Save" for the
 	 * same action. A busy action's transient label ("Saving…"/"Working…")

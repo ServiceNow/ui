@@ -124,7 +124,8 @@ same messages a resolved save reports as `SubmitResult.serverMessages`. Prefer
 them over `error.message`, which is only our generic per-kind wording.
 
 `submit` **rethrows** after recording the error, so a caller that awaits it must
-handle the rejection — including inside `NowForm`'s `onSubmit`, where a throw
-is treated as preventing the default save and surfaces as the form's `submitError`.
+handle the rejection — including inside `NowForm`'s `actions.submit.onSubmit`,
+where a throw is treated as preventing the default save and surfaces as the
+form's `submitError`.
 That's usually the behaviour you want; catch it only if you're handling the failure
 some other way.

@@ -843,6 +843,42 @@ describe("NowForm — schema mode", () => {
 				expect.objectContaining({ "ui:readonly": false }),
 			);
 		});
+
+		it("hides Save and Delete even with onSubmit/onDelete wired, but keeps Cancel", () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					data={{ name: "Alice", email: "alice@example.com" }}
+					mode="readonly"
+					actions={{
+						submit: { onSubmit: vi.fn() },
+						delete: { onDelete: vi.fn() },
+						cancel: { onCancel: vi.fn() },
+					}}
+				/>,
+			);
+			expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Cancel" }),
+			).toBeInTheDocument();
+		});
+
+		it("hides Save and Delete in readonly mode even when hideAction is explicitly forced false", () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					data={{ name: "Alice", email: "alice@example.com" }}
+					mode="readonly"
+					actions={{
+						submit: { onSubmit: vi.fn(), hideAction: false },
+						delete: { onDelete: vi.fn(), hideAction: false },
+					}}
+				/>,
+			);
+			expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+		});
 	});
 
 	describe('form-level mode="display"', () => {
@@ -1982,6 +2018,45 @@ describe("NowForm — table mode", () => {
 			);
 		});
 
+		it("still shows a rule's success message when onSuccess itself throws", async () => {
+			const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+			const remove = vi
+				.fn()
+				.mockResolvedValue([
+					{ level: "neutral", message: "Linked tasks were reassigned." },
+				]);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					actions={{
+						onSuccess: () => {
+							throw new Error("boom in onSuccess");
+						},
+					}}
+				/>,
+			);
+			await confirmDelete();
+
+			await waitFor(() =>
+				expect(
+					screen.getByText("Linked tasks were reassigned."),
+				).toBeInTheDocument(),
+			);
+			expect(errorSpy).toHaveBeenCalled();
+			errorSpy.mockRestore();
+		});
+
 		/** A rule may pass markup to `gs.addInfoMessage`; the form renders text. */
 		it("strips markup from a rule's message by default", async () => {
 			const remove = vi
@@ -2085,6 +2160,59 @@ describe("NowForm — table mode", () => {
 					screen.getByText("pick a reason before deleting"),
 				).toBeInTheDocument(),
 			);
+		});
+
+		/** A delete failure is tagged "delete", not "ui-action" — see executeAction. */
+		it("keeps a delete failure banner when an unrelated custom action runs afterward", async () => {
+			const remove = vi.fn().mockRejectedValue(
+				new GlideWriteFailure({
+					kind: "business-rule-abort",
+					message: "This change was blocked by a rule on the server.",
+					status: 403,
+					cause: new Error("boom"),
+				}),
+			);
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideDelete).mockReturnValue({
+				remove,
+				status: "idle",
+				error: null,
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: {
+					buttons: [
+						{
+							id: "a1",
+							name: "Resolve",
+							actionName: "resolve_incident",
+							order: 1,
+							formStyle: null,
+						},
+					],
+					links: [],
+					contextMenu: [],
+				},
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			await confirmDelete();
+			await waitFor(() =>
+				expect(
+					screen.getByText("This change was blocked by a rule on the server."),
+				).toBeInTheDocument(),
+			);
+
+			fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+			await waitFor(() => expect(executeFormAction).toHaveBeenCalled());
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument();
 		});
 	});
 
@@ -2867,6 +2995,30 @@ describe("NowForm — table mode", () => {
 				expect.objectContaining({ enabled: false }),
 			);
 		});
+
+		it("also hides actions that rode along with the combined form response when platformActions is false", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					actions: actionsResult([
+						{
+							id: "a1",
+							name: "Resolve",
+							actionName: "resolve_incident",
+							order: 1,
+							formStyle: null,
+						},
+					]),
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm table="incident" sysId="abc123" platformActions={false} />,
+			);
+			expect(
+				screen.queryByRole("button", { name: "Resolve" }),
+			).not.toBeInTheDocument();
+		});
 	});
 });
 
@@ -3557,6 +3709,45 @@ describe("NowForm — onSuccess", () => {
 		expect(screen.queryByText(/the server replaced/i)).not.toBeInTheDocument();
 	});
 
+	it("still shows the default 'replaced fields' caution banner when onSuccess itself throws", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const submit = vi.fn().mockResolvedValue(
+			submitResult({
+				status: "partial",
+				fieldWriteErrors: [
+					{ field: "name", message: "replaced", value: "Bob" },
+				],
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onSuccess: () => {
+						throw new Error("boom in onSuccess");
+					},
+				}}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(screen.getByText(/the server replaced/i)).toBeInTheDocument(),
+		);
+		expect(errorSpy).toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+
 	it("does not report a submit failure when onSuccess itself throws (the save already succeeded)", async () => {
 		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 		const submit = vi.fn().mockResolvedValue(submitResult());
@@ -3664,6 +3855,47 @@ describe("NowForm — onError", () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("still shows the default negative banner when onError itself throws", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const submit = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult({ data: { name: "Ada" } }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onError: () => {
+						throw new Error("boom in onError");
+					},
+				}}
+			/>,
+		);
+		submitForm(container);
+		await waitFor(() =>
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument(),
+		);
+		expect(errorSpy).toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+
 	it('fires with operation:"delete" when the default delete fails', async () => {
 		const onError = vi.fn();
 		const remove = vi.fn().mockRejectedValue(
@@ -3727,6 +3959,49 @@ describe("NowForm — onError", () => {
 		await waitFor(() => expect(remove).toHaveBeenCalled());
 		await waitFor(() => expect(errorSpy).toHaveBeenCalled());
 		expect(onError).not.toHaveBeenCalled();
+		errorSpy.mockRestore();
+	});
+
+	it("still shows the default negative banner for a failed delete when onError itself throws", async () => {
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const remove = vi.fn().mockRejectedValue(
+			new GlideWriteFailure({
+				kind: "business-rule-abort",
+				message: "This change was blocked by a rule on the server.",
+				status: 403,
+				cause: new Error("boom"),
+			}),
+		);
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideDelete).mockReturnValue({
+			remove,
+			status: "idle",
+			error: null,
+		});
+		render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{
+					onError: () => {
+						throw new Error("boom in onError");
+					},
+				}}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+		const dialog = await screen.findByRole("alertdialog");
+		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await waitFor(() =>
+			expect(
+				screen.getByText("This change was blocked by a rule on the server."),
+			).toBeInTheDocument(),
+		);
+		expect(errorSpy).toHaveBeenCalled();
 		errorSpy.mockRestore();
 	});
 });
@@ -3795,6 +4070,20 @@ describe("NowForm — widgetMap", () => {
 		);
 		expect(screen.getByTestId("rendered")).toBeInTheDocument();
 		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
+	});
+
+	it("lets an explicit <NowField widget> win over a matching widgetMap entry", () => {
+		const mapped = () => <div data-testid="mapped" />;
+		render(
+			<NowForm schema={simpleSchema} selective widgetMap={{ string: mapped }}>
+				<NowField name="name" widget="textarea" />
+			</NowForm>,
+		);
+		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
+		expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect.any(Object),
+			expect.objectContaining({ "ui:widget": "textarea" }),
+		);
 	});
 });
 

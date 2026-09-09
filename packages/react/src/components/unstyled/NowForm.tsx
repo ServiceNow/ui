@@ -219,12 +219,12 @@ export type NowFormActionsConfig = {
 	 */
 	custom?: FormAction[];
 	/**
-	 * Called after a submit or a delete completes successfully — the custom
-	 * `submit.onSubmit`/`delete.onDelete` (if any) resolved without calling
-	 * `preventDefault()`, and any auto-wired default save/delete also
-	 * resolved. `event.operation` says which. A way to react (toast, navigate,
-	 * refetch) without writing a custom intercept just to observe success —
-	 * mirrors `onCreated`, generalized to both operations.
+	 * Called after a submit or a delete completes successfully — whether that
+	 * means the auto-wired default save/delete ran, or the consumer's own
+	 * `submit.onSubmit`/`delete.onDelete` called `preventDefault()` and
+	 * handled the write itself. `event.operation` says which. A way to react
+	 * (toast, navigate, refetch) without writing a custom intercept just to
+	 * observe success — mirrors `onCreated`, generalized to both operations.
 	 *
 	 * Also carries the form's own default follow-up messaging for that
 	 * success — a save that the server partly rewrote adds a "the server
@@ -261,11 +261,11 @@ export type NowFormSubmitAction = {
 	variant?: ButtonVariant;
 	/**
 	 * Explicit override for whether this action renders. Omit to keep the
-	 * default: shown whenever a save is wired (`onSubmit` and/or the
-	 * auto-wired default save in table mode). `true` always suppresses it,
-	 * regardless of what's wired — native form submission (e.g. pressing
-	 * Enter in a text field) still runs the save; only the rendered button
-	 * goes away.
+	 * default: shown whenever a save is wired (`onSubmit` on this action
+	 * and/or the auto-wired default save in table mode). `true` always
+	 * suppresses it, regardless of what's wired — native form submission
+	 * (e.g. pressing Enter in a text field) still runs the save; only the
+	 * rendered button goes away.
 	 */
 	hideAction?: boolean;
 	/**
@@ -437,9 +437,9 @@ export type NowFormCommonProps = {
 	 *     actions (Delete hides in `"create"`, since there's no record yet).
 	 *     `"create"` vs `"edit"` is derived from the sys_id in table mode.
 	 *   - `"readonly"` — every field renders its normal input chrome, disabled
-	 *     (per-field `ui:readonly` / `<NowField readOnly>` still wins). Save,
-	 *     Delete, and Cancel stay available if wired — a field-level ACL read
-	 *     restriction doesn't imply losing write/delete rights server-side.
+	 *     (per-field `ui:readonly` / `<NowField readOnly>` still wins). Save
+	 *     and Delete are always hidden, regardless of what's wired; Cancel and
+	 *     any extra actions stay available.
 	 *   - `"display"` — every field renders as flat label/value text (no input
 	 *     chrome, no footer actions at all) — a pure record-view screen. A
 	 *     per-field `ui:displaymode` overrides this for individual fields.
@@ -667,7 +667,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// them separately when the combined query returned none — i.e. an older
 	// instance whose schema lacks the `uiActions` backend, where useGlideActions
 	// can still reach the Lit `getFormActions` fallback.
-	const combinedActions = form?.actions ?? null;
+	const combinedActions = platformActions ? (form?.actions ?? null) : null;
 	const needsActionFallback =
 		platformActions && !!form && combinedActions === null;
 	const { actions: fallbackActions, reload: reloadFallbackActions } =
@@ -1320,37 +1320,37 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// succeeded, so a throw from the consumer's own `onSuccess` (a bug
 				// in their callback, not a submit failure) must not fall into the
 				// catch below and get reported as one.
+				let successDefaultPrevented = false;
 				try {
-					let successDefaultPrevented = false;
 					onSuccess?.({
 						operation: "submit",
 						preventDefault: () => {
 							successDefaultPrevented = true;
 						},
 					});
-					// The write looks like a success on the wire, so this caution
-					// banner (and whatever the rule said itself) is the only signal
-					// the user gets that some of their input was discarded — unless
-					// `onSuccess` took over presenting that.
-					if (!successDefaultPrevented && outcome) {
-						addSessionMessages(outcome.serverMessages);
-						if (outcome.replacedFields.length > 0) {
-							addMessages("action", [
-								{
-									operation: "save",
-									level: "caution",
-									text: `Saved, but the server replaced what you entered for: ${outcome.replacedFields
-										.map((name) => labelForField(validationFields, name))
-										.join(", ")}`,
-								},
-							]);
-						}
-					}
 				} catch (onSuccessErr) {
 					console.error(
 						"[ui-components] <NowForm onSuccess> threw:",
 						onSuccessErr,
 					);
+				}
+				// The write looks like a success on the wire, so this caution
+				// banner (and whatever the rule said itself) is the only signal
+				// the user gets that some of their input was discarded — unless
+				// `onSuccess` took over presenting that.
+				if (!successDefaultPrevented && outcome) {
+					addSessionMessages(outcome.serverMessages);
+					if (outcome.replacedFields.length > 0) {
+						addMessages("action", [
+							{
+								operation: "save",
+								level: "caution",
+								text: `Saved, but the server replaced what you entered for: ${outcome.replacedFields
+									.map((name) => labelForField(validationFields, name))
+									.join(", ")}`,
+							},
+						]);
+					}
 				}
 			} catch (err) {
 				// A typo'd validateField() name is a programmer error, not a submit
@@ -1363,8 +1363,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				const writeError = toGlideWriteError(err);
 				setSubmitError(writeError);
 
+				let errorDefaultPrevented = false;
 				try {
-					let errorDefaultPrevented = false;
 					onError?.({
 						operation: "submit",
 						error: writeError,
@@ -1372,21 +1372,21 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							errorDefaultPrevented = true;
 						},
 					});
-					// The outcome of the save, alongside whatever the rule said
-					// itself — unless `onError` took over presenting the failure.
-					if (!errorDefaultPrevented) {
-						addMessages("action", [
-							{
-								operation: "save",
-								level: "negative",
-								text: writeError.message,
-								...(writeError.detail ? { detail: writeError.detail } : {}),
-							},
-						]);
-						addSessionMessages(writeError.serverMessages);
-					}
 				} catch (onErrorErr) {
 					console.error("[ui-components] <NowForm onError> threw:", onErrorErr);
+				}
+				// The outcome of the save, alongside whatever the rule said
+				// itself — unless `onError` took over presenting the failure.
+				if (!errorDefaultPrevented) {
+					addMessages("action", [
+						{
+							operation: "save",
+							level: "negative",
+							text: writeError.message,
+							...(writeError.detail ? { detail: writeError.detail } : {}),
+						},
+					]);
+					addSessionMessages(writeError.serverMessages);
 				}
 			} finally {
 				setSubmitting(false);
@@ -1441,25 +1441,25 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				// succeeded (or was intentionally skipped), so a throw from the
 				// consumer's own `onSuccess` must not fall into the catch below and
 				// get reported as a failed delete.
+				let successDefaultPrevented = false;
 				try {
-					let successDefaultPrevented = false;
 					onSuccess?.({
 						operation: "delete",
 						preventDefault: () => {
 							successDefaultPrevented = true;
 						},
 					});
-					if (!successDefaultPrevented) addSessionMessages(ruleMessages);
 				} catch (onSuccessErr) {
 					console.error(
 						"[ui-components] <NowForm onSuccess> threw:",
 						onSuccessErr,
 					);
 				}
+				if (!successDefaultPrevented) addSessionMessages(ruleMessages);
 			} catch (err) {
 				const writeError = toGlideWriteError(err);
+				let errorDefaultPrevented = false;
 				try {
-					let errorDefaultPrevented = false;
 					onError?.({
 						operation: "delete",
 						error: writeError,
@@ -1467,22 +1467,22 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 							errorDefaultPrevented = true;
 						},
 					});
-					// Same banner the generic action runner would otherwise show for
-					// a thrown action — handled here instead so `onError`'s
-					// `preventDefault` can suppress it.
-					if (!errorDefaultPrevented) {
-						addMessages("action", [
-							{
-								operation: "ui-action",
-								level: "negative",
-								text: writeError.message,
-								...(writeError.detail ? { detail: writeError.detail } : {}),
-							},
-						]);
-						addSessionMessages(writeError.serverMessages);
-					}
 				} catch (onErrorErr) {
 					console.error("[ui-components] <NowForm onError> threw:", onErrorErr);
+				}
+				// Same banner the generic action runner would otherwise show for
+				// a thrown action — handled here instead so `onError`'s
+				// `preventDefault` can suppress it.
+				if (!errorDefaultPrevented) {
+					addMessages("action", [
+						{
+							operation: "delete",
+							level: "negative",
+							text: writeError.message,
+							...(writeError.detail ? { detail: writeError.detail } : {}),
+						},
+					]);
+					addSessionMessages(writeError.serverMessages);
 				}
 			}
 		};
@@ -1543,7 +1543,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	// Build the footer set from each built-in's own config — except in
 	// "display", a pure record-view with no footer at all, where it collapses
-	// to none regardless of what's wired.
+	// to none regardless of what's wired. "readonly" keeps Cancel and any
+	// extra actions, but always drops Save/Delete.
 	const resolvedActions = useMemo(
 		() =>
 			mode === "display"
@@ -1552,11 +1553,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						hasSubmit,
 						submitLabel,
 						submitVariant: submitConfig?.variant,
-						hideSubmit: submitConfig?.hideAction,
+						hideSubmit: mode === "readonly" ? true : submitConfig?.hideAction,
 						onDelete: deleteHandler,
 						deleteLabel,
 						deleteVariant: deleteConfig?.variant,
-						hideDelete: deleteConfig?.hideAction,
+						hideDelete: mode === "readonly" ? true : deleteConfig?.hideAction,
 						onCancel,
 						cancelLabel,
 						cancelVariant: cancelConfig?.variant,
@@ -1596,9 +1597,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		async (action: FormAction) => {
 			if (!action.onClick) return;
 			setBusyAction(action.name);
-			// A new attempt supersedes the last ui-action outcome, not a
-			// validation summary or a save's — those aren't this action's to clear.
-			removeMessages("action", (m) => m.operation === "ui-action");
+			// A new attempt supersedes only its own last outcome — the built-in
+			// delete action is tagged "delete" (see deleteHandler) so it isn't
+			// cleared by, or clears, an unrelated custom action's "ui-action".
+			const staleTag = action.name === "delete" ? "delete" : "ui-action";
+			removeMessages("action", (m) => m.operation === staleTag);
 			try {
 				await action.onClick(actionCtx);
 			} catch (err) {
@@ -1983,8 +1986,9 @@ function FieldRenderer({
 			typeof ctx.schema.format === "string" ? ctx.schema.format : undefined;
 		const type =
 			typeof ctx.schema.type === "string" ? ctx.schema.type : undefined;
-		const mapped =
-			(format && widgetMap?.[format]) || (type && widgetMap?.[type]);
+		const mapped = ctx.ui?.["ui:widget"]
+			? undefined
+			: (format && widgetMap?.[format]) || (type && widgetMap?.[type]);
 		content = (mapped || dispatchWidget(ctx.schema, ctx.ui))(ctx);
 	}
 

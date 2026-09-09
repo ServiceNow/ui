@@ -4,9 +4,10 @@
  * A `<NowForm>` renders a footer of actions — Save/Update, Delete, Cancel by
  * default, configured together via the `actions` prop
  * (`{ submit, delete, cancel, custom, onSuccess, onError, hideActions }`).
- * The three built-ins are mode-aware (Delete auto-hides in create mode) and
- * route through the form's existing submit/delete pipeline; `custom` adds
- * actions alongside them without replacing anything.
+ * The three built-ins are mode-aware (Delete auto-hides in create mode; Save
+ * and Delete both hide in readonly mode) and route through the form's
+ * existing submit/delete pipeline; `custom` adds actions alongside them
+ * without replacing anything.
  *
  * The shape mirrors the platform's UI Action concept (label + style + a
  * handler, gated by record state) but is plain declarative React: each action
