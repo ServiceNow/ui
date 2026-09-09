@@ -1,6 +1,7 @@
 import type { Preview } from "@storybook/react-vite";
 import type * as Monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { setupMonaco } from "storybook-addon-code-editor";
+import { Connect } from "../src/stories/connect";
 import { ComponentDocsPage } from "./ComponentDocsPage";
 
 declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
@@ -109,6 +110,20 @@ const preview: Preview = {
 	// Generates a "Docs" entry for every story file, rendered via
 	// ComponentDocsPage (the generated docs/<Title>.md when one exists).
 	tags: ["autodocs"],
+	// Wraps NowForm/NowList stories in the "Connect to a live instance" banner
+	// (see src/stories/connect.tsx) — collapsed and inert unless a story reads
+	// `useConnected()` and opts into fetching for real. Every other story's
+	// title doesn't match, so it renders unwrapped.
+	decorators: [
+		(Story, context) =>
+			context.title === "NowForm" || context.title === "NowList" ? (
+				<Connect>
+					<Story />
+				</Connect>
+			) : (
+				<Story />
+			),
+	],
 	parameters: {
 		layout: "padded",
 		// Hide the Controls, Actions, and Interactions panels across every

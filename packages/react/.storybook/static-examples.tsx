@@ -4,13 +4,16 @@
  *
  * `NowForm.example.tsx` and `NowList.example.tsx` are written in table mode:
  * the component fetches its own schema, layout, and rows from `/api/now/...`,
- * which resolves only under `storybook dev` (see instance-proxy.ts). In the
- * deployed static build those calls fail, and a docs page that mounts the
- * example renders its error state where the component should be.
+ * which resolves only under `storybook dev` (see instance-proxy.ts) or once
+ * someone connects via the "Connect to a live instance" banner
+ * (src/stories/connect.tsx). Without either, that fetch fails, and a docs
+ * page that mounts the example renders its error state where the component
+ * should be.
  *
- * The stories already solve this — see `useLive` in NowForm.stories.tsx — by
- * falling back to the schema/data-mode fixtures in src/stories/fixtures.ts.
- * These are the same fallback for the docs pages, wired up in doc-examples.tsx.
+ * The stories already solve this — see `useLiveProxy` in NowForm.stories.tsx
+ * — by falling back to the schema/data-mode fixtures in
+ * src/stories/fixtures.ts. These are the same fallback for the docs pages,
+ * wired up in doc-examples.tsx.
  *
  * Only the preview swaps. The snippet below it on the page is still the real
  * table-mode example (it comes from the generated markdown, which is built from

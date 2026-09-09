@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import type { JSONSchema7 } from "json-schema";
 import { useState } from "react";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { hasStoredConnection } from "../stories/connect";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
+import { Input, Switch } from "../unstyled";
+import { Card, CardBody, CardFooter, CardHeader, CardTitle } from "./Card";
 import { NowField } from "./NowField";
 import type { NowFormProps, NowFormSubmitEvent } from "./NowForm";
-import { NowForm } from "./NowForm";
+import { NowForm, NowFormActions, NowFormProvider } from "./NowForm";
 
 // `onSubmit` here is a Storybook arg, not a real `NowForm` prop (that's
 // `actions.submit.onSubmit` now) — kept as its own synthetic arg so every
@@ -45,11 +48,21 @@ const sysUserImports = {
 	"story:preset": sysUserPreset,
 };
 
-// Table mode fetches live schema + record through the Storybook dev-server
-// proxy (see .storybook/instance-proxy.ts) — only reachable under
-// `storybook dev`. `import.meta.env.DEV` is false in the deployed static
-// build, so Default falls back to the schema-mode fixture there.
-const useLive = import.meta.env.DEV;
+// Table mode fetches a live schema + record either through the Storybook
+// dev-server proxy (see .storybook/instance-proxy.ts, `storybook dev` only)
+// or, once someone connected via the "Connect to a live instance" banner
+// (src/stories/connect.tsx) *before this module last loaded* — works even in
+// the deployed static build. Falls back to the schema-mode fixture below
+// when neither is true.
+//
+// Checked once, at module-eval time, not with a hook: `makeLiveEditStory`
+// below replaces each story's `render` outright (its `LivePreview` evaluates
+// the active code sample instead), so `render` never runs and can't react to
+// a connection made after this point anyway — this only decides which code
+// sample the editor opens on, which is what's actually rendered. Connecting
+// or disconnecting reloads the page (see connect.tsx) specifically so this
+// check re-runs with the right answer.
+const useLiveProxy = import.meta.env.DEV || hasStoredConnection();
 
 /* ─────────────────────────────────────────────────────────────────────────
  * 1. Default — sys_user full form  (table mode in POC → schema mode here)
@@ -60,7 +73,7 @@ export const Default: Story = {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
 		);
-		return useLive ? (
+		return useLiveProxy ? (
 			<NowForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" />
 		) : (
 			<NowForm
@@ -78,7 +91,8 @@ export const Default: Story = {
 // self-contained alternative tucked in a block comment below it — each
 // carries its own imports, so either can be lifted out wholesale.
 const liveSnippet = `
-// Table mode — fetches live schema + record via \`storybook dev\`'s /api proxy.
+// Table mode — fetches live schema + record via \`storybook dev\`'s /api proxy,
+// or once you connect via the "Connect to a live instance" banner above.
 
 import React from "react";
 import { NowForm } from "@servicenow/react-components";
@@ -114,26 +128,54 @@ export default function Story() {
 makeLiveEditStory(Default, {
 	availableImports: sysUserImports,
 	code: `
-${useLive ? liveSnippet : schemaSnippet}
+${useLiveProxy ? liveSnippet : schemaSnippet}
 
 
 /**
-${useLive ? schemaSnippet : liveSnippet}
+${useLiveProxy ? schemaSnippet : liveSnippet}
 */
 `.trim(),
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 2. Schema filtered — selective render with NowField children
+ * 2. Selective — `selective` + explicit NowField children render only a
+ * subset of the schema's fields. Adding a live version is nothing but
+ * swapping schema/ui/data/onChange for table/sysId — `selective` and the
+ * NowField overrides apply to whatever schema is present either way.
  * ───────────────────────────────────────────────────────────────────────── */
 
-export const SchemaFiltered: Story = {
-	name: "Schema filtered",
+// A function, not a shared JSX element — each render site gets its own
+// fresh element tree rather than reusing one React element object across
+// independent mounts (Selective's own two branches, and SelectiveInteraction
+// below). Returns a plain array, not a Fragment: NowForm's selective-mode
+// logic walks `children` with `Children.forEach`, which flattens arrays but
+// treats a Fragment as one opaque child — wrapping these in `<>...</>` would
+// make every field invisible to it.
+function selectiveChildren() {
+	return [
+		<NowField key="user_name" name="user_name" readOnly />,
+		<NowField key="first_name" name="first_name" />,
+		<NowField key="last_name" name="last_name" />,
+		<NowField key="email" name="email" />,
+		<NowField key="title" name="title" />,
+		<NowField key="department" name="department" />,
+	];
+}
+
+export const Selective: Story = {
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
 		);
-		return (
+		return useLiveProxy ? (
+			<NowForm
+				table="sys_user"
+				sysId="62826bf03710200044e0bfc8bcbe5df1"
+				selective
+			>
+				{selectiveChildren()}
+			</NowForm>
+		) : (
 			<NowForm
 				schema={sysUserFixture.schema}
 				ui={sysUserFixture.ui}
@@ -142,20 +184,36 @@ export const SchemaFiltered: Story = {
 				actions={{ submit: { onSubmit, label: "Save" } }}
 				selective
 			>
-				<NowField name="user_name" readOnly />
-				<NowField name="first_name" />
-				<NowField name="last_name" />
-				<NowField name="email" />
-				<NowField name="title" />
-				<NowField name="department" />
+				{selectiveChildren()}
 			</NowForm>
 		);
 	},
 };
 
-makeLiveEditStory(SchemaFiltered, {
-	availableImports: sysUserImports,
-	code: `
+const selectiveLiveSnippet = `
+// Table mode — fetches live schema + record via \`storybook dev\`'s /api proxy,
+// or once you connect via the "Connect to a live instance" banner above.
+
+import React from "react";
+import { NowForm, NowField } from "@servicenow/react-components";
+
+export default function Story() {
+  return (
+    <NowForm table="sys_user" sysId="62826bf03710200044e0bfc8bcbe5df1" selective>
+      <NowField name="user_name" readOnly />
+      <NowField name="first_name" />
+      <NowField name="last_name" />
+      <NowField name="email" />
+      <NowField name="title" />
+      <NowField name="department" />
+    </NowForm>
+  );
+}
+`.trim();
+
+const selectiveSchemaSnippet = `
+// Schema mode (BYO) — supply schema + data directly, no live instance required.
+
 import React, { useState } from "react";
 import { NowForm, NowField } from "@servicenow/react-components";
 import { schema, ui, initialData } from "story:preset";
@@ -179,326 +237,567 @@ export default function Story() {
     </NowForm>
   );
 }
-`.trim(),
-});
+`.trim();
 
-/* ─────────────────────────────────────────────────────────────────────────
- * 3. UI overrides — per-field placeholder / description / widget overrides
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const UiOverrides: Story = {
-	name: "UI overrides",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>(
-			sysUserFixture.data,
-		);
-		return (
-			<NowForm
-				schema={sysUserFixture.schema}
-				ui={sysUserFixture.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			>
-				<NowField name="user_name" placeholder="e.g. john.doe" />
-				<NowField name="email" description="Where notifications are sent" />
-				<NowField name="notification" widget="radio" />
-				<NowField name="active" />
-			</NowForm>
-		);
-	},
-};
-
-makeLiveEditStory(UiOverrides, {
+makeLiveEditStory(Selective, {
 	availableImports: sysUserImports,
 	code: `
-import React, { useState } from "react";
-import { NowForm, NowField } from "@servicenow/react-components";
-import { schema, ui, initialData } from "story:preset";
+${useLiveProxy ? selectiveLiveSnippet : selectiveSchemaSnippet}
 
-export default function Story() {
-  const [data, setData] = useState(initialData);
-  return (
-    <NowForm
-      schema={schema}
-      ui={ui}
-      data={data}
-      onChange={setData}
-    >
-      <NowField name="user_name" placeholder="e.g. john.doe" />
-      <NowField name="email" description="Where notifications are sent" />
-      <NowField name="notification" widget="radio" />
-      <NowField name="active" />
-    </NowForm>
-  );
-}
+
+/**
+${useLiveProxy ? selectiveSchemaSnippet : selectiveLiveSnippet}
+*/
 `.trim(),
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 4. Custom render — NowField render escape hatch
+ * 3. Advanced — most of what the removed per-feature stories (UI overrides,
+ * Validation, Messages) showed, folded into one form, each field carrying
+ * one or more of them: a custom render escape hatch, per-field
+ * placeholder/description/widget overrides, a field-level `validate`
+ * function, an intercepted submit that reuses the validation engine for
+ * checks the schema can't express, and messages routed to a toast instead of
+ * the action bar. `selective` trims sys_user's ~20 fields down to just the
+ * ones carrying a feature (plus the two the intercept's cross-field check
+ * needs) — Kitchen sink's widget variety and Empty's blank-schema baseline
+ * don't fit this format and aren't reflected here. Same "swap
+ * schema/ui/data/onChange for table/sysId" rule applies for the live
+ * version — none of the above are schema-source-specific.
  * ───────────────────────────────────────────────────────────────────────── */
 
-export const CustomRender: Story = {
-	name: "Custom render",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>(
-			sysUserFixture.data,
-		);
-		return (
-			<NowForm
-				schema={sysUserFixture.schema}
-				ui={sysUserFixture.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			>
-				<NowField
-					name="first_name"
-					render={({ value, setValue }) => (
-						<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-							<label
-								htmlFor="custom-first-name"
-								style={{
-									padding: "2px 8px",
-									borderRadius: 12,
-									background: "#dbeafe",
-									color: "#1e3a8a",
-									fontSize: 12,
-									fontWeight: 600,
-								}}
-							>
-								First name
-							</label>
-							<input
-								id="custom-first-name"
-								type="text"
-								value={(value as string) ?? ""}
-								onChange={(e) => setValue(e.target.value)}
-								placeholder="edit first name…"
-								style={{
-									flex: 1,
-									padding: "4px 8px",
-									border: "1px solid #c0c7d0",
-									borderRadius: 4,
-									font: "inherit",
-								}}
-							/>
-						</div>
-					)}
-				/>
-			</NowForm>
-		);
-	},
+// A field-level validator, shaped to be usable both as a NowField `validate`
+// prop (AdvancedInteraction below still uses it that way) and called
+// directly (Advanced's own handleSubmit does — see there for why). Either
+// way, preventDefault() makes its return value authoritative for the field,
+// discarding whatever the built-in JSON-Schema check found.
+const emailValidate = ({
+	value,
+	preventDefault,
+}: {
+	value: unknown;
+	preventDefault: () => void;
+}) => {
+	preventDefault();
+	if (!value) return null;
+	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value))
+		? null
+		: "Enter a valid email address";
 };
 
-makeLiveEditStory(CustomRender, {
-	availableImports: sysUserImports,
-	code: `
-import React, { useState } from "react";
-import { NowForm, NowField } from "@servicenow/react-components";
-import { schema, ui, initialData } from "story:preset";
-
-export default function Story() {
-  const [data, setData] = useState(initialData);
-  return (
-    <NowForm
-      schema={schema}
-      ui={ui}
-      data={data}
-      onChange={setData}
-    >
-      <NowField
-        name="first_name"
-        render={({ value, setValue }) => (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <label htmlFor="custom-first-name" style={{
-              padding: '2px 8px', borderRadius: 12,
-              background: '#dbeafe', color: '#1e3a8a',
-              fontSize: 12, fontWeight: 600,
-            }}>
-              First name
-            </label>
-            <input
-              id="custom-first-name"
-              type="text"
-              value={value ?? ''}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="edit first name…"
-              style={{
-                flex: 1, padding: '4px 8px',
-                border: '1px solid #c0c7d0', borderRadius: 4, font: 'inherit',
-              }}
-            />
-          </div>
-        )}
-      />
-    </NowForm>
-  );
-}
-`.trim(),
-});
-
-/* ─────────────────────────────────────────────────────────────────────────
- * 5. Intercept submit — onSubmit with validate-then-prevent pattern
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const InterceptSubmit: Story = {
-	name: "Intercept submit",
+export const Advanced: Story = {
 	render: () => {
 		const [data, setData] = useState<Record<string, unknown>>(
 			sysUserFixture.data,
 		);
+
+		const handleSubmit = async ({
+			data: d,
+			preventDefault,
+			validateField,
+			validateForm,
+			setFieldErrors,
+			setFormMessages,
+		}: NowFormSubmitEvent) => {
+			console.log("[story] consumer intercepted submit:", d);
+
+			// 1. Reuse the engine to check one field, then layer a check the
+			//    schema can't express (a "reserved" user_name) on top of it.
+			const userNameErrors = await validateField("user_name");
+			if (userNameErrors.length || d.user_name === "admin") {
+				setFieldErrors({
+					user_name: userNameErrors.length
+						? userNameErrors
+						: ["That user ID is reserved"],
+				});
+				preventDefault();
+				return;
+			}
+
+			// 2. Email uses the custom renderer below too, which — like any
+			//    NowField `render` — ignores `validate`. Call the same
+			//    validator directly instead and report it through
+			//    setFieldErrors; FieldRenderer shows a field's errors
+			//    alongside its content regardless of how they got set, so
+			//    this displays identically to a `validate`-prop error.
+			const emailError = emailValidate({
+				value: d.email,
+				preventDefault: () => {},
+			});
+			if (emailError) {
+				setFieldErrors({ email: [emailError] });
+				preventDefault();
+				return;
+			}
+
+			// 3. Or run the whole form through the engine and layer a
+			//    cross-field business rule the schema can't express on top of
+			//    its rollup.
+			const result = await validateForm();
+			const messages = [...result.formMessages];
+			if (d.locked_out && d.active) {
+				messages.push({
+					message: "A locked-out user cannot also be marked Active",
+					level: "negative",
+				});
+			}
+			if (messages.length > 0) {
+				setFormMessages(messages);
+				preventDefault();
+				return;
+			}
+
+			// Both checks passed. Schema mode has no default save, so show
+			// something to prove the submit actually went through; table mode
+			// already has a real save to fall through to.
+			if (!useLiveProxy) {
+				alert(`Saved — submitted:\n${JSON.stringify(d, null, 2)}`);
+			}
+		};
+
+		// A plain callback, shared between the live and schema <NowForm> below, and
+		// across all three text fields — sharing a prop *value* like this has none
+		// of the Fragment/array caveats that sharing *children* would (see the
+		// comment near the bottom). It derives its own label/id from
+		// name/schema.title, so the same function works for any text field.
+		// Renders into the same ds-form__field/ds-form__label/ds-form__input classes
+		// the built-in widgets use, so it blends in with Locked out/Active instead of
+		// inventing its own look.
+		const renderField = ({
+			name,
+			schema,
+			value,
+			setValue,
+		}: {
+			name: string;
+			schema: JSONSchema7 & { title?: string; type?: string };
+			value: unknown;
+			setValue: (value: unknown) => void;
+		}) => (
+			<div className="ds-form__field">
+				<label htmlFor={`custom-${name}`} className="ds-form__label">
+					{schema.title ?? name}
+				</label>
+				{schema.type === "boolean" ? (
+					<Switch
+						id={`custom-${name}`}
+						checked={value as boolean}
+						onCheckedChange={(checked) => setValue(checked)}
+					/>
+				) : (
+					<Input
+						id={`custom-${name}`}
+						type="text"
+						className="ds-form__input"
+						value={(value as string) ?? ""}
+						onChange={(e) => setValue(e.target.value)}
+					/>
+				)}
+			</div>
+		);
+
+		// NowFormProps is a discriminated union (table+sysId XOR
+		// schema+ui+data+onChange, each side typing the other as `never`), so
+		// this can't be a single spread-props <NowForm> — it has to be two
+		// literal calls. Their children (identical in both) are direct JSX
+		// siblings, not an array: extractOverrides walks `children` with
+		// `Children.forEach` checking `child.type === NowField`; a
+		// `<>...</>` Fragment would be one opaque child of the wrong type and
+		// every override would be silently ignored. Written as siblings like
+		// this, they don't need `key`s either — that's only for children
+		// built from a `[...]` array (or `.map()`). With `selective`, only
+		// these fields render at all — each carries at least one feature;
+		// locked_out/active carry none of their own but are the pair the
+		// intercepted submit's cross-field check above needs visible to
+		// demonstrate.
+		//
+		// NowFormProvider + NowFormActions: the header's "Publish" button is
+		// the SAME submit action as the footer's "Save (intercepted)", just
+		// relabeled at this render site via actionOverrides — both share one
+		// run state, so clicking either disables both and shows the same
+		// result.
+		//
+		// The <style> below is scoped to this one story via the
+		// advanced-story class — it never leaks to any other story's own
+		// .ds-form. It restyles the one thing that's otherwise fixed by
+		// NowForm's own CSS: laying fields out in a 2-column grid, which
+		// `selective` mode has no layout prop for at all (the row/cell grid
+		// NowForm can build from `ui.layout` only applies outside selective
+		// mode) — and removes the action bar's border-top where it's
+		// rendered a second time in the card header (that border exists to
+		// separate a footer bar from the fields above it — not needed here).
+		// The custom-rendered fields need no styling of their own: they
+		// render into the library's own `ds-form__field`/`ds-form__label`/
+		// `ds-form__input` classes (see renderField above), which
+		// Form.css already themes off the same tokens as every other field.
 		return (
-			<NowForm
-				schema={sysUserFixture.schema}
-				ui={sysUserFixture.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{
-					submit: {
-						label: "Save (intercepted)",
-						onSubmit: async ({
-							data: d,
-							preventDefault,
-							validateField,
-							validateForm,
-							setFieldErrors,
-							setFormMessages,
-						}) => {
-							console.log("[story] consumer intercepted submit:", d);
+			<NowFormProvider>
+				<style>{`
+					/* 1. Fix the Grid Layout */
+  					.advanced-story .ds-form {
+  					  display: grid;
+  					  grid-template-columns: 1fr 1fr 1fr;
+  					  gap: 24px;
+  					  align-items: stretch;
+  					}
 
-							// 1. Reuse the engine to check one field, then layer a check the
-							//    schema can't express (a "reserved" user_name) on top of it.
-							const userNameErrors = await validateField("user_name");
-							if (userNameErrors.length || d.user_name === "admin") {
-								setFieldErrors({
-									user_name: userNameErrors.length
-										? userNameErrors
-										: ["That user ID is reserved"],
-								});
-								preventDefault();
-								return;
-							}
+					.advanced-story .ds-card__footer {
+					  justify-content: center;
+					}
+  					.advanced-story .ds-form__messages,
+  					.advanced-story .ds-form__actions {
+  					  grid-column: 1 / -1;
+  					  border-top: none;
+  					  padding-top: 0;
+  					  margin-top: 0;
+  					}
 
-							// 2. Or run the whole form through the engine and layer a
-							//    cross-field business rule the schema can't express on top
-							//    of its rollup (built-in validation already passed by the
-							//    time onSubmit runs, so `result` alone is always valid here —
-							//    this is what makes combining it with your own check useful).
-							const result = await validateForm();
-							const messages = [...result.formMessages];
-							if (d.locked_out && d.active) {
-								messages.push({
-									message: "A locked-out user cannot also be marked Active",
-									level: "negative",
-								});
-							}
-							if (messages.length > 0) {
-								setFormMessages(messages);
-								preventDefault();
-								return;
-							}
+  					/* 2. Fix the Field Container */
+  					.ds-form__field {
+  					  position: relative;
+  					  display: flex;
+  					  flex-direction: column;
+  					  overflow: visible;
+  					  padding-top: 10px;
+  					}
 
-							// Both checks passed — this is where the form's default save
-							// would normally run. Schema mode has no default save, so show
-							// something to prove the submit actually went through.
-							alert(`Saved — submitted:\n${JSON.stringify(d, null, 2)}`);
-						},
-					},
-				}}
-			/>
+  					/* 3. Fix the Label - Added missing closing brace and fixed syntax */
+  					.ds-form__label {
+  					  display: inline-block;
+  					  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+  					  transform-origin: left center;
+  					  margin-bottom: 4px;
+  					  cursor: default;
+  					}
+
+  					.ds-form__field:hover .ds-form__label,
+  					.ds-form__field:focus-within .ds-form__label {
+  					  transform: scale(1.15) translateX(2px);
+  					  color: #3b82f6;
+  					  font-weight: bold;
+  					}
+
+  					/* 4. Fix the Input - Added missing closing braces */
+  					.ds-form__field input {
+  					  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  					  border: 1px solid #ddd;
+  					  padding: 8px;
+  					  border-radius: 4px;
+  					}
+
+  					.ds-form__field:focus-within input {
+  					  border-color: #3b82f6;
+  					  box-shadow: 0 2px 0 -1px #3b82f6;
+  					  outline: none;
+  					}
+				`}</style>
+				<Card
+					className="advanced-story"
+					raised
+					style={{ justifySelf: "center" }}
+				>
+					<CardHeader className="advanced-story__header">
+						<CardTitle>Advanced</CardTitle>
+					</CardHeader>
+					<CardBody>
+						{useLiveProxy ? (
+							<NowForm
+								table="sys_user"
+								sysId="62826bf03710200044e0bfc8bcbe5df1"
+								selective
+								actions={{
+									submit: {
+										label: "Save (intercepted)",
+										onSubmit: handleSubmit,
+									},
+									hideActions: true,
+								}}
+								messageOptions={{ action: { display: "toast" } }}
+							>
+								<NowField name="user_name" render={renderField} />
+								<NowField name="first_name" render={renderField} />
+								<NowField name="email" render={renderField} />
+								<NowField
+									name="locked_out"
+									description="Prevents sign-in until cleared"
+									render={renderField}
+								/>
+								<NowField name="active" render={renderField} />
+							</NowForm>
+						) : (
+							<NowForm
+								schema={sysUserFixture.schema}
+								ui={sysUserFixture.ui}
+								data={data}
+								onChange={(next) => setData(next)}
+								selective
+								actions={{
+									submit: {
+										label: "Save (intercepted)",
+										onSubmit: handleSubmit,
+									},
+									hideActions: true,
+								}}
+								messageOptions={{ action: { display: "toast" } }}
+							>
+								<NowField name="user_name" render={renderField} />
+								<NowField name="first_name" render={renderField} />
+								<NowField name="email" render={renderField} />
+								<NowField
+									name="locked_out"
+									description="Prevents sign-in until cleared"
+									render={renderField}
+								/>
+								<NowField name="active" render={renderField} />
+							</NowForm>
+						)}
+					</CardBody>
+					<CardFooter>
+						<NowFormActions actionOverrides={{ save: { label: "Publish" } }} />
+					</CardFooter>
+				</Card>
+			</NowFormProvider>
 		);
 	},
 };
 
-makeLiveEditStory(InterceptSubmit, {
+// One clean example, not "live + a commented-out schema copy" — Advanced's
+// shared logic (below) is big enough that duplicating it, even inside a
+// comment, would make this the least copy-pasteable story in the file.
+// `useLiveProxy` still picks which data source it targets; only that one
+// line's worth of props actually differs between the two.
+makeLiveEditStory(Advanced, {
 	availableImports: sysUserImports,
 	code: `
-import React, { useState } from "react";
-import { NowForm } from "@servicenow/react-components";
-import { schema, ui, initialData } from "story:preset";
+${
+	useLiveProxy
+		? `import React from "react";
+import { Card, CardBody, CardHeader, CardFooter, CardTitle, NowForm, NowField, NowFormActions, NowFormProvider, Switch, Input } from "@servicenow/react-components";
+import type { NowFormSubmitEvent } from "@servicenow/react-components";`
+		: `import React, { useState } from "react";
+import { Card, CardBody, CardHeader, CardFooter,CardTitle, NowForm, NowField, NowFormActions, NowFormProvider, Switch, Input } from "@servicenow/react-components";
+import type { NowFormSubmitEvent } from "@servicenow/react-components";
+import { schema, ui, initialData } from "story:preset";`
+}
 
-// actions.submit.onSubmit receives { data, preventDefault, validateField,
-// validateForm, setFieldErrors, setFormMessages }.
-//
-//   1. Your handler runs first (awaited if async).
-//   2. The default save runs AFTER — UNLESS you call preventDefault().
-//
-// validateField/validateForm let you reuse the same engine that powers the
-// form's built-in validation; setFieldErrors/setFormMessages push results
-// into the form's own error UI. Try setting user_name to "admin" (reserved),
-// or checking both Locked out and Active, and clicking Save to see each
-// path fire.
+// Shaped to be usable both as a NowField \`validate\` prop and called
+// directly — handleSubmit below calls it directly for Email, since Email
+// uses a custom \`render\` too (see renderField's comment).
+const emailValidate = ({ value, preventDefault }: { value: unknown; preventDefault: () => void }) => {
+  preventDefault();
+  if (!value) return null;
+  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(value))
+    ? null
+    : 'Enter a valid email address';
+};
+
+const handleSubmit = async ({
+  data,
+  preventDefault,
+  validateField,
+  validateForm,
+  setFieldErrors,
+  setFormMessages,
+}: NowFormSubmitEvent) => {
+  const userNameErrors = await validateField('user_name');
+  if (userNameErrors.length || data.user_name === 'admin') {
+    setFieldErrors({
+      user_name: userNameErrors.length
+        ? userNameErrors
+        : ['That user ID is reserved'],
+    });
+    preventDefault();
+    return;
+  }
+
+  // Email's own render (below) means NowField's \`validate\` prop would be
+  // ignored — call the same validator directly and report it through
+  // setFieldErrors instead; a field's errors show next to its content
+  // either way, regardless of how they were set.
+  const emailError = emailValidate({ value: data.email, preventDefault: () => {} });
+  if (emailError) {
+    setFieldErrors({ email: [emailError] });
+    preventDefault();
+    return;
+  }
+
+  const result = await validateForm();
+  const messages = [...result.formMessages];
+  if (data.locked_out && data.active) {
+    messages.push({
+      message: 'A locked-out user cannot also be marked Active',
+      level: 'negative',
+    });
+  }
+  if (messages.length > 0) {
+    setFormMessages(messages);
+    preventDefault();
+  }
+};
+
+// A plain callback, shared between the live and schema <NowForm> below, and
+// across all three text fields — sharing a prop *value* like this has none
+// of the Fragment/array caveats that sharing *children* would (see the
+// comment near the bottom). It derives its own label/id from
+// name/schema.title, so the same function works for any text field.
+// Renders into the same ds-form__field/ds-form__label/ds-form__input classes
+// the built-in widgets use, so it blends in with Locked out/Active instead of
+// inventing its own look.
+const renderField = ({
+	name,
+	schema,
+	value,
+	setValue,
+}: {
+	name: string;
+	schema: JSONSchema7 & { title?: string; type?: string };
+	value: unknown;
+	setValue: (value: unknown) => void;
+}) => (
+	  <div className="ds-form__field">
+	  <label htmlFor={\`custom-\${name}\`} className="ds-form__label">
+		{schema.title ?? name}
+	  </label>
+	  {schema.type === "boolean" ? (
+		<Switch
+		  id={\`custom-\${name}\`}
+		  checked={value as boolean}
+		  onCheckedChange={(checked) => setValue(checked)}
+		/>
+	  ) : (
+		<Input
+		  id={\`custom-\${name}\`}
+		  type="text"
+		  className="ds-form__input"
+		  value={(value as string) ?? ""}
+		  onChange={(e) => setValue(e.target.value)}
+		/>
+	  )}
+	  </div>
+);
 
 export default function Story() {
-  const [data, setData] = useState(initialData);
-  return (
-    <NowForm
-      schema={schema}
-      ui={ui}
-      data={data}
-      onChange={setData}
-      actions={{
-        submit: {
-          label: 'Save (intercepted)',
-          onSubmit: async ({
-            data,
-            preventDefault,
-            validateField,
-            validateForm,
-            setFieldErrors,
-            setFormMessages,
-          }) => {
-            console.log('[story] intercepted submit:', data);
-
-            // 1. Reuse the engine to check one field, then layer a check the
-            //    schema can't express (a "reserved" user_name) on top of it.
-            const userNameErrors = await validateField('user_name');
-            if (userNameErrors.length || data.user_name === 'admin') {
-              setFieldErrors({
-                user_name: userNameErrors.length
-                  ? userNameErrors
-                  : ['That user ID is reserved'],
-              });
-              preventDefault();
-              return;
-            }
-
-            // 2. Or run the whole form through the engine and layer a
-            //    cross-field business rule the schema can't express on top of
-            //    its rollup (built-in validation already passed by the time
-            //    onSubmit runs, so the result alone is always valid here — this
-            //    is what makes combining it with your own check useful).
-            const result = await validateForm();
-            const messages = [...result.formMessages];
-            if (data.locked_out && data.active) {
-              messages.push({
-                message: 'A locked-out user cannot also be marked Active',
-                level: 'negative',
-              });
-            }
-            if (messages.length > 0) {
-              setFormMessages(messages);
-              preventDefault();
-              return;
-            }
-
-            // Both checks passed — this is where the form's default save would
-            // normally run. Schema mode has no default save, so show something
-            // to prove the submit actually went through.
-            alert(\`Saved — submitted:\\n\${JSON.stringify(data, null, 2)}\`);
-          },
-        },
-      }}
-    />
+  ${useLiveProxy ? "" : "const [data, setData] = useState(initialData);\n  "}return (
+    <NowFormProvider>
+      <style>{\`
+        /* 1. Fix the Grid Layout */
+  		.advanced-story .ds-form {
+  		  display: grid;
+  		  grid-template-columns: 1fr 1fr 1fr;
+  		  gap: 24px;
+  		  align-items: stretch;
+  		}
+		.advanced-story .ds-card__footer {
+			justify-content: center;
+		}
+  		.advanced-story .ds-form__messages,
+  		.advanced-story .ds-form__actions {
+  		  grid-column: 1 / -1;
+  		  border-top: none;
+  		  padding-top: 0;
+  		  margin-top: 0;
+  		}
+		
+  		/* 2. Fix the Field Container */
+  		.ds-form__field {
+  		  position: relative;
+  		  display: flex;
+  		  flex-direction: column;
+  		  overflow: visible;
+  		  padding-top: 10px;
+  		}
+		
+  		/* 3. Fix the Label - Added missing closing brace and fixed syntax */
+  		.ds-form__label {
+  		  display: inline-block;
+  		  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
+  		  transform-origin: left center;
+  		  margin-bottom: 4px;
+  		  cursor: default;
+  		}
+		
+  		.ds-form__field:hover .ds-form__label,
+  		.ds-form__field:focus-within .ds-form__label {
+  		  transform: scale(1.15) translateX(2px);
+  		  color: #3b82f6;
+  		  font-weight: bold;
+  		}
+		
+  		/* 4. Fix the Input - Added missing closing braces */
+  		.ds-form__field input {
+  		  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  		  border: 1px solid #ddd;
+  		  padding: 8px;
+  		  border-radius: 4px;
+  		}
+		
+  		.ds-form__field:focus-within input {
+  		  border-color: #3b82f6;
+  		  box-shadow: 0 2px 0 -1px #3b82f6;
+  		  outline: none;
+  		}
+      \`}</style>
+      <Card className="advanced-story" raised style={{ justifySelf: "center" }}>
+        <CardHeader className="advanced-story__header">
+          <CardTitle>Advanced</CardTitle>
+        </CardHeader>
+        <CardBody>
+          <NowForm
+            ${
+							useLiveProxy
+								? `table="sys_user"
+            sysId="62826bf03710200044e0bfc8bcbe5df1"`
+								: `schema={schema}
+            ui={ui}
+            data={data}
+            onChange={setData}`
+						}
+            selective
+            actions={{
+              submit: { label: 'Save (intercepted)', onSubmit: handleSubmit },
+              hideActions: true,
+            }}
+            messageOptions={{ action: { display: 'toast' } }}
+          >
+            <NowField name="user_name" render={renderField} />
+			<NowField name="first_name" render={renderField} />
+			<NowField name="email" render={renderField} />
+			<NowField
+				name="locked_out"
+				description="Prevents sign-in until cleared"
+				render={renderField}
+			/>
+			<NowField name="active" render={renderField} />
+          </NowForm>
+        </CardBody>
+        <CardFooter>
+		<NowFormActions actionOverrides={{ save: { label: 'Publish' } }} />
+        </CardFooter>
+      </Card>
+    </NowFormProvider>
   );
 }
+
+/**
+ * Features shown above, and how to try each one:
+ *
+ * - Data source (the NowForm props above): table + sysId for live data, or schema + ui + data + onChange for BYO — swap one for the other and nothing else here needs to change.
+ * - NowFormActions + NowFormProvider + hideActions: the header's "Publish" button is the form's real submit action, just relabeled at this render site via actionOverrides — the form's own footer is hidden (hideActions) since this is the only action bar now. Click Publish or Delete to see the result.
+ * - Card: just a visual container — its own header row holds the title and the NowFormActions button side by side for free.
+ * - The <style> above: NowForm has no layout prop for a multi-column grid in selective mode, so this targets its own .ds-form class names directly, scoped to this one story via the advanced-story class so it never leaks elsewhere.
+ * - Custom render (renderField, shared across User ID, First name, and Email, and across both branches above): derives its label/id from the field itself, so one function works for any text field — and renders into the library's own ds-form__field/ds-form__label/ds-form__input classes instead of inventing its own look, so it blends in with Locked out/Active.
+ * - UI override: a description on Locked out (renders as a tooltip).
+ * - Field-level validate on Email: NowField's render, once set, ignores everything else except name (including validate), so this calls emailValidate directly from handleSubmit instead of passing it as Email's validate prop — the error still shows next to the field the same way either way. Type something invalid into Email to see it.
+ * - Intercepted submit (actions.submit.onSubmit): reuses the validation engine for checks the schema can't express. Set User ID to "admin" to see it rejected as reserved; check both Locked out and Active to see the cross-field rule fire.
+ * - Messages routed to a toast (messageOptions) instead of the action bar — trigger either check above to see where it lands.
+ * - selective: only these 5 of sys_user's ~20 fields render, in this order — not the schema's own field order. Keep the NowFields listed directly like this, not wrapped in a <>...</> fragment — NowForm looks for NowField elements directly among children, and a fragment wrapping them would be invisible to it.
+ */
 `.trim(),
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * 6. BYO schema — hand-authored schema; full schema shown in editor
+ * 4. BYO schema — hand-authored schema unrelated to any real table, so
+ * there's no live version of this one: full schema shown in editor.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const BYOSchema: Story = {
@@ -564,453 +863,6 @@ export default function Story() {
       data={data}
       onChange={setData}
       actions={{ submit: { label: "Save" } }}
-    />
-  );
-}
-`.trim(),
-});
-
-/* ─────────────────────────────────────────────────────────────────────────
- * 7. Kitchen sink — every widget type; full schema shown in editor
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const KitchenSink: Story = {
-	name: "Kitchen sink (all widgets)",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>(
-			formFixtures.kitchenSink.data,
-		);
-		return (
-			<NowForm
-				schema={formFixtures.kitchenSink.schema}
-				ui={formFixtures.kitchenSink.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			/>
-		);
-	},
-};
-
-makeLiveEditStory(KitchenSink, {
-	availableImports,
-	code: `
-import React, { useState } from "react";
-import { NowForm } from "@servicenow/react-components";
-
-const schema = {
-  type: "object",
-  properties: {
-    short_description: { type: "string",  title: "Short description", maxLength: 160 },
-    description: {
-      type: "string", title: "Description",
-      description: "Rendered as textarea via UI Schema", maxLength: 4000,
-    },
-    active:         { type: "boolean", title: "Active" },
-    priority_count: { type: "integer", title: "Priority order", minimum: 0, maximum: 10 },
-    risk_score:     { type: "number",  title: "Risk score", description: "Decimal allowed", minimum: 0, maximum: 100 },
-    state: {
-      type: "string", title: "State (select)",
-      oneOf: [
-        { const: "1", title: "New"         },
-        { const: "2", title: "In Progress" },
-        { const: "6", title: "Resolved"    },
-        { const: "7", title: "Closed"      },
-      ],
-    },
-    priority: {
-      type: "string", title: "Priority (radio)",
-      oneOf: [
-        { const: "1", title: "1 - Critical" },
-        { const: "2", title: "2 - High"     },
-        { const: "3", title: "3 - Moderate" },
-        { const: "4", title: "4 - Low"      },
-      ],
-    },
-    opened_at:   { type: "string", format: "date-time", title: "Opened at" },
-    due_date:    { type: "string", format: "date",      title: "Due date" },
-    email:       { type: "string", format: "email",     title: "Contact email" },
-    homepage:    { type: "string", format: "uri",       title: "Homepage" },
-    api_token:   { type: "string", title: "API token (password)" },
-    assigned_to: {
-      type: "string", title: "Assigned to (reference)",
-      "x-snc-reference": { table: "sys_user", displayField: "name" },
-    },
-    unknown_type: { type: "string", format: "binary", title: "Unknown format (fallback)" },
-  },
-  required: ["short_description"],
-};
-
-const ui = {
-  fields: {
-    description: { "ui:widget": "textarea", "ui:placeholder": "Type some details…", "ui:options": { rows: 5 } },
-    priority:    { "ui:widget": "radio" },
-    api_token:   { "ui:widget": "password" },
-  },
-  layout: {
-    sections: [
-      { sysId: "incident-overview", caption: "", captionDisplay: "Incident",
-        rows: [
-          [{ fields: ["short_description"] }, { fields: ["state"] }],
-          [{ fields: ["description"] }],
-          [{ fields: ["priority"] }, { fields: ["priority_count", "risk_score"] }],
-        ],
-      },
-      { sysId: "incident-people", caption: "", captionDisplay: "People & timing",
-        rows: [
-          [{ fields: ["email"] }, { fields: ["assigned_to"] }],
-          [{ fields: ["opened_at"] }, { fields: ["due_date"] }],
-        ],
-      },
-      { sysId: "incident-misc", caption: "", captionDisplay: "Misc",
-        rows: [[{ fields: ["homepage", "api_token"] }, { fields: ["active", "unknown_type"] }]],
-      },
-    ],
-  },
-};
-
-export default function Story() {
-  const [data, setData] = useState({
-    short_description: "Email is down",
-    description: "",
-    active: true,
-    priority_count: 3,
-    risk_score: 7.5,
-    state: "2",
-    priority: "2",
-    opened_at: "2026-06-01T09:30:00",
-    due_date: "2026-06-15",
-    email: "admin@example.com",
-    homepage: "https://example.com",
-    api_token: "",
-    assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
-    unknown_type: "(binary data)",
-  });
-  return (
-    <NowForm
-      schema={schema}
-      ui={ui}
-      data={data}
-      onChange={setData}
-      actions={{ submit: { label: "Save" } }}
-    />
-  );
-}
-`.trim(),
-});
-
-/* ─────────────────────────────────────────────────────────────────────────
- * 8. Custom validate — one field per widget type in
- * packages/react/src/widgets/, each driven entirely by a field-level
- * `validate` function rather than JSON-Schema constraints. Every validator calls
- * `preventDefault()` to own its field's error message outright. Submit with
- * the seeded (invalid) data to see every control's custom error fire at
- * once, then fix a field to watch it clear.
- * ───────────────────────────────────────────────────────────────────────── */
-
-const allTypesSchema: JSONSchema7 = {
-	type: "object",
-	required: ["short_description", "state", "urgency"],
-	properties: {
-		short_description: { type: "string", title: "Short description" }, // String
-		email: { type: "string", format: "email", title: "Email" }, // Email
-		priority_count: {
-			type: "integer",
-			title: "Priority",
-			minimum: 1,
-			maximum: 5,
-		}, // Number
-		state: {
-			type: "string",
-			title: "State",
-			oneOf: [
-				{ const: "1", title: "New" },
-				{ const: "2", title: "Open" },
-			],
-		}, // Select
-		urgency: {
-			type: "string",
-			title: "Urgency",
-			oneOf: [
-				{ const: "1", title: "High" },
-				{ const: "2", title: "Low" },
-			],
-		}, // Radio
-		active: { type: "boolean", title: "Active" }, // Boolean
-		description: { type: "string", title: "Description" }, // Textarea
-		mobile_phone: { type: "string", title: "Mobile phone" }, // String (plain fallback)
-		homepage: { type: "string", format: "uri", title: "Homepage" }, // Url
-		start_date: { type: "string", format: "date", title: "Start date" }, // Date
-		reminder_at: {
-			type: "string",
-			format: "date-time",
-			title: "Reminder at",
-		}, // DateTime
-		access_code: { type: "string", title: "Access code" }, // Password
-		assigned_to: {
-			type: "string",
-			title: "Assigned to",
-			"x-snc-reference": { table: "sys_user", displayField: "name" },
-		} as JSONSchema7, // Reference
-	},
-};
-
-const allTypesUi = {
-	fields: {
-		urgency: { "ui:widget": "radio" },
-		description: { "ui:widget": "textarea" },
-		access_code: { "ui:widget": "password" },
-	},
-};
-
-// Shared shape for every validator below — each takes the field's current
-// value and calls `preventDefault()` to own the error message outright.
-type ValidateArgs = { value: unknown; preventDefault: () => void };
-
-const requiredValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	return String(value ?? "").trim() === "" ? "This field is required" : null;
-};
-
-const emailValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value) return null;
-	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value))
-		? null
-		: "Enter a valid email address";
-};
-
-const priorityValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value && value !== 0) return null;
-	const n = Number(value);
-	if (Number.isNaN(n)) return "Enter a valid number";
-	return n >= 1 && n <= 5 ? null : "Must be between 1 and 5";
-};
-
-// active is a checkbox with no natural schema constraint, so this validator
-// is the only thing that can force its error state — exercising the
-// checkbox invalid path.
-const activeValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	return value === true ? null : "Must be enabled";
-};
-
-const descriptionValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value) return null;
-	return String(value).length >= 10 ? null : "Must be at least 10 characters";
-};
-
-const mobilePhoneValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	return /^[\d\s\-+().]*$/.test(String(value ?? "")) ? null : "Invalid number";
-};
-
-const homepageValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value) return null;
-	return /^\S+:\S+/.test(String(value)) ? null : "Enter a valid URL";
-};
-
-const dateValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value) return null;
-	return /^\d{4}-\d{2}-\d{2}$/.test(String(value))
-		? null
-		: "Enter a valid date";
-};
-
-const dateTimeValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value) return null;
-	return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(String(value))
-		? null
-		: "Enter a valid date and time";
-};
-
-const accessCodeValidate = ({ value, preventDefault }: ValidateArgs) => {
-	preventDefault();
-	if (!value) return null;
-	return String(value).length >= 8 ? null : "Must be at least 8 characters";
-};
-
-export const CustomValidate: Story = {
-	name: "Validation",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>({
-			short_description: "", // required → mandatory
-			email: "bad", // bad email
-			priority_count: "9", // > max
-			state: "", // required select → mandatory
-			urgency: "", // required radio → mandatory
-			active: false, // forced error via field validator
-			description: "short", // < 10 chars
-			mobile_phone: "abc", // not digits/punctuation
-			homepage: "notaurl", // bad url
-			start_date: "13/45/2026", // bad date
-			reminder_at: "not-a-datetime", // bad date-time
-			access_code: "123", // < 8 chars
-			assigned_to: "", // nothing selected
-		});
-		return (
-			<NowForm
-				schema={allTypesSchema}
-				ui={allTypesUi}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{
-					submit: {
-						onSubmit: async (e) => {
-							await onSubmit(e);
-							alert("All fields valid — submitted!");
-						},
-					},
-				}}
-			>
-				<NowField name="short_description" validate={requiredValidate} />
-				<NowField name="email" validate={emailValidate} />
-				<NowField name="priority_count" validate={priorityValidate} />
-				<NowField name="state" validate={requiredValidate} />
-				<NowField name="urgency" validate={requiredValidate} />
-				<NowField name="active" validate={activeValidate} />
-				<NowField name="description" validate={descriptionValidate} />
-				<NowField name="mobile_phone" validate={mobilePhoneValidate} />
-				<NowField name="homepage" validate={homepageValidate} />
-				<NowField name="start_date" validate={dateValidate} />
-				<NowField name="reminder_at" validate={dateTimeValidate} />
-				<NowField name="access_code" validate={accessCodeValidate} />
-			</NowForm>
-		);
-	},
-};
-
-makeLiveEditStory(CustomValidate, {
-	availableImports,
-	code: `
-import React, { useState } from "react";
-import { NowForm, NowField } from "@servicenow/react-components";
-
-// Custom validators — each takes { value, data, preventDefault }.
-// Calling preventDefault() makes this validator's return value authoritative
-// for the field, discarding whatever the built-in JSON-Schema check found.
-const requiredValidate = ({ value, preventDefault }) => {
-  preventDefault();
-  return String(value ?? '').trim() === '' ? 'This field is required' : null;
-};
-const emailValidate = ({ value, preventDefault }) => {
-  preventDefault();
-  if (!value) return null;
-  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(value))
-    ? null
-    : 'Enter a valid email address';
-};
-const priorityValidate = ({ value, preventDefault }) => {
-  preventDefault();
-  if (!value && value !== 0) return null;
-  const n = Number(value);
-  if (Number.isNaN(n)) return 'Enter a valid number';
-  return n >= 1 && n <= 5 ? null : 'Must be between 1 and 5';
-};
-// Boolean fields have no natural schema constraint — validate is the only
-// way to force an error state on a checkbox.
-const activeValidate = ({ value, preventDefault }) => {
-  preventDefault();
-  return value === true ? null : 'Must be enabled';
-};
-const dateValidate = ({ value, preventDefault }) => {
-  preventDefault();
-  if (!value) return null;
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(String(value)) ? null : 'Enter a valid date';
-};
-
-const schema = {
-  type: 'object',
-  required: ['short_description', 'state'],
-  properties: {
-    short_description: { type: 'string', title: 'Short description' },
-    email: { type: 'string', format: 'email', title: 'Email' },
-    priority_count: { type: 'integer', title: 'Priority', minimum: 1, maximum: 5 },
-    state: {
-      type: 'string', title: 'State',
-      oneOf: [{ const: '1', title: 'New' }, { const: '2', title: 'Open' }],
-    },
-    active: { type: 'boolean', title: 'Active' },
-    start_date: { type: 'string', format: 'date', title: 'Start date' },
-  },
-};
-
-export default function Story() {
-  const [data, setData] = useState({
-    short_description: '',
-    email: 'bad',
-    priority_count: '9',
-    state: '',
-    active: false,
-    start_date: '13/45/2026',
-  });
-  return (
-    <NowForm
-      schema={schema}
-      data={data}
-      onChange={setData}
-      actions={{
-        submit: {
-          label: 'Save',
-          onSubmit: ({ data }) =>
-            alert('All fields valid — submitted:\\n' + JSON.stringify(data, null, 2)),
-        },
-      }}
-    >
-      <NowField name="short_description" validate={requiredValidate} />
-      <NowField name="email" validate={emailValidate} />
-      <NowField name="priority_count" validate={priorityValidate} />
-      <NowField name="state" validate={requiredValidate} />
-      <NowField name="active" validate={activeValidate} />
-      <NowField name="start_date" validate={dateValidate} />
-    </NowForm>
-  );
-}
-`.trim(),
-});
-
-/* ─────────────────────────────────────────────────────────────────────────
- * 9. Empty — blank schema; full schema shown in editor. Kept last so the
- * sidebar always ends on the "start from scratch" baseline.
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const Empty: Story = {
-	name: "Empty (start from scratch)",
-	render: () => {
-		const [data, setData] = useState<Record<string, unknown>>({});
-		return (
-			<NowForm
-				schema={formFixtures.empty.schema}
-				ui={formFixtures.empty.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-			/>
-		);
-	},
-};
-
-makeLiveEditStory(Empty, {
-	availableImports,
-	code: `
-import React, { useState } from "react";
-import { NowForm } from "@servicenow/react-components";
-
-const schema = { type: "object", properties: {} };
-const ui = { fields: {} };
-
-export default function Story() {
-  const [data, setData] = useState({});
-  return (
-    <NowForm
-      schema={schema}
-      ui={ui}
-      data={data}
-      onChange={setData}
     />
   );
 }
@@ -1116,13 +968,13 @@ export const DefaultInteraction: Story = {
 	},
 };
 
-/* ── Schema filtered — interaction test ────────────────────────────────────
- * Mirrors SchemaFiltered: selective mode renders only the 6 listed fields.
+/* ── Selective — interaction test ──────────────────────────────────────────
+ * Mirrors Selective: selective mode renders only the 6 listed fields.
  * Asserts user_name is read-only and that unlisted fields are absent.
  * ───────────────────────────────────────────────────────────────────────── */
 
-export const SchemaFilteredInteraction: Story = {
-	name: "Schema filtered (interaction)",
+export const SelectiveInteraction: Story = {
+	name: "Selective (interaction)",
 	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
@@ -1137,12 +989,7 @@ export const SchemaFilteredInteraction: Story = {
 				actions={{ submit: { onSubmit, label: "Save" } }}
 				selective
 			>
-				<NowField name="user_name" readOnly />
-				<NowField name="first_name" />
-				<NowField name="last_name" />
-				<NowField name="email" />
-				<NowField name="title" />
-				<NowField name="department" />
+				{selectiveChildren()}
 			</NowForm>
 		);
 	},
@@ -1178,159 +1025,25 @@ export const SchemaFilteredInteraction: Story = {
 	},
 };
 
-/* ── UI overrides — interaction test ───────────────────────────────────────
- * Mirrors UiOverrides: per-field placeholder / description / widget
- * overrides. Asserts each override is visible in the rendered DOM.
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const UiOverridesInteraction: Story = {
-	name: "UI overrides (interaction)",
-	tags: ["!dev", "interaction"],
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>(
-			sysUserFixture.data,
-		);
-		return (
-			<NowForm
-				schema={sysUserFixture.schema}
-				ui={sysUserFixture.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			>
-				<NowField name="user_name" placeholder="e.g. john.doe" />
-				<NowField name="email" description="Where notifications are sent" />
-				<NowField name="notification" widget="radio" />
-				<NowField name="active" />
-			</NowForm>
-		);
-	},
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const user = userEvent.setup();
-
-		// ── 1. Placeholder override on user_name. ────────────────────────────
-		const userNameInput = canvasElement.querySelector(
-			"[data-field='user_name'] input",
-		) as HTMLInputElement;
-		await expect(userNameInput).toBeInTheDocument();
-		await expect(userNameInput).toHaveAttribute("placeholder", "e.g. john.doe");
-
-		// ── 2. Description override on email activates a tooltip wrapper. ────
-		// Hints render as Radix Tooltips (opened on hover, not inline text).
-		// The TooltipTrigger asChild prop propagates data-state="closed" to the
-		// field's wrapper div — check that attribute to confirm the tooltip is
-		// wired up. Without the description override, the email field has no
-		// data-state attribute at all.
-		await expect(
-			canvasElement.querySelector("[data-field='email']"),
-		).toHaveAttribute("data-state", "closed");
-
-		// ── 3. notification overridden to radio — radio buttons are rendered. ─
-		// The default widget for a oneOf string is a <Select>; with widget="radio"
-		// each option becomes a labelled Radix <button role="radio">.
-		await expect(canvas.getByLabelText(/Disable/i)).toBeInTheDocument();
-		await expect(canvas.getByLabelText(/Enable/i)).toBeInTheDocument();
-
-		// ── 4. Submit. ────────────────────────────────────────────────────────
-		await user.click(canvas.getByRole("button", { name: /Save/i }));
-		await expect(args.onSubmit).toHaveBeenCalled();
-	},
-};
-
-/* ── Custom render — interaction test ──────────────────────────────────────
- * Mirrors CustomRender: a NowField render escape hatch replaces the
- * default string widget for first_name with a custom <input>. Typing into
- * it updates the value via setValue.
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const CustomRenderInteraction: Story = {
-	name: "Custom render (interaction)",
-	tags: ["!dev", "interaction"],
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>(
-			sysUserFixture.data,
-		);
-		return (
-			<NowForm
-				schema={sysUserFixture.schema}
-				ui={sysUserFixture.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			>
-				<NowField
-					name="first_name"
-					render={({ value, setValue }) => (
-						<div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-							<label
-								htmlFor="custom-first-name"
-								style={{
-									padding: "2px 8px",
-									borderRadius: 12,
-									background: "#dbeafe",
-									color: "#1e3a8a",
-									fontSize: 12,
-									fontWeight: 600,
-								}}
-							>
-								First name
-							</label>
-							<input
-								id="custom-first-name"
-								type="text"
-								value={(value as string) ?? ""}
-								onChange={(e) => setValue(e.target.value)}
-								placeholder="edit first name…"
-								style={{
-									flex: 1,
-									padding: "4px 8px",
-									border: "1px solid #c0c7d0",
-									borderRadius: 4,
-									font: "inherit",
-								}}
-							/>
-						</div>
-					)}
-				/>
-			</NowForm>
-		);
-	},
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const user = userEvent.setup();
-
-		// ── 1. Custom input is present and shows the fixture's initial value. ─
-		const customInput = canvas.getByPlaceholderText(
-			"edit first name…",
-		) as HTMLInputElement;
-		await expect(customInput).toBeInTheDocument();
-		await expect(customInput).toHaveValue("John");
-
-		// ── 2. Typing updates the value through the setValue callback. ────────
-		await user.clear(customInput);
-		await user.type(customInput, "Jane");
-		await expect(customInput).toHaveValue("Jane");
-
-		// ── 3. Submit. ────────────────────────────────────────────────────────
-		await user.click(canvas.getByRole("button", { name: /Save/i }));
-		await expect(args.onSubmit).toHaveBeenCalled();
-	},
-};
-
-/* ── Intercept submit — interaction test ───────────────────────────────────
- * Mirrors InterceptSubmit's real onSubmit handler (not just the args spy),
- * exercising the validation-engine APIs it's built on:
- *   - validateField + setFieldErrors, layering a custom "reserved" check
- *     on top of the engine's per-field result.
+/* ── Advanced — interaction test ────────────────────────────────────────────
+ * Mirrors Advanced's own onSubmit handler (not just the args spy), combined
+ * with the custom render field:
+ *   - The NowField render escape hatch on first_name (typing flows through
+ *     setValue).
+ *   - validateField + setFieldErrors, layering a custom "reserved" check on
+ *     top of the engine's per-field result.
  *   - validateForm + setFormMessages, layering a cross-field business rule
  *     on top of the engine's aggregate rollup.
  * onSubmit still comes from args (called first) so the play function can
- * also assert on the plain call-count/shape contract.
+ * also assert on the plain call-count/shape contract. Uses the default
+ * action-bar message placement (not Advanced's toast) so assertions can
+ * query the canvas directly — the toast placement itself has no dedicated
+ * interaction coverage after this pass; NowFormActions.md covers the
+ * mechanism.
  * ───────────────────────────────────────────────────────────────────────── */
 
-export const InterceptSubmitInteraction: Story = {
-	name: "Intercept submit (interaction)",
+export const AdvancedInteraction: Story = {
+	name: "Advanced (interaction)",
 	tags: ["!dev", "interaction"],
 	render: ({ onSubmit }) => {
 		const [data, setData] = useState<Record<string, unknown>>(
@@ -1342,6 +1055,7 @@ export const InterceptSubmitInteraction: Story = {
 				ui={sysUserFixture.ui}
 				data={data}
 				onChange={(next) => setData(next)}
+				selective
 				actions={{
 					submit: {
 						label: "Save (intercepted)",
@@ -1382,16 +1096,46 @@ export const InterceptSubmitInteraction: Story = {
 						},
 					},
 				}}
-			/>
+			>
+				<NowField name="user_name" placeholder="e.g. john.doe" />
+				<NowField name="locked_out" />
+				<NowField
+					name="first_name"
+					render={({ value, setValue }) => (
+						<input
+							type="text"
+							value={(value as string) ?? ""}
+							onChange={(e) => setValue(e.target.value)}
+							placeholder="edit first name…"
+						/>
+					)}
+				/>
+				<NowField name="active" />
+				<NowField
+					name="email"
+					description="Where notifications are sent"
+					validate={emailValidate}
+				/>
+			</NowForm>
 		);
 	},
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
 		const user = userEvent.setup();
+
+		// ── 1. Custom render — typing updates the value through setValue. ─────
+		const customInput = canvas.getByPlaceholderText(
+			"edit first name…",
+		) as HTMLInputElement;
+		await expect(customInput).toHaveValue("John");
+		await user.clear(customInput);
+		await user.type(customInput, "Jane");
+		await expect(customInput).toHaveValue("Jane");
+
 		const saveButton = () =>
 			canvas.getByRole("button", { name: /Save \(intercepted\)/i });
 
-		// ── 1. A reserved user_name is rejected via validateField + setFieldErrors. ──
+		// ── 2. A reserved user_name is rejected via validateField + setFieldErrors. ──
 		const userName = canvasElement.querySelector(
 			"[data-field='user_name'] input",
 		) as HTMLInputElement;
@@ -1402,7 +1146,7 @@ export const InterceptSubmitInteraction: Story = {
 			canvas.getByText("That user ID is reserved"),
 		).toBeInTheDocument();
 
-		// ── 2. Locked out + Active together fail the custom validateForm check. ──
+		// ── 3. Locked out + Active together fail the custom validateForm check. ──
 		await user.clear(userName);
 		await user.type(userName, "jane.doe");
 		await user.click(canvas.getByRole("checkbox", { name: /Locked out/i }));
@@ -1411,7 +1155,7 @@ export const InterceptSubmitInteraction: Story = {
 			canvas.getByText("A locked-out user cannot also be marked Active"),
 		).toBeInTheDocument();
 
-		// ── 3. Fix both checks → the consumer's onSubmit runs clean. ─────────────
+		// ── 4. Fix both checks → the consumer's onSubmit runs clean. ─────────────
 		await user.click(canvas.getByRole("checkbox", { name: /Locked out/i }));
 		await user.click(saveButton());
 		await expect(
@@ -1421,524 +1165,5 @@ export const InterceptSubmitInteraction: Story = {
 			canvas.queryByText("A locked-out user cannot also be marked Active"),
 		).not.toBeInTheDocument();
 		await expect(args.onSubmit).toHaveBeenCalledTimes(3);
-	},
-};
-
-/* ── Kitchen sink — interaction test ───────────────────────────────────────
- * Mirrors KitchenSink: exercises multiple widget types in one play function
- * to confirm each accepts and reflects user input.
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const KitchenSinkInteraction: Story = {
-	name: "Kitchen sink (interaction)",
-	tags: ["!dev", "interaction"],
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>(
-			formFixtures.kitchenSink.data,
-		);
-		return (
-			<NowForm
-				schema={formFixtures.kitchenSink.schema}
-				ui={formFixtures.kitchenSink.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			/>
-		);
-	},
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const user = userEvent.setup();
-
-		// ── 1. Text input — short_description. ───────────────────────────────
-		const shortDesc = canvasElement.querySelector(
-			"[data-field='short_description'] input",
-		) as HTMLInputElement;
-		await expect(shortDesc).toBeInTheDocument();
-		await user.clear(shortDesc);
-		await user.type(shortDesc, "Keyboard down");
-		await expect(shortDesc).toHaveValue("Keyboard down");
-
-		// ── 2. Textarea — description. ────────────────────────────────────────
-		const descArea = canvasElement.querySelector(
-			"[data-field='description'] textarea",
-		) as HTMLTextAreaElement;
-		await expect(descArea).toBeInTheDocument();
-		await user.clear(descArea);
-		await user.type(descArea, "Keys are unresponsive");
-		await expect(descArea).toHaveValue("Keys are unresponsive");
-
-		// ── 3. Radio widget — priority (initial "2 - High"; switch to Critical). ─
-		// RadioGroupItem renders a Radix <button role="radio"> linked via htmlFor.
-		const criticalRadio = canvas.getByLabelText("1 - Critical");
-		await user.click(criticalRadio);
-		await expect(criticalRadio).toHaveAttribute("aria-checked", "true");
-
-		// ── 4. Boolean widget — active checkbox (Radix button[role=checkbox]). ─
-		const activeCheckbox = canvas.getByLabelText(/Active/i);
-		const wasChecked = activeCheckbox.getAttribute("aria-checked") === "true";
-		await user.click(activeCheckbox);
-		await expect(activeCheckbox).toHaveAttribute(
-			"aria-checked",
-			wasChecked ? "false" : "true",
-		);
-
-		// ── 5. Number input — risk_score. ────────────────────────────────────
-		const riskInput = canvasElement.querySelector(
-			"[data-field='risk_score'] input",
-		) as HTMLInputElement;
-		await expect(riskInput).toBeInTheDocument();
-		await user.clear(riskInput);
-		await user.type(riskInput, "42");
-		await expect(riskInput).toHaveValue(42);
-
-		// ── 6. Submit. ────────────────────────────────────────────────────────
-		await user.click(canvas.getByRole("button", { name: /Save/i }));
-		await expect(args.onSubmit).toHaveBeenCalled();
-	},
-};
-
-/* ── Empty — interaction test ───────────────────────────────────────────────
- * Mirrors Empty: a blank schema renders no field widgets and no submit
- * button. Verifies no crash and an empty form container.
- * ───────────────────────────────────────────────────────────────────────── */
-
-export const EmptyInteraction: Story = {
-	name: "Empty (interaction)",
-	tags: ["!dev", "interaction"],
-	render: () => {
-		const [data, setData] = useState<Record<string, unknown>>({});
-		return (
-			<NowForm
-				schema={formFixtures.empty.schema}
-				ui={formFixtures.empty.ui}
-				data={data}
-				onChange={(next) => setData(next)}
-			/>
-		);
-	},
-	play: async ({ canvasElement }) => {
-		// A blank schema produces no field widgets — querySelectorAll returns
-		// an empty NodeList. The form should render without throwing.
-		await expect(canvasElement.querySelectorAll("[data-field]")).toHaveLength(
-			0,
-		);
-	},
-};
-
-/* ─── validation across every control type (interaction) ──────────────────── */
-// Reuses allTypesSchema/allTypesUi and the validate* functions defined above,
-// next to the visible "Custom validate" demo story.
-
-export const ValidationAllTypesInteraction: Story = {
-	name: "Validation — all control types (interaction)",
-	tags: ["!dev", "interaction"],
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>({
-			short_description: "", // required → mandatory
-			email: "bad", // bad email
-			priority_count: "9", // > max
-			state: "", // required select → mandatory
-			urgency: "", // required radio → mandatory
-			active: false, // forced error via field validator
-			description: "short", // < 10 chars
-			mobile_phone: "abc", // not digits/punctuation
-			homepage: "notaurl", // bad url
-			start_date: "13/45/2026", // bad date
-			reminder_at: "not-a-datetime", // bad date-time
-			access_code: "123", // < 8 chars
-			// Valid from the start: a Reference field renders as a static,
-			// non-interactive display in schema mode (no live `table`), so a real
-			// user has no way to fix it here — its invalid-state rendering is
-			// covered separately in Reference.test.tsx. Keeping it valid lets this
-			// story's "fix everything" sequence below actually reach zero errors.
-			assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
-		});
-		return (
-			<NowForm
-				schema={allTypesSchema}
-				ui={allTypesUi}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			>
-				<NowField name="short_description" validate={requiredValidate} />
-				<NowField name="email" validate={emailValidate} />
-				<NowField name="priority_count" validate={priorityValidate} />
-				<NowField name="state" validate={requiredValidate} />
-				<NowField name="urgency" validate={requiredValidate} />
-				<NowField name="active" validate={activeValidate} />
-				<NowField name="description" validate={descriptionValidate} />
-				<NowField name="mobile_phone" validate={mobilePhoneValidate} />
-				<NowField name="homepage" validate={homepageValidate} />
-				<NowField name="start_date" validate={dateValidate} />
-				<NowField name="reminder_at" validate={dateTimeValidate} />
-				<NowField name="access_code" validate={accessCodeValidate} />
-			</NowForm>
-		);
-	},
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const user = userEvent.setup();
-
-		await user.click(canvas.getByRole("button", { name: /save/i }));
-
-		// ── Each control's own custom validator fires its message. ───────────
-		await canvas.findByText("Enter a valid email address");
-		await expect(canvas.getAllByText("This field is required").length).toBe(3);
-		await expect(
-			canvas.getByText("Must be between 1 and 5"),
-		).toBeInTheDocument();
-		await expect(canvas.getByText("Must be enabled")).toBeInTheDocument();
-		await expect(
-			canvas.getByText("Must be at least 10 characters"),
-		).toBeInTheDocument();
-		await expect(canvas.getByText("Invalid number")).toBeInTheDocument();
-		await expect(canvas.getByText("Enter a valid URL")).toBeInTheDocument();
-		await expect(canvas.getByText("Enter a valid date")).toBeInTheDocument();
-		await expect(
-			canvas.getByText("Enter a valid date and time"),
-		).toBeInTheDocument();
-		await expect(
-			canvas.getByText("Must be at least 8 characters"),
-		).toBeInTheDocument();
-
-		// ── Every control primitive reflects the invalid state. ──────────────
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="short_description"] .ds-input[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="description"] .ds-textarea[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="state"] .ds-select-trigger[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="urgency"] .ds-radio-group[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="active"] .ds-checkbox[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="start_date"] .ds-input[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="reminder_at"] .ds-input[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		await expect(
-			canvasElement.querySelector(
-				'[data-field="access_code"] .ds-input[aria-invalid="true"]',
-			),
-		).toBeInTheDocument();
-		// ── Aggregate summary shows and submit is blocked. ───────────────────
-		await expect(
-			canvas.getByText(/mandatory fields are not filled in/i),
-		).toBeInTheDocument();
-		await expect(
-			canvas.getByText(/fields contain errors/i),
-		).toBeInTheDocument();
-		await expect(args.onSubmit).not.toHaveBeenCalled();
-
-		// ── Fixing just one of many invalid fields keeps the summary up — it
-		//    only clears once every field-level error has resolved. ──────────
-		const emailInput = canvasElement.querySelector(
-			"[data-field='email'] input",
-		) as HTMLInputElement;
-		await user.clear(emailInput);
-		await user.type(emailInput, "user@example.com");
-		await waitFor(() =>
-			expect(
-				canvas.queryByText("Enter a valid email address"),
-			).not.toBeInTheDocument(),
-		);
-		await expect(
-			canvas.getByText(/mandatory fields are not filled in/i),
-		).toBeInTheDocument();
-		await expect(
-			canvas.getByText(/fields contain errors/i),
-		).toBeInTheDocument();
-		await expect(args.onSubmit).not.toHaveBeenCalled();
-
-		// ── Fix every remaining invalid field — once the last one clears, the
-		//    summary should disappear entirely and the form becomes submittable. ──
-		const shortDescInput = canvasElement.querySelector(
-			"[data-field='short_description'] input",
-		) as HTMLInputElement;
-		await user.clear(shortDescInput);
-		await user.type(shortDescInput, "Printer down");
-
-		const priorityInput = canvasElement.querySelector(
-			"[data-field='priority_count'] input",
-		) as HTMLInputElement;
-		await user.clear(priorityInput);
-		await user.type(priorityInput, "3");
-
-		const stateTrigger = canvasElement.querySelector(
-			"[data-field='state'] .ds-select-trigger",
-		) as HTMLElement;
-		await user.click(stateTrigger);
-		await user.click(await screen.findByRole("option", { name: "Open" }));
-
-		await user.click(canvas.getByLabelText("Low"));
-
-		await user.click(canvas.getByLabelText(/Active/i));
-
-		const descArea = canvasElement.querySelector(
-			"[data-field='description'] textarea",
-		) as HTMLTextAreaElement;
-		await user.clear(descArea);
-		await user.type(descArea, "A description that is long enough.");
-
-		const phoneInput = canvasElement.querySelector(
-			"[data-field='mobile_phone'] input",
-		) as HTMLInputElement;
-		await user.clear(phoneInput);
-		await user.type(phoneInput, "555-1234");
-
-		const homepageInput = canvasElement.querySelector(
-			"[data-field='homepage'] input",
-		) as HTMLInputElement;
-		await user.clear(homepageInput);
-		await user.type(homepageInput, "https://example.com");
-
-		const startDateInput = canvasElement.querySelector(
-			"[data-field='start_date'] input",
-		) as HTMLInputElement;
-		await user.clear(startDateInput);
-		await user.type(startDateInput, "2026-07-01");
-
-		const reminderInput = canvasElement.querySelector(
-			"[data-field='reminder_at'] input",
-		) as HTMLInputElement;
-		await user.clear(reminderInput);
-		await user.type(reminderInput, "2026-07-01T10:00");
-
-		const accessCodeInput = canvasElement.querySelector(
-			"[data-field='access_code'] input",
-		) as HTMLInputElement;
-		await user.clear(accessCodeInput);
-		await user.type(accessCodeInput, "supersecret123");
-
-		await waitFor(() =>
-			expect(
-				canvas.queryByText("This field is required"),
-			).not.toBeInTheDocument(),
-		);
-		await expect(
-			canvas.queryByText("Must be between 1 and 5"),
-		).not.toBeInTheDocument();
-		await expect(canvas.queryByText("Must be enabled")).not.toBeInTheDocument();
-		await expect(
-			canvas.queryByText("Must be at least 10 characters"),
-		).not.toBeInTheDocument();
-		await expect(canvas.queryByText("Invalid number")).not.toBeInTheDocument();
-		await expect(
-			canvas.queryByText("Enter a valid URL"),
-		).not.toBeInTheDocument();
-		await expect(
-			canvas.queryByText("Enter a valid date"),
-		).not.toBeInTheDocument();
-		await expect(
-			canvas.queryByText("Enter a valid date and time"),
-		).not.toBeInTheDocument();
-		await expect(
-			canvas.queryByText("Must be at least 8 characters"),
-		).not.toBeInTheDocument();
-
-		// Every field is valid now — the summary banner is fully gone.
-		await expect(
-			canvas.queryByText(/mandatory fields are not filled in/i),
-		).not.toBeInTheDocument();
-		await expect(
-			canvas.queryByText(/fields contain errors/i),
-		).not.toBeInTheDocument();
-
-		// Submitting now succeeds.
-		await user.click(canvas.getByRole("button", { name: /save/i }));
-		await waitFor(() => expect(args.onSubmit).toHaveBeenCalled());
-	},
-};
-
-export const ValidationAllTypesPassInteraction: Story = {
-	name: "Validation — all control types, valid (interaction)",
-	tags: ["!dev", "interaction"],
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>({
-			short_description: "Printer down",
-			email: "user@example.com",
-			priority_count: "3",
-			state: "1",
-			urgency: "2",
-			active: true,
-			description: "A description that is long enough.",
-			mobile_phone: "555-1234",
-			homepage: "https://example.com",
-			start_date: "2026-07-01",
-			reminder_at: "2026-07-01T10:00",
-			access_code: "supersecret123",
-			assigned_to: "62826bf03710200044e0bfc8bcbe5df1",
-		});
-		return (
-			<NowForm
-				schema={allTypesSchema}
-				ui={allTypesUi}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			>
-				<NowField name="short_description" validate={requiredValidate} />
-				<NowField name="email" validate={emailValidate} />
-				<NowField name="priority_count" validate={priorityValidate} />
-				<NowField name="state" validate={requiredValidate} />
-				<NowField name="urgency" validate={requiredValidate} />
-				<NowField name="active" validate={activeValidate} />
-				<NowField name="description" validate={descriptionValidate} />
-				<NowField name="mobile_phone" validate={mobilePhoneValidate} />
-				<NowField name="homepage" validate={homepageValidate} />
-				<NowField name="start_date" validate={dateValidate} />
-				<NowField name="reminder_at" validate={dateTimeValidate} />
-				<NowField name="access_code" validate={accessCodeValidate} />
-			</NowForm>
-		);
-	},
-	play: async ({ canvasElement, args }) => {
-		const canvas = within(canvasElement);
-		const user = userEvent.setup();
-		await user.click(canvas.getByRole("button", { name: /save/i }));
-		// Everything valid → onSubmit runs, no errors rendered.
-		await waitFor(() => expect(args.onSubmit).toHaveBeenCalled());
-		await expect(
-			canvasElement.querySelector('[aria-invalid="true"]'),
-		).not.toBeInTheDocument();
-	},
-};
-
-/* ─────────────────────────────────────────────────────────────────────────
- * Message placement — where a form's messages land, and moving them
- * ───────────────────────────────────────────────────────────────────────── */
-
-const messageSchema = {
-	type: "object" as const,
-	required: ["short_description"],
-	properties: {
-		short_description: { type: "string" as const, title: "Short description" },
-		email: { type: "string" as const, format: "email", title: "Email" },
-	},
-} satisfies JSONSchema7;
-
-/**
- * The default: a save's outcome — including the mandatory-field rollup — lands
- * in the action bar, beside the button that produced it. Submit with the
- * description empty to see it.
- */
-export const MessagesInActionBar: Story = {
-	name: "Messages — action bar (default)",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>({
-			short_description: "",
-			email: "not-an-email",
-		});
-		return (
-			<NowForm
-				schema={messageSchema}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-			/>
-		);
-	},
-};
-
-/**
- * The same form with the `action` bucket floated instead. Nothing else changes
- * — placement is one option, and only a floating card gets a close button.
- */
-export const MessagesAsToast: Story = {
-	name: "Messages — toast",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>({
-			short_description: "",
-			email: "not-an-email",
-		});
-		return (
-			<NowForm
-				schema={messageSchema}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-				messageOptions={{ action: { display: "toast" } }}
-			/>
-		);
-	},
-};
-
-/** `onMessage` vetoes the rollup; the per-field errors still stand on their own. */
-export const MessagesSuppressed: Story = {
-	name: "Messages — summary suppressed",
-	render: ({ onSubmit }) => {
-		const [data, setData] = useState<Record<string, unknown>>({
-			short_description: "",
-			email: "not-an-email",
-		});
-		return (
-			<NowForm
-				schema={messageSchema}
-				data={data}
-				onChange={(next) => setData(next)}
-				actions={{ submit: { onSubmit, label: "Save" } }}
-				messageOptions={{
-					onMessage: (event) => {
-						if (event.operation === "validate") event.preventDefault();
-					},
-				}}
-			/>
-		);
-	},
-};
-
-export const MessagePlacementInteraction: Story = {
-	name: "Message placement (interaction)",
-	tags: ["!dev", "interaction"],
-	render: MessagesAsToast.render,
-	play: async ({ canvasElement }) => {
-		const user = userEvent.setup();
-		const canvas = within(canvasElement);
-		await user.click(canvas.getByRole("button", { name: "Save" }));
-
-		// Routed to the toast, so it is portaled out of the story root…
-		const summary = await screen.findByText(
-			/mandatory fields are not filled in/i,
-		);
-		await expect(
-			within(canvasElement).queryByText(/mandatory fields are not filled in/i),
-		).not.toBeInTheDocument();
-		// …and a floating card is the only kind the user can close.
-		const stack = summary.closest(".ds-notification-stack");
-		await expect(stack).toHaveClass("ds-notification-stack--toast");
-		await user.click(
-			screen.getAllByRole("button", { name: "Dismiss message" })[0],
-		);
-		await expect(
-			screen.queryByText(/mandatory fields are not filled in/i),
-		).not.toBeInTheDocument();
-
-		// The field error is not a form message, so it stays put in the canvas.
-		await expect(
-			canvasElement.querySelector('[data-field-error="short_description"]'),
-		).toBeInTheDocument();
 	},
 };
