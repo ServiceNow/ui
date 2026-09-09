@@ -67,12 +67,12 @@ describe("NowForm — field accessibility (real widgets)", () => {
 		);
 		const input = screen.getByLabelText("Name", { exact: false });
 		expect(input).toHaveAttribute("aria-invalid", "true");
-		const describedBy = input.getAttribute("aria-describedby");
-		expect(describedBy).toBeTruthy();
-		const errorRegion =
-			describedBy && container.querySelector(`#${describedBy}`);
-		expect(errorRegion).toHaveTextContent("This field is required");
+		const describedBy = input.getAttribute("aria-describedby") ?? "";
+		const errorRegion = screen
+			.getByText("This field is required")
+			.closest('[role="alert"]');
 		expect(errorRegion).toHaveAttribute("role", "alert");
+		expect(describedBy.split(/\s+/)).toContain(errorRegion?.id);
 	});
 
 	it("clears aria-invalid once the field is edited, alongside the visible error", async () => {

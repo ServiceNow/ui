@@ -60,7 +60,7 @@ describe("stringWidget", () => {
 			expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
 		});
 
-		it("is not invalid outside a field (no context, no errors)", () => {
+		it("is not invalid outside a field, even with ctx.errors set", () => {
 			render(stringWidget(makeCtx({ errors: ["Required"] })));
 			expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-invalid");
 		});
