@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Badge } from "./Badge";
 
 const meta = {
-	title: "Badge",
+	title: "Components/Primitives/Badge",
 	component: Badge,
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof Badge>;

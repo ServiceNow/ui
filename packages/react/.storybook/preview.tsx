@@ -1,7 +1,9 @@
 import type { Preview } from "@storybook/react-vite";
 import type * as Monaco from "monaco-editor/esm/vs/editor/editor.api";
 import { setupMonaco } from "storybook-addon-code-editor";
+import { Connect } from "../src/stories/connect";
 import { ComponentDocsPage } from "./ComponentDocsPage";
+import { componentNameFromTitle } from "./story-title";
 
 declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
 
@@ -109,6 +111,22 @@ const preview: Preview = {
 	// Generates a "Docs" entry for every story file, rendered via
 	// ComponentDocsPage (the generated docs/<Title>.md when one exists).
 	tags: ["autodocs"],
+	// Wraps NowForm/NowList stories in the "Connect to a live instance" banner
+	// (see src/stories/connect.tsx) — collapsed and inert unless a story reads
+	// `useConnected()` and opts into fetching for real. Every other story's
+	// title doesn't match, so it renders unwrapped.
+	decorators: [
+		(Story, context) => {
+			const name = componentNameFromTitle(context.title);
+			return name === "NowForm" || name === "NowList" ? (
+				<Connect>
+					<Story />
+				</Connect>
+			) : (
+				<Story />
+			);
+		},
+	],
 	parameters: {
 		layout: "padded",
 		// Hide the Controls, Actions, and Interactions panels across every
@@ -119,6 +137,47 @@ const preview: Preview = {
 		actions: { disable: true },
 		interactions: { disable: true },
 		docs: { page: ComponentDocsPage },
+		options: {
+			// storySort's source text is extracted and re-evaluated as plain JS
+			// (by the Node-side index generator, and again in the manager) — no
+			// TS syntax and no closures over anything outside the function, so
+			// this stays a self-contained, untyped comparator.
+			//
+			// PINNED_COMPONENT_ORDER's keys sort first, by their value, ahead of
+			// everything else (which falls back to alphabetical) — `includes`
+			// rather than an exact match so this doesn't care about the
+			// "Components/" prefix or a decorated title. Add a key, don't add
+			// another branch, if another component needs pinning.
+			//
+			// Two entries from the same component (both titles include
+			// "NowForm", say) must compare equal here, or the comparator isn't
+			// a valid total order. Within that tie, the autodocs entry sorts
+			// first — collapsing the component in the sidebar and clicking it
+			// should land on Docs, not on whichever story happens to sort
+			// first — and stories otherwise keep their registration order.
+			storySort: (a, b) => {
+				const PINNED_COMPONENT_ORDER = { NowForm: 100, NowList: 150 };
+				const UNPINNED_COMPONENT_RANK = 1000;
+				const componentRank = (title) => {
+					const pinnedName = Object.keys(PINNED_COMPONENT_ORDER).find((name) =>
+						title.includes(name),
+					);
+					return pinnedName
+						? PINNED_COMPONENT_ORDER[pinnedName]
+						: UNPINNED_COMPONENT_RANK;
+				};
+
+				if (a.title !== b.title) {
+					const rankDiff = componentRank(a.title) - componentRank(b.title);
+					return rankDiff !== 0
+						? rankDiff
+						: a.title.localeCompare(b.title, undefined, { numeric: true });
+				}
+
+				if (a.type !== b.type) return a.type === "docs" ? -1 : 1;
+				return 0;
+			},
+		},
 	},
 };
 

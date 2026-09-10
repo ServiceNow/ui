@@ -73,6 +73,7 @@ import {
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
 	getListFilterOperator,
+	type InstanceOptions,
 	isListFilterActive,
 	LIST_FILTER_OPERATORS,
 	type ListFilter,
@@ -393,6 +394,7 @@ function GlideBackedList(props: NowListTableProps) {
 	} = props;
 
 	const [columnsDialogOpen, setColumnsDialogOpen] = React.useState(false);
+	const instance = useInstanceOptions();
 
 	// `null` means "no explicit sort" — let the platform apply the table's
 	// configured default order, which it reports back as `serverDefaultSort`.
@@ -569,7 +571,7 @@ function GlideBackedList(props: NowListTableProps) {
 		const persistedFields = realFields
 			? fields.filter((field) => realFields.has(field))
 			: fields;
-		await saveListColumns({ table, view, fields: persistedFields });
+		await saveListColumns({ table, view, fields: persistedFields, instance });
 		setColumnsDialogOpen(false);
 		refetch();
 	}
@@ -645,6 +647,7 @@ function GlideBackedList(props: NowListTableProps) {
 				table={table}
 				currentColumns={effectiveColumns ?? []}
 				onSave={handleColumnsSave}
+				instance={instance}
 			/>
 		</>
 	);
@@ -1888,6 +1891,8 @@ type EditColumnsDialogProps = {
 	table: string;
 	/** The columns currently rendered — seeds the dialog's initial picks. */
 	currentColumns: NowListColumn[];
+	/** Instance to fetch/save columns against — forwarded from the enclosing `NowInstanceProvider`, if any. */
+	instance?: InstanceOptions;
 	/**
 	 * The picked fields, top-to-bottom as arranged in the dialog. `realFields`
 	 * is the set of fields `fetchAvailableColumns` actually reported for the
@@ -1914,6 +1919,7 @@ function EditColumnsDialog({
 	table,
 	currentColumns,
 	onSave,
+	instance,
 }: EditColumnsDialogProps) {
 	const availableBoxRef = React.useRef<ColumnListboxHandle>(null);
 	const selectedBoxRef = React.useRef<ColumnListboxHandle>(null);
@@ -1954,7 +1960,7 @@ function EditColumnsDialog({
 		setAvailablePicked(new Set());
 		setSelectedPicked(new Set());
 		let cancelled = false;
-		fetchAvailableColumns({ table })
+		fetchAvailableColumns({ table, instance })
 			.then((cols) => {
 				if (!cancelled) setAvailable(cols);
 			})
@@ -1965,7 +1971,7 @@ function EditColumnsDialog({
 		return () => {
 			cancelled = true;
 		};
-	}, [open, table, currentFieldsKey]);
+	}, [open, table, currentFieldsKey, instance]);
 
 	// Only the [field, label] pairs the fallback below reads — content-keyed
 	// so this (and `metaByField`) don't rebuild every time `GlideBackedList`

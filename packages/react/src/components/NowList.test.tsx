@@ -25,6 +25,7 @@ import {
 } from "@servicenow/core-components";
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
+import { NowInstanceProvider } from "./unstyled/NowInstanceProvider";
 
 type UseGlideListReturn = ReturnType<typeof useGlideList>;
 
@@ -2036,6 +2037,53 @@ describe("NowList — table mode edit columns", () => {
 		});
 		expect(refetch).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("forwards the enclosing NowInstanceProvider's instance to fetchAvailableColumns and saveListColumns", async () => {
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutColumns,
+				refetch,
+			}),
+		);
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const instance = { baseUrl: "https://instance-a.service-now.com" };
+		render(
+			<NowInstanceProvider instance={instance}>
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+				/>
+			</NowInstanceProvider>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /edit columns/i }),
+		);
+		const dialog = within(screen.getByRole("dialog"));
+		await dialog.findByRole("option", { name: "Short description" });
+
+		// `NowInstanceProvider` normalizes `instance` into its own object
+		// (see NowInstanceProvider.tsx), so assert on the forwarded `baseUrl`
+		// rather than the exact object passed to the provider.
+		expect(fetchAvailableColumns).toHaveBeenCalledWith(
+			expect.objectContaining({
+				table: "incident",
+				instance: expect.objectContaining({ baseUrl: instance.baseUrl }),
+			}),
+		);
+
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		expect(saveListColumns).toHaveBeenCalledWith(
+			expect.objectContaining({
+				table: "incident",
+				fields: ["number"],
+				instance: expect.objectContaining({ baseUrl: instance.baseUrl }),
+			}),
+		);
 	});
 
 	it("keeps a render-only column (no backing table field) out of the persisted save payload", async () => {

@@ -28,7 +28,8 @@ import { listColumns, listRecords, sysUserFixture } from "./fixtures";
 import { baseAvailableImports } from "./live-edit-imports";
 
 const meta = {
-	title: "Examples",
+	title: "Examples/Dashboard",
+	tags: ["!autodocs"],
 	parameters: { layout: "padded" },
 } satisfies Meta;
 

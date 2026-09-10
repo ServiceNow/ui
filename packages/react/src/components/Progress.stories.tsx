@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Progress } from "./Progress";
 
 const meta = {
-	title: "Progress",
+	title: "Components/Primitives/Progress",
 	component: Progress,
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof Progress>;

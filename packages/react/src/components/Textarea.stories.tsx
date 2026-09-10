@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Textarea } from "./Textarea";
 
 const meta = {
-	title: "Textarea",
+	title: "Components/Primitives/Textarea",
 	component: Textarea,
 	parameters: { layout: "centered" },
 	args: { onChange: fn() },

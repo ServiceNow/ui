@@ -14,7 +14,7 @@ import {
 } from "./Select";
 
 const meta = {
-	title: "Select",
+	title: "Components/Primitives/Select",
 	component: Select,
 	parameters: { layout: "centered" },
 	argTypes: {
