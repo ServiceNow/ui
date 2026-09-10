@@ -56,7 +56,7 @@ export default function App({
 
 	return (
 		<Box flexDirection="column">
-			<Text bold>User profile — ui-components (Ink)</Text>
+			<Text bold>User profile — @servicenow/nui (Ink)</Text>
 			<Text dimColor>
 				Powered by &lt;NowList&gt; + &lt;NowForm&gt; from @servicenow/nui-ink
 			</Text>
