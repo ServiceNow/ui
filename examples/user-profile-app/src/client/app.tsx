@@ -7,7 +7,7 @@ import {
 	Input,
 	RadioGroup,
 	RadioGroupItem,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 import { useState } from "react";
 import ByoSchema from "./variants/ByoSchema";
 import CustomRender from "./variants/CustomRender";
@@ -74,8 +74,8 @@ export default function App() {
 						<CardTitle>User profile</CardTitle>
 						<p className="example__blurb">
 							Powered by <code>&lt;NowForm&gt;</code> from{" "}
-							<code>@servicenow/react-components</code>. Enter a user sys_id and
-							pick a variant.
+							<code>@servicenow/nui-react</code>. Enter a user sys_id and pick a
+							variant.
 						</p>
 					</div>
 				</CardHeader>

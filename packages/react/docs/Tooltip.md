@@ -8,7 +8,7 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/react-components/Tooltip";
+} from "@servicenow/nui-react/Tooltip";
 ```
 
 ## When to use
@@ -27,13 +27,13 @@ can't be interacted with — so nothing essential belongs in one. Use a
 <!-- The below code snippet is automatically added from ../examples/Tooltip.example.tsx -->
 ```tsx
 import { InfoCircledIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/react-components/Tooltip";
+} from "@servicenow/nui-react/Tooltip";
 
 export default function Example() {
 	return (

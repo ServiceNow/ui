@@ -24,7 +24,7 @@
 				{
 					"id": "correct_imports",
 					"tier": "scored",
-					"description": "Components/hooks are imported by name from @servicenow/react-components (or core-components), matching the real public API surface",
+					"description": "Components/hooks are imported by name from @servicenow/nui-react (or @servicenow/nui-core), matching the real public API surface",
 					"points": 5
 				},
 				{

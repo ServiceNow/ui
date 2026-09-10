@@ -1,7 +1,7 @@
 # `list-form-app`
 
 A now-sdk app that pairs the two data components from
-[`@servicenow/react-components`](../../packages/react/):
+[`@servicenow/nui-react`](../../packages/react/):
 
 1. Name a **table** (and, optionally, the columns to show).
 2. [`<NowList>`](../../packages/react/src/components/NowList.tsx) fetches that

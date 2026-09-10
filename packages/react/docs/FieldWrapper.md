@@ -3,7 +3,7 @@
 The standard label-and-layout wrapper every form widget renders inside.
 
 ```ts
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
 ```
 
 ## When to use
@@ -21,10 +21,10 @@ exists inside a widget.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/FieldWrapper.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/FieldWrapper.example.tsx -->
 ```tsx
-import { isReadOnly } from "@servicenow/core-components";
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
-import { Input } from "@servicenow/react-components/Input";
-import { registerWidget } from "@servicenow/react-components/registry";
+import { isReadOnly } from "@servicenow/nui-core";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
+import { Input } from "@servicenow/nui-react/Input";
+import { registerWidget } from "@servicenow/nui-react/registry";
 
 // A custom widget for `type: "string"` fields marked `ui:widget: "sysid"`.
 // `FieldWrapper` supplies the label (wired to the control via `id`/`htmlFor`),

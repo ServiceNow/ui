@@ -1,7 +1,7 @@
-import type { WidgetContext } from "@servicenow/core-components";
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
-import { useReferenceLookup } from "@servicenow/react-components/hooks/useReferenceLookup";
-import { Typeahead } from "@servicenow/react-components/Typeahead";
+import type { WidgetContext } from "@servicenow/nui-core";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
+import { useReferenceLookup } from "@servicenow/nui-react/hooks/useReferenceLookup";
+import { Typeahead } from "@servicenow/nui-react/Typeahead";
 
 /**
  * A reference-field widget. The hook debounces the query, cancels in-flight

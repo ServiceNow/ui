@@ -12,12 +12,12 @@
  * current value + target table, and isn't focusable.
  */
 
-import type { Tester } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
 import {
 	getReferenceSelection,
 	getReferenceTarget,
 	type ReferenceOption,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { Box, Text, useInput, useStdin } from "ink";
 import TextInput from "ink-text-input";
 import type { JSONSchema7 } from "json-schema";

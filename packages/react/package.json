@@ -1,5 +1,5 @@
 {
-	"name": "@servicenow/react-components",
+	"name": "@servicenow/nui-react",
 	"version": "0.0.2",
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
@@ -70,7 +70,7 @@
 		"@radix-ui/react-toggle": "1.1.11",
 		"@radix-ui/react-toggle-group": "1.1.12",
 		"@radix-ui/react-tooltip": "1.2.9",
-		"@servicenow/core-components": "workspace:*",
+		"@servicenow/nui-core": "workspace:*",
 		"@types/json-schema": "catalog:"
 	},
 	"devDependencies": {

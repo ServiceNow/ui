@@ -4,7 +4,7 @@ Saves a record through the Glide record API — insert or update, decided by the
 sys_id.
 
 ```ts
-import { useGlideSubmit } from "@servicenow/react-components/hooks/useGlideSubmit";
+import { useGlideSubmit } from "@servicenow/nui-react/hooks/useGlideSubmit";
 ```
 
 ```ts
@@ -24,8 +24,8 @@ know its own table.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useGlideSubmit.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useGlideSubmit.example.tsx -->
 ```tsx
-import { useGlideSubmit } from "@servicenow/react-components/hooks/useGlideSubmit";
-import { NowForm } from "@servicenow/react-components/NowForm";
+import { useGlideSubmit } from "@servicenow/nui-react/hooks/useGlideSubmit";
+import { NowForm } from "@servicenow/nui-react/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useState } from "react";
 

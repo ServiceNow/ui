@@ -154,7 +154,7 @@ export async function runEval(config, skillConfig, suiteName, options = {}) {
 			? BASELINE_SYSTEM_PROMPT
 			: loadSkill(skillConfig.skillPath, skillConfig.referencesDir, {
 					preamble:
-						"You are an expert React developer building with @servicenow/react-components. Follow the guide below exactly.",
+						"You are an expert React developer building with @servicenow/nui-react. Follow the guide below exactly.",
 				});
 
 	const llmClient = createClient({ ...config, model: config.model });

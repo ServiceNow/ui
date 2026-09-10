@@ -44,7 +44,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -95,7 +95,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (

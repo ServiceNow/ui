@@ -1,7 +1,7 @@
 # `incident-manager-app`
 
 A now-sdk app that demonstrates what
-[`@servicenow/react-components`](../../packages/react/) does when the **server**
+[`@servicenow/nui-react`](../../packages/react/) does when the **server**
 rejects or rewrites a save, rather than when the user's input is invalid.
 
 1. [`<NowList>`](../../packages/react/src/components/NowList.tsx) renders open

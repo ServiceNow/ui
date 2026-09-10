@@ -10,7 +10,7 @@ import { join } from "node:path";
  * assertion and runs it through the package's existing Storybook interaction
  * test setup (`vitest.storybook.config.ts` → @storybook/addon-vitest →
  * Playwright/Chromium). The generated component runs against the REAL local
- * `@servicenow/react-components` (aliased to src by the wrapper config), so the
+ * `@servicenow/nui-react` (aliased to src by the wrapper config), so the
  * signal is executable behaviour, not a judge's guess. No npm publish involved.
  *
  * Returns { pass, score: 0|100, ran, tests: {passed, failed}, failure }.

@@ -1,5 +1,5 @@
-import type { Tester } from "@servicenow/core-components";
-import { hintOf, labelOf } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
+import { hintOf, labelOf } from "@servicenow/nui-core";
 import { Box, Text } from "ink";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";

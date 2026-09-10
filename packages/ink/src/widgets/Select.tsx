@@ -1,9 +1,5 @@
-import type { Tester } from "@servicenow/core-components";
-import {
-	hasOptions,
-	type Option,
-	optionsOf,
-} from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
+import { hasOptions, type Option, optionsOf } from "@servicenow/nui-core";
 import { Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/FieldWrapper";

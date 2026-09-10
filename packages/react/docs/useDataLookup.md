@@ -3,7 +3,7 @@
 Recomputes derived fields the way the platform's data-lookup definitions do.
 
 ```ts
-import { useDataLookup } from "@servicenow/react-components/hooks/useDataLookup";
+import { useDataLookup } from "@servicenow/nui-react/hooks/useDataLookup";
 ```
 
 ```ts
@@ -27,9 +27,9 @@ already behaves correctly.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useDataLookup.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useDataLookup.example.tsx -->
 ```tsx
-import { useDataLookup } from "@servicenow/react-components/hooks/useDataLookup";
-import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
-import { NowForm } from "@servicenow/react-components/NowForm";
+import { useDataLookup } from "@servicenow/nui-react/hooks/useDataLookup";
+import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
+import { NowForm } from "@servicenow/nui-react/NowForm";
 import { useState } from "react";
 
 /**

@@ -1,4 +1,4 @@
-import type { Tester } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
 import {
 	hasOptions,
 	hintOf,
@@ -6,7 +6,7 @@ import {
 	isInvalid,
 	isReadOnly,
 	labelOf,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useContext } from "react";
 import {
 	extraHtmlAttrs,

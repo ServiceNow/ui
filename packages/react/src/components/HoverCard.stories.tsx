@@ -34,7 +34,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@servicenow/react-components";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -76,7 +76,7 @@ makeLiveEditStory(UserProfile, {
 	availableImports,
 	code: `
 import React from "react";
-import { Avatar, HoverCard, HoverCardContent, HoverCardTrigger } from "@servicenow/react-components";
+import { Avatar, HoverCard, HoverCardContent, HoverCardTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -120,7 +120,7 @@ makeLiveEditStory(Positioned, {
 	availableImports,
 	code: `
 import React from "react";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@servicenow/react-components";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (

@@ -3,7 +3,7 @@
 A box the user ticks, with an optional built-in label.
 
 ```ts
-import { Checkbox } from "@servicenow/react-components/Checkbox";
+import { Checkbox } from "@servicenow/nui-react/Checkbox";
 ```
 
 ## When to use
@@ -20,7 +20,7 @@ Use a [Switch](./Switch.md) when the change takes effect immediately, and a
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Checkbox.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Checkbox.example.tsx -->
 ```tsx
-import { Checkbox } from "@servicenow/react-components/Checkbox";
+import { Checkbox } from "@servicenow/nui-react/Checkbox";
 import { useState } from "react";
 
 export default function Example() {

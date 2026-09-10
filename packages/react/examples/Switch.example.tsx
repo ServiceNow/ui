@@ -1,4 +1,4 @@
-import { Switch } from "@servicenow/react-components/Switch";
+import { Switch } from "@servicenow/nui-react/Switch";
 import { useState } from "react";
 
 export default function Example() {

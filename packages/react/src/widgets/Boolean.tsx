@@ -1,11 +1,11 @@
-import type { Tester } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
 import {
 	hintOf,
 	isDisabled,
 	isInvalid,
 	isReadOnly,
 	labelOf,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { Checkbox } from "../components/unstyled/Checkbox";
 import {
 	extraHtmlAttrs,

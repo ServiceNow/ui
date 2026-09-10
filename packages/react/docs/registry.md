@@ -8,8 +8,8 @@ import {
 	dispatchWidget,
 	registerWidget,
 	setFallbackWidget,
-} from "@servicenow/react-components/registry";
-import { registerDefaultWidgets } from "@servicenow/react-components/widgets";
+} from "@servicenow/nui-react/registry";
+import { registerDefaultWidgets } from "@servicenow/nui-react/widgets";
 ```
 
 ## When to use
@@ -26,16 +26,13 @@ widget changes every form.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/registry.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/registry.example.tsx -->
 ```tsx
-import { optionsOf } from "@servicenow/core-components";
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
+import { optionsOf } from "@servicenow/nui-core";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
 import {
 	registerWidget,
 	setFallbackWidget,
-} from "@servicenow/react-components/registry";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@servicenow/react-components/Toggle";
+} from "@servicenow/nui-react/registry";
+import { ToggleGroup, ToggleGroupItem } from "@servicenow/nui-react/Toggle";
 
 // Render choice fields marked `ui:widget: "segmented"` as a toggle group
 // instead of a select. `matchUiWidget("segmented")` would do the matching, but
@@ -115,7 +112,7 @@ fine for a new widget name, not enough to displace an existing one.
 
 ## Tester helpers
 
-`@servicenow/core-components` exports the matchers the built-ins use, each returning
+`@servicenow/nui-core` exports the matchers the built-ins use, each returning
 a `Tester`:
 
 ```ts
@@ -163,6 +160,6 @@ widget: (ctx) => (
 
 `WidgetContext` gives you `name`, `schema`, `ui`, `value`, `setValue`,
 `displayValue`, `required`, `errors`, and `setOptions`. The helpers in
-`@servicenow/core-components` — `labelOf`, `hintOf`, `optionsOf`, `isReadOnly`,
+`@servicenow/nui-core` — `labelOf`, `hintOf`, `optionsOf`, `isReadOnly`,
 `isDisabled`, `isDisplayMode`, `placeholderOf` — read the schema and UI options so
 you don't have to know their precedence rules.

@@ -7,7 +7,7 @@ import {
 	Toggle,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/react-components/Toggle";
+} from "@servicenow/nui-react/Toggle";
 import { useState } from "react";
 
 export default function Example() {

@@ -3,7 +3,7 @@
 A person's picture, with initials or an icon as the fallback.
 
 ```ts
-import { Avatar } from "@servicenow/react-components/Avatar";
+import { Avatar } from "@servicenow/nui-react/Avatar";
 ```
 
 ## When to use
@@ -20,7 +20,7 @@ identifies nobody.
 <!-- The below code snippet is automatically added from ../examples/Avatar.example.tsx -->
 ```tsx
 import { PersonIcon } from "@radix-ui/react-icons";
-import { Avatar } from "@servicenow/react-components/Avatar";
+import { Avatar } from "@servicenow/nui-react/Avatar";
 
 export default function Example() {
 	return (

@@ -7,7 +7,7 @@ import {
 	NowFormActions,
 	NowFormProvider,
 	useFormActions,
-} from "@servicenow/react-components/NowForm";
+} from "@servicenow/nui-react/NowForm";
 ```
 
 Note the import path: these live on the form's own entry so the bar and the form share one React context. Importing them from a different subpath would give you two contexts and a bar that never binds.
@@ -28,7 +28,7 @@ import {
 	NowForm,
 	NowFormActions,
 	NowFormProvider,
-} from "@servicenow/react-components/NowForm";
+} from "@servicenow/nui-react/NowForm";
 
 export default function Example() {
 	return (

@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/core-components", () => ({
+vi.mock("@servicenow/nui-core", () => ({
 	fetchFormActions: vi.fn(),
 }));
 
-import { fetchFormActions } from "@servicenow/core-components";
+import { fetchFormActions } from "@servicenow/nui-core";
 import { useGlideActions } from "./useGlideActions";
 
 const RESULT = { buttons: [], links: [], contextMenu: [] };

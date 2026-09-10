@@ -1,5 +1,5 @@
-import type { Tester } from "@servicenow/core-components";
-import { placeholderOf } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
+import { placeholderOf } from "@servicenow/nui-core";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";

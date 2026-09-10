@@ -1,4 +1,4 @@
-import { NowForm } from "@servicenow/ink-components";
+import { NowForm } from "@servicenow/nui-ink";
 import { Box, Text } from "ink";
 import type { Connection } from "../connect";
 

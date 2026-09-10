@@ -19,8 +19,8 @@ const TS_MODULE_RESOLUTION_BUNDLER = 100;
 
 // Register our own packages' types with the live-editor's Monaco instance.
 // storybook-addon-code-editor only wires up `react` types out of the box
-// (see reactTypesLoader.js), so imports of "@servicenow/react-components" /
-// "@servicenow/core-components" in the editable demos otherwise get no
+// (see reactTypesLoader.js), so imports of "@servicenow/nui-react" /
+// "@servicenow/nui-core" in the editable demos otherwise get no
 // completions. main.ts serves each package's `dist/*.d.ts` as static assets
 // and passes the file list here via __TYPE_PACKAGE_FILES__.
 setupMonaco({

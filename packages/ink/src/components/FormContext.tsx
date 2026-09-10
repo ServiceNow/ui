@@ -4,7 +4,7 @@
  * `sysId` from here to run server-side lookups in table mode.
  */
 
-import type { UISchema } from "@servicenow/core-components";
+import type { UISchema } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { createContext, useContext } from "react";
 

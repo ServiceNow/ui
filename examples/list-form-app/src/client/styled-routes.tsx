@@ -13,15 +13,15 @@ import {
 	AlertDialogDescription,
 	AlertDialogFooter,
 	AlertDialogTitle,
-} from "@servicenow/react-components/AlertDialog";
-import { Button } from "@servicenow/react-components/Button";
+} from "@servicenow/nui-react/AlertDialog";
+import { Button } from "@servicenow/nui-react/Button";
 import {
 	NowForm,
 	NowFormActions,
 	NowFormProvider,
 	useFormDirty,
-} from "@servicenow/react-components/NowForm";
-import { NowList } from "@servicenow/react-components/NowList";
+} from "@servicenow/nui-react/NowForm";
+import { NowList } from "@servicenow/nui-react/NowList";
 import { createRoutePages } from "./routes";
 
 export const { ListPage, RecordPage, NewRecordPage } = createRoutePages({

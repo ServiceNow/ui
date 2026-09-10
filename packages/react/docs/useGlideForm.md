@@ -3,7 +3,7 @@
 Loads a record's schema, UI layout, and data for a `(table, sysId)` pair.
 
 ```ts
-import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
+import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
 ```
 
 ```ts
@@ -27,8 +27,8 @@ hook only when you need to get between the fetch and the render.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useGlideForm.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useGlideForm.example.tsx -->
 ```tsx
-import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
-import { NowForm } from "@servicenow/react-components/NowForm";
+import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
+import { NowForm } from "@servicenow/nui-react/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 

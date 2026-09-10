@@ -6,12 +6,12 @@
  * Separate from the jsdom unit-test config (vitest.config.ts). Runs as part
  * of `pnpm test` (via test:interaction) and also standalone:
  *
- *     pnpm --filter @servicenow/react-components test:interaction
- *     pnpm --filter @servicenow/react-components test:interaction:watch
+ *     pnpm --filter @servicenow/nui-react test:interaction
+ *     pnpm --filter @servicenow/nui-react test:interaction:watch
  *
  * Requires Chromium installed once:
  *
- *     pnpm --filter @servicenow/react-components exec playwright install chromium
+ *     pnpm --filter @servicenow/nui-react exec playwright install chromium
  *
  * Note: since Storybook 10.3, @storybook/addon-vitest applies the preview.ts
  * project annotations (decorators, parameters, global CSS) automatically, so no

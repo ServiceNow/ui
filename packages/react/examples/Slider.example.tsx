@@ -1,4 +1,4 @@
-import { Slider } from "@servicenow/react-components/Slider";
+import { Slider } from "@servicenow/nui-react/Slider";
 import { useState } from "react";
 
 export default function Example() {

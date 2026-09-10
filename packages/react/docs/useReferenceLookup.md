@@ -3,7 +3,7 @@
 Debounced typeahead search for a reference field.
 
 ```ts
-import { useReferenceLookup } from "@servicenow/react-components/hooks/useReferenceLookup";
+import { useReferenceLookup } from "@servicenow/nui-react/hooks/useReferenceLookup";
 ```
 
 ```ts
@@ -31,10 +31,10 @@ support a multi-valued field (`glide_list`/`watch_list`) — see
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useReferenceLookup.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useReferenceLookup.example.tsx -->
 ```tsx
-import type { WidgetContext } from "@servicenow/core-components";
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
-import { useReferenceLookup } from "@servicenow/react-components/hooks/useReferenceLookup";
-import { Typeahead } from "@servicenow/react-components/Typeahead";
+import type { WidgetContext } from "@servicenow/nui-core";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
+import { useReferenceLookup } from "@servicenow/nui-react/hooks/useReferenceLookup";
+import { Typeahead } from "@servicenow/nui-react/Typeahead";
 
 /**
  * A reference-field widget. The hook debounces the query, cancels in-flight

@@ -1,16 +1,15 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/core-components", async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import("@servicenow/core-components")>();
+vi.mock("@servicenow/nui-core", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
 	return {
 		...actual,
 		fetchChoiceData: vi.fn(),
 	};
 });
 
-import { fetchChoiceData } from "@servicenow/core-components";
+import { fetchChoiceData } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { useDependentChoices } from "./useDependentChoices";
 

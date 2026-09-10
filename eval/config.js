@@ -19,14 +19,14 @@ export default {
 	packageRoot: resolve(repoRoot, "packages", "react"),
 	workDir: resolve(__dirname, ".work"),
 	skills: {
-		"react-components": {
+		"nui-react": {
 			mode: "generation",
 			// The "skill" for this library is its agent authoring guide.
 			skillPath: resolve(repoRoot, "AGENTS.md"),
 			// Extra docs to fold into the system prompt (README etc.). null = none.
 			referencesDir: null,
-			rubric: "react-components.json",
-			assertionsFile: "react-components-assertions.json",
+			rubric: "nui-react.json",
+			assertionsFile: "nui-react-assertions.json",
 			// Composite weights (must sum to 1). Mirrors karuna's generation formula.
 			weights: { compile: 0.2, assertions: 0.3, interaction: 0.3, rubric: 0.2 },
 		},

@@ -1,11 +1,11 @@
-import type { Tester } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
 import {
 	hasOptions,
 	hintOf,
 	labelOf,
 	type Option,
 	optionsOf,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { Box, Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { fieldMarker } from "../components/FieldWrapper";

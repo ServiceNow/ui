@@ -1,6 +1,6 @@
 /*
  * Layout for the component showcase page. Component styling itself comes from
- * the library: `@servicenow/react-components/style.css` ships the `--ds-*`
+ * the library: `@servicenow/nui-react/style.css` ships the `--ds-*`
  * design tokens, and the `@layer proto` component CSS is injected at runtime
  * when the package is imported (see the package's index.ts). Everything here
  * is just page chrome — and it reads from the same `--ds-*` tokens, so the

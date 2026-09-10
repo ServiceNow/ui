@@ -1,8 +1,5 @@
-import { fetchRecordList } from "@servicenow/core-components";
-import {
-	NowInstanceProvider,
-	useInstanceOptions,
-} from "@servicenow/react-components";
+import { fetchRecordList } from "@servicenow/nui-core";
+import { NowInstanceProvider, useInstanceOptions } from "@servicenow/nui-react";
 import { useEffect, useState } from "react";
 
 /**

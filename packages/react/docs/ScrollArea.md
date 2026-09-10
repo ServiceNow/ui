@@ -3,7 +3,7 @@
 A scrollable region with consistently styled scrollbars.
 
 ```ts
-import { ScrollArea } from "@servicenow/react-components/ScrollArea";
+import { ScrollArea } from "@servicenow/nui-react/ScrollArea";
 ```
 
 ## When to use
@@ -20,7 +20,7 @@ scrollbar preferences.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/ScrollArea.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/ScrollArea.example.tsx -->
 ```tsx
-import { ScrollArea } from "@servicenow/react-components/ScrollArea";
+import { ScrollArea } from "@servicenow/nui-react/ScrollArea";
 
 const notes = Array.from({ length: 24 }, (_, i) => ({
 	id: `note-${i}`,

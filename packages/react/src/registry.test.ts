@@ -1,4 +1,4 @@
-import type { UIOptions } from "@servicenow/core-components";
+import type { UIOptions } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

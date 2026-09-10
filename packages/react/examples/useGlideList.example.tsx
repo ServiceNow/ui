@@ -1,4 +1,4 @@
-import { useGlideList } from "@servicenow/react-components/hooks/useGlideList";
+import { useGlideList } from "@servicenow/nui-react/hooks/useGlideList";
 import { useState } from "react";
 
 const PAGE_SIZE = 20;

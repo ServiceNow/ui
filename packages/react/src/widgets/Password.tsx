@@ -1,9 +1,5 @@
-import type { Tester } from "@servicenow/core-components";
-import {
-	isDisabled,
-	isReadOnly,
-	placeholderOf,
-} from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
+import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";

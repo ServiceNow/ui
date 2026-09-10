@@ -1,7 +1,7 @@
 /**
  * Wrapper over the react package's Storybook interaction-test config. Adds the
  * one thing the eval needs: an alias so generated code importing
- * `@servicenow/react-components` resolves to the local, un-published package
+ * `@servicenow/nui-react` resolves to the local, un-published package
  * source. Everything else (Playwright browser, preview annotations, tags filter)
  * is inherited from the package config unchanged.
  */
@@ -15,7 +15,7 @@ const libSrc = resolve(here, "../../packages/react/src/index.ts");
 
 export default mergeConfig(base, {
 	resolve: {
-		alias: { "@servicenow/react-components": libSrc },
+		alias: { "@servicenow/nui-react": libSrc },
 	},
 	test: {
 		// Fail fast: a component that never renders as expected shouldn't burn the

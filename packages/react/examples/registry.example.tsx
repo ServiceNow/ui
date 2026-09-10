@@ -1,13 +1,10 @@
-import { optionsOf } from "@servicenow/core-components";
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
+import { optionsOf } from "@servicenow/nui-core";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
 import {
 	registerWidget,
 	setFallbackWidget,
-} from "@servicenow/react-components/registry";
-import {
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@servicenow/react-components/Toggle";
+} from "@servicenow/nui-react/registry";
+import { ToggleGroup, ToggleGroupItem } from "@servicenow/nui-react/Toggle";
 
 // Render choice fields marked `ui:widget: "segmented"` as a toggle group
 // instead of a select. `matchUiWidget("segmented")` would do the matching, but

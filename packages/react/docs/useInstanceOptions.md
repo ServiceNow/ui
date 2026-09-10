@@ -3,7 +3,7 @@
 Read the instance configuration from the nearest `NowInstanceProvider`.
 
 ```ts
-import { useInstanceOptions } from "@servicenow/react-components";
+import { useInstanceOptions } from "@servicenow/nui-react";
 ```
 
 ## When to use
@@ -21,11 +21,8 @@ differently depending on the instance configuration.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useInstanceOptions.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useInstanceOptions.example.tsx -->
 ```tsx
-import { fetchRecordList } from "@servicenow/core-components";
-import {
-	NowInstanceProvider,
-	useInstanceOptions,
-} from "@servicenow/react-components";
+import { fetchRecordList } from "@servicenow/nui-core";
+import { NowInstanceProvider, useInstanceOptions } from "@servicenow/nui-react";
 import { useEffect, useState } from "react";
 
 /**

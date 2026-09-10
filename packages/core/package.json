@@ -1,7 +1,7 @@
 {
-	"name": "@servicenow/core-components",
+	"name": "@servicenow/nui-core",
 	"version": "0.0.2",
-	"description": "Adapter-neutral primitives for ui-components — JSON Schema widget registry, helpers, and walker.",
+	"description": "Adapter-neutral primitives for @servicenow/nui — JSON Schema widget registry, helpers, and walker.",
 	"license": "UNLICENSED",
 	"type": "module",
 	"main": "./dist/index.js",

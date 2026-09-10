@@ -1,7 +1,7 @@
 import {
 	NotificationMessage,
 	NotificationStack,
-} from "@servicenow/react-components/NotificationMessage";
+} from "@servicenow/nui-react/NotificationMessage";
 import { useState } from "react";
 
 type Note = {

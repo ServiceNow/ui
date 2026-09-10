@@ -1,4 +1,4 @@
-import type { ListGroup, ListRecord } from "@servicenow/core-components";
+import type { ListGroup, ListRecord } from "@servicenow/nui-core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,10 +6,10 @@ vi.mock("../hooks/useGlideList", () => ({
 	useGlideList: vi.fn(),
 }));
 
-vi.mock("@servicenow/core-components", async () => {
-	const actual = await vi.importActual<
-		typeof import("@servicenow/core-components")
-	>("@servicenow/core-components");
+vi.mock("@servicenow/nui-core", async () => {
+	const actual = await vi.importActual<typeof import("@servicenow/nui-core")>(
+		"@servicenow/nui-core",
+	);
 	return {
 		...actual,
 		fetchListFilterChoiceOptionsBatch: vi.fn(),
@@ -22,7 +22,7 @@ import {
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
 	saveListColumns,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
 import { NowInstanceProvider } from "./unstyled/NowInstanceProvider";

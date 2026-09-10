@@ -1,8 +1,8 @@
-import { Field } from "@servicenow/react-components/Input";
+import { Field } from "@servicenow/nui-react/Input";
 import {
 	Typeahead,
 	type TypeaheadOption,
-} from "@servicenow/react-components/Typeahead";
+} from "@servicenow/nui-react/Typeahead";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type User = TypeaheadOption & { department: string };

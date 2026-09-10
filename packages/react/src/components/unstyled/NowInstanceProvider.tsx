@@ -8,7 +8,7 @@
  *     </NowInstanceProvider>
  */
 
-import type { InstanceOptions } from "@servicenow/core-components";
+import type { InstanceOptions } from "@servicenow/nui-core";
 import {
 	createContext,
 	type ReactNode,

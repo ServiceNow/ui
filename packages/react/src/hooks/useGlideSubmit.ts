@@ -45,7 +45,7 @@ import {
 	saveRecord,
 	toGlideWriteError,
 	type ValidationFormMessage,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useCallback, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 

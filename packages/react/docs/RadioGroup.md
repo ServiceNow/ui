@@ -3,7 +3,7 @@
 A set of mutually exclusive options, all visible at once.
 
 ```ts
-import { RadioGroup, RadioGroupItem } from "@servicenow/react-components/RadioGroup";
+import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react/RadioGroup";
 ```
 
 ## When to use
@@ -20,10 +20,7 @@ Past about five options, use [Select](./Select.md); past a few dozen, use
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/RadioGroup.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/RadioGroup.example.tsx -->
 ```tsx
-import {
-	RadioGroup,
-	RadioGroupItem,
-} from "@servicenow/react-components/RadioGroup";
+import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react/RadioGroup";
 import { useState } from "react";
 
 export default function Example() {

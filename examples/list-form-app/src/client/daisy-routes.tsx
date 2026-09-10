@@ -15,15 +15,15 @@ import {
 	AlertDialogDescription,
 	AlertDialogFooter,
 	AlertDialogTitle,
-} from "@servicenow/react-components/unstyled/AlertDialog";
-import { Button } from "@servicenow/react-components/unstyled/Button";
+} from "@servicenow/nui-react/unstyled/AlertDialog";
+import { Button } from "@servicenow/nui-react/unstyled/Button";
 import {
 	NowForm,
 	NowFormActions,
 	NowFormProvider,
 	useFormDirty,
-} from "@servicenow/react-components/unstyled/NowForm";
-import { NowList } from "@servicenow/react-components/unstyled/NowList";
+} from "@servicenow/nui-react/unstyled/NowForm";
+import { NowList } from "@servicenow/nui-react/unstyled/NowList";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { createRoutePages } from "./routes";
 import { DaisyThemeProvider } from "./use-daisy-theme";

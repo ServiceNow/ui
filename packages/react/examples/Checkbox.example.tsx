@@ -1,4 +1,4 @@
-import { Checkbox } from "@servicenow/react-components/Checkbox";
+import { Checkbox } from "@servicenow/nui-react/Checkbox";
 import { useState } from "react";
 
 export default function Example() {

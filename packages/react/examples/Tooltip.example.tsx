@@ -1,11 +1,11 @@
 import { InfoCircledIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/react-components/Tooltip";
+} from "@servicenow/nui-react/Tooltip";
 
 export default function Example() {
 	return (

@@ -1,4 +1,4 @@
-import { Separator } from "@servicenow/react-components/Separator";
+import { Separator } from "@servicenow/nui-react/Separator";
 
 export default function Example() {
 	return (

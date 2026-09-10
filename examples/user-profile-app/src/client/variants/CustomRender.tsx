@@ -1,4 +1,4 @@
-import { NowField, NowForm } from "@servicenow/react-components";
+import { NowField, NowForm } from "@servicenow/nui-react";
 
 /**
  * Variant 5 — custom render functions.

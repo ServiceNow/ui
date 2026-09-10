@@ -40,7 +40,7 @@ jobs:
         run: pnpm -r --filter './packages/*' build
 
       - name: Build React Storybook
-        run: pnpm --filter @servicenow/react-components build-storybook
+        run: pnpm --filter @servicenow/nui-react build-storybook
         env:
           SB_BASE: /react/
 

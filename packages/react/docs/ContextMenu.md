@@ -16,7 +16,7 @@ import {
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
-} from "@servicenow/react-components/ContextMenu";
+} from "@servicenow/nui-react/ContextMenu";
 ```
 
 ## When to use
@@ -47,7 +47,7 @@ import {
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
-} from "@servicenow/react-components/ContextMenu";
+} from "@servicenow/nui-react/ContextMenu";
 
 export default function Example() {
 	return (

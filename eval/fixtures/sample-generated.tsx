@@ -1,4 +1,4 @@
-import { NowForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/nui-react";
 import type { JSONSchema7 } from "json-schema";
 
 const schema: JSONSchema7 = {

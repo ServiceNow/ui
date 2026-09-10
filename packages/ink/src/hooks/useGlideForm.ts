@@ -8,10 +8,7 @@
  * table mode is for Ink UIs hosted on-platform; offline CLIs use schema mode.
  */
 
-import {
-	type LoadGlideFormResult,
-	loadGlideForm,
-} from "@servicenow/core-components";
+import { type LoadGlideFormResult, loadGlideForm } from "@servicenow/nui-core";
 import { useCallback, useEffect, useState } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 

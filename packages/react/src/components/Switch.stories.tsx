@@ -30,7 +30,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Switch } from "@servicenow/react-components";
+import { Switch } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Switch defaultChecked={false} />;
@@ -50,7 +50,7 @@ makeLiveEditStory(WithLabel, {
 	availableImports,
 	code: `
 import React from "react";
-import { Switch } from "@servicenow/react-components";
+import { Switch } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Switch defaultChecked label="Enable notifications" />;
@@ -70,7 +70,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Switch } from "@servicenow/react-components";
+import { Switch } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Switch disabled label="Unavailable setting" />;
@@ -90,7 +90,7 @@ makeLiveEditStory(DisabledChecked, {
 	availableImports,
 	code: `
 import React from "react";
-import { Switch } from "@servicenow/react-components";
+import { Switch } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Switch disabled defaultChecked label="Locked-in setting" />;

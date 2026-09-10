@@ -8,8 +8,8 @@
  * `handleInput` instead.
  */
 
-import type { WidgetContext } from "@servicenow/core-components";
-import { isEditable } from "@servicenow/core-components";
+import type { WidgetContext } from "@servicenow/nui-core";
+import { isEditable } from "@servicenow/nui-core";
 
 /** Current value as a display string (never null/undefined). */
 export function valueString(ctx: WidgetContext): string {

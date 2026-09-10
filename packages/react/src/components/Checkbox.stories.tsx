@@ -30,7 +30,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Checkbox } from "@servicenow/react-components";
+import { Checkbox } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -52,7 +52,7 @@ makeLiveEditStory(Checked, {
 	availableImports,
 	code: `
 import React from "react";
-import { Checkbox } from "@servicenow/react-components";
+import { Checkbox } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Checkbox defaultChecked={true} label="Subscribe to newsletter" />;
@@ -72,7 +72,7 @@ makeLiveEditStory(Indeterminate, {
 	availableImports,
 	code: `
 import React from "react";
-import { Checkbox } from "@servicenow/react-components";
+import { Checkbox } from "@servicenow/nui-react";
 
 // "indeterminate" renders a dash instead of a check mark.
 export default function Story() {
@@ -93,7 +93,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Checkbox } from "@servicenow/react-components";
+import { Checkbox } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Checkbox disabled label="Unavailable option" />;
@@ -113,7 +113,7 @@ makeLiveEditStory(DisabledChecked, {
 	availableImports,
 	code: `
 import React from "react";
-import { Checkbox } from "@servicenow/react-components";
+import { Checkbox } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Checkbox disabled defaultChecked label="Locked-in choice" />;

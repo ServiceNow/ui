@@ -16,7 +16,7 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
-} from "@servicenow/react-components/DropdownMenu";
+} from "@servicenow/nui-react/DropdownMenu";
 ```
 
 ## When to use
@@ -34,7 +34,7 @@ validation, and announces itself as a combobox rather than a menu.
 <!-- The below code snippet is automatically added from ../examples/DropdownMenu.example.tsx -->
 ```tsx
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -45,7 +45,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@servicenow/react-components/DropdownMenu";
+} from "@servicenow/nui-react/DropdownMenu";
 import { useState } from "react";
 
 export default function Example() {

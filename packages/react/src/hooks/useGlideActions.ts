@@ -12,10 +12,7 @@
  * conditions re-evaluate against the latest record state.
  */
 
-import {
-	type FormActionsResult,
-	fetchFormActions,
-} from "@servicenow/core-components";
+import { type FormActionsResult, fetchFormActions } from "@servicenow/nui-core";
 import { useCallback, useEffect, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 

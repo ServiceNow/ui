@@ -1,4 +1,4 @@
-# `@servicenow/react-components`
+# `@servicenow/nui-react`
 
 React components for schema-driven ServiceNow table forms — plus the design-system
 primitives they're built from.
@@ -6,7 +6,7 @@ primitives they're built from.
 ## Install
 
 ```bash
-npm install @servicenow/react-components
+npm install @servicenow/nui-react
 ```
 
 Requires React 18 or 19.
@@ -16,7 +16,7 @@ Requires React 18 or 19.
 The shortest path: the form fetches the schema and the record, and saves on submit.
 
 ```tsx
-import { NowForm } from "@servicenow/react-components";
+import { NowForm } from "@servicenow/nui-react";
 
 <NowForm table="incident" sysId={sysId} />;
 ```
@@ -43,14 +43,14 @@ has a page of its own — see the [index](./docs/README.md).
 Components are individually importable, so you only pay for what you render:
 
 ```ts
-import { Button } from "@servicenow/react-components/Button";
-import { useGlideForm } from "@servicenow/react-components/hooks/useGlideForm";
+import { Button } from "@servicenow/nui-react/Button";
+import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
 ```
 
 Every component also has an unstyled twin, for apps that bring their own CSS:
 
 ```ts
-import { Button } from "@servicenow/react-components/unstyled/Button";
+import { Button } from "@servicenow/nui-react/unstyled/Button";
 ```
 
 ## Contributing to the docs

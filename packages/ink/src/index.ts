@@ -1,5 +1,5 @@
 /**
- * Public API of `@servicenow/ink-components`.
+ * Public API of `@servicenow/nui-ink`.
  *
  * Side-effect on import: registers the default widget catalog (the Ink
  * equivalent of the React adapter's catalog). Import this package once
@@ -20,7 +20,7 @@ export type {
 	UISchema,
 	WidgetContext,
 	WidgetEntry,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 /* ─── shared core re-exports for convenience ─── */
 export {
 	hasOptions,
@@ -36,7 +36,7 @@ export {
 	placeholderOf,
 	resolveInstanceUrl,
 	type SnHttpClient,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 export {
 	FieldWrapper,
 	type FieldWrapperProps,

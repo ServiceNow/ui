@@ -5,7 +5,7 @@ everything it has to say into three buckets, and renders each bucket in the plac
 you choose.
 
 ```ts
-import { FormMessages } from "@servicenow/react-components/NowForm";
+import { FormMessages } from "@servicenow/nui-react/NowForm";
 ```
 
 `<FormMessages>` itself is only needed when you want to host a placement somewhere
@@ -71,7 +71,7 @@ import {
 	FormMessages,
 	NowForm,
 	NowFormProvider,
-} from "@servicenow/react-components/NowForm";
+} from "@servicenow/nui-react/NowForm";
 
 export default function Example() {
 	return (

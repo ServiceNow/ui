@@ -6,9 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * {@link GlideWriteError} is part of the hook's contract, so mocking it would
  * remove what these tests check.
  */
-vi.mock("@servicenow/core-components", async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import("@servicenow/core-components")>();
+vi.mock("@servicenow/nui-core", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
 	return { ...actual, deleteRecord: vi.fn() };
 });
 
@@ -16,7 +15,7 @@ import {
 	deleteRecord,
 	type GlideWriteError,
 	GlideWriteFailure,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useGlideDelete } from "./useGlideDelete";
 
 /** A delete blocked by a business rule, as core normalizes it. */

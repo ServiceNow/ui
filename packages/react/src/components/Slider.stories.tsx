@@ -30,7 +30,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/react-components";
+import { Slider } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Slider defaultValue={[50]} />;
@@ -50,7 +50,7 @@ makeLiveEditStory(Range, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/react-components";
+import { Slider } from "@servicenow/nui-react";
 
 // One thumb is rendered per value in the array, so two values make a range.
 export default function Story() {
@@ -71,7 +71,7 @@ makeLiveEditStory(Stepped, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/react-components";
+import { Slider } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Slider defaultValue={[5]} min={0} max={10} step={1} />;
@@ -91,7 +91,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/react-components";
+import { Slider } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Slider defaultValue={[30]} disabled />;
@@ -111,7 +111,7 @@ makeLiveEditStory(Vertical, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/react-components";
+import { Slider } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Slider defaultValue={[40]} orientation="vertical" />;

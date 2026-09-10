@@ -23,8 +23,8 @@
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"react-router-dom": "catalog:",
-		"@servicenow/core-components": "workspace:*",
-		"@servicenow/react-components": "workspace:*"
+		"@servicenow/nui-core": "workspace:*",
+		"@servicenow/nui-react": "workspace:*"
 	},
 	"devDependencies": {
 		"@servicenow/sdk": "catalog:",

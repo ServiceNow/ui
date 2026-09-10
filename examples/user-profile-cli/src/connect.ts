@@ -16,10 +16,7 @@
  * for it yet — so the import is intentionally quarantined to this file.
  */
 
-import type {
-	InstanceOptions,
-	SnHttpClient,
-} from "@servicenow/core-components";
+import type { InstanceOptions, SnHttpClient } from "@servicenow/nui-core";
 import * as sdkCliAuth from "@servicenow/sdk-cli/dist/auth/index.js";
 
 export type Connection = {

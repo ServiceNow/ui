@@ -23,7 +23,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Badge } from "@servicenow/react-components";
+import { Badge } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Badge>Default</Badge>;
@@ -39,7 +39,7 @@ makeLiveEditStory(Positive, {
 	availableImports,
 	code: `
 import React from "react";
-import { Badge } from "@servicenow/react-components";
+import { Badge } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Badge tone="positive">Resolved</Badge>;
@@ -55,7 +55,7 @@ makeLiveEditStory(Negative, {
 	availableImports,
 	code: `
 import React from "react";
-import { Badge } from "@servicenow/react-components";
+import { Badge } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Badge tone="negative">Critical</Badge>;
@@ -71,7 +71,7 @@ makeLiveEditStory(Outline, {
 	availableImports,
 	code: `
 import React from "react";
-import { Badge } from "@servicenow/react-components";
+import { Badge } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Badge tone="outline">Draft</Badge>;
@@ -87,7 +87,7 @@ makeLiveEditStory(WithDot, {
 	availableImports,
 	code: `
 import React from "react";
-import { Badge } from "@servicenow/react-components";
+import { Badge } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
