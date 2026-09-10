@@ -2065,19 +2065,25 @@ describe("NowList — table mode edit columns", () => {
 		const dialog = within(screen.getByRole("dialog"));
 		await dialog.findByRole("option", { name: "Short description" });
 
-		expect(fetchAvailableColumns).toHaveBeenCalledWith({
-			table: "incident",
-			instance,
-		});
+		// `NowInstanceProvider` normalizes `instance` into its own object
+		// (see NowInstanceProvider.tsx), so assert on the forwarded `baseUrl`
+		// rather than the exact object passed to the provider.
+		expect(fetchAvailableColumns).toHaveBeenCalledWith(
+			expect.objectContaining({
+				table: "incident",
+				instance: expect.objectContaining({ baseUrl: instance.baseUrl }),
+			}),
+		);
 
 		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
 
-		expect(saveListColumns).toHaveBeenCalledWith({
-			table: "incident",
-			view: undefined,
-			fields: ["number"],
-			instance,
-		});
+		expect(saveListColumns).toHaveBeenCalledWith(
+			expect.objectContaining({
+				table: "incident",
+				fields: ["number"],
+				instance: expect.objectContaining({ baseUrl: instance.baseUrl }),
+			}),
+		);
 	});
 
 	it("keeps a render-only column (no backing table field) out of the persisted save payload", async () => {

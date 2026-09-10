@@ -199,6 +199,10 @@ describe("Connect", () => {
 		expect(script).toContain("now/ui");
 		expect(script).toContain("now/table");
 		expect(script).not.toContain("/oauth_token.do");
+		expect(script).not.toContain('= "*";');
+		expect(script).toContain("Authorization");
+		expect(script).toContain("X-UserToken");
+		expect(script).toContain("X-WantSessionNotificationMessages");
 	});
 
 	it("includes the OAuth token endpoint in the CORS script only in OAuth mode", async () => {
@@ -219,5 +223,26 @@ describe("Connect", () => {
 		expect(screen.getByText(/sys_cors_rule/).textContent).toContain(
 			"/oauth_token.do",
 		);
+	});
+
+	it("surfaces a popup-blocked failure instead of entering the pending-code state", async () => {
+		vi.spyOn(window, "open").mockReturnValue(null);
+
+		render(
+			<Connect>
+				<div />
+			</Connect>,
+		);
+		const user = await openBanner();
+
+		await user.click(screen.getByLabelText("OAuth"));
+		await user.type(
+			screen.getByPlaceholderText("https://your-instance.service-now.com"),
+			"https://dev1.service-now.com",
+		);
+		await user.click(screen.getByRole("button", { name: "Connect" }));
+
+		expect(await screen.findByText(/Popup blocked/)).toBeTruthy();
+		expect(screen.queryByText(/A new tab opened/)).toBeNull();
 	});
 });

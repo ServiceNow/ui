@@ -307,7 +307,8 @@ function buildCorsBackgroundScript(origin: string, authMode: AuthMode): string {
 	rule.patch = true;
 	rule["delete"] = true;
 	rule.access_control_allow_credentials = true;
-	rule.access_control_allow_headers = "*";
+	rule.access_control_allow_headers =
+		"Content-Type, Authorization, X-UserToken, X-WantSessionNotificationMessages";
 	rule.exposed_headers = "Access-Control-Allow-Origin";
 	rule.max_age = 3600;
 	rule.active = true;
@@ -348,7 +349,8 @@ ${restApisLiteral}
 		// property name after a dot ("missing name after . operator").
 		rule["delete"] = true;
 		rule.access_control_allow_credentials = true;
-		rule.access_control_allow_headers = "*";
+		rule.access_control_allow_headers =
+			"Content-Type, Authorization, X-UserToken, X-WantSessionNotificationMessages";
 		rule.exposed_headers = "Access-Control-Allow-Origin";
 		rule.max_age = 3600;
 		rule.active = true;
@@ -477,12 +479,14 @@ type PendingAuthorization = { baseUrl: string; codeVerifier: string };
  * Opens the instance's authorization page in a new tab. The tab is opened
  * synchronously (before any `await`) so it's still tied to the click that
  * triggered it — popup blockers allow a same-gesture `window.open`, but not
- * one that lands after an intervening microtask.
+ * one that lands after an intervening microtask. Returns `null` if the popup
+ * was blocked.
  */
 async function startAuthorization(
 	baseUrl: string,
-): Promise<PendingAuthorization> {
+): Promise<PendingAuthorization | null> {
 	const tab = window.open("", "_blank");
+	if (!tab) return null;
 
 	const codeVerifier = randomUrlSafeString(32);
 	const codeChallenge = await pkceCodeChallenge(codeVerifier);
@@ -498,7 +502,7 @@ async function startAuthorization(
 	authorizationUrl.searchParams.set("code_challenge", codeChallenge);
 	authorizationUrl.searchParams.set("code_challenge_method", "S256");
 
-	if (tab) tab.location.href = authorizationUrl.toString();
+	tab.location.href = authorizationUrl.toString();
 
 	return { baseUrl, codeVerifier };
 }
@@ -620,7 +624,12 @@ export function Connect({ children }: { children: ReactNode }) {
 		setBusy(true);
 		setFailure(null);
 		try {
-			setPending(await startAuthorization(baseUrl));
+			const authorization = await startAuthorization(baseUrl);
+			if (!authorization) {
+				setFailure("Popup blocked — allow popups for Storybook and try again.");
+				return;
+			}
+			setPending(authorization);
 		} finally {
 			setBusy(false);
 		}

@@ -417,7 +417,7 @@ export const Advanced: Story = {
 		// The <style> below is scoped to this one story via the
 		// advanced-story class — it never leaks to any other story's own
 		// .ds-form. It restyles the one thing that's otherwise fixed by
-		// NowForm's own CSS: laying fields out in a 2-column grid, which
+		// NowForm's own CSS: laying fields out in a 3-column grid, which
 		// `selective` mode has no layout prop for at all (the row/cell grid
 		// NowForm can build from `ui.layout` only applies outside selective
 		// mode) — and removes the action bar's border-top where it's
@@ -450,7 +450,7 @@ export const Advanced: Story = {
   					}
 
   					/* Field container */
-  					.ds-form__field {
+  					.advanced-story .ds-form__field {
   					  position: relative;
   					  display: flex;
   					  flex-direction: column;
@@ -459,7 +459,7 @@ export const Advanced: Story = {
   					}
 
   					/* Label */
-  					.ds-form__label {
+  					.advanced-story .ds-form__label {
   					  display: inline-block;
   					  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
   					  transform-origin: left center;
@@ -467,22 +467,22 @@ export const Advanced: Story = {
   					  cursor: default;
   					}
 
-  					.ds-form__field:hover .ds-form__label,
-  					.ds-form__field:focus-within .ds-form__label {
+  					.advanced-story .ds-form__field:hover .ds-form__label,
+  					.advanced-story .ds-form__field:focus-within .ds-form__label {
   					  transform: scale(1.15) translateX(2px);
   					  color: #3b82f6;
   					  font-weight: bold;
   					}
 
   					/* Input */
-  					.ds-form__field input {
+  					.advanced-story .ds-form__field input {
   					  transition: border-color 0.3s ease, box-shadow 0.3s ease;
   					  border: 1px solid #ddd;
   					  padding: 8px;
   					  border-radius: 4px;
   					}
 
-  					.ds-form__field:focus-within input {
+  					.advanced-story .ds-form__field:focus-within input {
   					  border-color: #3b82f6;
   					  box-shadow: 0 2px 0 -1px #3b82f6;
   					  outline: none;
@@ -696,7 +696,7 @@ export default function Story() {
   		}
 
   		/* Field container */
-  		.ds-form__field {
+  		.advanced-story .ds-form__field {
   		  position: relative;
   		  display: flex;
   		  flex-direction: column;
@@ -705,7 +705,7 @@ export default function Story() {
   		}
 
   		/* Label */
-  		.ds-form__label {
+  		.advanced-story .ds-form__label {
   		  display: inline-block;
   		  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.3s ease;
   		  transform-origin: left center;
@@ -713,22 +713,22 @@ export default function Story() {
   		  cursor: default;
   		}
 
-  		.ds-form__field:hover .ds-form__label,
-  		.ds-form__field:focus-within .ds-form__label {
+  		.advanced-story .ds-form__field:hover .ds-form__label,
+  		.advanced-story .ds-form__field:focus-within .ds-form__label {
   		  transform: scale(1.15) translateX(2px);
   		  color: #3b82f6;
   		  font-weight: bold;
   		}
 
   		/* Input */
-  		.ds-form__field input {
+  		.advanced-story .ds-form__field input {
   		  transition: border-color 0.3s ease, box-shadow 0.3s ease;
   		  border: 1px solid #ddd;
   		  padding: 8px;
   		  border-radius: 4px;
   		}
 
-  		.ds-form__field:focus-within input {
+  		.advanced-story .ds-form__field:focus-within input {
   		  border-color: #3b82f6;
   		  box-shadow: 0 2px 0 -1px #3b82f6;
   		  outline: none;
@@ -1101,6 +1101,7 @@ export const AdvancedInteraction: Story = {
 					render={({ value, setValue }) => (
 						<input
 							type="text"
+							aria-label="First name"
 							value={(value as string) ?? ""}
 							onChange={(e) => setValue(e.target.value)}
 							placeholder="edit first name…"
