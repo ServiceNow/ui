@@ -1,7 +1,7 @@
 {
 	"name": "user-profile-app",
 	"version": "0.0.1",
-	"description": "Minimal now-sdk app demonstrating @servicenow/react-components for sys_user.",
+	"description": "Minimal now-sdk app demonstrating @servicenow/nui-react for sys_user.",
 	"license": "UNLICENSED",
 	"private": true,
 	"type": "module",
@@ -22,7 +22,7 @@
 	"dependencies": {
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"@servicenow/react-components": "workspace:*"
+		"@servicenow/nui-react": "workspace:*"
 	},
 	"devDependencies": {
 		"@servicenow/sdk": "catalog:",

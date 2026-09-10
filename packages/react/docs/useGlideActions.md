@@ -4,7 +4,7 @@ Loads the UI Actions available for a record — the condition- and ACL-filtered 
 the platform form would show.
 
 ```ts
-import { useGlideActions } from "@servicenow/react-components/hooks/useGlideActions";
+import { useGlideActions } from "@servicenow/nui-react/hooks/useGlideActions";
 ```
 
 ```ts
@@ -28,9 +28,9 @@ bespoke action surface.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useGlideActions.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useGlideActions.example.tsx -->
 ```tsx
-import { Button } from "@servicenow/react-components/Button";
-import { useGlideActions } from "@servicenow/react-components/hooks/useGlideActions";
-import { formActionStyleToVariant } from "@servicenow/react-components/NowForm";
+import { Button } from "@servicenow/nui-react/Button";
+import { useGlideActions } from "@servicenow/nui-react/hooks/useGlideActions";
+import { formActionStyleToVariant } from "@servicenow/nui-react/NowForm";
 
 export default function Example({
 	sysId,

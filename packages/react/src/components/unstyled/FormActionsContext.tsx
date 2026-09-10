@@ -28,7 +28,7 @@
  * dirty-state reader (e.g. a header "Back" button) for the same form.
  */
 
-import type { GlideWriteError } from "@servicenow/core-components";
+import type { GlideWriteError } from "@servicenow/nui-core";
 import type { FormAction, FormActionContext } from "./formActions";
 import { createRegisteredContext, type Registry } from "./registeredContext";
 

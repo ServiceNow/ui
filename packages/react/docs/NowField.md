@@ -3,7 +3,7 @@
 A marker inside [NowForm](./NowForm.md) that overrides one field.
 
 ```ts
-import { NowField } from "@servicenow/react-components/NowField";
+import { NowField } from "@servicenow/nui-react/NowField";
 ```
 
 ## When to use
@@ -18,9 +18,9 @@ import { NowField } from "@servicenow/react-components/NowField";
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowField.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/NowField.example.tsx -->
 ```tsx
-import { Badge } from "@servicenow/react-components/Badge";
-import { NowField } from "@servicenow/react-components/NowField";
-import { NowForm } from "@servicenow/react-components/NowForm";
+import { Badge } from "@servicenow/nui-react/Badge";
+import { NowField } from "@servicenow/nui-react/NowField";
+import { NowForm } from "@servicenow/nui-react/NowForm";
 
 export default function Example() {
 	return (

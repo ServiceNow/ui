@@ -1,5 +1,5 @@
 import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 
 export default function Example() {
 	return (

@@ -39,7 +39,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@servicenow/react-components";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -83,7 +83,7 @@ makeLiveEditStory(WithCloseButton, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@servicenow/react-components";
+import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -129,7 +129,7 @@ makeLiveEditStory(Positioned, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Popover, PopoverContent, PopoverTrigger } from "@servicenow/react-components";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (

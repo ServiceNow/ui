@@ -1,4 +1,4 @@
-import type { WidgetContext } from "@servicenow/core-components";
+import type { WidgetContext } from "@servicenow/nui-core";
 import type { Meta, StoryObj } from "@storybook/react";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
@@ -50,7 +50,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { FieldWrapper, Input } from "@servicenow/react-components";
+import { FieldWrapper, Input } from "@servicenow/nui-react";
 
 const ctx = {
   name: "short_description",
@@ -97,7 +97,7 @@ makeLiveEditStory(WithHint, {
 	availableImports,
 	code: `
 import React from "react";
-import { FieldWrapper, Input } from "@servicenow/react-components";
+import { FieldWrapper, Input } from "@servicenow/nui-react";
 
 const ctx = {
   name: "assignment_group",
@@ -143,7 +143,7 @@ makeLiveEditStory(Required, {
 	availableImports,
 	code: `
 import React from "react";
-import { FieldWrapper, Input } from "@servicenow/react-components";
+import { FieldWrapper, Input } from "@servicenow/nui-react";
 
 const ctx = {
   name: "short_description",
@@ -186,7 +186,7 @@ makeLiveEditStory(ReadOnlyRequired, {
 	availableImports,
 	code: `
 import React from "react";
-import { FieldWrapper, Input } from "@servicenow/react-components";
+import { FieldWrapper, Input } from "@servicenow/nui-react";
 
 const ctx = {
   name: "short_description",
@@ -231,7 +231,7 @@ makeLiveEditStory(WithoutLabel, {
 	availableImports,
 	code: `
 import React from "react";
-import { FieldWrapper } from "@servicenow/react-components";
+import { FieldWrapper } from "@servicenow/nui-react";
 
 const ctx = {
   name: "active",

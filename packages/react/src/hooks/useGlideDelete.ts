@@ -24,7 +24,7 @@ import {
 	readSessionMessages,
 	toGlideWriteError,
 	type ValidationFormMessage,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useCallback, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 

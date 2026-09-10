@@ -21,7 +21,7 @@ import {
 	type DataLookupField,
 	runDataLookup,
 	serializeFormFields,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useCallback, useMemo } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 

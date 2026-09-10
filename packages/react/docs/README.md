@@ -1,4 +1,4 @@
-# `@servicenow/react-components` docs
+# `@servicenow/nui-react` docs
 
 One page per component, hook, and utility. Each has a worked example that is
 typechecked against the source, a props table generated from it, and notes on when
@@ -78,8 +78,8 @@ things yourself.
 Every component is importable two ways:
 
 ```ts
-import { Button } from "@servicenow/react-components/Button"; // with CSS
-import { Button } from "@servicenow/react-components/unstyled/Button"; // without
+import { Button } from "@servicenow/nui-react/Button"; // with CSS
+import { Button } from "@servicenow/nui-react/unstyled/Button"; // without
 ```
 
 The styled entry adds a CSS side-effect import; the unstyled one is the same

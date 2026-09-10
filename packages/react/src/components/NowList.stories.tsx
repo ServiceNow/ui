@@ -106,7 +106,7 @@ const liveSnippet = `
 // Table mode — fetches live rows via \`storybook dev\`'s /api proxy.
 
 import React from "react";
-import { NowList } from "@servicenow/react-components";
+import { NowList } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -119,7 +119,7 @@ const dataSnippet = `
 // Data mode (BYO) — supply records + columns directly, no live instance required.
 
 import React from "react";
-import { NowList } from "@servicenow/react-components";
+import { NowList } from "@servicenow/nui-react";
 
 ${inlineRecords}
 
@@ -163,7 +163,7 @@ makeLiveEditStory(AutoColumns, {
 	availableImports,
 	code: `
 import React from "react";
-import { NowList } from "@servicenow/react-components";
+import { NowList } from "@servicenow/nui-react";
 
 ${inlineRecords}
 
@@ -196,7 +196,7 @@ makeLiveEditStory(Grouped, {
 	availableImports,
 	code: `
 import React from "react";
-import { NowList } from "@servicenow/react-components";
+import { NowList } from "@servicenow/nui-react";
 
 ${inlineRecords}
 
@@ -232,7 +232,7 @@ makeLiveEditStory(Empty, {
 	availableImports,
 	code: `
 import React from "react";
-import { NowList } from "@servicenow/react-components";
+import { NowList } from "@servicenow/nui-react";
 
 ${inlineColumns}
 

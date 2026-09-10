@@ -26,7 +26,7 @@ function parseArgs(argv) {
 
 const [command, ...rest] = process.argv.slice(2);
 const opts = parseArgs(rest);
-const suite = opts.suite || "react-components";
+const suite = opts.suite || "nui-react";
 const skillConfig = config.skills[suite];
 
 if (!skillConfig) {
@@ -86,6 +86,6 @@ switch (command) {
 
 	default:
 		console.log(`Usage:
-  node cli.js run [--suite react-components] [--prompts 1,2] [--dry-run] [--baseline none] [--skip-interaction]
+  node cli.js run [--suite nui-react] [--prompts 1,2] [--dry-run] [--baseline none] [--skip-interaction]
   node cli.js grade-fixture --file <component.tsx> [--prompt <id>] [--skip-interaction]`);
 }

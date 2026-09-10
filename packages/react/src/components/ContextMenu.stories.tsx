@@ -62,7 +62,7 @@ import {
   ContextMenuLabel,
   ContextMenuItem,
   ContextMenuSeparator,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -125,7 +125,7 @@ import {
   ContextMenuSub,
   ContextMenuSubTrigger,
   ContextMenuSubContent,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (

@@ -66,7 +66,7 @@ import {
   DialogFooter,
   DialogClose,
   Button,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -136,7 +136,7 @@ import {
   DialogFooter,
   DialogClose,
   Button,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -202,7 +202,7 @@ import {
   DialogFooter,
   DialogClose,
   Button,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (

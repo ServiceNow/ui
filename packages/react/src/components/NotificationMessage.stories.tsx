@@ -25,7 +25,7 @@ makeLiveEditStory(Neutral, {
 	availableImports,
 	code: `
 import React from "react";
-import { NotificationMessage } from "@servicenow/react-components";
+import { NotificationMessage } from "@servicenow/nui-react";
 
 export default function Story() {
   return <NotificationMessage>Linked tasks were reassigned.</NotificationMessage>;

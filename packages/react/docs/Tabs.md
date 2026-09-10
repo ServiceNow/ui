@@ -8,7 +8,7 @@ import {
 	TabsContent,
 	TabsList,
 	TabsTrigger,
-} from "@servicenow/react-components/Tabs";
+} from "@servicenow/nui-react/Tabs";
 ```
 
 ## When to use
@@ -32,7 +32,7 @@ import {
 	TabsContent,
 	TabsList,
 	TabsTrigger,
-} from "@servicenow/react-components/Tabs";
+} from "@servicenow/nui-react/Tabs";
 
 export default function Example() {
 	return (

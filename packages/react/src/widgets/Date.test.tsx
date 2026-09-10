@@ -1,4 +1,4 @@
-import type { WidgetContext } from "@servicenow/core-components";
+import type { WidgetContext } from "@servicenow/nui-core";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { dateWidget } from "./Date";

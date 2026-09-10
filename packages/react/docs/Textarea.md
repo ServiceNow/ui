@@ -3,7 +3,7 @@
 A multi-line text field.
 
 ```ts
-import { Textarea } from "@servicenow/react-components/Textarea";
+import { Textarea } from "@servicenow/nui-react/Textarea";
 ```
 
 ## When to use
@@ -20,8 +20,8 @@ display everywhere the value is shown later.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Textarea.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Textarea.example.tsx -->
 ```tsx
-import { Field } from "@servicenow/react-components/Input";
-import { Textarea } from "@servicenow/react-components/Textarea";
+import { Field } from "@servicenow/nui-react/Input";
+import { Textarea } from "@servicenow/nui-react/Textarea";
 import { useState } from "react";
 
 const LIMIT = 400;

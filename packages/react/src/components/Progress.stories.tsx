@@ -28,7 +28,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Progress value={45} />;
@@ -48,7 +48,7 @@ makeLiveEditStory(Complete, {
 	availableImports,
 	code: `
 import React from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Progress value={100} />;
@@ -68,7 +68,7 @@ makeLiveEditStory(Indeterminate, {
 	availableImports,
 	code: `
 import React from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 // A null value is treated as 0% but marks the track as indeterminate
 // (data-state="indeterminate") for styling/animation hooks.
@@ -90,7 +90,7 @@ makeLiveEditStory(Positive, {
 	availableImports,
 	code: `
 import React from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Progress value={60} tone="positive" />;
@@ -110,7 +110,7 @@ makeLiveEditStory(Caution, {
 	availableImports,
 	code: `
 import React from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Progress value={60} tone="caution" />;
@@ -130,7 +130,7 @@ makeLiveEditStory(Negative, {
 	availableImports,
 	code: `
 import React from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Progress value={60} tone="negative" />;
@@ -181,7 +181,7 @@ makeLiveEditStory(Animated, {
 	availableImports,
 	code: `
 import React, { useEffect, useState } from "react";
-import { Progress } from "@servicenow/react-components";
+import { Progress } from "@servicenow/nui-react";
 
 export default function Story() {
   const [value, setValue] = useState(0);

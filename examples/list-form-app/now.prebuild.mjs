@@ -10,7 +10,7 @@ import cssInline from "./scripts/rollup-css-inline.mjs";
 /**
  * Prebuild step: rolls the client HTML/TSX into static-content/ before
  * now-sdk packs the rest of the application. The client imports NowList +
- * NowForm from `@servicenow/react-components`, so rollup bundles
+ * NowForm from `@servicenow/nui-react`, so rollup bundles
  * the published package's components into this UI page.
  */
 export default async ({

@@ -1,4 +1,4 @@
-import type { WidgetContext } from "@servicenow/core-components";
+import type { WidgetContext } from "@servicenow/nui-core";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {

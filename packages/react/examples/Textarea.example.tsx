@@ -1,5 +1,5 @@
-import { Field } from "@servicenow/react-components/Input";
-import { Textarea } from "@servicenow/react-components/Textarea";
+import { Field } from "@servicenow/nui-react/Input";
+import { Textarea } from "@servicenow/nui-react/Textarea";
 import { useState } from "react";
 
 const LIMIT = 400;

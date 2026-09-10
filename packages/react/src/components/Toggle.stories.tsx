@@ -30,7 +30,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Toggle } from "@servicenow/react-components";
+import { Toggle } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Toggle>Bold</Toggle>;
@@ -50,7 +50,7 @@ makeLiveEditStory(Pressed, {
 	availableImports,
 	code: `
 import React from "react";
-import { Toggle } from "@servicenow/react-components";
+import { Toggle } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Toggle defaultPressed>Bold</Toggle>;
@@ -70,7 +70,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Toggle } from "@servicenow/react-components";
+import { Toggle } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Toggle disabled>Bold</Toggle>;
@@ -103,7 +103,7 @@ makeLiveEditStory(Group, {
 	availableImports,
 	code: `
 import React from "react";
-import { ToggleGroup, ToggleGroupItem } from "@servicenow/react-components";
+import { ToggleGroup, ToggleGroupItem } from "@servicenow/nui-react";
 
 export default function Story() {
   return (

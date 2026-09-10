@@ -3,20 +3,18 @@
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		// The examples are what consumers write, so they resolve
-		// `@servicenow/react-components/*` — mapped here onto `src` so they
+		// `@servicenow/nui-react/*` — mapped here onto `src` so they
 		// typecheck against the working tree instead of the last build. The map
 		// mirrors the entry points in `tsup.config.ts`; longest prefix wins.
 		"paths": {
-			"@servicenow/react-components": ["../src/index.ts"],
-			"@servicenow/react-components/unstyled": ["../src/unstyled.ts"],
-			"@servicenow/react-components/unstyled/*": [
-				"../src/components/unstyled/*"
-			],
-			"@servicenow/react-components/hooks/*": ["../src/hooks/*"],
-			"@servicenow/react-components/cx": ["../src/lib/cx.ts"],
-			"@servicenow/react-components/registry": ["../src/registry.ts"],
-			"@servicenow/react-components/widgets": ["../src/widgets/index.ts"],
-			"@servicenow/react-components/*": ["../src/components/*"]
+			"@servicenow/nui-react": ["../src/index.ts"],
+			"@servicenow/nui-react/unstyled": ["../src/unstyled.ts"],
+			"@servicenow/nui-react/unstyled/*": ["../src/components/unstyled/*"],
+			"@servicenow/nui-react/hooks/*": ["../src/hooks/*"],
+			"@servicenow/nui-react/cx": ["../src/lib/cx.ts"],
+			"@servicenow/nui-react/registry": ["../src/registry.ts"],
+			"@servicenow/nui-react/widgets": ["../src/widgets/index.ts"],
+			"@servicenow/nui-react/*": ["../src/components/*"]
 		}
 	},
 	"include": ["**/*.tsx", "../src/css.d.ts"]

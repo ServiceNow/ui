@@ -6,7 +6,7 @@ import {
 	NavigationMenuList,
 	NavigationMenuTrigger,
 	NavigationMenuViewport,
-} from "@servicenow/react-components/NavigationMenu";
+} from "@servicenow/nui-react/NavigationMenu";
 
 export default function Example() {
 	return (

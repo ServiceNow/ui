@@ -34,9 +34,8 @@ vi.mock("../hooks/useGlideActions", () => ({
 
 // Keep the real core (walkSchema, serializeFormFields, …) but stub the calls
 // that would hit the network — UI-action execution and data-lookup recompute.
-vi.mock("@servicenow/core-components", async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import("@servicenow/core-components")>();
+vi.mock("@servicenow/nui-core", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
 	return {
 		...actual,
 		executeFormAction: vi.fn().mockResolvedValue({}),
@@ -51,7 +50,7 @@ import {
 	type LoadGlideFormResult,
 	runDataLookup,
 	type WidgetContext,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useGlideActions } from "../hooks/useGlideActions";
 import { useGlideDelete } from "../hooks/useGlideDelete";
 import { useGlideForm } from "../hooks/useGlideForm";

@@ -1,5 +1,5 @@
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -10,7 +10,7 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@servicenow/react-components/DropdownMenu";
+} from "@servicenow/nui-react/DropdownMenu";
 import { useState } from "react";
 
 export default function Example() {

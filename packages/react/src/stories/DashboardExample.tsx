@@ -8,7 +8,7 @@
  * `?raw` import), the source shown in Storybook's live code editor. See
  * Examples.stories.tsx for how the two are wired together.
  */
-import type { ListRecord } from "@servicenow/core-components";
+import type { ListRecord } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useState } from "react";
 import {

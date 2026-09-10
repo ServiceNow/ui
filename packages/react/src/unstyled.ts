@@ -1,5 +1,5 @@
 /**
- * Public API of `@servicenow/react-components/unstyled`.
+ * Public API of `@servicenow/nui-react/unstyled`.
  *
  * Re-exports every component without CSS side effects — consumers
  * bring their own styles.
@@ -21,7 +21,7 @@ export type {
 	UISchema,
 	WidgetContext,
 	WidgetEntry,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 export {
 	hasOptions,
 	hintOf,
@@ -34,7 +34,7 @@ export {
 	matchUiWidget,
 	optionsOf,
 	placeholderOf,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 export * from "./components/unstyled/Accordion";
 export * from "./components/unstyled/AlertDialog";
 export * from "./components/unstyled/Avatar";

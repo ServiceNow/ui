@@ -13,7 +13,7 @@
  *   4. JSON Schema defaults
  */
 
-import type { UIOptions, WidgetContext } from "@servicenow/core-components";
+import type { UIOptions, WidgetContext } from "@servicenow/nui-core";
 import type { ReactNode } from "react";
 
 /**

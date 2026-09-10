@@ -6,7 +6,7 @@
  * Table-mode presets are adapted to schema mode using the same schema/ui/data.
  */
 
-import type { ListRecord, UISchema } from "@servicenow/core-components";
+import type { ListRecord, UISchema } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import type { NowListColumn } from "../components/NowList";
 

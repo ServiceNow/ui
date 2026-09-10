@@ -3,7 +3,7 @@
 A small inline label for status, counts, or categories.
 
 ```ts
-import { Badge } from "@servicenow/react-components/Badge";
+import { Badge } from "@servicenow/nui-react/Badge";
 ```
 
 ## When to use
@@ -20,7 +20,7 @@ never interactive.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Badge.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Badge.example.tsx -->
 ```tsx
-import { Badge } from "@servicenow/react-components/Badge";
+import { Badge } from "@servicenow/nui-react/Badge";
 
 export default function Example() {
 	return (

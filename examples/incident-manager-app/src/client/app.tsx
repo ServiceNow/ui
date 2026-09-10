@@ -5,7 +5,7 @@ import {
 	type ListRecord,
 	NowList,
 	type NowListColumn,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 import { useState } from "react";
 import DeleteIncidentButton from "./components/DeleteIncidentButton";
 import IncidentFormDialog from "./components/IncidentFormDialog";

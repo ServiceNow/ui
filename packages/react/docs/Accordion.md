@@ -8,7 +8,7 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@servicenow/react-components/Accordion";
+} from "@servicenow/nui-react/Accordion";
 ```
 
 ## When to use
@@ -30,7 +30,7 @@ import {
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "@servicenow/react-components/Accordion";
+} from "@servicenow/nui-react/Accordion";
 
 export default function Example() {
 	return (

@@ -1,5 +1,5 @@
 /**
- * Vite aliases mapping the public `@servicenow/react-components/*` specifiers
+ * Vite aliases mapping the public `@servicenow/nui-react/*` specifiers
  * onto this package's own `src`.
  *
  * The files in `examples/` are what a consumer writes, so they import the
@@ -41,7 +41,7 @@ export function examplesAlias(): Array<{ find: RegExp; replacement: string }> {
 	return (
 		Object.entries(paths)
 			// Longest pattern first: Vite takes the first alias that matches, and
-			// `@servicenow/react-components/*` matches `.../hooks/useGlideForm`
+			// `@servicenow/nui-react/*` matches `.../hooks/useGlideForm`
 			// too — the more specific entry has to be tried before it.
 			.sort(([a], [b]) => b.length - a.length)
 			.map(([pattern, targets]) => ({

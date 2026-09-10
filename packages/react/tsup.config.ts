@@ -144,7 +144,7 @@ const shared = {
 		"react",
 		"react-dom",
 		"react/jsx-runtime",
-		"@servicenow/core-components",
+		"@servicenow/nui-core",
 
 		// All Radix primitive packages stay external so consumers resolve a
 		// single copy from their own node_modules (avoids duplicate React

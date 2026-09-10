@@ -3,7 +3,7 @@
 A record list styled like the ServiceNow Workspace list.
 
 ```ts
-import { NowList } from "@servicenow/react-components/NowList";
+import { NowList } from "@servicenow/nui-react/NowList";
 ```
 
 ## When to use
@@ -22,8 +22,8 @@ be passed. This mirrors [NowForm](./NowForm.md)'s two modes.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowList.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/NowList.example.tsx -->
 ```tsx
-import { Badge } from "@servicenow/react-components/Badge";
-import { NowList } from "@servicenow/react-components/NowList";
+import { Badge } from "@servicenow/nui-react/Badge";
+import { NowList } from "@servicenow/nui-react/NowList";
 
 export default function Example() {
 	return (
@@ -210,7 +210,7 @@ All four exist in both modes; the difference is only where the work happens.
 
 Table mode only. The toolbar's gear icon opens "Edit columns", an
 Available/Selected transfer list — every field on the table (fetched via
-`fetchAvailableColumns` from `@servicenow/core-components`) on the left, the
+`fetchAvailableColumns` from `@servicenow/nui-core`) on the left, the
 columns currently shown on the right. The search box above filters both lists
 at once, with a clear button once it has text. Click (Ctrl/Cmd- or
 Shift-click for multiple) an item and use the `>`/`<` buttons to move it

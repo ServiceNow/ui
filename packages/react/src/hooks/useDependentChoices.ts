@@ -22,7 +22,7 @@ import {
 	getDependentField,
 	type Option,
 	optionsOf,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";

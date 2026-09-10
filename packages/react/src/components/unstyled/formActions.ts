@@ -123,7 +123,7 @@ export type FormMode = "create" | "edit" | "readonly" | "display";
 
 /**
  * Inputs for {@link buildDefaultActions} — internal to this package (not
- * exported from `@servicenow/react-components`). Configure the defaults
+ * exported from `@servicenow/nui-react`). Configure the defaults
  * through `<NowForm actions>` instead.
  *
  * @internal
@@ -162,7 +162,7 @@ export type DefaultActionOptions = {
 
 /**
  * Build the default action set for the current form — `<NowForm>`'s own
- * implementation detail, not exported from `@servicenow/react-components`.
+ * implementation detail, not exported from `@servicenow/nui-react`.
  * Returns, in order:
  *
  *   - Save  — primary submit action, only when a save is wired.

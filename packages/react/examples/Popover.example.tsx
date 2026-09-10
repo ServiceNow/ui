@@ -1,12 +1,12 @@
 import { MixerHorizontalIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
-import { Field, Input } from "@servicenow/react-components/Input";
+import { Button } from "@servicenow/nui-react/Button";
+import { Field, Input } from "@servicenow/nui-react/Input";
 import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
 	PopoverTrigger,
-} from "@servicenow/react-components/Popover";
+} from "@servicenow/nui-react/Popover";
 
 export default function Example() {
 	return (

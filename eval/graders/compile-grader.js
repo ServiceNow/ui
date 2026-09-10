@@ -5,9 +5,9 @@ import { join, resolve } from "node:path";
  * Deterministic compile gate.
  *
  * Writes the generated component to a scratch file and runs a real `vite build`
- * over it. The key move: `@servicenow/react-components` is aliased to the local
+ * over it. The key move: `@servicenow/nui-react` is aliased to the local
  * package `src/index.ts`, so generated code that does
- *   import { NowForm } from "@servicenow/react-components"
+ *   import { NowForm } from "@servicenow/nui-react"
  * resolves against the un-published workspace package — no `npm publish`, no
  * registry, no `pnpm link`. React / Radix / other workspace packages stay
  * external (resolved from the react package's own node_modules) to keep the
@@ -43,16 +43,16 @@ export async function gradeCompile(
 			root: dir,
 			logLevel: "silent",
 			resolve: {
-				alias: { "@servicenow/react-components": libEntry },
+				alias: { "@servicenow/nui-react": libEntry },
 			},
 			build: {
 				write: false,
 				lib: { entry: entryFile, formats: ["es"], fileName: "out" },
 				rollupOptions: {
-					// Keep bare deps external; the react-components alias resolves to an
+					// Keep bare deps external; the nui-react alias resolves to an
 					// absolute path so it stays internal and its named exports get checked.
 					external: (id) =>
-						/^[^./]/.test(id) && !id.startsWith("@servicenow/react-components"),
+						/^[^./]/.test(id) && !id.startsWith("@servicenow/nui-react"),
 					onwarn(warning, warn) {
 						if (
 							warning.code === "MISSING_EXPORT" ||

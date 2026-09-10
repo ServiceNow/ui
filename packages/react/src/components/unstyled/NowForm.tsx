@@ -24,7 +24,7 @@
  *     Customize it via `actions.submit`.
  */
 
-import type { FormActionRecord, UIOptions } from "@servicenow/core-components";
+import type { FormActionRecord, UIOptions } from "@servicenow/nui-core";
 import {
 	createValidationEngine,
 	customFieldRule,
@@ -45,7 +45,7 @@ import {
 	type ValidationResult,
 	walkSchema,
 	withOptions,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import {
 	Children,

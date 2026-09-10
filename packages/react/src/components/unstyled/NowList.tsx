@@ -83,7 +83,7 @@ import {
 	type ListRecord,
 	recordMatchesFilters,
 	saveListColumns,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
 import { cx } from "../../lib/cx";
@@ -308,7 +308,7 @@ export type NowListTableProps = NowListCommonProps & {
 	 * `columns` prop still wins over whatever was selected — update it here if
 	 * you want the new selection to render.
 	 *
-	 * `fetchAvailableColumns` from `@servicenow/core-components` fetches the
+	 * `fetchAvailableColumns` from `@servicenow/nui-core` fetches the
 	 * same field list, for building a custom picker.
 	 */
 	onColumnsChange?: (

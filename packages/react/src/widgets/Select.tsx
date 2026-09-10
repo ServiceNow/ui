@@ -1,10 +1,10 @@
-import type { Tester } from "@servicenow/core-components";
+import type { Tester } from "@servicenow/nui-core";
 import {
 	hasOptions,
 	isDisabled,
 	isReadOnly,
 	placeholderOf,
-} from "@servicenow/core-components";
+} from "@servicenow/nui-core";
 import { useContext } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { FormContext } from "../components/unstyled/FormContext";

@@ -3,7 +3,7 @@
 A clickable action, with variants for how much weight it should carry.
 
 ```ts
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 ```
 
 ## When to use
@@ -21,7 +21,7 @@ and screen-reader users, who expect Enter on a link and Space on a button.
 <!-- The below code snippet is automatically added from ../examples/Button.example.tsx -->
 ```tsx
 import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/react-components/Button";
+import { Button } from "@servicenow/nui-react/Button";
 
 export default function Example() {
 	return (

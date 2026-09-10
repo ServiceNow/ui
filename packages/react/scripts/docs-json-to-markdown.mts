@@ -39,7 +39,7 @@ import {
 	summaryOf,
 } from "../../../scripts/docs-markdown-lib.mts";
 
-const OWN_PACKAGE = "@servicenow/react-components";
+const OWN_PACKAGE = "@servicenow/nui-react";
 const TYPEDOC_DIR = "./docs/typedoc";
 const OUTPUT_DIR = "./docs/generated";
 

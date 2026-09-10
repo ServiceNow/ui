@@ -8,14 +8,14 @@
  * + base path.
  */
 
-import type { ListRecord } from "@servicenow/core-components";
-import type { ButtonProps } from "@servicenow/react-components/unstyled/Button";
+import type { ListRecord } from "@servicenow/nui-core";
+import type { ButtonProps } from "@servicenow/nui-react/unstyled/Button";
 import type {
 	FormDirtyValue,
 	NowFormActionsProps,
 	NowFormProps,
-} from "@servicenow/react-components/unstyled/NowForm";
-import type { NowListProps } from "@servicenow/react-components/unstyled/NowList";
+} from "@servicenow/nui-react/unstyled/NowForm";
+import type { NowListProps } from "@servicenow/nui-react/unstyled/NowList";
 import { type ComponentType, type ReactNode, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AppHeader } from "./app-header";

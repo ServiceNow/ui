@@ -59,7 +59,7 @@ export function extractCode(llmResponse) {
 function looksLikeReact(code) {
 	return (
 		/from\s+['"]react['"]/.test(code) ||
-		/@servicenow\/react-components/.test(code) ||
+		/@servicenow\/nui-react/.test(code) ||
 		/export\s+(default\s+)?function\s+\w+/.test(code) ||
 		/<[A-Z][A-Za-z0-9]*[\s/>]/.test(code) // JSX element
 	);

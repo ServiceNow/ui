@@ -1,13 +1,13 @@
-import type { WidgetContext } from "@servicenow/core-components";
-import { FieldWrapper } from "@servicenow/react-components/FieldWrapper";
-import { useDependentChoices } from "@servicenow/react-components/hooks/useDependentChoices";
+import type { WidgetContext } from "@servicenow/nui-core";
+import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
+import { useDependentChoices } from "@servicenow/nui-react/hooks/useDependentChoices";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/react-components/Select";
+} from "@servicenow/nui-react/Select";
 
 /**
  * A choice widget that stays in sync with its controlling field — pick a new

@@ -3,7 +3,7 @@
 A rule between groups of content.
 
 ```ts
-import { Separator } from "@servicenow/react-components/Separator";
+import { Separator } from "@servicenow/nui-react/Separator";
 ```
 
 ## When to use
@@ -20,7 +20,7 @@ genuinely distinct and the layout is dense.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Separator.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Separator.example.tsx -->
 ```tsx
-import { Separator } from "@servicenow/react-components/Separator";
+import { Separator } from "@servicenow/nui-react/Separator";
 
 export default function Example() {
 	return (

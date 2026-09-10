@@ -4,7 +4,7 @@ A single-line text field, plus the `Field` wrapper that gives it a label, hint,
 and error.
 
 ```ts
-import { Field, Input } from "@servicenow/react-components/Input";
+import { Field, Input } from "@servicenow/nui-react/Input";
 ```
 
 ## When to use
@@ -24,7 +24,7 @@ for custom widgets.
 <!-- The below code snippet is automatically added from ../examples/Input.example.tsx -->
 ```tsx
 import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
-import { Field, Input } from "@servicenow/react-components/Input";
+import { Field, Input } from "@servicenow/nui-react/Input";
 import { useState } from "react";
 
 export default function Example() {

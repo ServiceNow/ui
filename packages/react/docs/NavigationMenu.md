@@ -11,7 +11,7 @@ import {
 	NavigationMenuList,
 	NavigationMenuTrigger,
 	NavigationMenuViewport,
-} from "@servicenow/react-components/NavigationMenu";
+} from "@servicenow/nui-react/NavigationMenu";
 ```
 
 ## When to use
@@ -36,7 +36,7 @@ import {
 	NavigationMenuList,
 	NavigationMenuTrigger,
 	NavigationMenuViewport,
-} from "@servicenow/react-components/NavigationMenu";
+} from "@servicenow/nui-react/NavigationMenu";
 
 export default function Example() {
 	return (

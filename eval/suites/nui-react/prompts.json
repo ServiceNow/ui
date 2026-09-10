@@ -4,9 +4,9 @@
 			"id": 1,
 			"name": "byo-schema-form",
 			"difficulty": "simple",
-			"text": "Build a React component that renders a form for editing an incident. Use NowForm from @servicenow/react-components in schema (BYO) mode with an inline JSON Schema that has a required string field `short_description` and a string field `description`. Seed initial values with defaultData. Wire an onSubmit handler so the Save button renders. Export the component as the default export. Do not fetch from a Glide table.",
+			"text": "Build a React component that renders a form for editing an incident. Use NowForm from @servicenow/nui-react in schema (BYO) mode with an inline JSON Schema that has a required string field `short_description` and a string field `description`. Seed initial values with defaultData. Wire an onSubmit handler so the Save button renders. Export the component as the default export. Do not fetch from a Glide table.",
 			"assertions": [
-				"Imports NowForm from \"@servicenow/react-components\"",
+				"Imports NowForm from \"@servicenow/nui-react\"",
 				"Passes a JSON Schema object via the `schema` prop (schema/BYO mode), not `table`/`sysId`",
 				"Provides initial values via `defaultData` (uncontrolled) or `data`+`onChange` (controlled)",
 				"Wires an onSubmit handler (in schema/BYO mode the Save button only renders when a save is wired)",
@@ -19,9 +19,9 @@
 			"id": 2,
 			"name": "nowlist-columns",
 			"difficulty": "simple",
-			"text": "Build a React component that renders a NowList from @servicenow/react-components in data (BYO) mode, showing an in-memory array of 3 incident records with columns for `number` and `short_description`. Do not fetch from Glide. Export the component as the default export.",
+			"text": "Build a React component that renders a NowList from @servicenow/nui-react in data (BYO) mode, showing an in-memory array of 3 incident records with columns for `number` and `short_description`. Do not fetch from Glide. Export the component as the default export.",
 			"assertions": [
-				"Imports NowList from \"@servicenow/react-components\"",
+				"Imports NowList from \"@servicenow/nui-react\"",
 				"Passes an explicit array of records via the `records` prop (no Glide fetch / no useGlideList / no `table` prop)",
 				"Each record uses the ListRecord shape: a `sysId` and a `fields` map whose values are `{ value, displayValue }` objects — NOT flat `{ number, short_description }` properties",
 				"Defines columns as `{ field, label }` for `number` and `short_description`",
@@ -35,7 +35,7 @@
 			"difficulty": "medium",
 			"text": "Build a React component using NowForm in schema (BYO) mode. The schema has fields `priority` (string) and `assigned_to` (string). Use a UI schema to render `priority` as a select with the options Low, Medium, High. Provide a custom submitLabel of \"Update incident\" and wire an onSubmit handler so the button renders. Export the component as the default export.",
 			"assertions": [
-				"Imports NowForm from \"@servicenow/react-components\"",
+				"Imports NowForm from \"@servicenow/nui-react\"",
 				"Uses schema (BYO) mode with a `schema` prop",
 				"Supplies a `ui` schema that targets the `priority` field (e.g. fields.priority with a ui:widget/select hint)",
 				"Sets submitLabel to \"Update incident\" and wires onSubmit so the submit button renders",

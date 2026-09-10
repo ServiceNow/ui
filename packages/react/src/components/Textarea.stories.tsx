@@ -25,7 +25,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Textarea } from "@servicenow/react-components";
+import { Textarea } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Textarea placeholder="Type here..." rows={4} />;
@@ -41,7 +41,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Textarea } from "@servicenow/react-components";
+import { Textarea } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -59,7 +59,7 @@ makeLiveEditStory(Invalid, {
 	availableImports,
 	code: `
 import React from "react";
-import { Textarea } from "@servicenow/react-components";
+import { Textarea } from "@servicenow/nui-react";
 
 export default function Story() {
   return <Textarea defaultValue="Too short" rows={4} invalid />;
@@ -79,7 +79,7 @@ makeLiveEditStory(WithDefaultValue, {
 	availableImports,
 	code: `
 import React from "react";
-import { Textarea } from "@servicenow/react-components";
+import { Textarea } from "@servicenow/nui-react";
 
 export default function Story() {
   return (

@@ -55,11 +55,11 @@ function listInteractionTestStories(dir: string): string[] {
 
 const typePackages = [
 	{
-		name: "@servicenow/react-components",
+		name: "@servicenow/nui-react",
 		dir: resolve(import.meta.dirname, "../dist"),
 	},
 	{
-		name: "@servicenow/core-components",
+		name: "@servicenow/nui-core",
 		dir: resolve(import.meta.dirname, "../../core/dist"),
 	},
 ];

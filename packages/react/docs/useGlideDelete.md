@@ -3,7 +3,7 @@
 Deletes a record through the Glide record API.
 
 ```ts
-import { useGlideDelete } from "@servicenow/react-components/hooks/useGlideDelete";
+import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
 ```
 
 ```ts
@@ -33,9 +33,9 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@servicenow/react-components/AlertDialog";
-import { Button } from "@servicenow/react-components/Button";
-import { useGlideDelete } from "@servicenow/react-components/hooks/useGlideDelete";
+} from "@servicenow/nui-react/AlertDialog";
+import { Button } from "@servicenow/nui-react/Button";
+import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
 
 export default function Example({
 	sysId,

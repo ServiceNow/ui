@@ -41,7 +41,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/react-components";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -79,7 +79,7 @@ makeLiveEditStory(WithoutArrow, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/react-components";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -119,7 +119,7 @@ makeLiveEditStory(Positioned, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/react-components";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -159,7 +159,7 @@ makeLiveEditStory(FastDelay, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/react-components";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@servicenow/nui-react";
 
 export default function Story() {
   return (

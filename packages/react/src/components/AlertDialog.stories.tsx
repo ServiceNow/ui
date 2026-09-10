@@ -69,7 +69,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
   Button,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (
@@ -141,7 +141,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
   Button,
-} from "@servicenow/react-components";
+} from "@servicenow/nui-react";
 
 export default function Story() {
   return (

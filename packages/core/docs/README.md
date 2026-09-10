@@ -1,11 +1,11 @@
-# `@servicenow/core-components` docs
+# `@servicenow/nui-core` docs
 
 One page per topic. Function signatures and type tables are generated from
 source via TypeDoc — see `../scripts/docs-json-to-markdown.mts` — so they
 can't drift the way a hand-transcribed reference can.
 
-This is the surface meant for a `@servicenow/react-components` app that
-also imports `@servicenow/core-components` directly — to customize
+This is the surface meant for a `@servicenow/nui-react` app that
+also imports `@servicenow/nui-core` directly — to customize
 `NowForm`'s field widgets, add validation rules, or build a custom list
 filter row. Lower-level plumbing (wire-format helpers, transport internals,
 duplicate/legacy exports) is intentionally left out of this reference; it

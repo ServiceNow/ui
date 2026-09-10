@@ -16,7 +16,7 @@
  * otherwise.
  */
 
-import type { WidgetContext } from "@servicenow/core-components";
+import type { WidgetContext } from "@servicenow/nui-core";
 import type { Key } from "ink";
 import type { ReactNode } from "react";
 

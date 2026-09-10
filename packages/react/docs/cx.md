@@ -3,7 +3,7 @@
 Join class names, dropping the falsy ones.
 
 ```ts
-import { cx } from "@servicenow/react-components/cx";
+import { cx } from "@servicenow/nui-react/cx";
 ```
 
 ```ts
@@ -23,7 +23,7 @@ doesn't need to add `clsx` for the same few lines.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/cx.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/cx.example.tsx -->
 ```tsx
-import { cx } from "@servicenow/react-components/cx";
+import { cx } from "@servicenow/nui-react/cx";
 
 type RowProps = {
 	selected?: boolean;

@@ -1,19 +1,15 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/core-components", async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import("@servicenow/core-components")>();
+vi.mock("@servicenow/nui-core", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
 	return {
 		...actual,
 		runDataLookup: vi.fn(),
 	};
 });
 
-import {
-	type DataLookupField,
-	runDataLookup,
-} from "@servicenow/core-components";
+import { type DataLookupField, runDataLookup } from "@servicenow/nui-core";
 import { useDataLookup } from "./useDataLookup";
 
 // incident: impact + urgency drive the priority lookup; priority itself drives

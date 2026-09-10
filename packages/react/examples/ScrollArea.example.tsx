@@ -1,4 +1,4 @@
-import { ScrollArea } from "@servicenow/react-components/ScrollArea";
+import { ScrollArea } from "@servicenow/nui-react/ScrollArea";
 
 const notes = Array.from({ length: 24 }, (_, i) => ({
 	id: `note-${i}`,
