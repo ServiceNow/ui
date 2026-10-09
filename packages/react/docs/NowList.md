@@ -84,7 +84,7 @@ Props accepted in both modes.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, they're inferred — from the list layout in table mode, from the first row's fields in data mode. |
+| `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, they're inferred — from the list layout in table mode, from the first row's fields in data mode. In table mode this is the default layout: a selection the user saves in the "Edit columns" dialog replaces it (see `onColumnsChange`). |
 | `className` | `string` | No | - | Extra class on the list root. |
 | `caption` | `React.ReactNode` | No | - | Accessible list title, shown above the table. |
 | `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked or activated via keyboard. Makes rows interactive. |
@@ -97,13 +97,31 @@ Props accepted in both modes.
 
 Table-mode props: the list fetches its own rows for `table`, with server-side sorting, filtering, grouping, and pagination.
 
-Accepts every prop of `NowListCommonProps`.
+Also accepts every prop of `NowListCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. |
+| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. |
+| `defaultLimit` | `number` | No | `50` | Initial page size (rows per fetch). The "records per page" selector changes it thereafter. |
+| `fields` | `string[]` | No | - | Restrict fetched fields. Defaults to the `columns` fields (+ sys_id). |
+| `view` | `string` | No | - | List view whose layout (columns and labels) applies. Falls back to the platform default when omitted. |
+| `defaultSort` | `NowListSort` | No | - | Initial sort. Clicking a column header changes it (server-side). When omitted, the list follows the table's configured default order. |
+| `errorMessage` | `React.ReactNode` | No | - | Replaces the default "Couldn't load this list." when a load fails. The underlying failure is never rendered — it reaches you via `onError`. |
+| `onError` | `(event: ListErrorEvent) => void` | No | - | Called when a load fails, with the raw failure for logging or your own messaging. The list shows its own banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. With no handler attached, the failure is logged to the console so it isn't lost. |
+| `paginated` | `boolean` | No | `true` | Show the pager footer + page through results. |
+| `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. |
+| `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). By default NowList persists the selection (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself — `columns` then stays in control, so apply the new selection there if you want it to render. `fetchAvailableColumns` from `@servicenow/nui-core` fetches the same field list, for building a custom picker. |
 
 ### `NowListDataProps`
 
 Data-mode props: the consumer supplies the rows and owns fetching. Sorting, filtering, and grouping are applied client-side.
 
-Accepts every prop of `NowListCommonProps`.
+Also accepts every prop of `NowListCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `records` | `ListRecord[]` | Yes | - | Pre-fetched rows in `ListRecord` shape. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -137,11 +155,21 @@ Sort state: a field and direction.
 
 ### `NowListColumnsChangeEvent`
 
-Passed to `onColumnsChange` alongside the new column list. Call `preventDefault()` to skip NowList's default save (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`) and refetch. The default runs whenever `preventDefault()` isn't called, including when `onColumnsChange` itself is omitted.
+Passed to `onColumnsChange` alongside the new column list. Call `preventDefault()` to skip NowList's default save (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`), refetch, and re-render. The default runs whenever `preventDefault()` isn't called, including when `onColumnsChange` itself is omitted.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `preventDefault` | `() => void` | Yes | - | Skip the default save + refetch. |
+| `preventDefault` | `() => void` | Yes | - | Skip the default save, refetch and re-render. |
+
+### `ListErrorEvent`
+
+Passed to `onError`.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - | The table whose load failed. |
+| `error` | `string` | Yes | - | The raw failure from the data layer — diagnostic, not user-facing copy. |
+| `preventDefault` | `() => void` | Yes | - | Skip the list's own default error banner for this failure. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Columns
@@ -225,14 +253,18 @@ reflects it immediately:
 <NowList table="incident" view="itam_workspace" />
 ```
 
+This holds with an explicit `columns` prop too: `columns` is the default
+layout, and a saved selection replaces which columns render and in what order.
+A field that was already in `columns` keeps its definition (`render`, `width`,
+`align`, …); a field newly added from the dialog renders with the layout's
+label.
+
 Pass `onColumnsChange` to observe the change, or call `event.preventDefault()`
 to take over persistence yourself (e.g. to save it somewhere other than the
-platform's personalization store). Either way, an explicit `columns` prop
-still wins over whatever the dialog selected — update it in the callback if
-you want the new selection to actually render. A field that was already in
-`columns` keeps its existing definition (`render`, `width`, `align`, …) in
-`newColumns`; only a field newly added from the dialog gets a bare
-`{ field, label }`:
+platform's personalization store). Calling it also leaves `columns` in control,
+so apply the new selection there if you want it to render. The same rule
+applies to `newColumns`: a field already in `columns` arrives with its existing
+definition, and only a newly added one gets a bare `{ field, label }`:
 
 ```tsx
 <NowList

@@ -153,6 +153,18 @@ describe("NowList — data mode", () => {
 		expect(screen.getByText("Open Incidents")).toBeInTheDocument();
 	});
 
+	it("names the table with the caption", () => {
+		render(<NowList records={records} caption="Open Incidents" />);
+		expect(
+			screen.getByRole("table", { name: "Open Incidents" }),
+		).toBeInTheDocument();
+	});
+
+	it("leaves the table unlabelled when no caption is given", () => {
+		render(<NowList records={records} />);
+		expect(screen.getByRole("table")).not.toHaveAttribute("aria-labelledby");
+	});
+
 	it("does not render caption text when the caption prop is omitted", () => {
 		const { container } = render(<NowList records={records} />);
 		expect(container.querySelector(".ds-list__caption-text")).toBeNull();
@@ -315,9 +327,29 @@ describe("NowList — data mode", () => {
 	});
 
 	it("returns empty table header when records is empty and columns absent", () => {
-		render(<NowList records={[]} hideFilter />);
-		// empty state renders status div, not table
-		expect(screen.queryByRole("table")).toBeNull();
+		const { container } = render(<NowList records={[]} hideFilter />);
+		// The table stays so its headers keep saying what the list holds, matching
+		// the platform's own list; the empty message occupies a spanning row. With
+		// no columns there is nothing to put in a header row, and a `<tr>` needs at
+		// least one cell, so the header is dropped rather than left empty.
+		expect(screen.getByRole("table")).toBeInTheDocument();
+		expect(screen.getByText("No records.")).toBeInTheDocument();
+		expect(container.querySelector("thead")).toBeNull();
+	});
+
+	it("keeps the header row when columns are given but there are no records", () => {
+		render(
+			<NowList
+				records={[]}
+				columns={[{ field: "name", label: "Name" }]}
+				hideFilter
+			/>,
+		);
+		expect(screen.getByRole("table")).toBeInTheDocument();
+		expect(
+			screen.getByRole("columnheader", { name: "Name" }),
+		).toBeInTheDocument();
+		expect(screen.getByText("No records.")).toBeInTheDocument();
 	});
 
 	it("sets data-reference on cells that have a link value", () => {
@@ -426,16 +458,107 @@ describe("NowList — table mode", () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records: null }),
 		);
-		render(<NowList table="incident" />);
-		expect(screen.getByText(/loading/i)).toBeInTheDocument();
+		const { container } = render(<NowList table="incident" />);
+		// Two nodes say "Loading…" by design: the visible indicator and the
+		// live region that announces it.
+		expect(container.querySelector(".ds-list__status")).toHaveTextContent(
+			/loading/i,
+		);
+		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
+			/loading/i,
+		);
 	});
 
 	it("shows error status when error is set", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records: null, error: "Network failure" }),
 		);
 		render(<NowList table="incident" />);
-		expect(screen.getByText(/Network failure/)).toBeInTheDocument();
+		expect(screen.getByText("Couldn't load this list.")).toBeInTheDocument();
+		// The raw failure is diagnostic, so it never reaches the page.
+		expect(screen.queryByText(/Network failure/)).toBeNull();
+		log.mockRestore();
+	});
+
+	it("logs the raw failure when no onError handler is attached", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null, error: "Network failure" }),
+		);
+		render(<NowList table="incident" />);
+		// Nothing renders it any more, so dropping it silently would lose it.
+		expect(log).toHaveBeenCalledWith(
+			expect.stringContaining("Network failure"),
+		);
+		log.mockRestore();
+	});
+
+	it("passes the raw failure to onError instead of logging it", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		const onError = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null, error: "Network failure" }),
+		);
+		render(<NowList table="incident" onError={onError} />);
+		expect(onError).toHaveBeenCalledTimes(1);
+		expect(onError.mock.calls[0][0]).toMatchObject({
+			table: "incident",
+			error: "Network failure",
+		});
+		expect(log).not.toHaveBeenCalled();
+		log.mockRestore();
+	});
+
+	it("suppresses its own banner when onError calls preventDefault", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null, error: "Network failure" }),
+		);
+		render(
+			<NowList
+				table="incident"
+				caption="Live incidents"
+				onError={(event) => event.preventDefault()}
+			/>,
+		);
+		expect(screen.queryByText("Couldn't load this list.")).toBeNull();
+		// The caption stays, so the list still identifies itself.
+		expect(screen.getByText("Live incidents")).toBeInTheDocument();
+	});
+
+	it("uses errorMessage in place of the default copy", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null, error: "Network failure" }),
+		);
+		render(
+			<NowList table="incident" errorMessage="Incidents are unavailable." />,
+		);
+		expect(screen.getByText("Incidents are unavailable.")).toBeInTheDocument();
+		expect(screen.queryByText("Couldn't load this list.")).toBeNull();
+		log.mockRestore();
+	});
+
+	it("keeps the caption in the error state so the failing list is identifiable", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null, error: "Network failure" }),
+		);
+		render(<NowList table="incident" caption="Live incidents" />);
+		expect(screen.getByText("Live incidents")).toBeInTheDocument();
+	});
+
+	it("announces the error through role=alert, not the polite live region", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null, error: "Network failure" }),
+		);
+		const { container } = render(<NowList table="incident" />);
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Couldn't load this list.",
+		);
+		// Duplicating it politely would announce the same failure twice.
+		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
+			"",
+		);
 	});
 
 	it("renders records returned by useGlideList", () => {
@@ -804,6 +927,88 @@ describe("NowList — Pager", () => {
 		);
 		render(<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />);
 		expect(screen.getByText(/Showing 0-0/)).toBeInTheDocument();
+	});
+
+	it("announces the row count through a live region that survives loading", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null }),
+		);
+		const { container, rerender } = render(
+			<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />,
+		);
+		const live = container.querySelector(".ds-list__sr-status");
+		expect(live).toHaveAttribute("aria-live", "polite");
+		expect(live).toHaveTextContent("Loading…");
+
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: buildRecords(10), total: 30 }),
+		);
+		rerender(
+			<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />,
+		);
+		// Same DOM node, new text — that is what makes the change announce.
+		expect(container.querySelector(".ds-list__sr-status")).toBe(live);
+		expect(live).toHaveTextContent("10 of 30 records");
+	});
+
+	it("announces a count rather than repeating emptyMessage", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 0 }),
+		);
+		const { container } = render(
+			<NowList
+				table="t"
+				columns={[{ field: "id" }]}
+				emptyMessage="Nothing registered yet"
+			/>,
+		);
+		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
+			"0 records",
+		);
+		// The message itself stays single-sourced in the visible cell.
+		expect(screen.getByText("Nothing registered yet")).toBeInTheDocument();
+	});
+
+	it("hides the pager controls when there is nothing to page through", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 0 }),
+		);
+		render(<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />);
+		expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull();
+		expect(
+			screen.queryByRole("combobox", { name: /records per page/i }),
+		).toBeNull();
+	});
+
+	it("keeps the pager controls when the page is empty but the list is not", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 30 }),
+		);
+		render(<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />);
+		expect(
+			screen.getByRole("navigation", { name: "Pagination" }),
+		).toBeInTheDocument();
+	});
+
+	it("keeps the pager controls after paging past the end of a now-empty list", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: buildRecords(10), total: 30 }),
+		);
+		const { rerender } = render(
+			<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />,
+		);
+		fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+		// The list empties out from under the user while they sit on page 2; the
+		// controls have to stay or there is no way back to page 1.
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 0 }),
+		);
+		rerender(
+			<NowList table="t" columns={[{ field: "id" }]} defaultLimit={10} />,
+		);
+		expect(
+			screen.getByRole("navigation", { name: "Pagination" }),
+		).toBeInTheDocument();
 	});
 
 	it("navigates to the first page when first-page is clicked after advancing to page 2", () => {
@@ -3077,6 +3282,157 @@ describe("NowList — table mode edit columns", () => {
 		} finally {
 			parseSpy.mockRestore();
 		}
+	});
+
+	/* ─── a saved selection is personalization on top of `columns` ─── */
+
+	// The layout the platform reports back after the save, wide enough to label
+	// a column the user adds from the dialog.
+	const layoutWithDescription = [
+		...layoutColumns,
+		{
+			name: "short_description",
+			label: "Short description",
+			internalType: "string",
+			sortable: true,
+		},
+	];
+
+	async function addDescriptionAndSave(
+		extraProps: Record<string, unknown> = {},
+	) {
+		const { userEvent, dialog } = await openDialog(extraProps);
+		await userEvent.click(
+			await dialog.findByRole("option", { name: "Short description" }),
+		);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /add to selected columns/i }),
+		);
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+		return { userEvent };
+	}
+
+	it("renders a saved selection even though `columns` names a narrower set", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutWithDescription,
+			}),
+		);
+		await addDescriptionAndSave();
+
+		expect(
+			await screen.findByRole("columnheader", { name: "Short description" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("columnheader", { name: "Number" }),
+		).toBeInTheDocument();
+	});
+
+	it("refetches the personalized field set, so a newly added column has data", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutWithDescription,
+			}),
+		);
+		await addDescriptionAndSave();
+		await screen.findByRole("columnheader", { name: "Short description" });
+
+		// Without this the request stays scoped to the original `columns`
+		// fields and the new column renders permanently empty.
+		expect(useGlideList).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ fields: ["number", "short_description"] }),
+		);
+	});
+
+	it("keeps a declared column's own definition through a saved selection", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutWithDescription,
+			}),
+		);
+		await addDescriptionAndSave({
+			columns: [
+				{
+					field: "number",
+					label: "Number",
+					width: 120,
+					render: () => <span>CUSTOM CELL</span>,
+				},
+			],
+		});
+		await screen.findByRole("columnheader", { name: "Short description" });
+
+		// Rebuilding the picked fields as bare `{ field }` would drop the
+		// consumer's renderer along with the width.
+		expect(screen.getByText("CUSTOM CELL")).toBeInTheDocument();
+	});
+
+	it("drops a column the user removed, even though `columns` still names it", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutWithDescription,
+			}),
+		);
+		const { userEvent, dialog } = await openDialog({
+			columns: [
+				{ field: "number", label: "Number" },
+				{ field: "short_description", label: "Short description" },
+			],
+		});
+		const selected = within(
+			await dialog.findByRole("listbox", { name: "Selected columns" }),
+		);
+		await userEvent.click(
+			selected.getByRole("option", { name: "Short description" }),
+		);
+		await userEvent.click(
+			dialog.getByRole("button", { name: /remove from selected columns/i }),
+		);
+		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
+
+		const { waitFor } = await import("@testing-library/react");
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("columnheader", { name: "Short description" }),
+			).toBeNull(),
+		);
+		expect(
+			screen.getByRole("columnheader", { name: "Number" }),
+		).toBeInTheDocument();
+	});
+
+	it("leaves `columns` in control when onColumnsChange calls preventDefault", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: layoutWithDescription,
+			}),
+		);
+		await addDescriptionAndSave({
+			onColumnsChange: (
+				_columns: unknown,
+				event: { preventDefault: () => void },
+			) => event.preventDefault(),
+		});
+
+		// preventDefault hands persistence *and* rendering back to the consumer,
+		// so the list still shows exactly what `columns` declares.
+		expect(
+			screen.queryByRole("columnheader", { name: "Short description" }),
+		).toBeNull();
+		expect(
+			screen.getByRole("columnheader", { name: "Number" }),
+		).toBeInTheDocument();
 	});
 });
 

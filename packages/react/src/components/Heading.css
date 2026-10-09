@@ -1,0 +1,35 @@
+@import "../tokens.css";
+.ds-heading {
+	margin: 0;
+	font-family: var(--ds-font-family-heading);
+	font-weight: var(--ds-font-weight-semibold);
+	color: var(--ds-text-primary);
+	letter-spacing: -0.01em;
+}
+
+.ds-heading--h1 {
+	font-size: var(--ds-font-size-3xl);
+	font-weight: var(--ds-font-weight-bold);
+}
+
+.ds-heading--h2 {
+	font-size: var(--ds-font-size-2xl);
+}
+
+.ds-heading--h3 {
+	font-size: var(--ds-font-size-xl);
+}
+
+.ds-heading--h4 {
+	font-size: var(--ds-font-size-lg);
+}
+
+.ds-heading--h5 {
+	font-size: var(--ds-font-size-md);
+}
+
+.ds-heading--h6 {
+	font-size: var(--ds-font-size-sm);
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}

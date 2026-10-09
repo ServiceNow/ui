@@ -5,6 +5,7 @@
 	justify-content: flex-start;
 	width: 100%;
 	z-index: 1;
+	font-family: var(--ds-font-family-body);
 }
 
 .ds-nav-list {

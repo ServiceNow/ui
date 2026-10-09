@@ -62,6 +62,64 @@ describe("Slider", () => {
 			expect(t1).toHaveAttribute("aria-label", "Value 1");
 			expect(t2).toHaveAttribute("aria-label", "Value 2");
 		});
+
+		// The thumb carries role="slider", so the root's name has to reach it or
+		// assistive tech only ever hears the "Value 1" placeholder.
+		it("gives a single thumb the root's aria-label", () => {
+			render(<Slider aria-label="Age in days" />);
+			expect(screen.getByRole("slider")).toHaveAccessibleName("Age in days");
+		});
+
+		it("gives a single thumb the root's aria-labelledby", () => {
+			render(
+				<>
+					<span id="mood-label">Mood</span>
+					<Slider aria-labelledby="mood-label" />
+				</>,
+			);
+			const thumb = screen.getByRole("slider");
+			expect(thumb).toHaveAttribute("aria-labelledby", "mood-label");
+			expect(thumb).not.toHaveAttribute("aria-label");
+			expect(thumb).toHaveAccessibleName("Mood");
+		});
+
+		it("names each end of a range from thumbLabels", () => {
+			render(
+				<Slider
+					defaultValue={[25, 75]}
+					thumbLabels={["Minimum age", "Maximum age"]}
+				/>,
+			);
+			const [t1, t2] = screen.getAllByRole("slider");
+			expect(t1).toHaveAccessibleName("Minimum age");
+			expect(t2).toHaveAccessibleName("Maximum age");
+		});
+
+		it("falls back to the placeholder for thumbs thumbLabels omits", () => {
+			render(<Slider defaultValue={[25, 75]} thumbLabels={["Minimum age"]} />);
+			const [t1, t2] = screen.getAllByRole("slider");
+			expect(t1).toHaveAccessibleName("Minimum age");
+			expect(t2).toHaveAccessibleName("Value 2");
+		});
+
+		it("prefers thumbLabels over the root's aria-label", () => {
+			render(<Slider aria-label="Age in days" thumbLabels={["Exact age"]} />);
+			expect(screen.getByRole("slider")).toHaveAccessibleName("Exact age");
+		});
+
+		// A range's two thumbs would otherwise share one name and be
+		// indistinguishable, so the positional placeholders stand.
+		it("keeps positional placeholders on a range given only a root aria-label", () => {
+			render(<Slider defaultValue={[25, 75]} aria-label="Age in days" />);
+			const [t1, t2] = screen.getAllByRole("slider");
+			expect(t1).toHaveAccessibleName("Value 1");
+			expect(t2).toHaveAccessibleName("Value 2");
+		});
+
+		it("still applies aria-label to the root", () => {
+			const { container } = render(<Slider aria-label="Age in days" />);
+			expect(container.firstChild).toHaveAttribute("aria-label", "Age in days");
+		});
 	});
 
 	describe("className", () => {

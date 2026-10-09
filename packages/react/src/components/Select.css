@@ -54,6 +54,7 @@
 	border: 1px solid var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
 	box-shadow: var(--ds-shadow-lg);
+	font-family: var(--ds-font-family-body);
 	z-index: var(--ds-z-popover);
 	/* Match the trigger's width (Radix popper exposes this), and tie the row
        height to a variable so the 5-row cap below stays in sync. */

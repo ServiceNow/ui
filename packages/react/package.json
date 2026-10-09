@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/nui-react",
-	"version": "0.0.2",
+	"version": "0.0.2-eval-8",
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
 	"type": "module",
@@ -71,7 +71,8 @@
 		"@radix-ui/react-toggle-group": "1.1.12",
 		"@radix-ui/react-tooltip": "1.2.9",
 		"@servicenow/nui-core": "workspace:*",
-		"@types/json-schema": "catalog:"
+		"@types/json-schema": "catalog:",
+		"@types/react": "catalog:"
 	},
 	"devDependencies": {
 		"@storybook/addon-docs": "catalog:",
@@ -80,7 +81,6 @@
 		"@testing-library/jest-dom": "catalog:",
 		"@testing-library/react": "catalog:",
 		"@testing-library/user-event": "catalog:",
-		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@vitest/browser": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
@@ -99,7 +99,7 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"react": ">=18",
-		"react-dom": ">=18"
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0"
 	}
 }

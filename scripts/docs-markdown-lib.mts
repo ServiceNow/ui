@@ -309,7 +309,7 @@ function intersectionBaseNote(
 }
 
 /** An intersection part's own inline members, when it's an object literal. */
-function intersectionMembers(t: any): Node[] {
+export function intersectionMembers(t: any): Node[] {
 	if (t?.type !== "reflection") return [];
 	const children: Node[] = t.declaration?.children ?? [];
 	return children.filter((c) => c.kind === KIND.property);

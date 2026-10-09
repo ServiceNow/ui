@@ -2,6 +2,7 @@
 .ds-tabs {
 	display: flex;
 	flex-direction: column;
+	font-family: var(--ds-font-family-body);
 }
 
 .ds-tabs[data-orientation="vertical"] {

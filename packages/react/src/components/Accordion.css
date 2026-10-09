@@ -22,6 +22,7 @@
 	border-radius: var(--ds-radius-lg);
 	background: var(--ds-bg-surface);
 	overflow: hidden;
+	font-family: var(--ds-font-family-body);
 }
 
 .ds-accordion-item {

@@ -60,6 +60,57 @@ export default function Story() {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
+ * Labelled — the thumb carries role="slider", so the name has to reach it
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Labelled: Story = {
+	args: { defaultValue: [30], "aria-label": "Age in days" },
+};
+
+makeLiveEditStory(Labelled, {
+	availableImports,
+	code: `
+import React from "react";
+import { Slider } from "@servicenow/nui-react";
+
+// A single-thumb slider takes its accessible name from the root. Without one the
+// thumb falls back to "Value 1", which says nothing about what the value means.
+export default function Story() {
+  return <Slider defaultValue={[30]} aria-label="Age in days" />;
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * LabelledRange — thumbLabels names each end of a range
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const LabelledRange: Story = {
+	args: {
+		defaultValue: [25, 75],
+		thumbLabels: ["Minimum age", "Maximum age"],
+	},
+};
+
+makeLiveEditStory(LabelledRange, {
+	availableImports,
+	code: `
+import React from "react";
+import { Slider } from "@servicenow/nui-react";
+
+// One root name can't tell two thumbs apart, so name each end instead.
+export default function Story() {
+  return (
+    <Slider
+      defaultValue={[25, 75]}
+      thumbLabels={["Minimum age", "Maximum age"]}
+    />
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
  * Stepped — custom min/max/step
  * ───────────────────────────────────────────────────────────────────────── */
 

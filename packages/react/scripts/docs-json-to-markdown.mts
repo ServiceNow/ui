@@ -28,6 +28,7 @@ import {
 import { basename, join } from "node:path";
 import {
 	formatType,
+	intersectionMembers,
 	isFunctionNode,
 	KIND,
 	membersOf,
@@ -271,6 +272,21 @@ function describeProps(propsType: Node | undefined, component?: Node): string {
 
 	let members = membersOf(propsType);
 	let bases = basesOf(propsType);
+	// An intersection props type (`Common & { own props }`) keeps its own
+	// fields on the inline operand rather than as children, so `membersOf`
+	// finds nothing and only the "accepts every prop of Common" note survives
+	// — the type's own props end up in no table at all.
+	if (members.length === 0 && propsType?.type?.type === "intersection") {
+		members = (propsType.type.types ?? [])
+			.flatMap(intersectionMembers)
+			// `prop?: never` bars a prop from the other mode rather than
+			// declaring one — listing them would read as if `table` were a
+			// data-mode prop. The union note already says the modes can't mix.
+			.filter(
+				(m: Node) =>
+					!(m.type?.type === "intrinsic" && m.type?.name === "never"),
+			);
+	}
 	// Nothing declared? A forwardRef's resolved type still names the primitive
 	// whose props it forwards; a plain function names them on its parameter.
 	if (bases.length === 0 && members.length === 0 && !union && component) {

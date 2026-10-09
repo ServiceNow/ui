@@ -5,6 +5,7 @@
 	gap: var(--ds-space-1);
 	padding: 2px var(--ds-space-2);
 	border-radius: var(--ds-radius-full);
+	font-family: var(--ds-font-family-body);
 	font-size: var(--ds-font-size-xs);
 	font-weight: var(--ds-font-weight-semibold);
 	line-height: 1.4;

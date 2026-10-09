@@ -13,7 +13,9 @@ render, and save.
 - [NowField](./NowField.md) — per-field overrides, custom rendering, and field-level validation.
 - [NowList](./NowList.md) — a record list with server-side sorting, filtering, grouping, and paging.
 - [NowFormActions](./NowFormActions.md) — a form's action bar, rendered anywhere on the page.
+- [FormMessages](./FormMessages.md) — where a form's messages go, hosted somewhere other than the form itself.
 - [FieldWrapper](./FieldWrapper.md) — the label-and-layout wrapper every widget renders inside.
+- [NowInstanceProvider](./NowInstanceProvider.md) — which ServiceNow instance a subtree of components talks to.
 
 ## Form controls
 
@@ -42,6 +44,7 @@ render, and save.
 
 - [Accordion](./Accordion.md) — stacked collapsible sections.
 - [Card](./Card.md) — a bordered container with header/body/footer slots.
+- [Heading](./Heading.md) — a page or section title, rendered as the correct `<h1>`-`<h6>` tag.
 - [NavigationMenu](./NavigationMenu.md) — a top-level nav bar with panels.
 - [ScrollArea](./ScrollArea.md) — a bounded region with styled scrollbars.
 - [Separator](./Separator.md) — a rule between groups.
@@ -52,6 +55,7 @@ render, and save.
 - [Avatar](./Avatar.md) — a person's picture, with an initials fallback.
 - [Badge](./Badge.md) — a small inline status or category label.
 - [Button](./Button.md) — a clickable action.
+- [NotificationMessage](./NotificationMessage.md) — a toast or banner message not tied to one field.
 - [Progress](./Progress.md) — how far along something is.
 
 ## Hooks
@@ -67,6 +71,7 @@ things yourself.
 - [useReferenceLookup](./useReferenceLookup.md) — debounced reference-field search.
 - [useDataLookup](./useDataLookup.md) — recompute derived fields as the user edits.
 - [useDependentChoices](./useDependentChoices.md) — keep a dependent choice list in sync.
+- [useInstanceOptions](./useInstanceOptions.md) — read the instance options the nearest provider supplies.
 
 ## Utilities
 
