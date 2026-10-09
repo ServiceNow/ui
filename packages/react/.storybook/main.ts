@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDirs";
+import { wrapInLayer } from "../scripts/css-layer.mts";
 import { examplesAlias } from "../scripts/examples-alias.mts";
 import { getInstanceProxyConfig } from "./instance-proxy.ts";
 
@@ -111,6 +112,20 @@ const config: StorybookConfig = {
 						}))),
 				...examplesAlias(),
 			],
+		};
+		// Layer the library's CSS exactly as tsup does for dist/, so stories
+		// render the cascade consumers get. preview.css stays unlayered, like
+		// an app's own CSS.
+		config.css = {
+			...config.css,
+			postcss: {
+				plugins: [
+					wrapInLayer({
+						name: "nui",
+						dir: resolve(import.meta.dirname, "../src"),
+					}),
+				],
+			},
 		};
 		// Dev-server-only: `storybook build` has no dev server to proxy through.
 		// `@storybook/addon-vitest`'s interaction-test runner also reports

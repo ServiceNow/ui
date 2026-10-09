@@ -88,6 +88,7 @@
 		"jsdom": "catalog:",
 		"markdown-autodocs": "catalog:",
 		"playwright": "catalog:",
+		"postcss": "catalog:",
 		"postcss-import": "catalog:",
 		"storybook": "catalog:",
 		"storybook-addon-code-editor": "catalog:",

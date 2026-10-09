@@ -1,10 +1,12 @@
 /**
  * Checks the built output, not the source: the styled/unstyled split is made
  * by tsup's rewriteToStyled plugin, so only dist/ shows whether each styled
- * entry imports the CSS for the classes it renders. Requires `pnpm build`.
+ * entry imports the CSS for the classes it renders, and whether every
+ * stylesheet is layered. Requires `pnpm build`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 const dist = resolve(import.meta.dirname, "../dist");
@@ -58,5 +60,19 @@ describe("built CSS wiring", () => {
 
 	it.each(unstyledEntries)("%s imports no CSS", (entry) => {
 		expect(cssImports(read(entry))).toEqual([]);
+	});
+
+	it.each(
+		files.filter((f) => f.endsWith(".css")),
+	)("%s has no rules outside @layer nui", (file) => {
+		const outside = postcss
+			.parse(read(file))
+			.nodes.filter(
+				(n) =>
+					n.type !== "comment" &&
+					!(n.type === "atrule" && n.name === "layer" && n.params === "nui"),
+			)
+			.map((n) => n.toString().slice(0, 60));
+		expect(outside).toEqual([]);
 	});
 });

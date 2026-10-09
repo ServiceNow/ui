@@ -681,7 +681,10 @@ Checklist when creating a new UI primitive:
 
 ### Styling conventions
 
-All classes use the `ds-` prefix. Override freely from consumer CSS.
+All classes use the `ds-` prefix. All library CSS is in `@layer nui` (added at
+build time by `packages/react/scripts/css-layer.mts`), so unlayered consumer
+CSS overrides it with a single class. See "Overriding styles" in
+`packages/react/docs/README.md`.
 
 Each field wrapper carries `data-field="<name>"` for per-field targeting:
 

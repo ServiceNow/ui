@@ -9,6 +9,10 @@ declare global {
                         table: 'sys_module'
                         id: '426d181efe47492a9eb1ba64e32b98e2'
                     }
+                    'node_modules/@servicenow/nui-react/dist/NowList.css': {
+                        table: 'sys_ux_theme_asset'
+                        id: '2cbe498a352a480683ef422a63fbb964'
+                    }
                     'node_modules/@servicenow/nui-react/dist/NowListFilters.css': {
                         table: 'sys_ux_theme_asset'
                         id: '9e20210a69384432b6b42eaebd2f02bd'

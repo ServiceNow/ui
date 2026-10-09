@@ -91,6 +91,25 @@ The styled entry adds a CSS side-effect import; the unstyled one is the same
 component with no styles at all, for apps that bring their own. The pages here use
 the styled paths.
 
+## Overriding styles
+
+All library CSS is in the `nui` cascade layer, and CSS outside any layer beats
+layered CSS whatever its specificity. So a single class in your own stylesheet
+overrides a component — no chained `.ds-*` selectors or `!important`:
+
+```css
+.desk-tile:hover { background: var(--ds-color-accent-1); }
+```
+
+Two consequences:
+
+- Your global resets win too. An unlayered `* { margin: 0; padding: 0 }` or
+  `button { all: unset }` strips the components' spacing and borders. Scope
+  resets to your own markup, or put them in a layer.
+- If your app uses layers itself (e.g. Tailwind), the layer declared last wins.
+  Declare the order once, at the top of your first stylesheet:
+  `@layer nui, base, components, utilities;`.
+
 ## Regenerating
 
 Props and types tables are generated from the source's TypeScript and JSDoc, then

@@ -4,6 +4,7 @@ import type { Plugin } from "esbuild";
 import postcss from "postcss";
 import postcssImport from "postcss-import";
 import { defineConfig } from "tsup";
+import { wrapInLayer } from "./scripts/css-layer.mts";
 
 /** PostCSS plugin that removes --ds-* declarations not referenced by any var(). */
 const pruneUnusedTokens: postcss.Plugin = {
@@ -36,7 +37,11 @@ const processCss: Plugin = {
 	setup(build) {
 		const srcDir = resolve("src/components");
 		const distDir = resolve("dist");
-		const processor = postcss([postcssImport(), pruneUnusedTokens]);
+		const processor = postcss([
+			postcssImport(),
+			pruneUnusedTokens,
+			wrapInLayer({ name: "nui", dir: resolve("src") }),
+		]);
 		const processed = new Set<string>();
 
 		build.onResolve({ filter: /\.css$/ }, async (args) => {

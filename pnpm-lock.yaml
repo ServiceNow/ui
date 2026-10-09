@@ -72,6 +72,9 @@ catalogs:
     playwright:
       specifier: 1.61.1
       version: 1.61.1
+    postcss:
+      specifier: 8.5.15
+      version: 8.5.15
     postcss-import:
       specifier: 16.1.1
       version: 16.1.1
@@ -463,6 +466,9 @@ importers:
       playwright:
         specifier: 'catalog:'
         version: 1.61.1
+      postcss:
+        specifier: 'catalog:'
+        version: 8.5.15
       postcss-import:
         specifier: 'catalog:'
         version: 16.1.1(postcss@8.5.15)
@@ -3977,6 +3983,7 @@ packages:
   eslint@9.39.4:
     resolution: {integrity: sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'

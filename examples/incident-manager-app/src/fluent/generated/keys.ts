@@ -25,6 +25,10 @@ declare global {
                         table: 'sys_script'
                         id: '30f0d8f47aee4de6a2a9a929ab62ebfd'
                     }
+                    'node_modules/@servicenow/nui-react/dist/NowList.css': {
+                        table: 'sys_ux_theme_asset'
+                        id: 'fa51532c04574e91b28a6a3b5c387a0b'
+                    }
                     'node_modules/@servicenow/nui-react/dist/NowListFilters.css': {
                         table: 'sys_ux_theme_asset'
                         id: 'bc011bb10f044e44a3b1553505d39be8'
