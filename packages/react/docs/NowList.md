@@ -87,11 +87,11 @@ Props accepted in both modes.
 | `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, they're inferred — from the list layout in table mode, from the first row's fields in data mode. In table mode this is the default layout: a selection the user saves in the "Edit columns" dialog replaces it (see `onColumnsChange`). |
 | `className` | `string` | No | - | Extra class on the list root. |
 | `caption` | `React.ReactNode` | No | - | Accessible list title, shown above the table. |
-| `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked or activated via keyboard. Makes rows interactive. |
+| `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked or activated via keyboard. Makes rows interactive. Clicks and keys on a control inside the row (a button, link or input in a custom cell), or in content a cell opens (a dialog or menu), don't trigger it. |
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
 | `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value. |
 | `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
-| `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
+| `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn, list: NowListCellContext) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
 
 ### `NowListTableProps`
 
@@ -128,6 +128,14 @@ Also accepts every prop of `NowListCommonProps`.
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowList.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/NowList.types.generated.md -->
+### `NowListCellContext`
+
+Passed to a column's `render` and to `typeRenderers`.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `refetch` | `() => void` | Yes | - | Re-fetch the list, keeping its page, sort and filters — e.g. after a row's delete button removes the record. Table mode only; a no-op in data mode, where you update `records` yourself. |
+
 ### `NowListColumn`
 
 | Field | Type | Required | Default | Description |
@@ -135,7 +143,7 @@ Also accepts every prop of `NowListCommonProps`.
 | `field` | `string` | Yes | - | Field name on the record (key into `record.fields`). |
 | `label` | `React.ReactNode` | No | - | Header label. Defaults to the field name. |
 | `raw` | `boolean` | No | - | Show the raw stored value instead of the display value. |
-| `render` | `(record: ListRecord) => React.ReactNode` | No | - | Fully custom cell renderer; receives the whole row. |
+| `render` | `(record: ListRecord, list: NowListCellContext) => React.ReactNode` | No | - | Fully custom cell renderer; receives the whole row and the list's context. |
 | `width` | `number \| string` | No | - | Fixed column width (e.g. `120` or `'20%'`). |
 | `align` | `'start' \| 'center' \| 'end'` | No | - | Cell text alignment. Defaults to `start`. |
 | `sortable` | `boolean` | No | - | Opt a column out of server-side sorting (table mode). Default sortable. |
@@ -285,6 +293,116 @@ list the dialog uses.
 
 `onRowClick` makes rows interactive and receives the whole record. Row keys use
 the record's sys_id, falling back to the row's index when it's absent.
+
+Buttons, links and inputs in a custom cell act on their own: clicking one, or
+pressing Enter on it, doesn't also open the row. Neither does content a cell
+opens, like a confirmation dialog.
+
+### Row actions
+
+For per-row actions, add a render-only column. Its `field` names no table field,
+so turn off sorting, grouping and filtering for it. `render`'s second argument is
+the list's context: call `list.refetch()` after a change, and the list reloads
+with its page, sort and filters intact.
+
+<!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowListRowActions.example.tsx) -->
+<!-- The below code snippet is automatically added from ../examples/NowListRowActions.example.tsx -->
+```tsx
+import type { ListRecord, NowListCellContext } from "@servicenow/nui-react";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "@servicenow/nui-react/AlertDialog";
+import { Button } from "@servicenow/nui-react/Button";
+import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
+import { NowList } from "@servicenow/nui-react/NowList";
+
+function RowActions({
+	record,
+	list,
+}: {
+	record: ListRecord;
+	list: NowListCellContext;
+}) {
+	const sysId = record.sysId ?? "";
+	const { remove, status, error } = useGlideDelete("incident", sysId);
+	const number = record.fields.number?.displayValue;
+
+	return (
+		<>
+			<Button
+				size="sm"
+				variant="secondary"
+				onClick={() => window.location.assign(`/incident.do?sys_id=${sysId}`)}
+			>
+				Edit
+			</Button>
+			<AlertDialog>
+				<AlertDialogTrigger asChild>
+					<Button size="sm" variant="negative" disabled={status === "deleting"}>
+						Delete
+					</Button>
+				</AlertDialogTrigger>
+				<AlertDialogContent>
+					<AlertDialogTitle>Delete {number}?</AlertDialogTitle>
+					<AlertDialogDescription>This can't be undone.</AlertDialogDescription>
+					<AlertDialogFooter>
+						<AlertDialogCancel asChild>
+							<Button variant="secondary">Cancel</Button>
+						</AlertDialogCancel>
+						<AlertDialogAction asChild>
+							<Button
+								variant="negative"
+								onClick={() =>
+									// `remove` rejects on failure (shown via `error` below), so
+									// the list only reloads once the record is gone.
+									remove().then(
+										() => list.refetch(),
+										() => {},
+									)
+								}
+							>
+								Delete
+							</Button>
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+			{error ? <span role="alert">{error.message}</span> : null}
+		</>
+	);
+}
+
+export default function Example() {
+	return (
+		<NowList
+			table="incident"
+			caption="Incidents"
+			onRowClick={(r) => console.log("open", r.sysId)}
+			columns={[
+				{ field: "number", label: "Number" },
+				{ field: "short_description", label: "Summary" },
+				// Render-only: there's no `actions` field to sort, group or filter by.
+				{
+					field: "actions",
+					label: "Actions",
+					sortable: false,
+					groupable: false,
+					filterable: false,
+					render: (record, list) => <RowActions record={record} list={list} />,
+				},
+			]}
+		/>
+	);
+}
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Accessibility
 

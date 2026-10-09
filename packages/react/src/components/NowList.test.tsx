@@ -1,5 +1,6 @@
 import type { ListGroup, ListRecord } from "@servicenow/nui-core";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { createPortal } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../hooks/useGlideList", () => ({
@@ -213,6 +214,76 @@ describe("NowList — data mode", () => {
 		const rows = screen.getAllByRole("row");
 		fireEvent.keyDown(rows[1], { key: " " });
 		expect(onRowClick).toHaveBeenCalledWith(records[0]);
+	});
+
+	describe("controls inside a clickable row", () => {
+		const setup = () => {
+			const onRowClick = vi.fn();
+			const onEdit = vi.fn();
+			render(
+				<NowList
+					records={records}
+					onRowClick={onRowClick}
+					hideFilter
+					columns={[
+						{
+							field: "actions",
+							render: (r) => (
+								<>
+									<span>{r.fields.number?.displayValue}</span>
+									<button type="button" onClick={() => onEdit(r)}>
+										Edit
+									</button>
+								</>
+							),
+						},
+					]}
+				/>,
+			);
+			return { onRowClick, onEdit };
+		};
+
+		it("clicking a button in a cell runs the button, not onRowClick", () => {
+			const { onRowClick, onEdit } = setup();
+			fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]);
+			expect(onEdit).toHaveBeenCalledWith(records[0]);
+			expect(onRowClick).not.toHaveBeenCalled();
+		});
+
+		it("Enter on a focused button in a cell runs the button, not onRowClick", async () => {
+			const userEvent = (await import("@testing-library/user-event")).default;
+			const { onRowClick, onEdit } = setup();
+			screen.getAllByRole("button", { name: "Edit" })[0].focus();
+			await userEvent.keyboard("{Enter}");
+			expect(onEdit).toHaveBeenCalledWith(records[0]);
+			expect(onRowClick).not.toHaveBeenCalled();
+		});
+
+		it("clicking portalled content opened from a cell doesn't call onRowClick", () => {
+			const onRowClick = vi.fn();
+			render(
+				<NowList
+					records={records}
+					onRowClick={onRowClick}
+					hideFilter
+					columns={[
+						{
+							field: "actions",
+							render: () => createPortal(<p>Dialog text</p>, document.body),
+						},
+					]}
+				/>,
+			);
+			fireEvent.click(screen.getAllByText("Dialog text")[0]);
+			expect(onRowClick).not.toHaveBeenCalled();
+		});
+
+		it("clicking non-interactive content in the same cell still calls onRowClick", () => {
+			const { onRowClick, onEdit } = setup();
+			fireEvent.click(screen.getByText("INC001"));
+			expect(onRowClick).toHaveBeenCalledWith(records[0]);
+			expect(onEdit).not.toHaveBeenCalled();
+		});
 	});
 
 	it("does not make rows interactive when onRowClick is absent", () => {
@@ -1956,7 +2027,7 @@ describe("NowList — cell actions", () => {
 	it("does not trigger onRowClick when a cell action is opened/selected via keyboard", async () => {
 		// Opening the trigger and selecting an item with Enter are keydown
 		// events, not clicks — a separate bubbling path from the click case
-		// above, so it needs its own stopPropagation and its own test.
+		// above, so it needs its own test.
 		const userEvent = (await import("@testing-library/user-event")).default;
 		const onRowClick = vi.fn();
 		const { container } = render(
@@ -2110,6 +2181,74 @@ describe("NowList — table mode refresh", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
 		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("gives a column's render a refetch that re-runs the loader", () => {
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns, refetch }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[
+					{
+						field: "actions",
+						render: (_r, list) => (
+							<button type="button" onClick={list.refetch}>
+								Reload row
+							</button>
+						),
+					},
+				]}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Reload row" }));
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("gives typeRenderers the same refetch", () => {
+		const refetch = vi.fn();
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns, refetch }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				typeRenderers={{
+					string: (_r, _col, list) => (
+						<button type="button" onClick={list.refetch}>
+							Reload row
+						</button>
+					),
+				}}
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Reload row" }));
+		expect(refetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("gives a column's render a no-op refetch in data mode", () => {
+		render(
+			<NowList
+				records={records}
+				hideFilter
+				columns={[
+					{
+						field: "actions",
+						render: (_r, list) => (
+							<button type="button" onClick={list.refetch}>
+								Reload row
+							</button>
+						),
+					},
+				]}
+			/>,
+		);
+		expect(() =>
+			fireEvent.click(screen.getByRole("button", { name: "Reload row" })),
+		).not.toThrow();
 	});
 
 	it("omits the Refresh button in data mode (nothing owned to reload)", () => {

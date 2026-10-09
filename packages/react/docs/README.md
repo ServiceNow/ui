@@ -108,10 +108,25 @@ layered CSS whatever its specificity. So a single class in your own stylesheet
 overrides a component — no chained `.ds-*` selectors or `!important`:
 
 ```css
-.desk-tile:hover { background: var(--ds-color-accent-1); }
+.toolbar-action:hover { background: var(--ds-color-accent-1); }
 ```
 
-Two consequences:
+The same works for a variant the library doesn't have. A success message, for
+example, is a `neutral` one (which is announced as a status) restyled with a
+class:
+
+```tsx
+<NotificationMessage level="neutral" className="msg-positive">Saved</NotificationMessage>
+```
+
+```css
+.msg-positive {
+	background: var(--ds-color-positive-1);
+	color: var(--ds-color-positive-9);
+}
+```
+
+Two consequences of the layer:
 
 - Your global resets win too. An unlayered `* { margin: 0; padding: 0 }` or
   `button { all: unset }` strips the components' spacing and borders. Scope

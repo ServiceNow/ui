@@ -121,6 +121,16 @@ import {
 	TooltipTrigger,
 } from "./Tooltip";
 
+/** Passed to a column's `render` and to `typeRenderers`. */
+export type NowListCellContext = {
+	/**
+	 * Re-fetch the list, keeping its page, sort and filters — e.g. after a
+	 * row's delete button removes the record. Table mode only; a no-op in data
+	 * mode, where you update `records` yourself.
+	 */
+	refetch: () => void;
+};
+
 export type NowListColumn = {
 	/** Field name on the record (key into `record.fields`). */
 	field: string;
@@ -128,8 +138,8 @@ export type NowListColumn = {
 	label?: React.ReactNode;
 	/** Show the raw stored value instead of the display value. */
 	raw?: boolean;
-	/** Fully custom cell renderer; receives the whole row. */
-	render?: (record: ListRecord) => React.ReactNode;
+	/** Fully custom cell renderer; receives the whole row and the list's context. */
+	render?: (record: ListRecord, list: NowListCellContext) => React.ReactNode;
 	/** Fixed column width (e.g. `120` or `'20%'`). */
 	width?: number | string;
 	/** Cell text alignment. Defaults to `start`. */
@@ -220,7 +230,12 @@ export type NowListCommonProps = {
 	className?: string;
 	/** Accessible list title, shown above the table. */
 	caption?: React.ReactNode;
-	/** Called when a row is clicked or activated via keyboard. Makes rows interactive. */
+	/**
+	 * Called when a row is clicked or activated via keyboard. Makes rows
+	 * interactive. Clicks and keys on a control inside the row (a button, link
+	 * or input in a custom cell), or in content a cell opens (a dialog or menu),
+	 * don't trigger it.
+	 */
 	onRowClick?: (record: ListRecord) => void;
 	/**
 	 * Shown when there are zero rows.
@@ -261,7 +276,11 @@ export type NowListCommonProps = {
 	 */
 	typeRenderers?: Record<
 		string,
-		(record: ListRecord, col: NowListColumn) => React.ReactNode
+		(
+			record: ListRecord,
+			col: NowListColumn,
+			list: NowListCellContext,
+		) => React.ReactNode
 	>;
 };
 
@@ -957,13 +976,6 @@ function ColumnHeaderMenu({
  * Per-cell dropdown for quick filtering on the cell's value: "Show matching"
  * applies an equality filter; "Filter out" applies a not-equal filter.
  * Replaces any existing filter on the same field.
- *
- * Stops the trigger's and the menu's click/keydown events from bubbling —
- * otherwise they'd also fire the row's `onRowClick` (a `<tr onClick>` /
- * `<tr onKeyDown>` ancestor) when the list is clickable: click bubbling
- * because React bubbles portaled content along the component tree regardless
- * of where it renders in the DOM, and keydown bubbling because opening the
- * trigger or selecting an item with Enter is a keydown, not a click.
  */
 function CellActionsMenu({
 	value,
@@ -972,18 +984,15 @@ function CellActionsMenu({
 	value: string;
 	onFilter: (filter: ListFilter) => void;
 }) {
-	const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__cell-menu"
 				aria-label="Cell actions"
-				onClick={stop}
-				onKeyDown={stop}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" onClick={stop} onKeyDown={stop}>
+			<DropdownMenuContent align="end">
 				<DropdownMenuItem onSelect={() => onFilter({ operator: "is", value })}>
 					Show matching
 				</DropdownMenuItem>
@@ -1365,6 +1374,23 @@ function ListActionButton({
 	);
 }
 
+const INTERACTIVE =
+	"button, a[href], input, select, textarea, [role=button], [role=menuitem]";
+
+/**
+ * Whether an event on a clickable row should open it: not when it started on
+ * a control inside the row (e.g. a button in a custom cell), nor when React
+ * bubbled it up from portalled content such as a cell's dialog or menu.
+ */
+function activatesRow(e: React.SyntheticEvent): boolean {
+	const target = e.target;
+	return (
+		target instanceof Element &&
+		e.currentTarget.contains(target) &&
+		target.closest(INTERACTIVE) === null
+	);
+}
+
 function ListView({
 	records,
 	columns,
@@ -1401,6 +1427,10 @@ function ListView({
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
+	const cellContext = React.useMemo<NowListCellContext>(
+		() => ({ refetch: onRefresh ?? (() => {}) }),
+		[onRefresh],
+	);
 	const canEditColumns = !!onEditColumns;
 	const actionsEnabled = filtersEnabled || canRefresh || canEditColumns;
 
@@ -1489,10 +1519,17 @@ function ListView({
 			className="ds-list__row"
 			data-clickable={clickable || undefined}
 			tabIndex={clickable ? 0 : undefined}
-			onClick={clickable ? () => onRowClick?.(record) : undefined}
+			onClick={
+				clickable
+					? (e) => {
+							if (activatesRow(e)) onRowClick?.(record);
+						}
+					: undefined
+			}
 			onKeyDown={
 				clickable
 					? (e) => {
+							if (!activatesRow(e)) return;
 							if (e.key === "Enter" || e.key === " ") {
 								e.preventDefault();
 								onRowClick?.(record);
@@ -1525,7 +1562,7 @@ function ListView({
 					>
 						<span className="ds-list__cell-inner">
 							<span className="ds-list__cell-text">
-								{cellContent(record, col, typeRenderers)}
+								{cellContent(record, col, cellContext, typeRenderers)}
 							</span>
 							{cellMenu}
 						</span>
@@ -2598,16 +2635,21 @@ function pageItems(current: number, totalPages: number): (number | "gap")[] {
 function cellContent(
 	record: ListRecord,
 	col: NowListColumn,
+	list: NowListCellContext,
 	typeRenderers?: Record<
 		string,
-		(record: ListRecord, col: NowListColumn) => React.ReactNode
+		(
+			record: ListRecord,
+			col: NowListColumn,
+			list: NowListCellContext,
+		) => React.ReactNode
 	>,
 ): React.ReactNode {
 	// Column config wins when both a column-level and a type-level renderer
 	// apply to the same column — more specific wins.
-	if (col.render) return col.render(record);
+	if (col.render) return col.render(record, list);
 	const typeRenderer = col.internalType && typeRenderers?.[col.internalType];
-	if (typeRenderer) return typeRenderer(record, col);
+	if (typeRenderer) return typeRenderer(record, col, list);
 	const fv = record.fields[col.field];
 	if (!fv) return "";
 	return col.raw ? fv.value : fv.displayValue || fv.value;

@@ -110,6 +110,7 @@ export {
 export {
 	type ListErrorEvent,
 	NowList,
+	type NowListCellContext,
 	type NowListColumn,
 	type NowListCommonProps,
 	type NowListDataProps,
