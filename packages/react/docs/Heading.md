@@ -35,6 +35,19 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Size
+
+Each level has a default size. Pick `level` for structure, then restyle the size
+with a class:
+
+```tsx
+<Heading level={1} className="page-title">Settings</Heading>
+```
+
+```css
+.page-title { font-size: var(--ds-font-size-xl); }
+```
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Heading.props.generated.md) -->

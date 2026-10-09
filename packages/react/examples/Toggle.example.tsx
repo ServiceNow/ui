@@ -2,7 +2,7 @@ import {
 	FontBoldIcon,
 	FontItalicIcon,
 	ListBulletIcon,
-} from "@radix-ui/react-icons";
+} from "@servicenow/nui-react/icons";
 import {
 	Toggle,
 	ToggleGroup,

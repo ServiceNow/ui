@@ -77,6 +77,8 @@ things yourself.
 
 - [Widget registry](./registry.md) — decide which component renders a schema field.
 - [cx](./cx.md) — join class names.
+- Icons — the components' own icon set ([Radix Icons](https://www.radix-ui.com/icons)),
+  re-exported: `import { PlusIcon } from "@servicenow/nui-react/icons";`.
 
 ## Styled and unstyled
 

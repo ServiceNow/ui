@@ -23,8 +23,8 @@ for custom widgets.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Input.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Input.example.tsx -->
 ```tsx
-import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { Field, Input } from "@servicenow/nui-react/Input";
+import { MagnifyingGlassIcon } from "@servicenow/nui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

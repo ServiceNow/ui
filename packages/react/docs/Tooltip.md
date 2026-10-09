@@ -26,8 +26,8 @@ can't be interacted with — so nothing essential belongs in one. Use a
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Tooltip.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Tooltip.example.tsx -->
 ```tsx
-import { InfoCircledIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
+import { InfoCircledIcon } from "@servicenow/nui-react/icons";
 import {
 	Tooltip,
 	TooltipContent,

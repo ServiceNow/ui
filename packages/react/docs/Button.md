@@ -20,8 +20,8 @@ and screen-reader users, who expect Enter on a link and Space on a button.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Button.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Button.example.tsx -->
 ```tsx
-import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
+import { PlusIcon, TrashIcon } from "@servicenow/nui-react/icons";
 
 export default function Example() {
 	return (
