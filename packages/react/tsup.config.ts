@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import type { Plugin } from "esbuild";
 import postcss from "postcss";
 import postcssImport from "postcss-import";
@@ -59,11 +59,14 @@ const processCss: Plugin = {
 };
 
 /**
- * Esbuild plugin that rewrites sibling imports within src/components/unstyled/
- * to point at the styled re-export in src/components/ when one exists.
+ * Esbuild plugin that rewrites any relative import of a module in
+ * src/components/unstyled/ to the styled re-export in src/components/ when
+ * one exists. The styled wrapper's own import of its unstyled module is left
+ * alone.
  *
  * e.g. unstyled/NowList.tsx imports "./Select" → rewritten to "../Select"
- *      (which carries `import "./Select.css"` + re-exports the unstyled code)
+ *      widgets/Reference.tsx imports "../components/unstyled/Typeahead"
+ *      → rewritten to "../components/Typeahead"
  *
  * Combined with ignoreAnnotations (which prevents the package.json
  * sideEffects field from stripping CSS imports during the build),
@@ -75,12 +78,14 @@ const rewriteToStyled: Plugin = {
 		const unstyledDir = resolve("src/components/unstyled");
 		const styledDir = resolve("src/components");
 
-		build.onResolve({ filter: /^\.\// }, (args) => {
-			if (!args.resolveDir.startsWith(unstyledDir)) return;
-			const name = args.path.slice(2).replace(/\.tsx?$/, "");
-			if (name.includes("/")) return;
+		build.onResolve({ filter: /^\.\.?\// }, (args) => {
+			const target = resolve(args.resolveDir, args.path);
+			if (dirname(target) !== unstyledDir) return;
+			const name = basename(target).replace(/\.tsx?$/, "");
 			const styled = resolve(styledDir, `${name}.tsx`);
-			if (existsSync(styled)) return { path: styled };
+			if (styled !== args.importer && existsSync(styled)) {
+				return { path: styled };
+			}
 		});
 	},
 };
@@ -96,6 +101,7 @@ const components = [
 	"ContextMenu",
 	"Dialog",
 	"DropdownMenu",
+	"Heading",
 	"HoverCard",
 	"Input",
 	"NavigationMenu",
