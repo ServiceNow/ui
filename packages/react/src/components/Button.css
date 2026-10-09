@@ -1,4 +1,3 @@
-@import "../tokens.css";
 .ds-button {
 	--_bg: var(--ds-color-accent-7);
 	--_bg-hover: var(--ds-color-accent-8);

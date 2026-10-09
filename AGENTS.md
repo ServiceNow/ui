@@ -669,9 +669,12 @@ Checklist when creating a new UI primitive:
    tokens and `ds-` prefixed class names.
 3. **Create the styled re-export** at `src/components/NewThing.tsx`:
    ```ts
+   import "../tokens.css";
    import "./NewThing.css";
    export * from "./unstyled/NewThing";
    ```
+   The tokens import is what defines the `--ds-*` values; the component CSS
+   doesn't import them itself.
 4. **Add to the `components` array** in `tsup.config.ts` — this drives
    both the styled and unstyled per-component entry points.
 5. **Add to both barrel files** — `src/index.ts` (styled) and

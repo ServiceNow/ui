@@ -1,4 +1,3 @@
-@import "../tokens.css";
 .ds-panel.ds-tooltip-content {
 	padding: var(--ds-space-1) var(--ds-space-2);
 	font-size: var(--ds-font-size-sm);

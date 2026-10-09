@@ -9,6 +9,7 @@
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
 		},
+		"./tokens.css": "./dist/tokens.css",
 		"./*": {
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
@@ -89,7 +90,6 @@
 		"markdown-autodocs": "catalog:",
 		"playwright": "catalog:",
 		"postcss": "catalog:",
-		"postcss-import": "catalog:",
 		"storybook": "catalog:",
 		"storybook-addon-code-editor": "catalog:",
 		"tsup": "catalog:",

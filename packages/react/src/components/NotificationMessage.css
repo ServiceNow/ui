@@ -1,4 +1,3 @@
-@import "../tokens.css";
 /* One notification card: a callout keyed to its level, so an advisory note
    never borrows an error's colour. */
 .ds-notification {

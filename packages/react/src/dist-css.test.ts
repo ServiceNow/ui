@@ -1,8 +1,9 @@
 /**
  * Checks the built output, not the source: the styled/unstyled split is made
  * by tsup's rewriteToStyled plugin, so only dist/ shows whether each styled
- * entry imports the CSS for the classes it renders, and whether every
- * stylesheet is layered. Requires `pnpm build`.
+ * entry imports the CSS for the classes it renders, whether tokens ship once
+ * in tokens.css, and whether every stylesheet is layered. Requires
+ * `pnpm build`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -56,6 +57,22 @@ describe("built CSS wiring", () => {
 			}
 		}
 		expect([...missing]).toEqual([]);
+	});
+
+	it.each(
+		styledEntries.filter((f) => cssImports(read(f)).length > 0),
+	)("%s imports tokens.css with its other CSS", (entry) => {
+		expect(cssImports(read(entry))).toContain("tokens.css");
+	});
+
+	it.each(
+		files.filter((f) => f.endsWith(".css") && f !== "tokens.css"),
+	)("%s defines no :root tokens", (file) => {
+		const roots: string[] = [];
+		postcss.parse(read(file)).walkRules(":root", (r) => {
+			roots.push(r.toString().slice(0, 60));
+		});
+		expect(roots).toEqual([]);
 	});
 
 	it.each(unstyledEntries)("%s imports no CSS", (entry) => {

@@ -1,4 +1,3 @@
-@import "../tokens.css";
 .ds-typeahead {
 	position: relative;
 	font-family: var(--ds-font-family-body);

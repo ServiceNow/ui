@@ -1,4 +1,3 @@
-@import "../tokens.css";
 .ds-scroll-root {
 	overflow: hidden;
 	--_scrollbar-size: 10px;

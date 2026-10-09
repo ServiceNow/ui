@@ -91,6 +91,16 @@ The styled entry adds a CSS side-effect import; the unstyled one is the same
 component with no styles at all, for apps that bring their own. The pages here use
 the styled paths.
 
+## Design tokens
+
+Every styled component loads `tokens.css`, which defines the `--ds-*` custom
+properties (colors, spacing, radius, type) once for the page. Use them in your
+own CSS too. A page that uses no styled component can import them directly:
+
+```ts
+import "@servicenow/nui-react/tokens.css";
+```
+
 ## Overriding styles
 
 All library CSS is in the `nui` cascade layer, and CSS outside any layer beats

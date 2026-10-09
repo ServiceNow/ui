@@ -1,4 +1,3 @@
-@import "../tokens.css";
 /*
  * Shared menu surface used by DropdownMenu and ContextMenu.
  * Selector lists both components so a single rule covers both.

@@ -2,8 +2,7 @@
  * PostCSS plugin that moves a stylesheet's rules into `@layer <name>`, so any
  * unlayered consumer CSS beats them regardless of specificity.
  *
- * Only files under `dir` are wrapped. Run it after postcss-import, so inlined
- * imports (tokens.css) land inside the layer too.
+ * Only files under `dir` are wrapped.
  *
  * Consumed by tsup.config.ts (dist) and .storybook/main.ts (Storybook), so
  * both render the same cascade.

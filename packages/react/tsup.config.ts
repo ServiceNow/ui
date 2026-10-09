@@ -2,60 +2,33 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import type { Plugin } from "esbuild";
 import postcss from "postcss";
-import postcssImport from "postcss-import";
 import { defineConfig } from "tsup";
 import { wrapInLayer } from "./scripts/css-layer.mts";
-
-/** PostCSS plugin that removes --ds-* declarations not referenced by any var(). */
-const pruneUnusedTokens: postcss.Plugin = {
-	postcssPlugin: "prune-unused-tokens",
-	Once(root) {
-		const referenced = new Set<string>();
-		root.walkDecls((decl) => {
-			for (const [, name] of decl.value.matchAll(
-				/var\(\s*(--ds-[a-z0-9_-]+)/g,
-			)) {
-				referenced.add(name);
-			}
-		});
-		root.walkRules(":root", (rule) => {
-			rule.walkDecls(/^--ds-/, (decl) => {
-				if (!referenced.has(decl.prop)) decl.remove();
-			});
-			if (rule.nodes?.length === 0) rule.remove();
-		});
-	},
-};
 
 /**
  * Esbuild plugin that marks CSS imports as external (preserving them in the
  * JS output) and processes each CSS file through PostCSS at resolve time,
- * writing the result straight to dist.
+ * writing the result flat into dist/, next to the entries that import it.
  */
 const processCss: Plugin = {
 	name: "process-css",
 	setup(build) {
-		const srcDir = resolve("src/components");
 		const distDir = resolve("dist");
 		const processor = postcss([
-			postcssImport(),
-			pruneUnusedTokens,
 			wrapInLayer({ name: "nui", dir: resolve("src") }),
 		]);
 		const processed = new Set<string>();
 
 		build.onResolve({ filter: /\.css$/ }, async (args) => {
-			const cssFile = args.path.replace(/^\.\//, "");
+			const from = resolve(args.resolveDir, args.path);
+			const cssFile = basename(from);
 
-			if (!processed.has(cssFile)) {
-				const from = resolve(srcDir, cssFile);
-				if (existsSync(from)) {
-					mkdirSync(distDir, { recursive: true });
-					const css = readFileSync(from, "utf8");
-					const result = await processor.process(css, { from });
-					writeFileSync(resolve(distDir, cssFile), result.css);
-					processed.add(cssFile);
-				}
+			if (!processed.has(cssFile) && existsSync(from)) {
+				mkdirSync(distDir, { recursive: true });
+				const css = readFileSync(from, "utf8");
+				const result = await processor.process(css, { from });
+				writeFileSync(resolve(distDir, cssFile), result.css);
+				processed.add(cssFile);
 			}
 
 			return { path: `./${cssFile}`, external: true, sideEffects: true };

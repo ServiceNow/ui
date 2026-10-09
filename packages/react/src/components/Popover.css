@@ -1,4 +1,3 @@
-@import "../tokens.css";
 .ds-popover-content,
 .ds-hovercard-content {
 	padding: var(--ds-space-3) var(--ds-space-4);
