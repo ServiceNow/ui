@@ -34,6 +34,28 @@ describe("Card", () => {
 		});
 	});
 
+	describe("interactive", () => {
+		it("does not apply interactive class by default", () => {
+			render(<Card data-testid="card" />);
+			expect(screen.getByTestId("card")).not.toHaveClass(
+				"ds-card--interactive",
+			);
+		});
+
+		it("applies interactive class when interactive is true", () => {
+			render(<Card data-testid="card" interactive />);
+			expect(screen.getByTestId("card")).toHaveClass("ds-card--interactive");
+		});
+
+		// Styling only: the caller decides whether the card is a button.
+		it("adds no role or tabIndex", () => {
+			render(<Card data-testid="card" interactive />);
+			const card = screen.getByTestId("card");
+			expect(card).not.toHaveAttribute("role");
+			expect(card).not.toHaveAttribute("tabindex");
+		});
+	});
+
 	describe("className", () => {
 		it("merges custom className", () => {
 			render(<Card data-testid="card" className="my-class" />);

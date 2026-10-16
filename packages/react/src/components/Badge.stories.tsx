@@ -98,3 +98,33 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const Sizes: Story = {
+	render: () => (
+		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+			<Badge size="xs">Extra small</Badge>
+			<Badge size="sm">Small</Badge>
+			<Badge size="md">Medium</Badge>
+			<Badge size="lg">Large</Badge>
+		</div>
+	),
+};
+
+makeLiveEditStory(Sizes, {
+	availableImports,
+	code: `
+import React from "react";
+import { Badge } from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <Badge size="xs">Extra small</Badge>
+      <Badge size="sm">Small</Badge>
+      <Badge size="md">Medium</Badge>
+      <Badge size="lg">Large</Badge>
+    </div>
+  );
+}
+`.trim(),
+});

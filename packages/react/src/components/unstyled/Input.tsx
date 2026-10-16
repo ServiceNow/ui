@@ -1,9 +1,22 @@
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import React from "react";
 import { cx } from "../../lib/cx";
 import { useFieldA11y } from "./FieldWrapper";
 
+/** Field height scale: xs 24, sm 32, md 40, lg 48px. */
+export type InputSize = "xs" | "sm" | "md" | "lg";
+
+/**
+ * The native numeric `size` attribute (width in characters) is replaced by
+ * the height scale; set a width with CSS instead.
+ */
 export interface InputProps
-	extends React.InputHTMLAttributes<HTMLInputElement> {
+	extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
+	/**
+	 * Height/padding scale.
+	 * @default "md"
+	 */
+	size?: InputSize;
 	/**
 	 * Mark the field as failing validation — sets `aria-invalid` and the error
 	 * styling. Pair with a visible message (see {@link Field}'s `error`).
@@ -22,6 +35,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 	function Input(
 		{
 			className,
+			size = "md",
 			invalid,
 			startIcon,
 			endIcon,
@@ -37,7 +51,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 			<input
 				ref={ref}
 				id={id ?? fieldA11y?.id}
-				className={cx("ds-input", className)}
+				className={cx("ds-input", `ds-input--${size}`, className)}
 				aria-invalid={(invalid ?? fieldA11y?.invalid) || undefined}
 				aria-describedby={describedBy ?? fieldA11y?.describedBy}
 				style={style}
@@ -49,11 +63,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
 		return (
 			<span
-				className="ds-input-wrap"
-				style={{
-					["--_pad-start" as string]: startIcon ? "28px" : undefined,
-					["--_pad-end" as string]: endIcon ? "28px" : undefined,
-				}}
+				className={cx(
+					"ds-input-wrap",
+					!!startIcon && "ds-input-wrap--leading",
+					!!endIcon && "ds-input-wrap--trailing",
+				)}
 			>
 				{startIcon ? (
 					<span className="ds-input-wrap__affix ds-input-wrap__affix--leading">
@@ -108,7 +122,12 @@ export function Field({
 				</label>
 			) : null}
 			{children}
-			{error ? <span className="ds-field__error">{error}</span> : null}
+			{error ? (
+				<span className="ds-field__error">
+					<ExclamationTriangleIcon aria-hidden="true" />
+					{error}
+				</span>
+			) : null}
 			{!error && hint ? <span className="ds-field__hint">{hint}</span> : null}
 		</div>
 	);

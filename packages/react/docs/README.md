@@ -27,7 +27,7 @@ render, and save.
 - [Slider](./Slider.md) — a number, or a range, on a bounded scale.
 - [Switch](./Switch.md) — a setting that applies immediately.
 - [Textarea](./Textarea.md) — multi-line prose.
-- [Toggle](./Toggle.md) — a two-state button, standalone or segmented.
+- [Toggle](./Toggle.md) — a two-state button, standalone or segmented (`ToggleGroup`).
 - [Typeahead](./Typeahead.md) — type-to-search over an async list.
 
 ## Overlays
@@ -77,8 +77,7 @@ things yourself.
 
 - [Widget registry](./registry.md) — decide which component renders a schema field.
 - [cx](./cx.md) — join class names.
-- Icons — the components' own icon set ([Radix Icons](https://www.radix-ui.com/icons)),
-  re-exported: `import { PlusIcon } from "@servicenow/nui-react/icons";`.
+- [icons](./icons.md) — the components' own icon set, re-exported.
 
 ## Styled and unstyled
 
@@ -96,8 +95,10 @@ the styled paths.
 ## Design tokens
 
 Every styled component loads `tokens.css`, which defines the `--ds-*` custom
-properties (colors, spacing, radius, type) once for the page. Use them in your
-own CSS too. A page that uses no styled component can import them directly:
+properties (colors, spacing, radius, type) once for the page. The values are
+the Horizon 2.0 light theme and don't read the host's theme variables; set a
+`--ds-*` property yourself to change one. Use them in your own CSS too. A page
+that uses no styled component can import them directly:
 
 ```ts
 import "@servicenow/nui-react/tokens.css";

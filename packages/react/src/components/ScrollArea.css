@@ -18,10 +18,6 @@
 	transition: background-color var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-.ds-scrollbar:hover {
-	background: var(--ds-bg-subtle);
-}
-
 .ds-scrollbar[data-orientation="vertical"] {
 	width: var(--_scrollbar-size);
 }
@@ -41,6 +37,10 @@
 
 .ds-scrollbar__thumb:hover {
 	background: var(--ds-color-neutral-6);
+}
+
+.ds-scrollbar__thumb:active {
+	background: var(--ds-color-neutral-7);
 }
 
 .ds-scroll-corner {

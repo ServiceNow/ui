@@ -1,27 +1,32 @@
 /* ─── column filters ─── */
 
 /* Caption toolbar's icon-only buttons: Refresh, Edit columns, Show/Hide
-   filters. `position: relative` anchors the Show/Hide filters button's
-   applied-filter-count badge (an absolutely positioned overlay, see below). */
+   filters — Horizon ghost buttons at sm (32px). `position: relative` anchors
+   the Show/Hide filters button's applied-filter-count badge (an absolutely
+   positioned overlay, see below). */
 .ds-list__toolbar-btn {
 	appearance: none;
 	background: none;
-	border: 1px solid var(--ds-border-default);
-	border-radius: var(--ds-radius-md);
-	padding: var(--ds-space-1) var(--ds-space-2);
+	border: 1px solid transparent;
+	border-radius: var(--ds-radius-sm);
+	box-sizing: border-box;
+	min-width: 32px;
+	height: 32px;
+	padding: 0 var(--ds-space-2);
 	font: inherit;
-	font-size: var(--ds-font-size-sm);
-	color: var(--ds-text-secondary);
+	font-size: var(--ds-font-size-md);
+	color: var(--ds-text-primary);
 	cursor: pointer;
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: var(--ds-space-2);
 	position: relative;
+	transition: background-color 100ms linear;
 }
 
 .ds-list__toolbar-btn:hover {
 	background: var(--ds-bg-hover);
-	color: var(--ds-text-primary);
 }
 
 .ds-list__toolbar-btn:focus-visible {
@@ -34,8 +39,6 @@
    filled neutral chip while the filter row is showing. */
 .ds-list__toolbar-btn[aria-pressed="true"] {
 	background: var(--ds-bg-active);
-	color: var(--ds-text-primary);
-	border-color: var(--ds-border-default);
 }
 
 /* Applied-filter count `Badge` on the Show/Hide filters toolbar button.
@@ -47,8 +50,9 @@
 	min-width: 1rem;
 	height: 1rem;
 	padding: 0 var(--ds-space-1);
-	background: var(--ds-text-accent);
+	background: var(--ds-color-accent-7);
 	color: var(--ds-text-inverse);
+	/* Horizon badge xs: 10px */
 	font-size: 0.625rem;
 	line-height: 1rem;
 	justify-content: center;
@@ -57,15 +61,15 @@
 /* Filter row: a second header row of per-column operator/value controls,
    quietly tinted to read as a band below the labels. */
 .ds-list__filter-row .ds-list__filter-cell {
-	padding: var(--ds-space-2) var(--ds-space-4);
+	padding: var(--ds-space-2) var(--ds-space-3);
 	vertical-align: top;
-	background: var(--ds-bg-page);
-	border-bottom: 1px solid var(--ds-border-default);
+	background: var(--ds-bg-subtle);
+	border-bottom: 1px solid var(--ds-border-subtle);
 }
 
 .ds-list__filter-gutter {
-	background: var(--ds-bg-page);
-	border-bottom: 1px solid var(--ds-border-default);
+	background: var(--ds-bg-subtle);
+	border-bottom: 1px solid var(--ds-border-subtle);
 }
 
 /* One column's filter control: operator picker stacked over the value row.
@@ -89,19 +93,27 @@
 }
 
 .ds-list__filter-op-label {
-	font-weight: var(--ds-font-weight-medium);
+	font-weight: var(--ds-font-weight-regular);
 }
 
-/* Compact the shared Select trigger for the operator picker (mirrors the
-   pager's pagesize-trigger override). Both classes → wins regardless of
-   stylesheet concatenation order. */
+/* Operator picker: the shared Select trigger as a Horizon ghost xs (24px)
+   button (mirrors the pager's pagesize-trigger override). Both classes →
+   wins regardless of stylesheet concatenation order. */
 .ds-select-trigger.ds-list__filter-op-trigger {
 	min-width: 0;
-	height: 1.75rem;
+	height: 24px;
 	padding: 0 var(--ds-space-2);
+	border-color: transparent;
+	border-radius: var(--ds-radius-sm);
+	background: transparent;
 	font-size: var(--ds-font-size-sm);
-	font-weight: var(--ds-font-weight-semibold);
-	color: var(--ds-text-accent);
+	font-weight: var(--ds-font-weight-regular);
+	color: var(--ds-text-primary);
+}
+
+.ds-select-trigger.ds-list__filter-op-trigger:hover:not([data-disabled]) {
+	border-color: transparent;
+	background: var(--ds-bg-hover);
 }
 
 /* Compact dropdowns (operator picker + pager page-size): their triggers are
@@ -133,19 +145,19 @@
 	gap: var(--ds-space-1);
 }
 
+/* Value input: Horizon input at sm (32px). */
 .ds-list__filter-input {
 	flex: 1 1 auto;
 	min-width: 0;
-	height: 1.75rem;
-	padding: 0 var(--ds-space-2);
+	box-sizing: border-box;
+	height: 32px;
+	padding: 0 var(--ds-space-3);
 	border: 1px solid var(--ds-border-default);
-	border-radius: var(--ds-radius-md);
+	border-radius: var(--ds-radius-sm);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
 	font: inherit;
-	font-size: var(--ds-font-size-sm);
-	/* Reset the semibold inherited from the header cell so the value + its
-	   "Value" placeholder read as regular weight. */
+	font-size: var(--ds-font-size-md);
 	font-weight: var(--ds-font-weight-regular);
 }
 
@@ -155,7 +167,6 @@
 
 .ds-list__filter-input:focus-visible {
 	outline: none;
-	border-color: var(--ds-border-accent, var(--ds-text-accent));
 	box-shadow: var(--ds-ring-focus);
 }
 
@@ -168,9 +179,10 @@
 .ds-select-trigger.ds-list__filter-select {
 	flex: 1 1 auto;
 	min-width: 0;
-	height: 1.75rem;
-	padding: 0 var(--ds-space-2);
-	font-size: var(--ds-font-size-sm);
+	height: 32px;
+	padding: 0 var(--ds-space-3);
+	border-radius: var(--ds-radius-sm);
+	font-size: var(--ds-font-size-md);
 	font-weight: var(--ds-font-weight-regular);
 }
 
@@ -194,7 +206,7 @@
 	display: flex;
 	gap: var(--ds-space-2);
 	padding-bottom: var(--ds-space-2);
-	border-bottom: 1px solid var(--ds-border-default);
+	border-bottom: 1px solid var(--ds-border-subtle);
 }
 
 .ds-list__filter-multiselect-actions button {
@@ -204,7 +216,7 @@
 	padding: 0;
 	color: var(--ds-text-accent);
 	font-size: var(--ds-font-size-xs);
-	font-weight: var(--ds-font-weight-medium);
+	font-weight: var(--ds-font-weight-regular);
 	cursor: pointer;
 }
 
@@ -226,24 +238,27 @@
 	flex: 1 1 auto;
 }
 
+/* Horizon ghost xs circle. */
 .ds-list__filter-remove {
 	appearance: none;
 	background: none;
 	border: 0;
 	margin: 0;
-	padding: 2px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
 	flex: none;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	border-radius: var(--ds-radius-sm);
+	border-radius: var(--ds-radius-full);
 	color: var(--ds-text-tertiary);
 	cursor: pointer;
 }
 
 .ds-list__filter-remove:hover {
 	background: var(--ds-bg-hover);
-	color: var(--ds-text-negative);
+	color: var(--ds-text-primary);
 }
 
 .ds-list__filter-remove:focus-visible {
@@ -271,7 +286,7 @@
 	padding: var(--ds-space-5) var(--ds-space-4);
 	text-align: center;
 	color: var(--ds-text-tertiary);
-	font-size: var(--ds-font-size-sm);
+	font-size: var(--ds-font-size-md);
 }
 
 /* Loading and error states (the empty state is a body row — see above). */
@@ -279,7 +294,7 @@
 	padding: var(--ds-space-5) var(--ds-space-4);
 	text-align: center;
 	color: var(--ds-text-tertiary);
-	font-size: var(--ds-font-size-sm);
+	font-size: var(--ds-font-size-md);
 }
 
 /* Error banner, inset from the list's edges and in normal flow — a centred
@@ -294,15 +309,15 @@
 	align-items: center;
 	justify-content: space-between;
 	flex-wrap: wrap;
-	gap: var(--ds-space-3) var(--ds-space-5);
-	padding: var(--ds-space-2) var(--ds-space-4);
+	gap: var(--ds-space-2) var(--ds-space-5);
+	padding: var(--ds-space-2) var(--ds-space-3);
 	border-top: 1px solid var(--ds-border-subtle);
 	background: var(--ds-bg-surface);
 }
 
 .ds-list__count {
-	color: var(--ds-text-secondary);
-	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-md);
 }
 
 /* Page controls: first / prev / numbered pages / next / last. */
@@ -312,41 +327,42 @@
 	gap: var(--ds-space-1);
 }
 
+/* Horizon pagination: ghost page buttons at sm (32px). */
 .ds-list__page {
 	appearance: none;
 	background: none;
-	border: 0;
+	border: 1px solid transparent;
+	box-sizing: border-box;
 	cursor: pointer;
-	min-width: 1.75rem;
-	height: 1.75rem;
+	min-width: 32px;
+	height: 32px;
 	padding: 0 var(--ds-space-2);
 	border-radius: var(--ds-radius-md);
-	color: var(--ds-text-secondary);
+	color: var(--ds-text-tertiary);
 	font: inherit;
-	font-size: var(--ds-font-size-sm);
+	font-size: var(--ds-font-size-md);
+	font-weight: var(--ds-font-weight-regular);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 }
 
 .ds-list__page:hover:not(:disabled) {
-	background: var(--ds-bg-hover);
+	background: var(--ds-bg-active);
 	color: var(--ds-text-primary);
 }
 
+/* Horizon pagination dims disabled pages to 0.4 (not the 0.35 default). */
 .ds-list__page:disabled {
-	color: var(--ds-text-disabled);
 	cursor: not-allowed;
-	/* `--ds-text-disabled` is nearly identical to the enabled colour, so dim
-       the whole button (icons included) for an unmistakable disabled state. */
 	opacity: 0.4;
 }
 
 /* Current page: filled neutral chip. */
 .ds-list__page[aria-current="page"] {
-	background: var(--ds-bg-active);
+	background: var(--ds-color-neutral-5);
 	color: var(--ds-text-primary);
-	font-weight: var(--ds-font-weight-semibold);
+	font-weight: var(--ds-font-weight-medium);
 }
 
 .ds-list__page:focus-visible {
@@ -364,16 +380,17 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--ds-space-2);
-	color: var(--ds-text-secondary);
-	font-size: var(--ds-font-size-sm);
+	color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-md);
 }
 
-/* Compact the shared Select trigger for the pager (override its 160px min-width
-   + 32px height). Both classes → wins over `.ds-select-trigger` regardless of
-   stylesheet concatenation order. */
+/* The shared Select trigger at sm (32px), without its min-width. Both
+   classes → wins over `.ds-select-trigger` regardless of stylesheet
+   concatenation order. */
 .ds-select-trigger.ds-list__pagesize-trigger {
 	min-width: 0;
-	height: 1.75rem;
+	height: 32px;
 	padding: 0 var(--ds-space-2);
-	font-weight: var(--ds-font-weight-semibold);
+	border-radius: var(--ds-radius-sm);
+	font-weight: var(--ds-font-weight-regular);
 }

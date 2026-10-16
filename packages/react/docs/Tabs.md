@@ -74,7 +74,11 @@ Accepts every prop of `TabsProps` (from `@radix-ui/react-tabs`).
 
 ### `TabsList`
 
-Accepts every prop of `TabsListProps` (from `@radix-ui/react-tabs`).
+Also accepts every prop of the Radix `Tabs.List` primitive (from `@radix-ui/react-tabs`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `size` | `TabsSize` | No | `"md"` | Height/padding scale of the tabs in this list. |
 
 ### `TabsTrigger`
 
@@ -89,7 +93,9 @@ Accepts every prop of `TabsContentProps` (from `@radix-ui/react-tabs`).
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Tabs.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/Tabs.types.generated.md -->
-_`Tabs` exports no additional types._
+| Type | Definition | Description |
+| --- | --- | --- |
+| `TabsSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Tab height scale: xs 24, sm 32, md 40, lg 48px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Wiring

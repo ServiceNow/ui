@@ -66,6 +66,29 @@ describe("TabsList", () => {
 		});
 	});
 
+	describe("size", () => {
+		it("defaults to md", () => {
+			render(<BasicTabs />);
+			expect(screen.getByTestId("list")).toHaveClass("ds-tabs-list--md");
+		});
+
+		it.each([
+			"xs",
+			"sm",
+			"md",
+			"lg",
+		] as const)("applies %s size class", (size) => {
+			render(
+				<Tabs defaultValue="tab1">
+					<TabsList data-testid="list" size={size}>
+						<TabsTrigger value="tab1">Tab 1</TabsTrigger>
+					</TabsList>
+				</Tabs>,
+			);
+			expect(screen.getByTestId("list")).toHaveClass(`ds-tabs-list--${size}`);
+		});
+	});
+
 	describe("className", () => {
 		it("merges custom className", () => {
 			render(

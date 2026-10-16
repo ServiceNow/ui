@@ -723,6 +723,29 @@ describe("NowList — table mode", () => {
 		expect(container.querySelector(".ds-list")).toHaveAttribute("aria-busy");
 	});
 
+	it("shows a progress bar during a background refetch", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], loading: true }),
+		);
+		const { container } = render(
+			<NowList table="t" columns={[{ field: "id" }]} />,
+		);
+		expect(container.querySelector(".ds-list__progress")).toHaveAttribute(
+			"aria-hidden",
+			"true",
+		);
+	});
+
+	it("shows no progress bar once loaded", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [] }),
+		);
+		const { container } = render(
+			<NowList table="t" columns={[{ field: "id" }]} />,
+		);
+		expect(container.querySelector(".ds-list__progress")).toBeNull();
+	});
+
 	it("omits pager when paginated is false", () => {
 		const records = [
 			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),

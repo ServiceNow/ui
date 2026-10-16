@@ -59,6 +59,25 @@ export const AlertDialogDescription = React.forwardRef<
 	);
 });
 
+/**
+ * Top section of a sectioned dialog: holds the title and description. Use it
+ * with `AlertDialogBody` so the header and footer stay put while the body scrolls.
+ */
+export function AlertDialogHeader({
+	className,
+	...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
+	return <div className={cx("ds-dialog-header", className)} {...rest} />;
+}
+
+/** Scrolling middle section of a sectioned dialog. */
+export function AlertDialogBody({
+	className,
+	...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
+	return <div className={cx("ds-dialog-body", className)} {...rest} />;
+}
+
 export function AlertDialogFooter({
 	className,
 	...rest

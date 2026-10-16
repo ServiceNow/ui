@@ -6,7 +6,7 @@
 	gap: var(--ds-space-2);
 	box-sizing: border-box;
 	min-width: 160px;
-	height: 32px;
+	height: 40px;
 	padding: 0 var(--ds-space-3);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
@@ -15,21 +15,42 @@
 	font-family: inherit;
 	font-size: var(--ds-font-size-md);
 	cursor: pointer;
-	transition: border-color var(--ds-duration-fast) var(--ds-easing-standard);
+	transition:
+		border-color var(--ds-duration-fast) var(--ds-easing-standard),
+		box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-.ds-select-trigger:hover:not([data-disabled]) {
-	border-color: var(--ds-border-strong);
+/* ----- Sizes (md is the base rule) ----- */
+.ds-select-trigger--xs {
+	height: 24px;
+	padding: 0 var(--ds-space-2);
+	font-size: var(--ds-font-size-xs);
+	border-radius: var(--ds-radius-sm);
+}
+
+.ds-select-trigger--sm {
+	height: 32px;
+	font-size: var(--ds-font-size-sm);
+}
+
+.ds-select-trigger--lg {
+	height: 48px;
+	font-size: var(--ds-font-size-xl);
 }
 
 .ds-select-trigger:focus-visible {
 	outline: none;
-	border-color: var(--ds-border-focus);
 	box-shadow: var(--ds-ring-focus);
 }
 
 .ds-select-trigger[aria-invalid="true"] {
 	border-color: var(--ds-color-negative-7);
+}
+
+.ds-select-trigger[aria-invalid="true"]:focus-visible {
+	box-shadow:
+		0 0 0 2px var(--ds-bg-surface),
+		0 0 0 4px var(--ds-color-negative-7);
 }
 
 .ds-select-trigger[data-placeholder] {
@@ -38,55 +59,72 @@
 
 .ds-select-trigger[data-disabled] {
 	background: var(--ds-bg-disabled);
-	color: var(--ds-text-disabled);
+	border-color: var(--ds-border-subtle);
+	opacity: var(--ds-opacity-disabled);
 	cursor: not-allowed;
 }
 
 .ds-select-trigger__icon {
-	color: var(--ds-text-tertiary);
+	color: var(--ds-text-primary);
 	display: inline-flex;
 }
 
 .ds-select-content {
 	overflow: hidden;
 	background: var(--ds-bg-surface);
-	border: 1px solid var(--ds-border-default);
-	border-radius: var(--ds-radius-md);
-	box-shadow: var(--ds-shadow-lg);
+	border: 1px solid var(--ds-border-subtle);
+	border-radius: 0.65rem; /* Horizon --radius-2xl (menu/select panels) */
+	box-shadow: var(--ds-shadow-xl);
 	font-family: var(--ds-font-family-body);
 	z-index: var(--ds-z-popover);
-	/* Match the trigger's width (Radix popper exposes this), and tie the row
-       height to a variable so the 5-row cap below stays in sync. */
-	--ds-select-item-height: 28px;
-	width: var(--radix-select-trigger-width);
+	/* At least the trigger's width, wider for longer options up to the space
+       available (Radix popper exposes both). The row height is a variable so
+       the 10-row cap below stays in sync. */
+	--ds-select-item-height: 32px;
+	min-width: var(--radix-select-trigger-width);
+	width: max-content;
+	max-width: var(--radix-select-content-available-width);
 	box-sizing: border-box;
 }
 
 .ds-select-viewport {
-	padding: var(--ds-space-1);
+	padding: var(--ds-space-2);
 	/* Show at most 10 option rows, then a simple scrollbar (matching the
        reference field's typeahead). The scrollbar is forced visible below. */
 	max-height: calc(var(--ds-select-item-height) * 10);
 	overflow-y: auto;
 }
 
+/* The selected option's check sits at the trailing edge (Horizon). */
 .ds-select-item {
 	font-size: var(--ds-font-size-md);
 	color: var(--ds-text-primary);
 	display: flex;
 	align-items: center;
 	height: var(--ds-select-item-height);
-	padding: 0 var(--ds-space-3) 0 var(--ds-space-6);
+	padding: 0 var(--ds-space-8) 0 var(--ds-space-3);
 	border-radius: var(--ds-radius-sm);
 	user-select: none;
 	position: relative;
 	cursor: pointer;
 	outline: none;
+	white-space: nowrap;
+}
+
+/* Rows have a fixed height, so a label that still doesn't fit truncates.
+   The label is Radix's ItemText span (it drops className), after the check. */
+.ds-select-item > span:last-child {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .ds-select-item[data-highlighted] {
-	background: var(--ds-bg-selected);
-	color: var(--ds-color-accent-9);
+	background: var(--ds-bg-hover);
+}
+
+.ds-select-item:active {
+	background: var(--ds-bg-active);
 }
 
 .ds-select-item[data-disabled] {
@@ -96,21 +134,19 @@
 
 .ds-select-item__indicator {
 	position: absolute;
-	left: var(--ds-space-2);
+	inset-inline-end: var(--ds-space-3);
 	width: 14px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	color: var(--ds-color-accent-7);
+	color: var(--ds-text-primary);
 }
 
 .ds-select-label {
-	padding: var(--ds-space-1) var(--ds-space-3);
-	font-size: var(--ds-font-size-xs);
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
+	padding: var(--ds-space-2) var(--ds-space-3);
+	font-size: var(--ds-font-size-md);
 	color: var(--ds-text-tertiary);
-	font-weight: var(--ds-font-weight-semibold);
+	font-weight: var(--ds-font-weight-regular);
 }
 
 .ds-select-separator {
@@ -127,7 +163,7 @@
    Higher specificity (class + attribute) wins over Radix's selector. */
 .ds-select-viewport[data-radix-select-viewport] {
 	scrollbar-width: thin;
-	scrollbar-color: var(--ds-border-strong) transparent;
+	scrollbar-color: var(--ds-color-neutral-5) transparent;
 }
 
 .ds-select-viewport[data-radix-select-viewport]::-webkit-scrollbar {
@@ -136,8 +172,8 @@
 }
 
 .ds-select-viewport[data-radix-select-viewport]::-webkit-scrollbar-thumb {
-	background: var(--ds-border-strong);
-	border-radius: 6px;
+	background: var(--ds-color-neutral-5);
+	border-radius: var(--ds-radius-full);
 	border: 3px solid var(--ds-bg-surface);
 }
 

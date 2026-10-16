@@ -304,6 +304,23 @@ describe("Typeahead", () => {
 		});
 	});
 
+	describe("size", () => {
+		it("defaults to md", () => {
+			const { input } = setup();
+			expect(input).toHaveClass("ds-input--md");
+		});
+
+		it.each([
+			"xs",
+			"sm",
+			"md",
+			"lg",
+		] as const)("applies %s size class to the input", (size) => {
+			const { input } = setup({ size });
+			expect(input).toHaveClass(`ds-input--${size}`);
+		});
+	});
+
 	describe("field a11y context", () => {
 		it("takes id/aria-describedby/aria-invalid from the nearest field", () => {
 			render(

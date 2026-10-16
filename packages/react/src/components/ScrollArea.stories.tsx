@@ -73,7 +73,7 @@ export const Horizontal: Story = {
 						key={tag}
 						style={{
 							padding: "4px 12px",
-							background: "var(--ds-color-neutral-100, #eee)",
+							background: "var(--ds-color-neutral-2)",
 							borderRadius: 999,
 							whiteSpace: "nowrap",
 						}}
@@ -103,7 +103,7 @@ export default function Story() {
             key={tag}
             style={{
               padding: "4px 12px",
-              background: "var(--ds-color-neutral-100, #eee)",
+              background: "var(--ds-color-neutral-2)",
               borderRadius: 999,
               whiteSpace: "nowrap",
             }}

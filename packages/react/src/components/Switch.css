@@ -10,17 +10,25 @@
 
 .ds-switch-row[data-disabled] {
 	cursor: not-allowed;
-	color: var(--ds-text-disabled);
 }
 
+.ds-switch-row[data-disabled] > span {
+	opacity: var(--ds-opacity-disabled);
+}
+
+/* Horizon toggle, md: 40×24 track, 16px thumb, 3px inset. */
 .ds-switch {
 	all: unset;
+	box-sizing: border-box;
 	position: relative;
-	width: 32px;
-	height: 18px;
+	width: 40px;
+	height: 24px;
 	border-radius: var(--ds-radius-full);
-	background: var(--ds-color-neutral-5);
-	transition: background-color var(--ds-duration-fast) var(--ds-easing-standard);
+	border: 1px solid var(--ds-border-default);
+	background: var(--ds-bg-subtle);
+	transition:
+		background-color var(--ds-duration-fast) var(--ds-easing-standard),
+		border-color var(--ds-duration-fast) var(--ds-easing-standard);
 	flex: 0 0 auto;
 	cursor: pointer;
 }
@@ -31,25 +39,28 @@
 
 .ds-switch[data-state="checked"] {
 	background: var(--ds-color-accent-7);
+	border-color: transparent;
 }
 
 .ds-switch[data-disabled] {
-	background: var(--ds-bg-disabled);
+	opacity: var(--ds-opacity-disabled);
 	cursor: not-allowed;
 }
 
 .ds-switch__thumb {
 	display: block;
-	width: 14px;
-	height: 14px;
-	background: #ffffff;
+	width: 16px;
+	height: 16px;
+	background: var(--ds-border-default);
 	border-radius: 50%;
-	box-shadow: 0 1px 2px rgba(15, 23, 31, 0.2);
-	transform: translateX(2px);
-	transition: transform var(--ds-duration-normal) var(--ds-easing-standard);
+	transform: translateX(3px);
+	transition:
+		transform var(--ds-duration-normal) var(--ds-easing-standard),
+		background-color var(--ds-duration-fast) var(--ds-easing-standard);
 	will-change: transform;
 }
 
 .ds-switch__thumb[data-state="checked"] {
-	transform: translateX(16px);
+	background: var(--ds-text-inverse);
+	transform: translateX(19px);
 }

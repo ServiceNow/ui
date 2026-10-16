@@ -1640,6 +1640,9 @@ function ListView({
 					</div>
 				) : null}
 
+				{loading ? (
+					<div className="ds-list__progress" aria-hidden="true" />
+				) : null}
 				<div className="ds-list__scroll">
 					<table
 						className="ds-list__table"

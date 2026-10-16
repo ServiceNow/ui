@@ -18,8 +18,8 @@ export default function Example() {
 				<div
 					style={{
 						padding: 24,
-						border: "1px dashed var(--ds-color-border, #ccc)",
-						borderRadius: 6,
+						border: "1px dashed var(--ds-border-default)",
+						borderRadius: 12,
 					}}
 				>
 					Right-click this row

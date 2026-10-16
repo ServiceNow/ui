@@ -43,7 +43,13 @@ function IncidentCounter({ label }: { label: string }) {
 	const { count, error } = useIncidentCount();
 
 	return (
-		<div style={{ padding: 12, border: "1px solid #ccc", borderRadius: 4 }}>
+		<div
+			style={{
+				padding: 12,
+				border: "1px solid var(--ds-border-subtle)",
+				borderRadius: 12,
+			}}
+		>
 			<h4>{label}</h4>
 			{error ? (
 				<p style={{ color: "red" }}>Error: {error}</p>

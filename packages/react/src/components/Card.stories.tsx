@@ -122,6 +122,67 @@ export default function Story() {
 `.trim(),
 });
 
+const openCard = fn();
+
+export const Interactive: Story = {
+	render: () => (
+		<Card
+			interactive
+			role="button"
+			tabIndex={0}
+			onClick={openCard}
+			onKeyDown={(event) => {
+				if (event.key !== "Enter" && event.key !== " ") return;
+				event.preventDefault();
+				openCard();
+			}}
+			style={{ maxWidth: 360 }}
+		>
+			<CardHeader>
+				<CardTitle>Interactive card</CardTitle>
+				<CardSubtitle>Lifts on hover; focusable</CardSubtitle>
+			</CardHeader>
+			<CardBody>
+				<p>The whole card is the click target.</p>
+			</CardBody>
+		</Card>
+	),
+};
+
+makeLiveEditStory(Interactive, {
+	availableImports,
+	code: `
+import React from "react";
+import { Card, CardHeader, CardTitle, CardSubtitle, CardBody } from "@servicenow/nui-react";
+
+export default function Story() {
+  const open = () => alert("Opened");
+  return (
+    <Card
+      interactive
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        open();
+      }}
+      style={{ maxWidth: 360 }}
+    >
+      <CardHeader>
+        <CardTitle>Interactive card</CardTitle>
+        <CardSubtitle>Lifts on hover; focusable</CardSubtitle>
+      </CardHeader>
+      <CardBody>
+        <p>The whole card is the click target.</p>
+      </CardBody>
+    </Card>
+  );
+}
+`.trim(),
+});
+
 export const TitleOnly: Story = {
 	render: () => (
 		<Card style={{ maxWidth: 360 }}>

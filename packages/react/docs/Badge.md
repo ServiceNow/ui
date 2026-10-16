@@ -52,6 +52,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLSpanElement>` (from `@types
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `tone` | `BadgeTone` | No | `"neutral"` | Semantic color. |
+| `size` | `BadgeSize` | No | `"sm"` | Height/text scale. |
 | `dot` | `boolean` | No | `false` | Show a leading status dot before the label. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -62,6 +63,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLSpanElement>` (from `@types
 | Type | Definition | Description |
 | --- | --- | --- |
 | `BadgeTone` | `'neutral' \| 'accent' \| 'positive' \| 'negative' \| 'caution' \| 'outline'` | Semantic color of a badge. `outline` is the low-emphasis, borderless-fill variant. |
+| `BadgeSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Badge height scale: xs 16, sm 20, md 24, lg 28px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Accessibility

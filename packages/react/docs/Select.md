@@ -112,7 +112,11 @@ Accepts every prop of `SelectValueProps` (from `@radix-ui/react-select`).
 
 The closed-state button. Renders a `SelectValue` (the current label) plus the chevron, which this wrapper supplies — don't add your own.
 
-Accepts every prop of the Radix `Select.Trigger` primitive (from `@radix-ui/react-select`).
+Also accepts every prop of the Radix `Select.Trigger` primitive (from `@radix-ui/react-select`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `size` | `InputSize` | No | `"md"` | Height/padding scale, matching `Input`'s. |
 
 ### `SelectContent`
 

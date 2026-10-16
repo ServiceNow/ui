@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationMessage, NotificationStack } from "./NotificationMessage";
 
 describe("NotificationMessage", () => {
@@ -64,6 +64,34 @@ describe("NotificationMessage", () => {
 		error.mockRestore();
 	});
 
+	it("renders a heading above the message", () => {
+		const { container } = render(
+			<NotificationMessage heading="Saved">
+				Your changes are live.
+			</NotificationMessage>,
+		);
+		const heading = container.querySelector(".ds-notification__heading");
+		expect(heading).toHaveTextContent("Saved");
+		expect(heading?.nextSibling?.textContent).toBe("Your changes are live.");
+	});
+
+	it("renders no heading element without a heading", () => {
+		const { container } = render(
+			<NotificationMessage>Message</NotificationMessage>,
+		);
+		expect(container.querySelector(".ds-notification__heading")).toBeNull();
+	});
+
+	it("shows a decorative level icon", () => {
+		const { container } = render(
+			<NotificationMessage>Message</NotificationMessage>,
+		);
+		expect(container.querySelector(".ds-notification__icon")).toHaveAttribute(
+			"aria-hidden",
+			"true",
+		);
+	});
+
 	it("passes through class and DOM props", () => {
 		const { container } = render(
 			<NotificationMessage className="mine" data-testid="note">
@@ -118,5 +146,135 @@ describe("NotificationStack", () => {
 			document.body.querySelectorAll(".ds-notification"),
 		).map((el) => el.textContent);
 		expect(texts).toEqual(["First", "Second"]);
+	});
+});
+
+describe("NotificationMessage autoDismiss", () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("dismisses itself after the given time", () => {
+		const onDismiss = vi.fn();
+		render(
+			<NotificationMessage autoDismiss={3000} onDismiss={onDismiss}>
+				Message
+			</NotificationMessage>,
+		);
+		act(() => vi.advanceTimersByTime(2999));
+		expect(onDismiss).not.toHaveBeenCalled();
+		act(() => vi.advanceTimersByTime(1));
+		expect(onDismiss).toHaveBeenCalledOnce();
+	});
+
+	it("shows a timer bar that runs for the given time", () => {
+		const { container } = render(
+			<NotificationMessage autoDismiss={3000} onDismiss={vi.fn()}>
+				Message
+			</NotificationMessage>,
+		);
+		const timer = container.querySelector(".ds-notification__timer");
+		expect(timer).toHaveAttribute("aria-hidden", "true");
+		expect(timer).toHaveStyle({ "--_duration": "3000ms" });
+	});
+
+	it("does nothing without an onDismiss", () => {
+		const { container } = render(
+			<NotificationMessage autoDismiss={3000}>Message</NotificationMessage>,
+		);
+		expect(container.querySelector(".ds-notification__timer")).toBeNull();
+	});
+
+	it("pauses while hovered and resumes with the time left", () => {
+		const onDismiss = vi.fn();
+		const onMouseEnter = vi.fn();
+		const onMouseLeave = vi.fn();
+		render(
+			<NotificationMessage
+				autoDismiss={3000}
+				onDismiss={onDismiss}
+				onMouseEnter={onMouseEnter}
+				onMouseLeave={onMouseLeave}
+			>
+				Message
+			</NotificationMessage>,
+		);
+		const card = screen.getByRole("status");
+		act(() => vi.advanceTimersByTime(1000));
+		fireEvent.mouseEnter(card);
+		expect(card).toHaveAttribute("data-paused");
+		expect(onMouseEnter).toHaveBeenCalledOnce();
+		act(() => vi.advanceTimersByTime(5000));
+		expect(onDismiss).not.toHaveBeenCalled();
+
+		fireEvent.mouseLeave(card);
+		expect(card).not.toHaveAttribute("data-paused");
+		expect(onMouseLeave).toHaveBeenCalledOnce();
+		act(() => vi.advanceTimersByTime(1999));
+		expect(onDismiss).not.toHaveBeenCalled();
+		act(() => vi.advanceTimersByTime(1));
+		expect(onDismiss).toHaveBeenCalledOnce();
+	});
+
+	it("pauses while focus is inside and resumes when it leaves", () => {
+		const onDismiss = vi.fn();
+		const onFocus = vi.fn();
+		const onBlur = vi.fn();
+		render(
+			<NotificationMessage
+				autoDismiss={3000}
+				onDismiss={onDismiss}
+				onFocus={onFocus}
+				onBlur={onBlur}
+			>
+				Message
+			</NotificationMessage>,
+		);
+		const card = screen.getByRole("status");
+		const close = screen.getByRole("button", { name: "Dismiss message" });
+		act(() => close.focus());
+		expect(card).toHaveAttribute("data-paused");
+		expect(onFocus).toHaveBeenCalledOnce();
+		act(() => vi.advanceTimersByTime(5000));
+		expect(onDismiss).not.toHaveBeenCalled();
+
+		act(() => close.blur());
+		expect(card).not.toHaveAttribute("data-paused");
+		expect(onBlur).toHaveBeenCalledOnce();
+		act(() => vi.advanceTimersByTime(3000));
+		expect(onDismiss).toHaveBeenCalledOnce();
+	});
+
+	it("stays paused when focus moves within the message", () => {
+		render(
+			<NotificationMessage autoDismiss={3000} onDismiss={vi.fn()}>
+				<a href="#details">Details</a>
+			</NotificationMessage>,
+		);
+		const card = screen.getByRole("status");
+		act(() => screen.getByRole("link").focus());
+		act(() => screen.getByRole("button").focus());
+		expect(card).toHaveAttribute("data-paused");
+	});
+
+	it("restarts the timer bar when the time changes", () => {
+		const { container, rerender } = render(
+			<NotificationMessage autoDismiss={3000} onDismiss={vi.fn()}>
+				Message
+			</NotificationMessage>,
+		);
+		const before = container.querySelector(".ds-notification__timer");
+		rerender(
+			<NotificationMessage autoDismiss={5000} onDismiss={vi.fn()}>
+				Message
+			</NotificationMessage>,
+		);
+		const after = container.querySelector(".ds-notification__timer");
+		expect(after).not.toBe(before);
+		expect(after).toHaveStyle({ "--_duration": "5000ms" });
 	});
 });

@@ -36,7 +36,13 @@ describe("Button", () => {
 			expect(screen.getByRole("button")).toHaveClass("ds-button--md");
 		});
 
-		it.each(["sm", "md", "lg"] as const)("applies %s size class", (size) => {
+		it.each([
+			"xs",
+			"sm",
+			"md",
+			"lg",
+			"xl",
+		] as const)("applies %s size class", (size) => {
 			render(<Button size={size}>Click me</Button>);
 			expect(screen.getByRole("button")).toHaveClass(`ds-button--${size}`);
 		});

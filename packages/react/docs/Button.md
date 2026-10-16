@@ -76,7 +76,7 @@ inside a form won't submit it unless you ask for that explicitly:
 | Type | Definition | Description |
 | --- | --- | --- |
 | `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'negative' \| 'bare'` | Visual emphasis of a button. One `primary` per view; `negative` for destructive actions; `bare` for chrome that shouldn't compete with content. |
-| `ButtonSize` | `'sm' \| 'md' \| 'lg'` | Button height/padding scale. |
+| `ButtonSize` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Button height/padding scale. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Choosing a variant

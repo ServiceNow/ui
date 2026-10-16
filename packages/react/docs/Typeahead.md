@@ -133,6 +133,7 @@ export default function Example() {
 | `maxVisibleOptions` | `number` | No | `10` | Max option rows shown before the list scrolls. |
 | `id` | `string` | No | - | `id` of the input. Inside a `<NowForm>` field this defaults to that field's id (so its `<label>` points here); otherwise a generated one. |
 | `name` | `string` | No | - | `name` of the input, for form submission. |
+| `size` | `InputSize` | No | `"md"` | Height/padding scale, matching `Input`'s. |
 | `className` | `string` | No | - | Extra class on the field root. |
 | `aria-label` | `string` | No | - | Accessible name for the input, when no visible `<label>` points at it. |
 | `aria-describedby` | `string` | No | - | `id`(s) of the text describing the input (hint, error, …). |

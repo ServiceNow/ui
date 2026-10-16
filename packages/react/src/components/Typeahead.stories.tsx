@@ -267,3 +267,58 @@ export default function Story() {
 }
 `.trim(),
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Sizes — the same height scale as Input
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const TYPEAHEAD_SIZES = ["xs", "sm", "md", "lg"] as const;
+
+export const Sizes: Story = {
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+			{TYPEAHEAD_SIZES.map((size) => (
+				<Typeahead
+					key={size}
+					size={size}
+					options={FRUITS}
+					onSearch={() => {}}
+					onSelect={() => {}}
+					aria-label={`${size} typeahead`}
+					placeholder="Search fruits…"
+				/>
+			))}
+		</div>
+	),
+};
+
+makeLiveEditStory(Sizes, {
+	availableImports,
+	code: `
+import React from "react";
+import { Typeahead } from "@servicenow/nui-react";
+
+const FRUITS = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+];
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+        <Typeahead
+          key={size}
+          size={size}
+          options={FRUITS}
+          onSearch={() => {}}
+          onSelect={() => {}}
+          aria-label={\`\${size} typeahead\`}
+          placeholder="Search fruits…"
+        />
+      ))}
+    </div>
+  );
+}
+`.trim(),
+});

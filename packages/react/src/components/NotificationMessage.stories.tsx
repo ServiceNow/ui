@@ -3,6 +3,7 @@ import { useState } from "react";
 import { expect, screen, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
+import { Button } from "./Button";
 import { NotificationMessage, NotificationStack } from "./NotificationMessage";
 
 const meta = {
@@ -124,3 +125,65 @@ export const DismissInteraction: Story = {
 		).not.toBeInTheDocument();
 	},
 };
+
+/**
+ * `autoDismiss` closes the toast on its own after 5 seconds; the bar along the
+ * bottom shows the time left. Hovering it or tabbing into it pauses the count.
+ */
+export const AutoDismiss: Story = {
+	render: () => {
+		const [shown, setShown] = useState(true);
+		return (
+			<>
+				<Button onClick={() => setShown(true)} disabled={shown}>
+					Show toast
+				</Button>
+				<NotificationStack placement="toast">
+					{shown && (
+						<NotificationMessage
+							heading="Saved"
+							autoDismiss={5000}
+							onDismiss={() => setShown(false)}
+						>
+							Your changes to INC0010001 were saved.
+						</NotificationMessage>
+					)}
+				</NotificationStack>
+			</>
+		);
+	},
+};
+
+makeLiveEditStory(AutoDismiss, {
+	availableImports,
+	code: `
+import React, { useState } from "react";
+import {
+  Button,
+  NotificationMessage,
+  NotificationStack,
+} from "@servicenow/nui-react";
+
+export default function Story() {
+  const [shown, setShown] = useState(true);
+  return (
+    <>
+      <Button onClick={() => setShown(true)} disabled={shown}>
+        Show toast
+      </Button>
+      <NotificationStack placement="toast">
+        {shown && (
+          <NotificationMessage
+            heading="Saved"
+            autoDismiss={5000}
+            onDismiss={() => setShown(false)}
+          >
+            Your changes to INC0010001 were saved.
+          </NotificationMessage>
+        )}
+      </NotificationStack>
+    </>
+  );
+}
+`.trim(),
+});

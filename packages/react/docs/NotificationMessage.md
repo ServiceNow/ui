@@ -128,9 +128,11 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `level` | `NotificationLevel` | No | `"neutral"` | Severity. |
+| `heading` | `React.ReactNode` | No | - | A short title line above the message. |
 | `onDismiss` | `() => void` | No | - | Called when the user closes it. Passing this is what renders the close button; actually removing the message is the caller's job, since the caller owns the list it came from. |
 | `dismissLabel` | `string` | No | `"Dismiss message"` | Accessible name for the close button. |
 | `detail` | `string` | No | - | Diagnostic text for the same notification, rendered as a quieter second line inside the card. Kept in here rather than as a message of its own so it can never be separated from what it explains. |
+| `autoDismiss` | `number` | No | - | Milliseconds before `onDismiss` is called on its own, shown as a bar shrinking along the bottom edge. The countdown pauses while the pointer is over the message or focus is inside it. Ignored without `onDismiss`. |
 
 ### `NotificationStack`
 

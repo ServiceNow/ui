@@ -32,6 +32,28 @@ describe("Input", () => {
 		});
 	});
 
+	describe("size", () => {
+		it("defaults to md", () => {
+			render(<Input />);
+			expect(screen.getByRole("textbox")).toHaveClass("ds-input--md");
+		});
+
+		it.each([
+			"xs",
+			"sm",
+			"md",
+			"lg",
+		] as const)("applies %s size class", (size) => {
+			render(<Input size={size} />);
+			expect(screen.getByRole("textbox")).toHaveClass(`ds-input--${size}`);
+		});
+
+		it("does not set the native size attribute", () => {
+			render(<Input size="lg" />);
+			expect(screen.getByRole("textbox")).not.toHaveAttribute("size");
+		});
+	});
+
 	describe("no affixes", () => {
 		it("renders bare input without wrapper span", () => {
 			const { container } = render(<Input />);

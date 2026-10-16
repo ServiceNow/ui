@@ -96,6 +96,10 @@ Also accepts every prop of the Radix `Popover.Content` primitive (from `@radix-u
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+
+### `PopoverHeader`
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

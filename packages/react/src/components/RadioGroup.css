@@ -21,25 +21,24 @@
 
 .ds-radio-row[data-disabled] {
 	cursor: not-allowed;
-	color: var(--ds-text-disabled);
+	opacity: var(--ds-opacity-disabled);
 }
 
 .ds-radio {
 	all: unset;
-	width: 16px;
-	height: 16px;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
 	border-radius: 50%;
-	background: var(--ds-bg-surface);
-	border: 1px solid var(--ds-border-strong);
+	background: var(--ds-bg-subtle);
+	border: 1px solid var(--ds-border-default);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	flex: 0 0 auto;
-	transition: border-color var(--ds-duration-fast) var(--ds-easing-standard);
-}
-
-.ds-radio:hover:not([data-disabled]) {
-	border-color: var(--ds-color-accent-7);
+	transition:
+		background-color var(--ds-duration-fast) var(--ds-easing-standard),
+		border-color var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
 .ds-radio:focus-visible {
@@ -47,6 +46,7 @@
 }
 
 .ds-radio[data-state="checked"] {
+	background: var(--ds-bg-surface);
 	border-color: var(--ds-color-accent-7);
 }
 
@@ -55,9 +55,13 @@
 	border-color: var(--ds-color-negative-7);
 }
 
+/* Dimming comes from the row; a bare radio dims itself. */
 .ds-radio[data-disabled] {
-	background: var(--ds-bg-disabled);
-	border-color: var(--ds-border-default);
+	cursor: not-allowed;
+}
+
+:not(.ds-radio-row) > .ds-radio[data-disabled] {
+	opacity: var(--ds-opacity-disabled);
 }
 
 .ds-radio__indicator {
@@ -72,8 +76,8 @@
 .ds-radio__indicator::after {
 	content: "";
 	display: block;
-	width: 8px;
-	height: 8px;
+	width: 12px;
+	height: 12px;
 	border-radius: 50%;
 	background: var(--ds-color-accent-7);
 }

@@ -115,3 +115,49 @@ export default function Story() {
 }
 `.trim(),
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Sizes — the `size` on TabsList sets every tab's height and padding
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const TAB_SIZES = ["xs", "sm", "md", "lg"] as const;
+
+export const Sizes: Story = {
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+			{TAB_SIZES.map((size) => (
+				<Tabs key={size} defaultValue="account">
+					<TabsList size={size} aria-label={`${size} tabs`}>
+						<TabsTrigger value="account">Account</TabsTrigger>
+						<TabsTrigger value="password">Password</TabsTrigger>
+						<TabsTrigger value="team">Team</TabsTrigger>
+					</TabsList>
+				</Tabs>
+			))}
+		</div>
+	),
+};
+
+makeLiveEditStory(Sizes, {
+	availableImports,
+	code: `
+import React from "react";
+import { Tabs, TabsList, TabsTrigger } from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+        <Tabs key={size} defaultValue="account">
+          <TabsList size={size} aria-label={\`\${size} tabs\`}>
+            <TabsTrigger value="account">Account</TabsTrigger>
+            <TabsTrigger value="password">Password</TabsTrigger>
+            <TabsTrigger value="team">Team</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      ))}
+    </div>
+  );
+}
+`.trim(),
+});

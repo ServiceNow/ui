@@ -5,10 +5,12 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import {
 	AlertDialog,
 	AlertDialogAction,
+	AlertDialogBody,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
 	AlertDialogFooter,
+	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "./AlertDialog";
@@ -47,7 +49,7 @@ export const Default: Story = {
 						<Button variant="secondary">Cancel</Button>
 					</AlertDialogCancel>
 					<AlertDialogAction asChild>
-						<Button variant="negative">Delete account</Button>
+						<Button variant="primary">Delete account</Button>
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
@@ -88,7 +90,7 @@ export default function Story() {
             <Button variant="secondary">Cancel</Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
-            <Button variant="negative">Delete account</Button>
+            <Button variant="primary">Delete account</Button>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -161,6 +163,89 @@ export default function Story() {
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button>Discard changes</Button>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Sectioned — AlertDialogHeader / AlertDialogBody / AlertDialogFooter, for a
+ * confirmation that needs more than a sentence of explanation
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const Sectioned: Story = {
+	render: (args) => (
+		<AlertDialog {...args}>
+			<AlertDialogTrigger asChild>
+				<Button variant="negative">Delete project</Button>
+			</AlertDialogTrigger>
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>Delete this project?</AlertDialogTitle>
+				</AlertDialogHeader>
+				<AlertDialogBody>
+					<AlertDialogDescription>
+						Its 14 records, 3 dashboards and every attachment are removed for
+						everyone. This can't be undone.
+					</AlertDialogDescription>
+				</AlertDialogBody>
+				<AlertDialogFooter>
+					<AlertDialogCancel asChild>
+						<Button variant="secondary">Cancel</Button>
+					</AlertDialogCancel>
+					<AlertDialogAction asChild>
+						<Button variant="primary">Delete project</Button>
+					</AlertDialogAction>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
+	),
+};
+
+makeLiveEditStory(Sectioned, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogBody,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  Button,
+} from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button variant="negative">Delete project</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete this project?</AlertDialogTitle>
+        </AlertDialogHeader>
+        <AlertDialogBody>
+          <AlertDialogDescription>
+            Its 14 records, 3 dashboards and every attachment are removed for
+            everyone. This can't be undone.
+          </AlertDialogDescription>
+        </AlertDialogBody>
+        <AlertDialogFooter>
+          <AlertDialogCancel asChild>
+            <Button variant="secondary">Cancel</Button>
+          </AlertDialogCancel>
+          <AlertDialogAction asChild>
+            <Button variant="primary">Delete project</Button>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

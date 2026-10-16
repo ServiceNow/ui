@@ -8,12 +8,24 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 	 * @default false
 	 */
 	raised?: boolean;
+	/**
+	 * Style the card as clickable: pointer, hover lift and focus ring. Styling
+	 * only — pass `onClick` plus, for a non-link card, `role="button"`,
+	 * `tabIndex={0}` and an Enter/Space handler.
+	 * @default false
+	 */
+	interactive?: boolean;
 }
 
-export function Card({ raised, className, ...rest }: CardProps) {
+export function Card({ raised, interactive, className, ...rest }: CardProps) {
 	return (
 		<div
-			className={cx("ds-card", raised && "ds-card--raised", className)}
+			className={cx(
+				"ds-card",
+				raised && "ds-card--raised",
+				interactive && "ds-card--interactive",
+				className,
+			)}
 			{...rest}
 		/>
 	);

@@ -66,15 +66,19 @@ document.addEventListener(
  *
  * The sidebar is a flat list of siblings, so `+` (not `~`) is required: it
  * matches only the docs row belonging to the immediately preceding component.
+ * A component's docs row exists only while it is expanded, so requiring an
+ * expanded component leaves a standalone MDX page (e.g. Icons) visible.
  */
-#storybook-explorer-menu .sidebar-item[data-nodetype="document"] {
+#storybook-explorer-menu
+	.sidebar-item[data-nodetype="component"]:has(button[aria-expanded="true"])
+	+ .sidebar-item[data-nodetype="document"] {
 	display: none;
 }
 
 #storybook-explorer-menu
 	.sidebar-item[data-nodetype="component"]:has(
-		+ .sidebar-item[data-nodetype="document"][data-selected="true"]
-	) {
+		button[aria-expanded="true"]
+	):has(+ .sidebar-item[data-nodetype="document"][data-selected="true"]) {
 	/* Mirrors the blue Storybook paints on a selected sidebar row; it comes
 	   from the theme's selected-item color, not a CSS custom property, so it
 	   has to be repeated here. Re-measure if the theme in manager.ts changes. */
@@ -84,8 +88,8 @@ document.addEventListener(
 
 #storybook-explorer-menu
 	.sidebar-item[data-nodetype="component"]:has(
-		+ .sidebar-item[data-nodetype="document"][data-selected="true"]
-	)
+		button[aria-expanded="true"]
+	):has(+ .sidebar-item[data-nodetype="document"][data-selected="true"])
 	button {
 	color: #fff;
 	font-weight: 700;
@@ -101,8 +105,8 @@ document.addEventListener(
  */
 #storybook-explorer-menu
 	.sidebar-item[data-nodetype="component"]:has(
-		+ .sidebar-item[data-nodetype="document"][data-selected="true"]
-	)
+		button[aria-expanded="true"]
+	):has(+ .sidebar-item[data-nodetype="document"][data-selected="true"])
 	button
 	svg {
 	color: #fff;

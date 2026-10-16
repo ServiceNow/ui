@@ -1,5 +1,5 @@
 .ds-separator {
-	background: var(--ds-border-subtle);
+	background: var(--ds-color-neutral-5); /* Horizon divider, neutral-400 */
 	border: 0;
 	flex-shrink: 0;
 }
