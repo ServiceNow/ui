@@ -398,7 +398,7 @@ export const Advanced: Story = {
 		// this can't be a single spread-props <NowForm> — it has to be two
 		// literal calls. Their children (identical in both) are direct JSX
 		// siblings, not an array: extractOverrides walks `children` with
-		// `Children.forEach` checking `child.type === NowField`; a
+		// `Children.forEach` checking each child is a NowField; a
 		// `<>...</>` Fragment would be one opaque child of the wrong type and
 		// every override would be silently ignored. Written as siblings like
 		// this, they don't need `key`s either — that's only for children

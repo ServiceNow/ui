@@ -24,6 +24,7 @@
  *     Customize it via `actions.submit`.
  */
 
+import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import type { FormActionRecord, UIOptions } from "@servicenow/nui-core";
 import {
 	createValidationEngine,
@@ -113,7 +114,7 @@ import {
 	type FormMode,
 } from "./formActions";
 import { NotificationMessage } from "./NotificationMessage";
-import { NowField, type NowFieldProps } from "./NowField";
+import type { NowFieldProps } from "./NowField";
 import { NowFormActions } from "./NowFormActions";
 import { useInstanceOptions } from "./NowInstanceProvider";
 import { ReadOnlyValue } from "./ReadOnlyValue";
@@ -190,11 +191,11 @@ function resolveConfirm(action: FormAction): ResolvedConfirm {
 	const c: FormActionConfirm =
 		typeof confirm === "string" ? { description: confirm } : (confirm ?? {});
 	return {
-		title: c.title ?? "Are you sure?",
+		title: c.title ?? action.label ?? "Confirm",
 		description: c.description,
 		confirmLabel: c.confirmLabel ?? action.label ?? "Confirm",
 		cancelLabel: c.cancelLabel ?? "Cancel",
-		confirmVariant: c.confirmVariant ?? action.variant ?? "primary",
+		confirmVariant: c.confirmVariant ?? "primary",
 	};
 }
 
@@ -1087,6 +1088,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	const fields = useMemo<FieldSpec[]>(() => {
 		if (selective) {
+			if (overrides.order.length === 0) {
+				console.warn(
+					"[ui-components] <NowForm selective> has no <NowField> children, so it renders no fields.",
+				);
+			}
 			const props = (schema.properties ?? {}) as Record<string, JSONSchema7>;
 			const required = new Set(
 				Array.isArray(schema.required) ? schema.required : [],
@@ -2020,6 +2026,7 @@ function FieldRenderer({
 					>
 						{errors.map((msg, i) => (
 							<p key={i} className="ds-form__field-error">
+								<ExclamationTriangleIcon aria-hidden="true" />
 								{msg}
 							</p>
 						))}
@@ -2047,6 +2054,11 @@ function labelForField(fields: FieldSpec[], name: string): string {
 	);
 }
 
+/** Matches any bundled copy of NowField; see the marker in NowField.tsx. */
+function isNowField(type: unknown): boolean {
+	return typeof type === "function" && Symbol.for("nui-react.NowField") in type;
+}
+
 function extractOverrides(children: ReactNode): {
 	order: string[];
 	byName: Record<string, FieldOverride>;
@@ -2055,7 +2067,7 @@ function extractOverrides(children: ReactNode): {
 	const byName: Record<string, FieldOverride> = {};
 	Children.forEach(children, (child) => {
 		if (!isValidElement(child)) return;
-		if ((child as ReactElement).type !== NowField) return;
+		if (!isNowField((child as ReactElement).type)) return;
 		const props = child.props as NowFieldProps;
 		if (!props.name) {
 			console.warn('[ui-components] <NowField> needs a "name" prop. Ignoring.');

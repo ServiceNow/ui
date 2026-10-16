@@ -445,7 +445,7 @@ describe("NowForm — schema mode", () => {
 			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 			const dialog = await screen.findByRole("alertdialog");
 			expect(
-				within(dialog).getByText("Delete this record?"),
+				within(dialog).getByText("Delete this record"),
 			).toBeInTheDocument();
 			expect(onDelete).not.toHaveBeenCalled();
 			// Confirm inside the dialog runs the handler.
@@ -468,6 +468,88 @@ describe("NowForm — schema mode", () => {
 			const dialog = await screen.findByRole("alertdialog");
 			fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 			expect(onDelete).not.toHaveBeenCalled();
+		});
+
+		it("titles a custom action's confirm with its label by default", async () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{
+						custom: [
+							{
+								name: "purge",
+								label: "Purge history",
+								confirm: "Removes every entry.",
+								onClick: vi.fn(),
+							},
+						],
+					}}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Purge history" }));
+			const dialog = await screen.findByRole("alertdialog");
+			expect(within(dialog).getByRole("heading")).toHaveTextContent(
+				"Purge history",
+			);
+		});
+
+		it("confirms Delete with a primary button", async () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{ delete: { onDelete: vi.fn() } }}
+				/>,
+			);
+			expect(screen.getByRole("button", { name: "Delete" })).toHaveClass(
+				"ds-button--negative",
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+			const dialog = await screen.findByRole("alertdialog");
+			expect(
+				within(dialog).getByRole("button", { name: "Delete" }),
+			).toHaveClass("ds-button--primary");
+		});
+
+		it("uses a custom action's confirmVariant when set", async () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{
+						custom: [
+							{
+								name: "purge",
+								label: "Purge",
+								variant: "negative",
+								confirm: { title: "Purge?", confirmVariant: "negative" },
+								onClick: vi.fn(),
+							},
+						],
+					}}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Purge" }));
+			const dialog = await screen.findByRole("alertdialog");
+			expect(within(dialog).getByRole("button", { name: "Purge" })).toHaveClass(
+				"ds-button--negative",
+			);
+		});
+
+		it("tags each button with its action name, forward action last", () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					data={{ name: "Bob", email: "" }}
+					onChange={vi.fn()}
+					actions={{
+						submit: { onSubmit: vi.fn() },
+						delete: { onDelete: vi.fn() },
+						cancel: { onCancel: vi.fn() },
+					}}
+				/>,
+			);
+			expect(
+				screen.getAllByRole("button").map((b) => b.getAttribute("data-action")),
+			).toEqual(["delete", "cancel", "save"]);
 		});
 
 		it("hides Delete in create mode", () => {
@@ -675,6 +757,30 @@ describe("NowForm — schema mode", () => {
 			const inputs = screen.getAllByRole("textbox");
 			expect(inputs[0]).toHaveAttribute("name", "email");
 			expect(inputs[1]).toHaveAttribute("name", "name");
+		});
+
+		// Each dist entry bundles its own NowField; a fresh module instance
+		// stands in for the copy a consumer imports from the NowField entry.
+		it("accepts a NowField from another module instance", async () => {
+			vi.resetModules();
+			const { NowField: OtherNowField } = await import("./NowField");
+			expect(OtherNowField).not.toBe(NowField);
+			render(
+				<NowForm schema={simpleSchema} selective>
+					<OtherNowField name="email" />
+				</NowForm>,
+			);
+			expect(screen.getByTestId("field-email")).toBeInTheDocument();
+			expect(screen.queryByTestId("field-name")).toBeNull();
+		});
+
+		it("warns when it has no NowField children", () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+			render(<NowForm schema={simpleSchema} selective />);
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringContaining("no <NowField> children"),
+			);
+			warn.mockRestore();
 		});
 	});
 

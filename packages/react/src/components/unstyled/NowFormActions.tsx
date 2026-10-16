@@ -76,6 +76,7 @@ export function NowFormActions({
 					// this bar is rendered outside the <form> element (e.g. a header).
 					<Button
 						key={action.name}
+						data-action={action.name}
 						type="submit"
 						form={formId}
 						variant={override?.variant ?? action.variant ?? "primary"}
@@ -86,6 +87,7 @@ export function NowFormActions({
 				) : (
 					<Button
 						key={action.name}
+						data-action={action.name}
 						type="button"
 						variant={override?.variant ?? action.variant ?? "secondary"}
 						title={action.title}

@@ -38,7 +38,7 @@ describe("buildDefaultActions", () => {
 		expect(rest).toEqual([]);
 	});
 
-	it("orders actions save → extras → delete → cancel", () => {
+	it("orders actions delete → extras → cancel → save", () => {
 		const actions = buildDefaultActions(
 			opts({
 				hasSubmit: true,
@@ -48,10 +48,10 @@ describe("buildDefaultActions", () => {
 			}),
 		);
 		expect(actions.map((a) => a.name)).toEqual([
-			"save",
-			"resolve",
 			"delete",
+			"resolve",
 			"cancel",
+			"save",
 		]);
 	});
 
@@ -92,9 +92,9 @@ describe("buildDefaultActions", () => {
 			}),
 		);
 		expect(actions.map((a) => a.label)).toEqual([
-			"Create",
 			"Remove",
 			"Discard",
+			"Create",
 		]);
 	});
 

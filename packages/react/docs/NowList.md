@@ -358,7 +358,7 @@ function RowActions({
 						</AlertDialogCancel>
 						<AlertDialogAction asChild>
 							<Button
-								variant="negative"
+								variant="primary"
 								onClick={() =>
 									// `remove` rejects on failure (shown via `error` below), so
 									// the list only reloads once the record is gone.
