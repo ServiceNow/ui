@@ -62,7 +62,9 @@ const sysUserImports = {
 // sample the editor opens on, which is what's actually rendered. Connecting
 // or disconnecting reloads the page (see connect.tsx) specifically so this
 // check re-runs with the right answer.
-const useLiveProxy = import.meta.env.DEV || hasStoredConnection();
+declare const __INSTANCE_AVAILABLE__: boolean;
+
+const useLiveProxy = __INSTANCE_AVAILABLE__ || hasStoredConnection();
 
 /* ─────────────────────────────────────────────────────────────────────────
  * 1. Default — sys_user full form

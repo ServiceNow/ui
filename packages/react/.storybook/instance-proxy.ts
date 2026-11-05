@@ -14,11 +14,38 @@
  */
 import type { ProxyOptions } from "vite";
 
-export function getInstanceProxyConfig(): Record<string, ProxyOptions> {
+/**
+ * Whether the proxy target answers an authenticated `/api/now` request.
+ * Stories use this (via `__INSTANCE_AVAILABLE__`) to pick live vs. fixture
+ * samples, so an unreachable instance falls back to mock data instead of
+ * rendering failed requests.
+ */
+export async function isInstanceAvailable(): Promise<boolean> {
+	const { target, authHeader } = getInstanceSettings();
+	try {
+		const response = await fetch(
+			`${target}/api/now/table/sys_user?sysparm_limit=1`,
+			{
+				headers: { Authorization: authHeader, Accept: "application/json" },
+				signal: AbortSignal.timeout(3000),
+			},
+		);
+		return response.ok;
+	} catch {
+		return false;
+	}
+}
+
+function getInstanceSettings() {
 	const target = process.env.STORYBOOK_INSTANCE_URL || "http://localhost:8080";
 	const username = process.env.STORYBOOK_USERNAME || "admin";
 	const password = process.env.STORYBOOK_PASSWORD || "admin";
 	const authHeader = `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
+	return { target, username, authHeader };
+}
+
+export function getInstanceProxyConfig(): Record<string, ProxyOptions> {
+	const { target, username, authHeader } = getInstanceSettings();
 
 	console.log(`[storybook] Proxying /api -> ${target} (user "${username}").`);
 
