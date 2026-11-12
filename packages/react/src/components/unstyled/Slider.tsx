@@ -38,8 +38,9 @@ export const Slider = React.forwardRef<HTMLSpanElement, SliderProps>(
 			const explicit = thumbLabels?.[i];
 			if (explicit) return { "aria-label": explicit };
 			if (values.length === 1) {
-				if (ariaLabel) return { "aria-label": ariaLabel };
+				// `aria-labelledby` takes precedence in accessible-name computation.
 				if (ariaLabelledBy) return { "aria-labelledby": ariaLabelledBy };
+				if (ariaLabel) return { "aria-label": ariaLabel };
 			}
 			return { "aria-label": `Value ${i + 1}` };
 		};

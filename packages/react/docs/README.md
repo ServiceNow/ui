@@ -135,8 +135,10 @@ Two consequences of the layer:
   `button { all: unset }` strips the components' spacing and borders. Scope
   resets to your own markup, or put them in a layer.
 - If your app uses layers itself (e.g. Tailwind), the layer declared last wins.
-  Declare the order once, at the top of your first stylesheet:
-  `@layer nui, base, components, utilities;`.
+  Declare `base` (resets) before `nui` so resets don't strip the library's
+  styles, and leave `components` and `utilities` after it so your overrides
+  still win. Declare the order once, at the top of your first stylesheet:
+  `@layer base, nui, components, utilities;`.
 
 ## Regenerating
 
