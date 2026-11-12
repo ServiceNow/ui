@@ -16,7 +16,9 @@
 }
 
 .ds-input.ds-typeahead__input--clearable {
-	padding-right: var(--ds-space-10);
+	/* Clear button width (24px) + its right inset + a gap, so the reserved space
+	   doesn't shrink with density. */
+	padding-right: calc(24px + var(--ds-space-2) + var(--ds-space-2));
 }
 
 .ds-typeahead__search-icon {
