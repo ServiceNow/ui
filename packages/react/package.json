@@ -33,6 +33,7 @@
 	],
 	"scripts": {
 		"build": "tsup",
+		"build:ci": "tsup",
 		"dev": "tsup --watch",
 		"typecheck": "tsc --noEmit && pnpm run docs:typecheck",
 		"docs:typecheck": "tsc -p ./examples/tsconfig.json",

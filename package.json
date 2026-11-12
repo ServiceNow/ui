@@ -12,7 +12,7 @@
 	"scripts": {
 		"nuke": "git clean -fxd && pnpm install && pnpm run ci",
 		"build": "pnpm -r build",
-		"build:ci": "pnpm -r --filter \"!./examples/*-app\" build && pnpm -r --filter \"./examples/*-app\" build:ci",
+		"build:ci": "pnpm -r build:ci",
 		"ci": "pnpm build:ci && pnpm typecheck && pnpm lint && pnpm docs:check",
 		"ci:test": "vitest run --coverage && pnpm -r --if-present run test:interaction",
 		"typecheck": "pnpm -r --if-present typecheck",
