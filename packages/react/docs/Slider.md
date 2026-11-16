@@ -29,24 +29,22 @@ export default function Example() {
 
 	return (
 		<div style={{ display: "grid", gap: 24, maxWidth: 360 }}>
-			<div>
-				<label htmlFor="threshold">Alert threshold: {threshold[0]}%</label>
-				<Slider
-					id="threshold"
-					value={threshold}
-					onValueChange={setThreshold}
-					max={100}
-					step={5}
-				/>
-			</div>
+			<Slider
+				label={`Alert threshold: ${threshold[0]}%`}
+				value={threshold}
+				onValueChange={setThreshold}
+				max={100}
+				step={5}
+			/>
 
 			{/* Two values in the array renders a range with two thumbs. */}
-			<div>
-				<span>
-					Age in days: {range[0]}–{range[1]}
-				</span>
-				<Slider value={range} onValueChange={setRange} max={90} />
-			</div>
+			<Slider
+				label={`Age in days: ${range[0]}–${range[1]}`}
+				thumbLabels={["Minimum age", "Maximum age"]}
+				value={range}
+				onValueChange={setRange}
+				max={90}
+			/>
 		</div>
 	);
 }
@@ -64,6 +62,7 @@ Also accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/re
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `thumbLabels` | `string[]` | No | - | Accessible name per thumb, index-aligned with `value`/`defaultValue`. Name both ends of a range with this (`["Minimum age", "Maximum age"]`). |
+| `label` | `React.ReactNode` | No | - | Visible label rendered above the slider. A single thumb takes its accessible name from it (an explicit `aria-label` / `aria-labelledby` still wins); a range is grouped under it, and each thumb keeps its own name from `thumbLabels`. Omit to render the bare slider. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -99,18 +98,25 @@ single thumb still renders.
 - Name the slider. Radix puts `role="slider"` on the thumb, so the thumb is what
   assistive tech announces — an unnamed slider falls back to the placeholder
   `aria-label="Value 1"`, `"Value 2"`, …, which says nothing about what the value
-  means. A single-thumb slider takes its name from the root:
+  means. `label` renders a visible label above the track, and a single-thumb
+  slider takes its name from it:
 
   ```tsx
-  <Slider value={age} aria-label="Age in days" />
+  <Slider value={age} label="Age in days" />
   ```
 
-  `aria-labelledby` works the same way. For a range, name each end with
+  With no visible label, pass `aria-label` (or `aria-labelledby`) instead; either
+  one takes precedence over `label`. For a range, name each end with
   `thumbLabels` — the placeholders only tell a screen-reader user which thumb
-  they are on, not what it controls:
+  they are on, not what it controls. `label` then names the group the two
+  thumbs belong to:
 
   ```tsx
-  <Slider value={range} thumbLabels={["Minimum age", "Maximum age"]} />
+  <Slider
+    value={range}
+    label="Age range"
+    thumbLabels={["Minimum age", "Maximum age"]}
+  />
   ```
 
 - Arrow keys move by `step`, Page Up/Down by a larger jump, Home/End to the

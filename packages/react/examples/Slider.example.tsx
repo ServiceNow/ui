@@ -7,24 +7,22 @@ export default function Example() {
 
 	return (
 		<div style={{ display: "grid", gap: 24, maxWidth: 360 }}>
-			<div>
-				<label htmlFor="threshold">Alert threshold: {threshold[0]}%</label>
-				<Slider
-					id="threshold"
-					value={threshold}
-					onValueChange={setThreshold}
-					max={100}
-					step={5}
-				/>
-			</div>
+			<Slider
+				label={`Alert threshold: ${threshold[0]}%`}
+				value={threshold}
+				onValueChange={setThreshold}
+				max={100}
+				step={5}
+			/>
 
 			{/* Two values in the array renders a range with two thumbs. */}
-			<div>
-				<span>
-					Age in days: {range[0]}–{range[1]}
-				</span>
-				<Slider value={range} onValueChange={setRange} max={90} />
-			</div>
+			<Slider
+				label={`Age in days: ${range[0]}–${range[1]}`}
+				thumbLabels={["Minimum age", "Maximum age"]}
+				value={range}
+				onValueChange={setRange}
+				max={90}
+			/>
 		</div>
 	);
 }

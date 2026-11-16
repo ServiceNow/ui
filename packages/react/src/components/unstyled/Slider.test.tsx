@@ -122,6 +122,84 @@ describe("Slider", () => {
 		});
 	});
 
+	describe("label", () => {
+		it("renders the bare slider when label is omitted", () => {
+			const { container } = render(<Slider />);
+			expect(container.firstChild).toHaveClass("ds-slider");
+			expect(container.querySelector(".ds-slider-field")).toBeNull();
+		});
+
+		it("renders the label visibly and names a single thumb from it", () => {
+			render(<Slider label="Age in days" />);
+			expect(screen.getByText("Age in days")).toHaveClass(
+				"ds-slider-field__label",
+			);
+			expect(screen.getByRole("slider")).toHaveAccessibleName("Age in days");
+		});
+
+		it("labels the root from the visible label", () => {
+			const { container } = render(<Slider label="Age in days" />);
+			const root = container.querySelector(".ds-slider");
+			const labelId = screen.getByText("Age in days").id;
+			expect(labelId).not.toBe("");
+			expect(root).toHaveAttribute("aria-labelledby", labelId);
+		});
+
+		it("doesn't add a group around a single thumb", () => {
+			render(<Slider label="Age in days" />);
+			expect(screen.queryByRole("group")).toBeNull();
+		});
+
+		it("prefers an explicit aria-label over the visible label", () => {
+			render(<Slider label="Age" aria-label="Age in days" />);
+			expect(screen.getByRole("slider")).toHaveAccessibleName("Age in days");
+		});
+
+		it("prefers an explicit aria-labelledby over the visible label", () => {
+			render(
+				<>
+					<span id="mood-label">Mood</span>
+					<Slider label="Feeling" aria-labelledby="mood-label" />
+				</>,
+			);
+			expect(screen.getByRole("slider")).toHaveAccessibleName("Mood");
+		});
+
+		it("prefers thumbLabels over the visible label", () => {
+			render(<Slider label="Age" thumbLabels={["Exact age"]} />);
+			expect(screen.getByRole("slider")).toHaveAccessibleName("Exact age");
+		});
+
+		it("names a range's group from the label and keeps thumbLabels per thumb", () => {
+			render(
+				<Slider
+					defaultValue={[25, 75]}
+					label="Age range"
+					thumbLabels={["Minimum age", "Maximum age"]}
+				/>,
+			);
+			expect(screen.getByRole("group")).toHaveAccessibleName("Age range");
+			const [t1, t2] = screen.getAllByRole("slider");
+			expect(t1).toHaveAccessibleName("Minimum age");
+			expect(t2).toHaveAccessibleName("Maximum age");
+		});
+
+		it("marks the wrapper disabled so the label can dim", () => {
+			const { container } = render(<Slider label="Age" disabled />);
+			expect(container.firstChild).toHaveAttribute("data-disabled");
+		});
+
+		it("still applies className and the ref to the slider root", () => {
+			const ref = React.createRef<HTMLSpanElement>();
+			const { container } = render(
+				<Slider ref={ref} label="Age" className="extra" />,
+			);
+			const root = container.querySelector(".ds-slider");
+			expect(root).toHaveClass("extra");
+			expect(ref.current).toBe(root);
+		});
+	});
+
 	describe("className", () => {
 		it("merges custom className on root", () => {
 			const { container } = render(<Slider className="extra" />);

@@ -60,11 +60,11 @@ export default function Story() {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Labelled — the thumb carries role="slider", so the name has to reach it
+ * Labelled — `label` shows a visible label and names the thumb from it
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const Labelled: Story = {
-	args: { defaultValue: [30], "aria-label": "Age in days" },
+	args: { defaultValue: [30], label: "Age in days" },
 };
 
 makeLiveEditStory(Labelled, {
@@ -73,21 +73,23 @@ makeLiveEditStory(Labelled, {
 import React from "react";
 import { Slider } from "@servicenow/nui-react";
 
-// A single-thumb slider takes its accessible name from the root. Without one the
+// \`label\` renders above the track and names the thumb. Without a name the
 // thumb falls back to "Value 1", which says nothing about what the value means.
+// With no visible label, pass aria-label instead.
 export default function Story() {
-  return <Slider defaultValue={[30]} aria-label="Age in days" />;
+  return <Slider defaultValue={[30]} label="Age in days" />;
 }
 `.trim(),
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * LabelledRange — thumbLabels names each end of a range
+ * LabelledRange — `label` names the range, thumbLabels names each end
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const LabelledRange: Story = {
 	args: {
 		defaultValue: [25, 75],
+		label: "Age range",
 		thumbLabels: ["Minimum age", "Maximum age"],
 	},
 };
@@ -98,11 +100,13 @@ makeLiveEditStory(LabelledRange, {
 import React from "react";
 import { Slider } from "@servicenow/nui-react";
 
-// One root name can't tell two thumbs apart, so name each end instead.
+// One name can't tell two thumbs apart: \`label\` names the range as a whole,
+// and thumbLabels names each end.
 export default function Story() {
   return (
     <Slider
       defaultValue={[25, 75]}
+      label="Age range"
       thumbLabels={["Minimum age", "Maximum age"]}
     />
   );

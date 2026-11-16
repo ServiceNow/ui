@@ -25,7 +25,7 @@ export default function Example() {
 				</Button>
 			</DropdownMenuTrigger>
 
-			<DropdownMenuContent align="end">
+			<DropdownMenuContent align="start">
 				<DropdownMenuItem shortcut="⌘S">Save</DropdownMenuItem>
 				<DropdownMenuItem shortcut="⌘D">Duplicate</DropdownMenuItem>
 

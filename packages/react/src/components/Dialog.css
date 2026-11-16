@@ -91,10 +91,12 @@
 	padding: var(--ds-space-5) var(--ds-space-6);
 }
 
+/* Keep the body/footer gap on the footer, outside the body's scroll
+   container — padding at the bottom of a scrolled body isn't visible, so the
+   buttons would sit flush against the scrolling text. */
 .ds-dialog-content:has(> .ds-dialog-body)
-	> .ds-dialog-body
-	+ .ds-dialog-footer {
-	padding-top: 0;
+> .ds-dialog-body:has(+ .ds-dialog-footer) {
+	padding-bottom: 0;
 }
 
 /*
