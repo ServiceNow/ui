@@ -50,26 +50,39 @@ html[data-theme="dark"] .sbdocs-wrapper {
 	color: var(--ds-text-primary);
 }
 
-html[data-theme="dark"]
-	.sbdocs-content
-	:is(h1, h2, h3, h4, h5, h6, p, li, strong, em, th, td, blockquote) {
+/* Prose, tables and links only: the `:not(.sb-unstyled …)` keeps these off
+   embedded examples and stories (ExamplePreview, story blocks), which must
+   render with the component's own styles — the same exclusion Storybook's
+   own docs styles use. */
+html[data-theme="dark"] .sbdocs-content
+	:is(h1, h2, h3, h4, h5, h6, p, li, strong, em, th, td, blockquote):not(
+		.sb-unstyled,
+		.sb-unstyled *
+	) {
 	color: var(--ds-text-primary);
 }
 
-html[data-theme="dark"] .sbdocs-content a {
+html[data-theme="dark"] .sbdocs-content a:not(.sb-unstyled, .sb-unstyled *) {
 	color: var(--ds-text-accent);
 }
 
-html[data-theme="dark"] .sbdocs-content :is(table, th, td, tr, hr) {
+html[data-theme="dark"]
+	.sbdocs-content
+	:is(table, th, td, tr, hr):not(.sb-unstyled, .sb-unstyled *) {
 	background: var(--ds-bg-surface);
 	border-color: var(--ds-border-subtle);
 }
 
-html[data-theme="dark"] .sbdocs-content tr:nth-of-type(2n) {
+html[data-theme="dark"]
+	.sbdocs-content
+	tr:nth-of-type(2n):not(.sb-unstyled, .sb-unstyled *) {
 	background: var(--ds-bg-subtle);
 }
 
-html[data-theme="dark"] .sbdocs-content :not(pre) > code {
+html[data-theme="dark"]
+	.sbdocs-content
+	:not(pre)
+	> code:not(.sb-unstyled, .sb-unstyled *) {
 	background: var(--ds-bg-subtle);
 	border-color: var(--ds-border-subtle);
 	color: var(--ds-text-primary);

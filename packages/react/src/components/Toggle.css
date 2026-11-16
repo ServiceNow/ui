@@ -68,7 +68,7 @@
 }
 
 .ds-toggle-group .ds-toggle + .ds-toggle {
-	margin-left: -1px;
+	margin-inline-start: -1px;
 }
 
 .ds-toggle-group .ds-toggle:first-child {
