@@ -58,6 +58,7 @@ export type {
 	FormActionMessage,
 	FormMode,
 } from "./components/unstyled/formActions";
+export * from "./components/unstyled/Heading";
 export * from "./components/unstyled/HoverCard";
 export * from "./components/unstyled/Input";
 export * from "./components/unstyled/NavigationMenu";
@@ -107,7 +108,9 @@ export {
 	useInstanceOptions,
 } from "./components/unstyled/NowInstanceProvider";
 export {
+	type ListErrorEvent,
 	NowList,
+	type NowListCellContext,
 	type NowListColumn,
 	type NowListCommonProps,
 	type NowListDataProps,

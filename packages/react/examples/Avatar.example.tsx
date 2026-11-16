@@ -1,5 +1,5 @@
-import { PersonIcon } from "@radix-ui/react-icons";
 import { Avatar } from "@servicenow/nui-react/Avatar";
+import { PersonIcon } from "@servicenow/nui-react/icons";
 
 export default function Example() {
 	return (

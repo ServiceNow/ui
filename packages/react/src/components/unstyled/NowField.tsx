@@ -80,3 +80,7 @@ export type NowFieldProps = {
 export function NowField(_props: NowFieldProps): ReactNode {
 	return null;
 }
+
+// Each dist entry bundles its own NowField copy, so NowForm matches on this
+// registered symbol rather than on function identity.
+Object.assign(NowField, { [Symbol.for("nui-react.NowField")]: true });

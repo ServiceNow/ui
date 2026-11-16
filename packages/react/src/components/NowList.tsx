@@ -1,3 +1,4 @@
+import "../tokens.css";
 import "./NowList.css";
 import "./NowListFilters.css";
 import "./NowListColumnSelector.css";

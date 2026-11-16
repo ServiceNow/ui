@@ -1,4 +1,3 @@
-import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
 import {
 	DropdownMenu,
@@ -11,6 +10,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@servicenow/nui-react/DropdownMenu";
+import { DotsHorizontalIcon } from "@servicenow/nui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

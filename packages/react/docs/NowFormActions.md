@@ -130,11 +130,11 @@ Rich confirmation for an action (see `confirm`). Rendered in the form's `<AlertD
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `title` | `string` | No | - | Dialog heading. Defaults to `"Are you sure?"`. |
+| `title` | `string` | No | - | Dialog heading, naming the action as a statement. Defaults to the action's `label`, else `"Confirm"`. |
 | `description` | `string` | No | - | Body text explaining the consequence. |
 | `confirmLabel` | `string` | No | - | Confirm button label. Defaults to the action's `label`, else `"Confirm"`. |
 | `cancelLabel` | `string` | No | - | Cancel button label. Defaults to `"Cancel"`. |
-| `confirmVariant` | `ButtonVariant` | No | - | Confirm button variant. Defaults to the action's `variant`. |
+| `confirmVariant` | `ButtonVariant` | No | - | Confirm button variant. Defaults to `"primary"`: the confirm is the dialog's forward action. |
 
 ### `FormActionContext`
 

@@ -59,7 +59,11 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/Slider.props.generated.md -->
 `value` / `defaultValue` are arrays — one entry per thumb, so a two-element array renders a range slider. Falls back to `[50]` when neither is given.
 
-Accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/react-slider`).
+Also accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/react-slider`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `thumbLabels` | `string[]` | No | - | Accessible name per thumb, index-aligned with `value`/`defaultValue`. Name both ends of a range with this (`["Minimum age", "Maximum age"]`). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -92,15 +96,22 @@ single thumb still renders.
 
 ## Accessibility
 
-- Each thumb gets `aria-label="Value 1"`, `"Value 2"`, … by default — placeholders
-  that don't say what the value means. Override them:
+- Name the slider. Radix puts `role="slider"` on the thumb, so the thumb is what
+  assistive tech announces — an unnamed slider falls back to the placeholder
+  `aria-label="Value 1"`, `"Value 2"`, …, which says nothing about what the value
+  means. A single-thumb slider takes its name from the root:
 
   ```tsx
-  <Slider value={range} aria-label="Age in days" />
+  <Slider value={age} aria-label="Age in days" />
   ```
 
-  For a two-thumb range, the generated labels are what distinguish the ends, so
-  name the slider on the root rather than replacing them.
+  `aria-labelledby` works the same way. For a range, name each end with
+  `thumbLabels` — the placeholders only tell a screen-reader user which thumb
+  they are on, not what it controls:
+
+  ```tsx
+  <Slider value={range} thumbLabels={["Minimum age", "Maximum age"]} />
+  ```
 
 - Arrow keys move by `step`, Page Up/Down by a larger jump, Home/End to the
   bounds. Set `step` to something meaningful — `step={5}` for a percentage beats

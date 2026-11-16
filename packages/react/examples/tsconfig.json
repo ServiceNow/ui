@@ -12,6 +12,7 @@
 			"@servicenow/nui-react/unstyled/*": ["../src/components/unstyled/*"],
 			"@servicenow/nui-react/hooks/*": ["../src/hooks/*"],
 			"@servicenow/nui-react/cx": ["../src/lib/cx.ts"],
+			"@servicenow/nui-react/icons": ["../src/icons.ts"],
 			"@servicenow/nui-react/registry": ["../src/registry.ts"],
 			"@servicenow/nui-react/widgets": ["../src/widgets/index.ts"],
 			"@servicenow/nui-react/*": ["../src/components/*"]

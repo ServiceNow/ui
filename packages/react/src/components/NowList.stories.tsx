@@ -76,10 +76,12 @@ const columns = [
 
 // Table mode fetches live rows through the Storybook dev-server proxy (see
 // .storybook/instance-proxy.ts) — only reachable under `storybook dev`. In
-// the deployed static build `import.meta.env.DEV` is false, but a viewer who
+// the deployed static build `__INSTANCE_AVAILABLE__` is false, but a viewer who
 // connected a real instance via the `Connect` banner still gets the live
 // sample — see `hasStoredConnection` and its use in NowForm.stories.tsx.
-const useLive = import.meta.env.DEV || hasStoredConnection();
+declare const __INSTANCE_AVAILABLE__: boolean;
+
+const useLive = __INSTANCE_AVAILABLE__ || hasStoredConnection();
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Default — explicit records + columns

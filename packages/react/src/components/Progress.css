@@ -1,8 +1,7 @@
-@import "../tokens.css";
 .ds-progress {
 	position: relative;
 	overflow: hidden;
-	background: var(--ds-bg-active);
+	background: var(--ds-color-neutral-3);
 	border-radius: var(--ds-radius-full);
 	width: 100%;
 	height: 8px;

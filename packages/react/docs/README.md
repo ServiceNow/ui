@@ -13,7 +13,9 @@ render, and save.
 - [NowField](./NowField.md) — per-field overrides, custom rendering, and field-level validation.
 - [NowList](./NowList.md) — a record list with server-side sorting, filtering, grouping, and paging.
 - [NowFormActions](./NowFormActions.md) — a form's action bar, rendered anywhere on the page.
+- [FormMessages](./FormMessages.md) — where a form's messages go, hosted somewhere other than the form itself.
 - [FieldWrapper](./FieldWrapper.md) — the label-and-layout wrapper every widget renders inside.
+- [NowInstanceProvider](./NowInstanceProvider.md) — which ServiceNow instance a subtree of components talks to.
 
 ## Form controls
 
@@ -25,7 +27,7 @@ render, and save.
 - [Slider](./Slider.md) — a number, or a range, on a bounded scale.
 - [Switch](./Switch.md) — a setting that applies immediately.
 - [Textarea](./Textarea.md) — multi-line prose.
-- [Toggle](./Toggle.md) — a two-state button, standalone or segmented.
+- [Toggle](./Toggle.md) — a two-state button, standalone or segmented (`ToggleGroup`).
 - [Typeahead](./Typeahead.md) — type-to-search over an async list.
 
 ## Overlays
@@ -42,6 +44,7 @@ render, and save.
 
 - [Accordion](./Accordion.md) — stacked collapsible sections.
 - [Card](./Card.md) — a bordered container with header/body/footer slots.
+- [Heading](./Heading.md) — a page or section title, rendered as the correct `<h1>`-`<h6>` tag.
 - [NavigationMenu](./NavigationMenu.md) — a top-level nav bar with panels.
 - [ScrollArea](./ScrollArea.md) — a bounded region with styled scrollbars.
 - [Separator](./Separator.md) — a rule between groups.
@@ -52,6 +55,7 @@ render, and save.
 - [Avatar](./Avatar.md) — a person's picture, with an initials fallback.
 - [Badge](./Badge.md) — a small inline status or category label.
 - [Button](./Button.md) — a clickable action.
+- [NotificationMessage](./NotificationMessage.md) — a toast or banner message not tied to one field.
 - [Progress](./Progress.md) — how far along something is.
 
 ## Hooks
@@ -67,11 +71,13 @@ things yourself.
 - [useReferenceLookup](./useReferenceLookup.md) — debounced reference-field search.
 - [useDataLookup](./useDataLookup.md) — recompute derived fields as the user edits.
 - [useDependentChoices](./useDependentChoices.md) — keep a dependent choice list in sync.
+- [useInstanceOptions](./useInstanceOptions.md) — read the instance options the nearest provider supplies.
 
 ## Utilities
 
 - [Widget registry](./registry.md) — decide which component renders a schema field.
 - [cx](./cx.md) — join class names.
+- [icons](./icons.md) — the components' own icon set, re-exported.
 
 ## Styled and unstyled
 
@@ -85,6 +91,54 @@ import { Button } from "@servicenow/nui-react/unstyled/Button"; // without
 The styled entry adds a CSS side-effect import; the unstyled one is the same
 component with no styles at all, for apps that bring their own. The pages here use
 the styled paths.
+
+## Design tokens
+
+Every styled component loads `tokens.css`, which defines the `--ds-*` custom
+properties (colors, spacing, radius, type) once for the page. The values are
+the Horizon 2.0 light theme and don't read the host's theme variables; set a
+`--ds-*` property yourself to change one. Use them in your own CSS too. A page
+that uses no styled component can import them directly:
+
+```ts
+import "@servicenow/nui-react/tokens.css";
+```
+
+## Overriding styles
+
+All library CSS is in the `nui` cascade layer, and CSS outside any layer beats
+layered CSS whatever its specificity. So a single class in your own stylesheet
+overrides a component — no chained `.ds-*` selectors or `!important`:
+
+```css
+.toolbar-action:hover { background: var(--ds-color-accent-1); }
+```
+
+The same works for a variant the library doesn't have. A success message, for
+example, is a `neutral` one (which is announced as a status) restyled with a
+class:
+
+```tsx
+<NotificationMessage level="neutral" className="msg-positive">Saved</NotificationMessage>
+```
+
+```css
+.msg-positive {
+	background: var(--ds-color-positive-1);
+	color: var(--ds-color-positive-9);
+}
+```
+
+Two consequences of the layer:
+
+- Your global resets win too. An unlayered `* { margin: 0; padding: 0 }` or
+  `button { all: unset }` strips the components' spacing and borders. Scope
+  resets to your own markup, or put them in a layer.
+- If your app uses layers itself (e.g. Tailwind), the layer declared last wins.
+  Declare `base` (resets) before `nui` so resets don't strip the library's
+  styles, and leave `components` and `utilities` after it so your overrides
+  still win. Declare the order once, at the top of your first stylesheet:
+  `@layer base, nui, components, utilities;`.
 
 ## Regenerating
 

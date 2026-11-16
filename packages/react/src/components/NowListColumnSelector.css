@@ -1,4 +1,3 @@
-@import "../tokens.css";
 /* ─── "Edit columns" dialog — Available/Selected transfer list ─── */
 
 .ds-list-columns {
@@ -37,8 +36,8 @@
 
 .ds-list-columns__panel-label {
 	font-size: var(--ds-font-size-sm);
-	font-weight: var(--ds-font-weight-semibold);
-	color: var(--ds-text-secondary);
+	font-weight: var(--ds-font-weight-regular);
+	color: var(--ds-text-tertiary);
 }
 
 /* The two move-buttons columns (add/remove, reorder), stacked and centered
@@ -52,7 +51,7 @@
 .ds-list-columns__box {
 	height: 260px;
 	overflow-y: auto;
-	border: 1px solid var(--ds-border-default);
+	border: 1px solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-md);
 	background: var(--ds-bg-surface);
 	padding: var(--ds-space-1);
@@ -64,7 +63,8 @@
 }
 
 .ds-list-columns__option {
-	padding: var(--ds-space-2) var(--ds-space-3);
+	padding: 6px var(--ds-space-3);
+	line-height: 1.25rem;
 	border-radius: var(--ds-radius-sm);
 	font-size: var(--ds-font-size-md);
 	color: var(--ds-text-primary);
@@ -77,18 +77,18 @@
 }
 
 .ds-list-columns__option[aria-selected="true"] {
-	background: var(--ds-bg-selected);
+	background: var(--ds-bg-active);
 }
 
 /* The active-descendant — keyboard focus, distinct from the (possibly
    multi-item) selection above. */
 .ds-list-columns__option[data-focused] {
-	box-shadow: inset var(--ds-ring-focus);
+	box-shadow: inset 0 0 0 2px var(--ds-border-focus);
 }
 
 .ds-list-columns__status {
 	padding: var(--ds-space-2) var(--ds-space-3);
-	color: var(--ds-text-secondary);
+	color: var(--ds-text-tertiary);
 	font-size: var(--ds-font-size-sm);
 }
 

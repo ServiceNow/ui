@@ -127,7 +127,7 @@ const fieldRowStyle = {
 
 const inputStyle = {
 	padding: "5px 8px",
-	border: "1px solid #c0c7d0",
+	border: "1px solid var(--ds-border-default)",
 	borderRadius: 4,
 	font: "inherit",
 	fontSize: 13,
@@ -138,15 +138,15 @@ const labelStyle = {
 	display: "block",
 	fontSize: 12,
 	marginBottom: 3,
-	color: "#333",
+	color: "var(--ds-text-primary)",
 };
 
 const primaryButtonStyle = {
 	padding: "6px 14px",
 	borderRadius: 4,
-	border: "1px solid #0f6cbd",
-	background: "#0f6cbd",
-	color: "#fff",
+	border: "1px solid var(--ds-color-accent-7)",
+	background: "var(--ds-color-accent-7)",
+	color: "var(--ds-text-inverse)",
 	fontSize: 13,
 	cursor: "pointer",
 };
@@ -154,9 +154,9 @@ const primaryButtonStyle = {
 const secondaryButtonStyle = {
 	padding: "6px 14px",
 	borderRadius: 4,
-	border: "1px solid #c0c7d0",
-	background: "#fff",
-	color: "#333",
+	border: "1px solid var(--ds-border-default)",
+	background: "var(--ds-bg-surface)",
+	color: "var(--ds-text-primary)",
 	fontSize: 13,
 	cursor: "pointer",
 };
@@ -169,9 +169,9 @@ const iconButtonStyle = {
 	height: 26,
 	padding: 0,
 	borderRadius: 4,
-	border: "1px solid #c0c7d0",
-	background: "#fff",
-	color: "#333",
+	border: "1px solid var(--ds-border-default)",
+	background: "var(--ds-bg-surface)",
+	color: "var(--ds-text-primary)",
 	cursor: "pointer",
 	flexShrink: 0,
 };
@@ -389,7 +389,7 @@ function CorsScript({
 
 	return (
 		<div>
-			<p style={{ margin: 0, fontSize: 12, color: "#333" }}>
+			<p style={{ margin: 0, fontSize: 12, color: "var(--ds-text-primary)" }}>
 				<strong>3.</strong> Set up CORS by running a script in{" "}
 				<strong>{baseUrl || "your instance"}</strong>'s{" "}
 				<strong>System Definition &gt; Scripts - Background</strong>{" "}
@@ -673,8 +673,8 @@ export function Connect({ children }: { children: ReactNode }) {
 				gap: 8,
 				padding: "6px 12px",
 				fontSize: 13,
-				background: "#eefbf1",
-				borderBottom: "1px solid #cdeed6",
+				background: "var(--ds-color-positive-1)",
+				borderBottom: "1px solid var(--ds-border-subtle)",
 			}}
 		>
 			<span>
@@ -694,15 +694,22 @@ export function Connect({ children }: { children: ReactNode }) {
 			style={{
 				padding: "8px 12px",
 				fontSize: 13,
-				background: "#f5f5f5",
-				borderBottom: "1px solid #e0e0e0",
+				background: "var(--ds-bg-subtle)",
+				borderBottom: "1px solid var(--ds-border-subtle)",
 			}}
 		>
 			<summary style={{ cursor: "pointer", fontWeight: 600 }}>
 				Connect to a live instance
 			</summary>
 			<div style={sectionStyle}>
-				<p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: "#333" }}>
+				<p
+					style={{
+						margin: 0,
+						fontSize: 12,
+						fontWeight: 600,
+						color: "var(--ds-text-primary)",
+					}}
+				>
 					1. Auth type
 				</p>
 				<div style={{ display: "flex", gap: 16 }}>
@@ -737,7 +744,7 @@ export function Connect({ children }: { children: ReactNode }) {
 								margin: 0,
 								fontSize: 12,
 								fontWeight: 600,
-								color: "#333",
+								color: "var(--ds-text-primary)",
 							}}
 						>
 							4. Credentials
@@ -820,12 +827,16 @@ export function Connect({ children }: { children: ReactNode }) {
 								style={{
 									padding: 8,
 									borderRadius: 4,
-									background: "#fdecea",
-									border: "1px solid #f5c2c0",
+									background: "var(--ds-color-negative-1)",
+									border: "1px solid var(--ds-border-subtle)",
 								}}
 							>
 								<p
-									style={{ margin: "0 0 6px", fontSize: 12, color: "#7a1f1a" }}
+									style={{
+										margin: "0 0 6px",
+										fontSize: 12,
+										color: "var(--ds-color-negative-8)",
+									}}
 								>
 									The request to <strong>{baseUrl}</strong> failed ({failure}
 									). That's also what a missing <code>sys_cors_rule</code> looks

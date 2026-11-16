@@ -1,5 +1,5 @@
-import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { Field, Input } from "@servicenow/nui-react/Input";
+import { MagnifyingGlassIcon } from "@servicenow/nui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

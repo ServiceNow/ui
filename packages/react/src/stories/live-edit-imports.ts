@@ -71,6 +71,7 @@ const subpathImports: ModuleMap = {
 	...bySpecifier(componentModules, "../components/"),
 	...bySpecifier(hookModules, "../"),
 	"@servicenow/nui-react/cx": { ...cx },
+	"@servicenow/nui-react/icons": { ...RadixIcons },
 	"@servicenow/nui-react/registry": { ...registry },
 	"@servicenow/nui-react/unstyled": { ...Unstyled },
 	"@servicenow/nui-react/widgets": { ...widgets },
@@ -87,10 +88,10 @@ export function baseAvailableImports(): ModuleMap {
 		react: { ...React, __esModule: true, default: React, useState },
 		"@servicenow/nui-react": { ...ReactComponents },
 		"@servicenow/nui-core": { ...CoreComponents },
-		// Seven of the examples pull an icon from here (see
-		// examples/Button.example.tsx). The whole set rather than those seven,
-		// for the reason above — a missing key is a silent `undefined`, and
-		// pasted code can reach for any icon.
+		// The examples import icons via `@servicenow/nui-react/icons` (above);
+		// this keeps code that imports the underlying package directly working.
+		// The whole set, for the reason above — a missing key is a silent
+		// `undefined`, and pasted code can reach for any icon.
 		"@radix-ui/react-icons": { ...RadixIcons },
 		...subpathImports,
 	};

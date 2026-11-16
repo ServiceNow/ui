@@ -170,7 +170,7 @@ two mutually-exclusive modes.
 | `defaultLimit` | `number` | no | Initial page size. Defaults to `50`. |
 | `paginated` | `boolean` | no | Show the pager footer. Defaults to `true`. |
 | `pageSizeOptions` | `number[]` | no | "Records per page" options. Defaults to `[10, 20, 50, 100]`. |
-| `onColumnsChange` | `(columns, event) => void \| Promise<void>` | no | Fired when the user saves the "Edit columns" dialog (list actions menu, table mode only). By default NowList persists the selection itself (`saveListColumns` → PATCH `/api/now/ui/personalize_columns/{table}`) and refetches; call `event.preventDefault()` to take over persistence. An explicit `columns` prop still wins over whatever was picked — update it here if you want the selection to actually render. To build a custom picker instead of this dialog, call `fetchAvailableColumns` from `@servicenow/nui-core` directly. |
+| `onColumnsChange` | `(columns, event) => void \| Promise<void>` | no | Fired when the user saves the "Edit columns" dialog (list actions menu, table mode only). By default NowList persists the selection itself (`saveListColumns` → PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of `columns`, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence — `columns` then stays in control, so apply the new selection there. To build a custom picker instead of this dialog, call `fetchAvailableColumns` from `@servicenow/nui-core` directly. |
 
 **Data mode** — BYO rows (already fetched / in memory). No Glide call.
 
@@ -227,7 +227,7 @@ type NowListColumn = {
     field: string                                  // key into record.fields
     label?: React.ReactNode                        // defaults to the field name
     raw?: boolean                                  // show value instead of displayValue
-    render?: (record: ListRecord) => React.ReactNode  // fully custom cell
+    render?: (record: ListRecord, list: { refetch(): void }) => React.ReactNode  // fully custom cell; list.refetch() reloads in place
     width?: number | string
     align?: 'start' | 'center' | 'end'             // defaults to 'start'
     sortable?: boolean                             // table mode; default sortable
@@ -669,9 +669,12 @@ Checklist when creating a new UI primitive:
    tokens and `ds-` prefixed class names.
 3. **Create the styled re-export** at `src/components/NewThing.tsx`:
    ```ts
+   import "../tokens.css";
    import "./NewThing.css";
    export * from "./unstyled/NewThing";
    ```
+   The tokens import is what defines the `--ds-*` values; the component CSS
+   doesn't import them itself.
 4. **Add to the `components` array** in `tsup.config.ts` — this drives
    both the styled and unstyled per-component entry points.
 5. **Add to both barrel files** — `src/index.ts` (styled) and
@@ -681,7 +684,10 @@ Checklist when creating a new UI primitive:
 
 ### Styling conventions
 
-All classes use the `ds-` prefix. Override freely from consumer CSS.
+All classes use the `ds-` prefix. All library CSS is in `@layer nui` (added at
+build time by `packages/react/scripts/css-layer.mts`), so unlayered consumer
+CSS overrides it with a single class. See "Overriding styles" in
+`packages/react/docs/README.md`.
 
 Each field wrapper carries `data-field="<name>"` for per-field targeting:
 

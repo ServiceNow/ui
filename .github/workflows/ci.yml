@@ -92,7 +92,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build packages
-        run: pnpm -r --filter './packages/*' build
+        run: pnpm -r --filter './packages/*' build:ci
 
       - name: Install Playwright Chromium
         run: pnpm --filter @servicenow/nui-react exec playwright install --with-deps chromium

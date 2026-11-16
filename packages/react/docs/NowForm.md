@@ -106,13 +106,30 @@ Props accepted in both modes.
 
 Table-mode props: the form fetches its own schema, UI, and record for `table` / `sysId` and saves via the Glide record API.
 
-Accepts every prop of `NowFormCommonProps`.
+Also accepts every prop of `NowFormCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - | Glide table name. Form fetches schema, UI, and record automatically. |
+| `sysId` | `string` | No | - | Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record form: the form loads the table's create layout with default values and inserts on save. |
+| `onCreated` | `(sysId: string) => void` | No | - | Called after a new record is inserted, with its sys_id — e.g. to navigate to the saved record. Only fires in create mode. |
+| `view` | `string` | No | - | Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to the GraphQL `view` variable on `nowUiForm`. Falls back to the platform default when omitted. |
+| `platformActions` | `boolean` | No | `true` | Fetch and render the record's platform UI Actions (Resolve, etc.) — condition/ACL-filtered server-side — alongside the built-in Save/Delete/ Cancel. Set `false` to skip the extra round-trip and show only the built-in actions. |
 
 ### `NowFormSchemaProps`
 
 Schema-mode props: the consumer supplies the JSON Schema and data, and owns the submit wiring.
 
-Accepts every prop of `NowFormCommonProps`.
+Also accepts every prop of `NowFormCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | `JSONSchema7` | Yes | - | JSON Schema describing the fields to render. |
+| `ui` | `UISchema` | No | - | UI Schema layered on top: widget choices, labels, order, per-field options. |
+| `data` | `Record<string, unknown>` | No | - | Controlled data. If provided, also provide onChange. |
+| `defaultData` | `Record<string, unknown>` | No | - | Uncontrolled initial data. |
+| `onChange` | `(data: Record<string, unknown>, change: { field: string; value: unknown }) => void` | No | - | Fires on every field edit with the next data and the field that changed. |
+| `displayValues` | `Record<string, string>` | No | - | Resolved labels for reference-type fields. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

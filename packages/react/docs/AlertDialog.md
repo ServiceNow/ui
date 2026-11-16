@@ -54,7 +54,7 @@ export default function Example() {
 			</AlertDialogTrigger>
 
 			<AlertDialogContent>
-				<AlertDialogTitle>Delete this record?</AlertDialogTitle>
+				<AlertDialogTitle>Delete INC0010023</AlertDialogTitle>
 				<AlertDialogDescription>
 					INC0010023 and its work notes will be removed. This can't be undone.
 				</AlertDialogDescription>
@@ -63,7 +63,7 @@ export default function Example() {
 						<Button variant="secondary">Keep it</Button>
 					</AlertDialogCancel>
 					<AlertDialogAction asChild>
-						<Button variant="negative" onClick={() => console.log("deleted")}>
+						<Button variant="primary" onClick={() => console.log("deleted")}>
 							Delete
 						</Button>
 					</AlertDialogAction>
@@ -108,6 +108,14 @@ Accepts every prop of `AlertDialogTitleProps` (from `@radix-ui/react-alert-dialo
 ### `AlertDialogDescription`
 
 Accepts every prop of `AlertDialogDescriptionProps` (from `@radix-ui/react-alert-dialog`).
+
+### `AlertDialogHeader`
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
+
+### `AlertDialogBody`
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `AlertDialogFooter`
 

@@ -62,7 +62,9 @@ const sysUserImports = {
 // sample the editor opens on, which is what's actually rendered. Connecting
 // or disconnecting reloads the page (see connect.tsx) specifically so this
 // check re-runs with the right answer.
-const useLiveProxy = import.meta.env.DEV || hasStoredConnection();
+declare const __INSTANCE_AVAILABLE__: boolean;
+
+const useLiveProxy = __INSTANCE_AVAILABLE__ || hasStoredConnection();
 
 /* ─────────────────────────────────────────────────────────────────────────
  * 1. Default — sys_user full form
@@ -398,7 +400,7 @@ export const Advanced: Story = {
 		// this can't be a single spread-props <NowForm> — it has to be two
 		// literal calls. Their children (identical in both) are direct JSX
 		// siblings, not an array: extractOverrides walks `children` with
-		// `Children.forEach` checking `child.type === NowField`; a
+		// `Children.forEach` checking each child is a NowField; a
 		// `<>...</>` Fragment would be one opaque child of the wrong type and
 		// every override would be silently ignored. Written as siblings like
 		// this, they don't need `key`s either — that's only for children

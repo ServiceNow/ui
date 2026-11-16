@@ -1,3 +1,4 @@
+import { Cross2Icon } from "@radix-ui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
@@ -6,6 +7,7 @@ import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
+	PopoverHeader,
 	PopoverTrigger,
 } from "./Popover";
 
@@ -139,6 +141,69 @@ export default function Story() {
       </PopoverTrigger>
       <PopoverContent side="right" align="start" arrow={false}>
         Positioned to the right, no arrow.
+      </PopoverContent>
+    </Popover>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * WithHeader — a title row divided from the content, with the close button
+ * at its end
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const WithHeader: Story = {
+	render: () => (
+		<Popover>
+			<PopoverTrigger asChild>
+				<Button variant="secondary">Notification settings</Button>
+			</PopoverTrigger>
+			<PopoverContent style={{ width: 280 }}>
+				<PopoverHeader>
+					Notifications
+					<PopoverClose asChild>
+						<Button variant="bare" size="sm" iconOnly aria-label="Close">
+							<Cross2Icon aria-hidden />
+						</Button>
+					</PopoverClose>
+				</PopoverHeader>
+				<p style={{ margin: 0 }}>Choose which updates reach you by email.</p>
+			</PopoverContent>
+		</Popover>
+	),
+};
+
+makeLiveEditStory(WithHeader, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  Button,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverHeader,
+  PopoverTrigger,
+} from "@servicenow/nui-react";
+import { Cross2Icon } from "@servicenow/nui-react/icons";
+
+export default function Story() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="secondary">Notification settings</Button>
+      </PopoverTrigger>
+      <PopoverContent style={{ width: 280 }}>
+        <PopoverHeader>
+          Notifications
+          <PopoverClose asChild>
+            <Button variant="bare" size="sm" iconOnly aria-label="Close">
+              <Cross2Icon aria-hidden />
+            </Button>
+          </PopoverClose>
+        </PopoverHeader>
+        <p style={{ margin: 0 }}>Choose which updates reach you by email.</p>
       </PopoverContent>
     </Popover>
   );

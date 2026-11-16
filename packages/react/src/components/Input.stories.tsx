@@ -86,3 +86,33 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const Sizes: Story = {
+	render: () => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+			<Input size="xs" placeholder="Extra small" aria-label="Extra small" />
+			<Input size="sm" placeholder="Small" aria-label="Small" />
+			<Input size="md" placeholder="Medium" aria-label="Medium" />
+			<Input size="lg" placeholder="Large" aria-label="Large" />
+		</div>
+	),
+};
+
+makeLiveEditStory(Sizes, {
+	availableImports,
+	code: `
+import React from "react";
+import { Input } from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <Input size="xs" placeholder="Extra small" aria-label="Extra small" />
+      <Input size="sm" placeholder="Small" aria-label="Small" />
+      <Input size="md" placeholder="Medium" aria-label="Medium" />
+      <Input size="lg" placeholder="Large" aria-label="Large" />
+    </div>
+  );
+}
+`.trim(),
+});

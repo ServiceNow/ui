@@ -5,10 +5,12 @@ import { describe, expect, it } from "vitest";
 import {
 	AlertDialog,
 	AlertDialogAction,
+	AlertDialogBody,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
 	AlertDialogFooter,
+	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "./AlertDialog";
@@ -138,6 +140,33 @@ describe("AlertDialogDescription", () => {
 			</AlertDialog>,
 		);
 		expect(screen.getByTestId("desc")).toHaveClass("ds-dialog-description");
+	});
+});
+
+describe("AlertDialogHeader", () => {
+	it("applies ds-dialog-header and merges className", () => {
+		render(
+			<OpenAlertDialog>
+				<AlertDialogHeader data-testid="header" className="extra" />
+			</OpenAlertDialog>,
+		);
+		expect(screen.getByTestId("header")).toHaveClass(
+			"ds-dialog-header",
+			"extra",
+		);
+	});
+});
+
+describe("AlertDialogBody", () => {
+	it("applies ds-dialog-body and merges className", () => {
+		render(
+			<OpenAlertDialog>
+				<AlertDialogBody data-testid="body" className="extra">
+					Content
+				</AlertDialogBody>
+			</OpenAlertDialog>,
+		);
+		expect(screen.getByTestId("body")).toHaveClass("ds-dialog-body", "extra");
 	});
 });
 

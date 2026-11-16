@@ -82,6 +82,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `raised` | `boolean` | No | `false` | Lift the card with a drop shadow instead of a flat border — use to float it above a busy background, not to rank cards against each other. |
+| `interactive` | `boolean` | No | `false` | Style the card as clickable: pointer, hover lift and focus ring. Styling only — pass `onClick` plus, for a non-link card, `role="button"`, `tabIndex={0}` and an Enter/Space handler. |
 
 ### `CardHeader`
 

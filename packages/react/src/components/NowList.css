@@ -1,8 +1,7 @@
-@import "../tokens.css";
 /*
- * Record list — modelled on the ServiceNow Workspace list: bold dark column
- * headers over a quiet surface, zebra-striped rows that wrap their content
- * (rather than truncate), a hover highlight, and link-coloured identifier /
+ * Record list — Horizon data table: regular-weight headers over a white
+ * surface, hairline row dividers, rows that wrap their content (rather than
+ * truncate), a primary-tinted hover, and link-coloured identifier /
  * reference columns. All colours / spacing / type read from the `--ds-*`
  * tokens.
  */
@@ -36,13 +35,13 @@
 	display: flex;
 	align-items: center;
 	gap: var(--ds-space-4);
-	padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-3);
+	padding: var(--ds-space-4) var(--ds-space-3) var(--ds-space-3);
 }
 
 .ds-list__caption-text {
 	font-family: var(--ds-font-family-heading);
 	font-size: var(--ds-font-size-xl);
-	font-weight: var(--ds-font-weight-semibold);
+	font-weight: var(--ds-font-weight-regular);
 	color: var(--ds-text-primary);
 }
 
@@ -51,24 +50,26 @@
 .ds-list__toolbar {
 	display: flex;
 	align-items: center;
-	gap: var(--ds-space-1);
+	gap: var(--ds-space-2);
 	margin-left: auto;
 }
 
-/* Header: bold, dark labels on the surface (no shaded band), like Workspace. */
+/* Header: regular-weight labels on the surface (no shaded band). */
 .ds-list__head .ds-list__th {
 	position: sticky;
 	top: 0;
 	z-index: 1;
 	background: var(--ds-bg-surface);
 	text-align: start;
-	vertical-align: bottom;
-	padding: var(--ds-space-3) var(--ds-space-4);
+	vertical-align: middle;
+	height: 44px;
+	box-sizing: border-box;
+	padding: var(--ds-space-2) var(--ds-space-3);
 	font-size: var(--ds-font-size-md);
-	font-weight: var(--ds-font-weight-semibold);
+	font-weight: var(--ds-font-weight-regular);
 	color: var(--ds-text-primary);
 	white-space: nowrap;
-	border-bottom: 1px solid var(--ds-border-default);
+	border-bottom: 1px solid var(--ds-border-subtle);
 }
 
 /* Leading gutter column */
@@ -91,7 +92,9 @@
 	background: none;
 	border: 0;
 	margin: 0;
-	padding: 2px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
 	color: var(--ds-text-tertiary);
 	cursor: pointer;
 	display: inline-flex;
@@ -143,7 +146,9 @@
 	background: none;
 	border: 0;
 	margin: 0;
-	padding: 2px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
 	flex: none;
 	display: inline-flex;
 	align-items: center;
@@ -187,10 +192,6 @@
 	gap: var(--ds-space-1);
 }
 
-.ds-list__sort:hover {
-	color: var(--ds-text-accent);
-}
-
 .ds-list__sort:focus-visible {
 	outline: none;
 	box-shadow: var(--ds-ring-focus);
@@ -203,18 +204,60 @@
 }
 
 /* Dim the table while the next page / sort is loading (rows stay in place). */
+/* Refetch in flight: a 3px indeterminate bar over the top edge. Zero height,
+   so it doesn't move the table. */
+.ds-list__progress {
+	position: relative;
+	height: 0;
+}
+
+.ds-list__progress::before {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	top: 0;
+	height: 3px;
+	background:
+		linear-gradient(90deg, transparent, var(--ds-color-accent-7), transparent) 0
+		0 / 40% 100% no-repeat;
+	animation: ds-list-progress 1.2s linear infinite;
+	z-index: 1;
+}
+
+@keyframes ds-list-progress {
+	from {
+		background-position: -40% 0;
+	}
+	to {
+		background-position: 140% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ds-list__progress::before {
+		animation: none;
+		background: var(--ds-color-accent-7);
+	}
+}
+
 .ds-list[data-loading] .ds-list__table {
-	opacity: 0.55;
+	opacity: 0.5;
 	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-/* Zebra striping: faint page-tinted odd rows, plain even rows. */
-.ds-list__row:nth-child(odd) {
-	background: var(--ds-bg-page);
+/* Hairline dividers between rows; the last row sits on the surface edge. */
+.ds-list__row {
+	border-bottom: 1px solid var(--ds-border-subtle);
+	transition: background-color var(--ds-duration-fast) ease;
 }
 
+.ds-list__row:last-child {
+	border-bottom: 0;
+}
+
+/* Horizon row hover: primary at 7%. */
 .ds-list__row:hover {
-	background: var(--ds-bg-hover);
+	background: color-mix(in oklch, var(--ds-color-accent-7) 7%, transparent);
 }
 
 /* Interactive rows (onRowClick) get a pointer + keyboard focus ring. */
@@ -224,9 +267,8 @@
 
 .ds-list__row[data-clickable]:focus-visible {
 	outline: none;
-	box-shadow: var(--ds-ring-focus);
-	/* Pull the ring inside so it isn't clipped by the surface's overflow. */
-	outline-offset: -2px;
+	/* Inset so the surface's overflow doesn't clip it. */
+	box-shadow: inset 0 0 0 2px var(--ds-border-focus);
 }
 
 /* Cells: wrap their content and top-align, the way Workspace rows do. The
@@ -234,8 +276,8 @@
    several lines instead of stretching the table; pass `width` on a column to
    override per-column. */
 .ds-list__cell {
-	padding: var(--ds-space-3) var(--ds-space-4);
-	color: var(--ds-text-secondary);
+	padding: var(--ds-space-2) var(--ds-space-3);
+	color: var(--ds-text-primary);
 	vertical-align: top;
 	line-height: var(--ds-line-height-normal);
 	max-width: 22rem;
@@ -272,7 +314,9 @@
 	background: none;
 	border: 0;
 	margin: 0;
-	padding: 2px;
+	width: 24px;
+	height: 24px;
+	padding: 0;
 	flex: none;
 	display: inline-flex;
 	align-items: center;
@@ -299,7 +343,7 @@
 
 .ds-list__cell-menu:focus-visible {
 	outline: none;
-	box-shadow: var(--ds-ring-focus);
+	box-shadow: inset 0 0 0 2px var(--ds-border-focus);
 }
 
 /* Alignment variants (header + cell). */
@@ -317,8 +361,8 @@
    the group open/closed. Sits below the sticky column header. */
 .ds-list__group-cell {
 	padding: 0;
-	background: var(--ds-bg-active);
-	border-bottom: 1px solid var(--ds-border-default);
+	background: var(--ds-bg-subtle);
+	border-bottom: 1px solid var(--ds-border-subtle);
 }
 
 /* A trailing group abuts the surface's rounded bottom; keep groups visually
@@ -333,9 +377,9 @@
 	border: 0;
 	margin: 0;
 	width: 100%;
-	padding: var(--ds-space-2) var(--ds-space-4);
+	padding: var(--ds-space-2) var(--ds-space-3);
 	font: inherit;
-	font-weight: var(--ds-font-weight-semibold);
+	font-weight: var(--ds-font-weight-regular);
 	color: var(--ds-text-primary);
 	cursor: pointer;
 	display: flex;
@@ -350,9 +394,8 @@
 
 .ds-list__group-toggle:focus-visible {
 	outline: none;
-	box-shadow: var(--ds-ring-focus);
-	/* Pull the ring inside so it isn't clipped by the surface's overflow. */
-	outline-offset: -2px;
+	/* Inset so the surface's overflow doesn't clip it. */
+	box-shadow: inset 0 0 0 2px var(--ds-border-focus);
 }
 
 .ds-list__group-chevron {
@@ -368,6 +411,6 @@
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-secondary);
 	font-size: var(--ds-font-size-xs);
-	font-weight: var(--ds-font-weight-medium);
+	font-weight: var(--ds-font-weight-regular);
 	text-align: center;
 }

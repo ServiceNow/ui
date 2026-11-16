@@ -37,3 +37,14 @@ export const PopoverContent = React.forwardRef<
 		</RadixPopover.Portal>
 	);
 });
+
+/**
+ * Optional title row across the top of a popover, divided from the content
+ * below. Put a `PopoverClose` in it for a close button.
+ */
+export function PopoverHeader({
+	className,
+	...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
+	return <div className={cx("ds-popover-header", className)} {...rest} />;
+}

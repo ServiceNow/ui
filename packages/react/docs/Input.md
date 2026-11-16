@@ -23,8 +23,8 @@ for custom widgets.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Input.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Input.example.tsx -->
 ```tsx
-import { MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { Field, Input } from "@servicenow/nui-react/Input";
+import { MagnifyingGlassIcon } from "@servicenow/nui-react/icons";
 import { useState } from "react";
 
 export default function Example() {
@@ -79,10 +79,13 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/Input.props.generated.md -->
 ### `Input`
 
-Also accepts every prop of `React.InputHTMLAttributes<HTMLInputElement>` (from `@types/react`).
+The native numeric `size` attribute (width in characters) is replaced by the height scale; set a width with CSS instead.
+
+Also accepts every prop of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'>` (from `typescript`).
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
+| `size` | `InputSize` | No | `"md"` | Height/padding scale. |
 | `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. Pair with a visible message (see `Field`'s `error`). Inside a `<NowForm>` field this defaults to whether that field has errors, so most widgets never need to pass it. |
 | `startIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's leading edge. |
 | `endIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's trailing edge. |
@@ -105,7 +108,9 @@ Label / hint / error scaffolding around a single, hand-built form control — yo
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Input.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/Input.types.generated.md -->
-_`Input` exports no additional types._
+| Type | Definition | Description |
+| --- | --- | --- |
+| `InputSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Field height scale: xs 24, sm 32, md 40, lg 48px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Field and Input are separate on purpose

@@ -29,6 +29,23 @@ describe("Badge", () => {
 		});
 	});
 
+	describe("size", () => {
+		it("defaults to sm", () => {
+			render(<Badge data-testid="badge" />);
+			expect(screen.getByTestId("badge")).toHaveClass("ds-badge--sm");
+		});
+
+		it.each([
+			"xs",
+			"sm",
+			"md",
+			"lg",
+		] as const)("applies %s size class", (size) => {
+			render(<Badge data-testid="badge" size={size} />);
+			expect(screen.getByTestId("badge")).toHaveClass(`ds-badge--${size}`);
+		});
+	});
+
 	describe("dot", () => {
 		it("renders no dot by default", () => {
 			const { container } = render(<Badge />);

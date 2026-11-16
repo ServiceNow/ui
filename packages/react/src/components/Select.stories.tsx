@@ -230,3 +230,66 @@ export default function Story() {
 }
 `.trim(),
 });
+
+const SELECT_SIZES = ["xs", "sm", "md", "lg"] as const;
+
+export const Sizes: Story = {
+	args: { defaultValue: "medium" },
+	render: (args) => (
+		<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+			{SELECT_SIZES.map((size) => (
+				<Select key={size} {...args}>
+					<SelectTrigger
+						size={size}
+						style={{ width: 200 }}
+						aria-label={`${size} select`}
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="low">Low</SelectItem>
+						<SelectItem value="medium">Medium</SelectItem>
+						<SelectItem value="high">High</SelectItem>
+					</SelectContent>
+				</Select>
+			))}
+		</div>
+	),
+};
+
+makeLiveEditStory(Sizes, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {(["xs", "sm", "md", "lg"] as const).map((size) => (
+        <Select key={size} defaultValue="medium">
+          <SelectTrigger
+            size={size}
+            style={{ width: 200 }}
+            aria-label={\`\${size} select\`}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="low">Low</SelectItem>
+            <SelectItem value="medium">Medium</SelectItem>
+            <SelectItem value="high">High</SelectItem>
+          </SelectContent>
+        </Select>
+      ))}
+    </div>
+  );
+}
+`.trim(),
+});

@@ -7,6 +7,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../../lib/cx";
 import { useFieldA11y } from "./FieldWrapper";
+import type { InputSize } from "./Input";
 
 /**
  * Typeahead — a single-select combobox: a text input that surfaces an
@@ -95,6 +96,11 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	id?: string;
 	/** `name` of the input, for form submission. */
 	name?: string;
+	/**
+	 * Height/padding scale, matching {@link Input}'s.
+	 * @default "md"
+	 */
+	size?: InputSize;
 	/** Extra class on the field root. */
 	className?: string;
 	/** Accessible name for the input, when no visible `<label>` points at it. */
@@ -122,6 +128,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	maxVisibleOptions = 10,
 	id,
 	name,
+	size = "md",
 	className,
 	"aria-label": ariaLabel,
 	"aria-describedby": describedByProp,
@@ -394,6 +401,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 					type="text"
 					className={cx(
 						"ds-input",
+						`ds-input--${size}`,
 						"ds-typeahead__input",
 						showClear && "ds-typeahead__input--clearable",
 					)}

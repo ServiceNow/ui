@@ -1,56 +1,34 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import type { Plugin } from "esbuild";
 import postcss from "postcss";
-import postcssImport from "postcss-import";
 import { defineConfig } from "tsup";
-
-/** PostCSS plugin that removes --ds-* declarations not referenced by any var(). */
-const pruneUnusedTokens: postcss.Plugin = {
-	postcssPlugin: "prune-unused-tokens",
-	Once(root) {
-		const referenced = new Set<string>();
-		root.walkDecls((decl) => {
-			for (const [, name] of decl.value.matchAll(
-				/var\(\s*(--ds-[a-z0-9_-]+)/g,
-			)) {
-				referenced.add(name);
-			}
-		});
-		root.walkRules(":root", (rule) => {
-			rule.walkDecls(/^--ds-/, (decl) => {
-				if (!referenced.has(decl.prop)) decl.remove();
-			});
-			if (rule.nodes?.length === 0) rule.remove();
-		});
-	},
-};
+import { wrapInLayer } from "./scripts/css-layer.mts";
 
 /**
  * Esbuild plugin that marks CSS imports as external (preserving them in the
  * JS output) and processes each CSS file through PostCSS at resolve time,
- * writing the result straight to dist.
+ * writing the result flat into dist/, next to the entries that import it.
  */
 const processCss: Plugin = {
 	name: "process-css",
 	setup(build) {
-		const srcDir = resolve("src/components");
 		const distDir = resolve("dist");
-		const processor = postcss([postcssImport(), pruneUnusedTokens]);
+		const processor = postcss([
+			wrapInLayer({ name: "nui", dir: resolve("src") }),
+		]);
 		const processed = new Set<string>();
 
 		build.onResolve({ filter: /\.css$/ }, async (args) => {
-			const cssFile = args.path.replace(/^\.\//, "");
+			const from = resolve(args.resolveDir, args.path);
+			const cssFile = basename(from);
 
-			if (!processed.has(cssFile)) {
-				const from = resolve(srcDir, cssFile);
-				if (existsSync(from)) {
-					mkdirSync(distDir, { recursive: true });
-					const css = readFileSync(from, "utf8");
-					const result = await processor.process(css, { from });
-					writeFileSync(resolve(distDir, cssFile), result.css);
-					processed.add(cssFile);
-				}
+			if (!processed.has(cssFile) && existsSync(from)) {
+				mkdirSync(distDir, { recursive: true });
+				const css = readFileSync(from, "utf8");
+				const result = await processor.process(css, { from });
+				writeFileSync(resolve(distDir, cssFile), result.css);
+				processed.add(cssFile);
 			}
 
 			return { path: `./${cssFile}`, external: true, sideEffects: true };
@@ -59,11 +37,14 @@ const processCss: Plugin = {
 };
 
 /**
- * Esbuild plugin that rewrites sibling imports within src/components/unstyled/
- * to point at the styled re-export in src/components/ when one exists.
+ * Esbuild plugin that rewrites any relative import of a module in
+ * src/components/unstyled/ to the styled re-export in src/components/ when
+ * one exists. The styled wrapper's own import of its unstyled module is left
+ * alone.
  *
  * e.g. unstyled/NowList.tsx imports "./Select" → rewritten to "../Select"
- *      (which carries `import "./Select.css"` + re-exports the unstyled code)
+ *      widgets/Reference.tsx imports "../components/unstyled/Typeahead"
+ *      → rewritten to "../components/Typeahead"
  *
  * Combined with ignoreAnnotations (which prevents the package.json
  * sideEffects field from stripping CSS imports during the build),
@@ -75,12 +56,14 @@ const rewriteToStyled: Plugin = {
 		const unstyledDir = resolve("src/components/unstyled");
 		const styledDir = resolve("src/components");
 
-		build.onResolve({ filter: /^\.\// }, (args) => {
-			if (!args.resolveDir.startsWith(unstyledDir)) return;
-			const name = args.path.slice(2).replace(/\.tsx?$/, "");
-			if (name.includes("/")) return;
+		build.onResolve({ filter: /^\.\.?\// }, (args) => {
+			const target = resolve(args.resolveDir, args.path);
+			if (dirname(target) !== unstyledDir) return;
+			const name = basename(target).replace(/\.tsx?$/, "");
 			const styled = resolve(styledDir, `${name}.tsx`);
-			if (existsSync(styled)) return { path: styled };
+			if (styled !== args.importer && existsSync(styled)) {
+				return { path: styled };
+			}
 		});
 	},
 };
@@ -96,6 +79,7 @@ const components = [
 	"ContextMenu",
 	"Dialog",
 	"DropdownMenu",
+	"Heading",
 	"HoverCard",
 	"Input",
 	"NavigationMenu",
@@ -183,6 +167,7 @@ export default defineConfig([
 
 			// Utilities
 			cx: "src/lib/cx.ts",
+			icons: "src/icons.ts",
 			registry: "src/registry.ts",
 			widgets: "src/widgets/index.ts",
 		},

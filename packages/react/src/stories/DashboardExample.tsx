@@ -17,6 +17,7 @@ import {
 	Button,
 	Card,
 	CardBody,
+	CardHeader,
 	CardSubtitle,
 	CardTitle,
 	Dialog,
@@ -32,6 +33,7 @@ import {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
+	Heading,
 	NowField,
 	NowForm,
 	NowList,
@@ -174,46 +176,6 @@ const PROFILE_FIELDS = [
 	"phone",
 ];
 
-// Dark theme for this demo only — NOT a library feature. Every component
-// reads colors exclusively through the --ds-* tokens (never a raw value),
-// so overriding just these under `[data-theme="dark"]` re-themes the whole
-// tree with no component-level changes needed; rendered as a plain <style>
-// tag below rather than added to the library's tokens.css, so it only ever
-// applies while this story is mounted.
-//
-// --ds-bg-selected is deliberately left alone (unlike --ds-bg-hover/-active
-// below): Menu.css/NavigationMenu.css/Select.css/Toggle.css pair it with
-// --ds-color-accent-9 for the text — a near-black color also reused as
-// Badge/Avatar's on-tint text — so overriding just the background half of
-// that pairing would leave dark near-black text sitting on a dark
-// background. Its existing pale-blue value already reads as a clear
-// "selected" highlight against a dark surface. --ds-bg-hover/-active don't
-// have this conflict — every rule that uses them (NowList row hover,
-// NowListFilters' toggle/pager, Dialog's close button, Accordion, ...)
-// pairs them with --ds-text-primary/-secondary instead, which IS overridden
-// below, so they need to become dark too or that text goes light-on-light.
-const DARK_THEME_CSS = `
-[data-theme="dark"] {
-	--ds-bg-page: rgb(18, 20, 22);
-	--ds-bg-surface: rgb(28, 31, 34);
-	--ds-bg-surface-raised: rgb(36, 40, 44);
-	--ds-bg-subtle: rgb(40, 44, 48);
-	--ds-bg-hover: rgb(48, 53, 58);
-	--ds-bg-active: rgb(56, 62, 68);
-	--ds-bg-disabled: rgb(40, 44, 48);
-	--ds-bg-overlay: rgba(0, 0, 0, 0.7);
-
-	--ds-text-primary: rgb(230, 236, 238);
-	--ds-text-secondary: rgb(180, 190, 194);
-	--ds-text-tertiary: rgb(140, 152, 158);
-	--ds-text-disabled: rgb(140, 152, 158);
-
-	--ds-border-subtle: rgb(45, 50, 55);
-	--ds-border-default: rgb(60, 66, 72);
-	--ds-border-strong: rgb(80, 88, 95);
-}
-`;
-
 export default function DashboardExample() {
 	const [theme, setTheme] = useState<"light" | "dark">("light");
 	const [profileOpen, setProfileOpen] = useState(false);
@@ -258,27 +220,26 @@ export default function DashboardExample() {
 				style={{
 					display: "flex",
 					flexDirection: "column",
-					gap: 28,
+					gap: "var(--ds-space-6)",
 					maxWidth: 720,
 					margin: "0 auto",
-					padding: 24,
-					borderRadius: 16,
+					padding: "var(--ds-space-6)",
+					borderRadius: "var(--ds-radius-lg)",
 					background: "var(--ds-bg-page)",
 					color: "var(--ds-text-primary)",
 					transition: "background-color 200ms ease, color 200ms ease",
 				}}
 			>
-				<style>{DARK_THEME_CSS}</style>
 				<header
 					style={{
 						display: "flex",
 						justifyContent: "space-between",
 						alignItems: "center",
-						paddingBottom: 16,
+						paddingBottom: "var(--ds-space-4)",
 						borderBottom: "1px solid var(--ds-border-subtle)",
 					}}
 				>
-					<strong style={{ fontSize: 18, letterSpacing: 0.2 }}>Home</strong>
+					<strong style={{ fontSize: "var(--ds-font-size-xl)" }}>Home</strong>
 					<DropdownMenu>
 						<Tooltip>
 							<TooltipTrigger asChild>
@@ -322,109 +283,94 @@ export default function DashboardExample() {
 					</DropdownMenu>
 				</header>
 
-				<h2 style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>
-					Welcome, John Doe
-				</h2>
+				<Heading level={2}>Welcome, John Doe</Heading>
 
-				<section
-					style={{
-						padding: 20,
-						borderRadius: 16,
-						border: "1px solid var(--ds-border-subtle)",
-						background: "var(--ds-bg-subtle)",
-					}}
-				>
-					<div
-						style={{
-							display: "flex",
-							justifyContent: "space-between",
-							alignItems: "center",
-							marginBottom: 16,
-						}}
-					>
-						<h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
-							My incidents
-						</h3>
+				<Card>
+					<CardHeader>
+						<CardTitle>My incidents</CardTitle>
 						<Switch
 							checked={expanded}
 							onCheckedChange={setExpanded}
 							label="View all"
 						/>
-					</div>
+					</CardHeader>
 
-					<div style={{ overflow: "hidden" }}>
-						<div
-							style={{
-								display: "flex",
-								width: "200%",
-								transform: expanded ? "translateX(-50%)" : "translateX(0%)",
-								transition: "transform 300ms ease",
-							}}
-						>
+					<CardBody>
+						<div style={{ overflow: "hidden" }}>
 							<div
 								style={{
-									width: "50%",
-									display: "grid",
-									gridTemplateColumns: "repeat(2, 1fr)",
-									gap: 12,
+									display: "flex",
+									alignItems: "flex-start",
+									width: "200%",
+									transform: expanded ? "translateX(-50%)" : "translateX(0%)",
+									transition: "transform 300ms ease",
 								}}
 							>
-								{myIncidents.map((incident) => (
-									<Card
-										key={incident.sysId}
-										onClick={() =>
-											openIncident(incident.number, incidentFormData(incident))
-										}
-										style={{
-											borderRadius: 12,
-											boxShadow: "0 1px 2px rgba(16, 24, 40, 0.06)",
-											cursor: "pointer",
-										}}
-									>
-										<CardBody
-											style={{
-												display: "flex",
-												flexDirection: "column",
-												gap: 6,
+								{/* The off-screen panel collapses so it doesn't set the card's
+								    height, and is inert so Tab can't reach it. */}
+								<div
+									inert={expanded}
+									style={{
+										width: "50%",
+										height: expanded ? 0 : undefined,
+										display: "grid",
+										gridTemplateColumns: "repeat(2, 1fr)",
+										gap: "var(--ds-space-3)",
+									}}
+								>
+									{myIncidents.map((incident) => (
+										<Card
+											key={incident.sysId}
+											interactive
+											role="button"
+											tabIndex={0}
+											onClick={() =>
+												openIncident(
+													incident.number,
+													incidentFormData(incident),
+												)
+											}
+											onKeyDown={(event) => {
+												if (event.key !== "Enter" && event.key !== " ") return;
+												event.preventDefault();
+												openIncident(
+													incident.number,
+													incidentFormData(incident),
+												);
 											}}
 										>
-											<div
-												style={{
-													display: "flex",
-													justifyContent: "space-between",
-													alignItems: "center",
-												}}
-											>
-												<CardTitle style={{ fontSize: 14 }}>
-													{incident.number}
-												</CardTitle>
+											<CardHeader>
+												<CardTitle>{incident.number}</CardTitle>
 												<Badge tone={priorityTone(incident.priority.value)}>
 													{incident.priority.label}
 												</Badge>
-											</div>
-											<CardSubtitle style={{ fontSize: 13 }}>
-												{incident.shortDescription}
-											</CardSubtitle>
-										</CardBody>
-									</Card>
-								))}
-							</div>
-							<div style={{ width: "50%" }}>
-								<NowList
-									records={listRecords}
-									columns={listColumns}
-									caption="All incidents"
-									onRowClick={(record) =>
-										openIncident(
-											record.fields.number?.value ?? record.sysId,
-											incidentFormDataFromRecord(record),
-										)
-									}
-								/>
+											</CardHeader>
+											<CardBody>
+												<CardSubtitle>{incident.shortDescription}</CardSubtitle>
+											</CardBody>
+										</Card>
+									))}
+								</div>
+								<div
+									inert={!expanded}
+									style={{ width: "50%", height: expanded ? undefined : 0 }}
+								>
+									<NowList
+										records={listRecords}
+										columns={listColumns}
+										caption="All incidents"
+										onRowClick={(record) =>
+											openIncident(
+												record.fields.number?.value ?? record.sysId,
+												incidentFormDataFromRecord(record),
+											)
+										}
+									/>
+								</div>
 							</div>
 						</div>
-					</div>
-				</section>
+					</CardBody>
+				</Card>
 
 				<Dialog open={profileOpen} onOpenChange={setProfileOpen}>
 					<DialogContent>
@@ -433,15 +379,15 @@ export default function DashboardExample() {
 							style={{
 								display: "flex",
 								flexDirection: "column",
-								gap: 4,
-								marginBottom: 16,
+								gap: "var(--ds-space-1)",
+								marginBottom: "var(--ds-space-4)",
 							}}
 						>
 							<div
 								style={{
 									display: "flex",
 									justifyContent: "space-between",
-									fontSize: 12,
+									fontSize: "var(--ds-font-size-sm)",
 									color: "var(--ds-text-secondary)",
 								}}
 							>

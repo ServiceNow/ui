@@ -1,4 +1,3 @@
-@import "../tokens.css";
 .ds-slider {
 	position: relative;
 	display: flex;
@@ -18,7 +17,7 @@
 }
 
 .ds-slider__track {
-	background: var(--ds-bg-active);
+	background: var(--ds-color-neutral-3);
 	position: relative;
 	flex-grow: 1;
 	border-radius: var(--ds-radius-full);
@@ -43,18 +42,20 @@
 
 .ds-slider__thumb {
 	display: block;
-	width: 14px;
-	height: 14px;
-	background: #ffffff;
-	border: 1px solid var(--ds-color-accent-7);
-	box-shadow: 0 1px 2px rgba(15, 23, 31, 0.2);
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	background: var(--ds-bg-surface);
+	border: 2px solid var(--ds-color-accent-7);
 	border-radius: 50%;
 	cursor: pointer;
-	transition: box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
+	transition:
+		border-color var(--ds-duration-fast) var(--ds-easing-standard),
+		box-shadow var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
 .ds-slider__thumb:hover {
-	box-shadow: 0 0 0 4px rgba(31, 112, 193, 0.18);
+	border-color: var(--ds-color-accent-8);
 }
 
 .ds-slider__thumb:focus-visible {
@@ -62,11 +63,15 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
+.ds-slider[data-disabled] {
+	opacity: var(--ds-opacity-disabled);
+}
+
 .ds-slider[data-disabled] .ds-slider__range {
-	background: var(--ds-color-neutral-5);
+	background: var(--ds-color-neutral-6);
 }
 
 .ds-slider[data-disabled] .ds-slider__thumb {
-	border-color: var(--ds-color-neutral-5);
+	border-color: var(--ds-color-neutral-6);
 	cursor: not-allowed;
 }

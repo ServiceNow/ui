@@ -4,10 +4,12 @@ import React from "react";
 import { describe, expect, it } from "vitest";
 import {
 	Dialog,
+	DialogBody,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
+	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
 } from "./Dialog";
@@ -53,6 +55,54 @@ describe("DialogContent", () => {
 			expect(screen.getByRole("dialog")).toHaveClass(
 				"ds-dialog-content",
 				"extra",
+			);
+		});
+	});
+
+	describe("size", () => {
+		it("defaults to md", () => {
+			render(<OpenDialog />);
+			expect(screen.getByRole("dialog")).toHaveClass("ds-dialog-content--md");
+		});
+
+		it.each([
+			"sm",
+			"md",
+			"lg",
+			"xl",
+		] as const)("applies %s size class", (size) => {
+			render(
+				<Dialog open>
+					<DialogContent size={size} aria-describedby={undefined}>
+						<DialogTitle>Dialog</DialogTitle>
+					</DialogContent>
+				</Dialog>,
+			);
+			expect(screen.getByRole("dialog")).toHaveClass(
+				`ds-dialog-content--${size}`,
+			);
+		});
+	});
+
+	describe("placement", () => {
+		it("is centered by default", () => {
+			render(<OpenDialog />);
+			expect(screen.getByRole("dialog")).not.toHaveClass(
+				"ds-dialog-content--end",
+			);
+		});
+
+		it("docks as a side sheet at the end, keeping its size", () => {
+			render(
+				<Dialog open>
+					<DialogContent placement="end" size="lg" aria-describedby={undefined}>
+						<DialogTitle>Dialog</DialogTitle>
+					</DialogContent>
+				</Dialog>,
+			);
+			expect(screen.getByRole("dialog")).toHaveClass(
+				"ds-dialog-content--end",
+				"ds-dialog-content--lg",
 			);
 		});
 	});
@@ -143,6 +193,37 @@ describe("DialogDescription", () => {
 			</Dialog>,
 		);
 		expect(screen.getByTestId("desc")).toHaveClass("ds-dialog-description");
+	});
+});
+
+describe("DialogHeader", () => {
+	it("applies ds-dialog-header and merges className", () => {
+		render(
+			<Dialog open>
+				<DialogContent aria-describedby={undefined}>
+					<DialogHeader data-testid="header" className="extra">
+						<DialogTitle>Title</DialogTitle>
+					</DialogHeader>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByTestId("header")).toHaveClass(
+			"ds-dialog-header",
+			"extra",
+		);
+	});
+});
+
+describe("DialogBody", () => {
+	it("applies ds-dialog-body and merges className", () => {
+		render(
+			<OpenDialog>
+				<DialogBody data-testid="body" className="extra">
+					Content
+				</DialogBody>
+			</OpenDialog>,
+		);
+		expect(screen.getByTestId("body")).toHaveClass("ds-dialog-body", "extra");
 	});
 });
 

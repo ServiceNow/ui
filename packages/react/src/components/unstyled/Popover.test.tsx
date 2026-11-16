@@ -6,6 +6,7 @@ import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
+	PopoverHeader,
 	PopoverTrigger,
 } from "./Popover";
 
@@ -117,5 +118,21 @@ describe("PopoverContent", () => {
 			expect(ref.current).toBeInstanceOf(HTMLDivElement);
 			expect(ref.current).toBe(screen.getByRole("dialog"));
 		});
+	});
+});
+
+describe("PopoverHeader", () => {
+	it("applies ds-popover-header and merges className", () => {
+		render(
+			<OpenPopover>
+				<PopoverHeader data-testid="header" className="extra">
+					Filters
+				</PopoverHeader>
+			</OpenPopover>,
+		);
+		expect(screen.getByTestId("header")).toHaveClass(
+			"ds-popover-header",
+			"extra",
+		);
 	});
 });

@@ -33,7 +33,6 @@ validation, and announces itself as a combobox rather than a menu.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/DropdownMenu.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/DropdownMenu.example.tsx -->
 ```tsx
-import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
 import {
 	DropdownMenu,
@@ -46,6 +45,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@servicenow/nui-react/DropdownMenu";
+import { DotsHorizontalIcon } from "@servicenow/nui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

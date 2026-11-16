@@ -62,7 +62,7 @@ export type FormAction = {
  * the form's `<AlertDialog>`.
  */
 export type FormActionConfirm = {
-	/** Dialog heading. Defaults to `"Are you sure?"`. */
+	/** Dialog heading, naming the action as a statement. Defaults to the action's `label`, else `"Confirm"`. */
 	title?: string;
 	/** Body text explaining the consequence. */
 	description?: string;
@@ -70,7 +70,7 @@ export type FormActionConfirm = {
 	confirmLabel?: string;
 	/** Cancel button label. Defaults to `"Cancel"`. */
 	cancelLabel?: string;
-	/** Confirm button variant. Defaults to the action's `variant`. */
+	/** Confirm button variant. Defaults to `"primary"`: the confirm is the dialog's forward action. */
 	confirmVariant?: ButtonVariant;
 };
 
@@ -154,8 +154,8 @@ export type DefaultActionOptions = {
 	hideCancel?: boolean;
 	/**
 	 * Extra actions (server-fetched platform UI Actions plus the consumer's
-	 * own `actions.custom`, already merged by the caller) to weave in between
-	 * Save and Delete.
+	 * own `actions.custom`, already merged by the caller) to place between
+	 * Delete and Cancel.
 	 */
 	extraActions?: FormAction[];
 };
@@ -163,14 +163,14 @@ export type DefaultActionOptions = {
 /**
  * Build the default action set for the current form — `<NowForm>`'s own
  * implementation detail, not exported from `@servicenow/nui-react`.
- * Returns, in order:
+ * Returns, in display order (forward action last):
  *
- *   - Save  — primary submit action, only when a save is wired.
- *   - …extraActions — platform actions (Resolve, etc.) plus the consumer's
- *     own custom actions.
  *   - Delete — destructive, only when a delete is wired and the record exists
  *     (hidden in create mode), confirmed before running.
+ *   - …extraActions — platform actions (Resolve, etc.) plus the consumer's
+ *     own custom actions.
  *   - Cancel — secondary, only when an `onCancel` handler is provided.
+ *   - Save  — primary submit action, only when a save is wired.
  *
  * Each built-in's `hideXxx` is an unconditional override when set — `true`
  * always excludes it, `false` always includes it (bypassing Delete's
@@ -184,19 +184,6 @@ export type DefaultActionOptions = {
 export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 	const actions: FormAction[] = [];
 
-	if (opts.hasSubmit && opts.hideSubmit !== true) {
-		actions.push({
-			name: "save",
-			label: opts.submitLabel,
-			variant: opts.submitVariant ?? "primary",
-			submit: true,
-		});
-	}
-
-	if (opts.extraActions?.length) {
-		actions.push(...opts.extraActions);
-	}
-
 	if (opts.onDelete && opts.hideDelete !== true) {
 		const onDelete = opts.onDelete;
 		const deleteVariant = opts.deleteVariant ?? "negative";
@@ -205,10 +192,10 @@ export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 			label: opts.deleteLabel,
 			variant: deleteVariant,
 			confirm: {
-				title: "Delete this record?",
-				description: "This can't be undone.",
+				title: "Delete this record",
+				description:
+					"This permanently deletes the record. This can't be undone.",
 				confirmLabel: opts.deleteLabel,
-				confirmVariant: deleteVariant,
 			},
 			// A record that doesn't exist yet can't be deleted — unless the
 			// consumer explicitly forced this action to show anyway.
@@ -218,6 +205,10 @@ export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 		});
 	}
 
+	if (opts.extraActions?.length) {
+		actions.push(...opts.extraActions);
+	}
+
 	if (opts.onCancel && opts.hideCancel !== true) {
 		const onCancel = opts.onCancel;
 		actions.push({
@@ -225,6 +216,15 @@ export function buildDefaultActions(opts: DefaultActionOptions): FormAction[] {
 			label: opts.cancelLabel,
 			variant: opts.cancelVariant ?? "secondary",
 			onClick: () => onCancel(),
+		});
+	}
+
+	if (opts.hasSubmit && opts.hideSubmit !== true) {
+		actions.push({
+			name: "save",
+			label: opts.submitLabel,
+			variant: opts.submitVariant ?? "primary",
+			submit: true,
 		});
 	}
 

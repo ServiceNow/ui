@@ -84,32 +84,58 @@ Props accepted in both modes.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, they're inferred — from the list layout in table mode, from the first row's fields in data mode. |
+| `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, they're inferred — from the list layout in table mode, from the first row's fields in data mode. In table mode this is the default layout: a selection the user saves in the "Edit columns" dialog replaces it (see `onColumnsChange`). |
 | `className` | `string` | No | - | Extra class on the list root. |
 | `caption` | `React.ReactNode` | No | - | Accessible list title, shown above the table. |
-| `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked or activated via keyboard. Makes rows interactive. |
+| `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked or activated via keyboard. Makes rows interactive. Clicks and keys on a control inside the row (a button, link or input in a custom cell), or in content a cell opens (a dialog or menu), don't trigger it. |
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
 | `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value. |
 | `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
-| `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
+| `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn, list: NowListCellContext) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
 
 ### `NowListTableProps`
 
 Table-mode props: the list fetches its own rows for `table`, with server-side sorting, filtering, grouping, and pagination.
 
-Accepts every prop of `NowListCommonProps`.
+Also accepts every prop of `NowListCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. |
+| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. |
+| `defaultLimit` | `number` | No | `50` | Initial page size (rows per fetch). The "records per page" selector changes it thereafter. |
+| `fields` | `string[]` | No | - | Restrict fetched fields. Defaults to the `columns` fields (+ sys_id). |
+| `view` | `string` | No | - | List view whose layout (columns and labels) applies. Falls back to the platform default when omitted. |
+| `defaultSort` | `NowListSort` | No | - | Initial sort. Clicking a column header changes it (server-side). When omitted, the list follows the table's configured default order. |
+| `errorMessage` | `React.ReactNode` | No | - | Replaces the default "Couldn't load this list." when a load fails. The underlying failure is never rendered — it reaches you via `onError`. |
+| `onError` | `(event: ListErrorEvent) => void` | No | - | Called when a load fails, with the raw failure for logging or your own messaging. The list shows its own banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. With no handler attached, the failure is logged to the console so it isn't lost. |
+| `paginated` | `boolean` | No | `true` | Show the pager footer + page through results. |
+| `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. |
+| `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). By default NowList persists the selection (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself — `columns` then stays in control, so apply the new selection there if you want it to render. `fetchAvailableColumns` from `@servicenow/nui-core` fetches the same field list, for building a custom picker. |
 
 ### `NowListDataProps`
 
 Data-mode props: the consumer supplies the rows and owns fetching. Sorting, filtering, and grouping are applied client-side.
 
-Accepts every prop of `NowListCommonProps`.
+Also accepts every prop of `NowListCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `records` | `ListRecord[]` | Yes | - | Pre-fetched rows in `ListRecord` shape. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowList.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/NowList.types.generated.md -->
+### `NowListCellContext`
+
+Passed to a column's `render` and to `typeRenderers`.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `refetch` | `() => void` | Yes | - | Re-fetch the list, keeping its page, sort and filters — e.g. after a row's delete button removes the record. Table mode only; a no-op in data mode, where you update `records` yourself. |
+
 ### `NowListColumn`
 
 | Field | Type | Required | Default | Description |
@@ -117,7 +143,7 @@ Accepts every prop of `NowListCommonProps`.
 | `field` | `string` | Yes | - | Field name on the record (key into `record.fields`). |
 | `label` | `React.ReactNode` | No | - | Header label. Defaults to the field name. |
 | `raw` | `boolean` | No | - | Show the raw stored value instead of the display value. |
-| `render` | `(record: ListRecord) => React.ReactNode` | No | - | Fully custom cell renderer; receives the whole row. |
+| `render` | `(record: ListRecord, list: NowListCellContext) => React.ReactNode` | No | - | Fully custom cell renderer; receives the whole row and the list's context. |
 | `width` | `number \| string` | No | - | Fixed column width (e.g. `120` or `'20%'`). |
 | `align` | `'start' \| 'center' \| 'end'` | No | - | Cell text alignment. Defaults to `start`. |
 | `sortable` | `boolean` | No | - | Opt a column out of server-side sorting (table mode). Default sortable. |
@@ -137,11 +163,21 @@ Sort state: a field and direction.
 
 ### `NowListColumnsChangeEvent`
 
-Passed to `onColumnsChange` alongside the new column list. Call `preventDefault()` to skip NowList's default save (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`) and refetch. The default runs whenever `preventDefault()` isn't called, including when `onColumnsChange` itself is omitted.
+Passed to `onColumnsChange` alongside the new column list. Call `preventDefault()` to skip NowList's default save (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`), refetch, and re-render. The default runs whenever `preventDefault()` isn't called, including when `onColumnsChange` itself is omitted.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `preventDefault` | `() => void` | Yes | - | Skip the default save + refetch. |
+| `preventDefault` | `() => void` | Yes | - | Skip the default save, refetch and re-render. |
+
+### `ListErrorEvent`
+
+Passed to `onError`.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - | The table whose load failed. |
+| `error` | `string` | Yes | - | The raw failure from the data layer — diagnostic, not user-facing copy. |
+| `preventDefault` | `() => void` | Yes | - | Skip the list's own default error banner for this failure. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Columns
@@ -225,14 +261,18 @@ reflects it immediately:
 <NowList table="incident" view="itam_workspace" />
 ```
 
+This holds with an explicit `columns` prop too: `columns` is the default
+layout, and a saved selection replaces which columns render and in what order.
+A field that was already in `columns` keeps its definition (`render`, `width`,
+`align`, …); a field newly added from the dialog renders with the layout's
+label.
+
 Pass `onColumnsChange` to observe the change, or call `event.preventDefault()`
 to take over persistence yourself (e.g. to save it somewhere other than the
-platform's personalization store). Either way, an explicit `columns` prop
-still wins over whatever the dialog selected — update it in the callback if
-you want the new selection to actually render. A field that was already in
-`columns` keeps its existing definition (`render`, `width`, `align`, …) in
-`newColumns`; only a field newly added from the dialog gets a bare
-`{ field, label }`:
+platform's personalization store). Calling it also leaves `columns` in control,
+so apply the new selection there if you want it to render. The same rule
+applies to `newColumns`: a field already in `columns` arrives with its existing
+definition, and only a newly added one gets a bare `{ field, label }`:
 
 ```tsx
 <NowList
@@ -253,6 +293,116 @@ list the dialog uses.
 
 `onRowClick` makes rows interactive and receives the whole record. Row keys use
 the record's sys_id, falling back to the row's index when it's absent.
+
+Buttons, links and inputs in a custom cell act on their own: clicking one, or
+pressing Enter on it, doesn't also open the row. Neither does content a cell
+opens, like a confirmation dialog.
+
+### Row actions
+
+For per-row actions, add a render-only column. Its `field` names no table field,
+so turn off sorting, grouping and filtering for it. `render`'s second argument is
+the list's context: call `list.refetch()` after a change, and the list reloads
+with its page, sort and filters intact.
+
+<!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowListRowActions.example.tsx) -->
+<!-- The below code snippet is automatically added from ../examples/NowListRowActions.example.tsx -->
+```tsx
+import type { ListRecord, NowListCellContext } from "@servicenow/nui-react";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "@servicenow/nui-react/AlertDialog";
+import { Button } from "@servicenow/nui-react/Button";
+import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
+import { NowList } from "@servicenow/nui-react/NowList";
+
+function RowActions({
+	record,
+	list,
+}: {
+	record: ListRecord;
+	list: NowListCellContext;
+}) {
+	const sysId = record.sysId ?? "";
+	const { remove, status, error } = useGlideDelete("incident", sysId);
+	const number = record.fields.number?.displayValue;
+
+	return (
+		<>
+			<Button
+				size="sm"
+				variant="secondary"
+				onClick={() => window.location.assign(`/incident.do?sys_id=${sysId}`)}
+			>
+				Edit
+			</Button>
+			<AlertDialog>
+				<AlertDialogTrigger asChild>
+					<Button size="sm" variant="negative" disabled={status === "deleting"}>
+						Delete
+					</Button>
+				</AlertDialogTrigger>
+				<AlertDialogContent>
+					<AlertDialogTitle>Delete {number}?</AlertDialogTitle>
+					<AlertDialogDescription>This can't be undone.</AlertDialogDescription>
+					<AlertDialogFooter>
+						<AlertDialogCancel asChild>
+							<Button variant="secondary">Cancel</Button>
+						</AlertDialogCancel>
+						<AlertDialogAction asChild>
+							<Button
+								variant="primary"
+								onClick={() =>
+									// `remove` rejects on failure (shown via `error` below), so
+									// the list only reloads once the record is gone.
+									remove().then(
+										() => list.refetch(),
+										() => {},
+									)
+								}
+							>
+								Delete
+							</Button>
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+			{error ? <span role="alert">{error.message}</span> : null}
+		</>
+	);
+}
+
+export default function Example() {
+	return (
+		<NowList
+			table="incident"
+			caption="Incidents"
+			onRowClick={(r) => console.log("open", r.sysId)}
+			columns={[
+				{ field: "number", label: "Number" },
+				{ field: "short_description", label: "Summary" },
+				// Render-only: there's no `actions` field to sort, group or filter by.
+				{
+					field: "actions",
+					label: "Actions",
+					sortable: false,
+					groupable: false,
+					filterable: false,
+					render: (record, list) => <RowActions record={record} list={list} />,
+				},
+			]}
+		/>
+	);
+}
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Accessibility
 

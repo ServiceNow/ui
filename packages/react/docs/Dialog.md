@@ -19,6 +19,9 @@ import {
 - For a short task that shouldn't lose the user's place — add a work note,
   reassign, pick a template.
 - For detail that would swamp the page inline.
+- As a side sheet, with `placement="end"`: a full-height panel at the inline
+  end for a list or detail the user checks without leaving the page, such as
+  a record's activity. `size` sets its width.
 
 Use [AlertDialog](./AlertDialog.md) to confirm something destructive; that one
 can't be dismissed by accident. Use a [Popover](./Popover.md) for a small,
@@ -99,6 +102,8 @@ Also accepts every prop of the Radix `Dialog.Content` primitive (from `@radix-ui
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `hideCloseButton` | `boolean` | No | `false` | Hide the built-in "✕" close button in the corner. Set only when the dialog offers another way out — Escape and the overlay click still work. |
+| `size` | `DialogSize` | No | `"md"` | Width. Never wider than the viewport less a 16px gutter each side. |
+| `placement` | `DialogPlacement` | No | `"center"` | `"end"` docks the dialog as a full-height side sheet at the inline end (right in LTR, left in RTL); `size` sets its width. |
 
 ### `DialogTitle`
 
@@ -107,6 +112,14 @@ Accepts every prop of `DialogTitleProps` (from `@radix-ui/react-dialog`).
 ### `DialogDescription`
 
 Accepts every prop of `DialogDescriptionProps` (from `@radix-ui/react-dialog`).
+
+### `DialogHeader`
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
+
+### `DialogBody`
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `DialogFooter`
 
@@ -117,7 +130,10 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Dialog.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/Dialog.types.generated.md -->
-_`Dialog` exports no additional types._
+| Type | Definition | Description |
+| --- | --- | --- |
+| `DialogSize` | `'sm' \| 'md' \| 'lg' \| 'xl'` | Dialog width: sm 300px, md 512px, lg 800px, xl 1140px. |
+| `DialogPlacement` | `'center' \| 'end'` | Where the dialog sits: centered, or a full-height sheet at the inline end. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Parts

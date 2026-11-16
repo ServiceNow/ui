@@ -1,5 +1,5 @@
-import { InfoCircledIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
+import { InfoCircledIcon } from "@servicenow/nui-react/icons";
 import {
 	Tooltip,
 	TooltipContent,

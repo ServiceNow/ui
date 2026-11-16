@@ -125,3 +125,35 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const Sizes: Story = {
+	render: () => (
+		<div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+			<Button size="xs">Extra small</Button>
+			<Button size="sm">Small</Button>
+			<Button size="md">Medium</Button>
+			<Button size="lg">Large</Button>
+			<Button size="xl">Extra large</Button>
+		</div>
+	),
+};
+
+makeLiveEditStory(Sizes, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button } from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+      <Button size="xs">Extra small</Button>
+      <Button size="sm">Small</Button>
+      <Button size="md">Medium</Button>
+      <Button size="lg">Large</Button>
+      <Button size="xl">Extra large</Button>
+    </div>
+  );
+}
+`.trim(),
+});

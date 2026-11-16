@@ -91,8 +91,10 @@ import "../src/components/Form.css";
 import "../src/components/Input.css";
 import "../src/components/Menu.css";
 import "../src/components/NavigationMenu.css";
+import "../src/components/NotificationMessage.css";
 import "../src/components/NowList.css";
 import "../src/components/NowListFilters.css";
+import "../src/components/NowListColumnSelector.css";
 import "../src/components/Overlay.css";
 import "../src/components/Popover.css";
 import "../src/components/Progress.css";
@@ -108,6 +110,29 @@ import "../src/components/Tooltip.css";
 import "../src/components/Typeahead.css";
 
 const preview: Preview = {
+	// Toolbar switches for the token sets in tokens.css. Set on <html> so
+	// portalled overlays pick them up too.
+	globalTypes: {
+		theme: {
+			description: "Color theme",
+			toolbar: {
+				title: "Theme",
+				icon: "contrast",
+				items: ["light", "dark"],
+				dynamicTitle: true,
+			},
+		},
+		density: {
+			description: "Spacing density",
+			toolbar: {
+				title: "Density",
+				icon: "component",
+				items: ["normal", "comfy", "cozy"],
+				dynamicTitle: true,
+			},
+		},
+	},
+	initialGlobals: { theme: "light", density: "normal" },
 	// Generates a "Docs" entry for every story file, rendered via
 	// ComponentDocsPage (the generated docs/<Title>.md when one exists).
 	tags: ["autodocs"],
@@ -116,6 +141,16 @@ const preview: Preview = {
 	// `useConnected()` and opts into fetching for real. Every other story's
 	// title doesn't match, so it renders unwrapped.
 	decorators: [
+		(Story, context) => {
+			const root = document.documentElement;
+			root.setAttribute("data-theme", context.globals.theme ?? "light");
+			if (context.globals.density && context.globals.density !== "normal") {
+				root.setAttribute("data-density", context.globals.density);
+			} else {
+				root.removeAttribute("data-density");
+			}
+			return <Story />;
+		},
 		(Story, context) => {
 			const name = componentNameFromTitle(context.title);
 			return name === "NowForm" || name === "NowList" ? (

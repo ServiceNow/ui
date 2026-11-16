@@ -59,6 +59,33 @@ describe("SelectTrigger", () => {
 		});
 	});
 
+	describe("size", () => {
+		it("defaults to md", () => {
+			render(<BasicSelect />);
+			expect(screen.getByTestId("trigger")).toHaveClass(
+				"ds-select-trigger--md",
+			);
+		});
+
+		it.each([
+			"xs",
+			"sm",
+			"md",
+			"lg",
+		] as const)("applies %s size class", (size) => {
+			render(
+				<Select>
+					<SelectTrigger data-testid="trigger" size={size}>
+						<SelectValue />
+					</SelectTrigger>
+				</Select>,
+			);
+			expect(screen.getByTestId("trigger")).toHaveClass(
+				`ds-select-trigger--${size}`,
+			);
+		});
+	});
+
 	describe("structure", () => {
 		it("renders a chevron icon", () => {
 			render(<BasicSelect />);

@@ -57,6 +57,7 @@ export {
 	type FieldWrapperProps,
 	useFieldA11y,
 } from "./components/FieldWrapper";
+export * from "./components/Heading";
 export * from "./components/HoverCard";
 export * from "./components/Input";
 export * from "./components/NavigationMenu";
@@ -99,7 +100,9 @@ export {
 	useFormDirty,
 } from "./components/NowForm";
 export {
+	type ListErrorEvent,
 	NowList,
+	type NowListCellContext,
 	type NowListColumn,
 	type NowListColumnsChangeEvent,
 	type NowListCommonProps,

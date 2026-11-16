@@ -5,10 +5,12 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
 import {
 	Dialog,
+	DialogBody,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
+	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
 } from "./Dialog";
@@ -218,6 +220,179 @@ export default function Story() {
         <DialogFooter>
           <DialogClose asChild>
             <Button>Got it</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Sectioned — DialogHeader / DialogBody / DialogFooter: the header and
+ * footer stay put while a long body scrolls between them
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const TERMS = Array.from(
+	{ length: 12 },
+	(_, i) =>
+		`Clause ${i + 1}. The service is provided as is, and either party may end the agreement with thirty days' written notice.`,
+);
+
+export const Sectioned: Story = {
+	render: (args) => (
+		<Dialog {...args}>
+			<DialogTrigger asChild>
+				<Button>Review terms</Button>
+			</DialogTrigger>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Terms of service</DialogTitle>
+					<DialogDescription>Read and accept to continue.</DialogDescription>
+				</DialogHeader>
+				<DialogBody>
+					{TERMS.map((clause) => (
+						<p key={clause}>{clause}</p>
+					))}
+				</DialogBody>
+				<DialogFooter>
+					<DialogClose asChild>
+						<Button variant="secondary">Decline</Button>
+					</DialogClose>
+					<DialogClose asChild>
+						<Button>Accept</Button>
+					</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	),
+};
+
+makeLiveEditStory(Sectioned, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@servicenow/nui-react";
+
+const TERMS = Array.from(
+  { length: 12 },
+  (_, i) =>
+    \`Clause \${i + 1}. The service is provided as is, and either party may end the agreement with thirty days' written notice.\`,
+);
+
+export default function Story() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button>Review terms</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Terms of service</DialogTitle>
+          <DialogDescription>Read and accept to continue.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          {TERMS.map((clause) => (
+            <p key={clause}>{clause}</p>
+          ))}
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="secondary">Decline</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button>Accept</Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+`.trim(),
+});
+
+const ACTIVITY = [
+	"Assigned to Network",
+	"Priority raised to 2",
+	"Work note added",
+];
+
+export const SideSheet: Story = {
+	render: (args) => (
+		<Dialog {...args}>
+			<DialogTrigger asChild>
+				<Button>Activity</Button>
+			</DialogTrigger>
+			<DialogContent placement="end">
+				<DialogHeader>
+					<DialogTitle>Activity</DialogTitle>
+					<DialogDescription>Changes to INC0010023 today.</DialogDescription>
+				</DialogHeader>
+				<DialogBody>
+					{ACTIVITY.map((entry) => (
+						<p key={entry}>{entry}</p>
+					))}
+				</DialogBody>
+				<DialogFooter>
+					<DialogClose asChild>
+						<Button variant="secondary">Close</Button>
+					</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	),
+};
+
+makeLiveEditStory(SideSheet, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@servicenow/nui-react";
+
+const ACTIVITY = ["Assigned to Network", "Priority raised to 2", "Work note added"];
+
+export default function Story() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button>Activity</Button>
+      </DialogTrigger>
+      <DialogContent placement="end">
+        <DialogHeader>
+          <DialogTitle>Activity</DialogTitle>
+          <DialogDescription>Changes to INC0010023 today.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          {ACTIVITY.map((entry) => (
+            <p key={entry}>{entry}</p>
+          ))}
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="secondary">Close</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

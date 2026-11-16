@@ -74,6 +74,9 @@ import {
 	NowListFixtureExample,
 } from "./static-examples";
 
+// Injected by main.ts: true only when `storybook dev` found a reachable instance.
+declare const __INSTANCE_AVAILABLE__: boolean;
+
 /**
  * An example ComponentDocsPage can render unattended: no required props, since
  * it is mounted as a bare `<Example />`.
@@ -154,7 +157,7 @@ const NEEDS_INSTANCE = {
  * every entry against {@link RenderableExample}.
  */
 export const docExamples: Record<string, RenderableExample | undefined> =
-	import.meta.env.DEV
+	__INSTANCE_AVAILABLE__
 		? RENDERED
 		: {
 				...RENDERED,

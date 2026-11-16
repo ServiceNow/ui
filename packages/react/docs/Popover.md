@@ -27,9 +27,9 @@ for anything the user has to click.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Popover.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Popover.example.tsx -->
 ```tsx
-import { MixerHorizontalIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
 import { Field, Input } from "@servicenow/nui-react/Input";
+import { MixerHorizontalIcon } from "@servicenow/nui-react/icons";
 import {
 	Popover,
 	PopoverClose,
@@ -96,6 +96,10 @@ Also accepts every prop of the Radix `Popover.Content` primitive (from `@radix-u
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+
+### `PopoverHeader`
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

@@ -20,8 +20,8 @@ and screen-reader users, who expect Enter on a link and Space on a button.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Button.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Button.example.tsx -->
 ```tsx
-import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
 import { Button } from "@servicenow/nui-react/Button";
+import { PlusIcon, TrashIcon } from "@servicenow/nui-react/icons";
 
 export default function Example() {
 	return (
@@ -76,7 +76,7 @@ inside a form won't submit it unless you ask for that explicitly:
 | Type | Definition | Description |
 | --- | --- | --- |
 | `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'negative' \| 'bare'` | Visual emphasis of a button. One `primary` per view; `negative` for destructive actions; `bare` for chrome that shouldn't compete with content. |
-| `ButtonSize` | `'sm' \| 'md' \| 'lg'` | Button height/padding scale. |
+| `ButtonSize` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Button height/padding scale. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Choosing a variant

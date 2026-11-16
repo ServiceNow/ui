@@ -1,15 +1,14 @@
-@import "../tokens.css";
 .ds-button {
 	--_bg: var(--ds-color-accent-7);
 	--_bg-hover: var(--ds-color-accent-8);
 	--_bg-active: var(--ds-color-accent-9);
 	--_fg: var(--ds-text-inverse);
-	--_border: var(--ds-color-accent-7);
+	--_border: transparent;
 
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: var(--ds-space-2);
+	gap: 0.375rem;
 	/* Size to content even when the button is a direct flex item of a
      * container with `align-items: stretch` (the default). Without this,
      * a button inside a `display: flex; flex-direction: column` parent
@@ -23,7 +22,7 @@
 	background: var(--_bg);
 	color: var(--_fg);
 	font-family: inherit;
-	font-weight: var(--ds-font-weight-medium);
+	font-weight: var(--ds-font-weight-regular);
 	line-height: 1;
 	border-radius: var(--ds-radius-md);
 	cursor: pointer;
@@ -38,12 +37,10 @@
 
 .ds-button:hover:not(:disabled):not([data-disabled]) {
 	background: var(--_bg-hover);
-	border-color: var(--_bg-hover);
 }
 
 .ds-button:active:not(:disabled):not([data-disabled]) {
 	background: var(--_bg-active);
-	border-color: var(--_bg-active);
 }
 
 .ds-button:focus-visible {
@@ -54,26 +51,40 @@
 .ds-button:disabled,
 .ds-button[data-disabled] {
 	cursor: not-allowed;
-	opacity: 0.55;
+	opacity: var(--ds-opacity-disabled);
 }
 
 /* ----- Sizes ----- */
-.ds-button--sm {
+.ds-button--xs {
 	height: 24px;
 	padding: 0 var(--ds-space-2);
-	font-size: var(--ds-font-size-sm);
+	font-size: var(--ds-font-size-xs);
+	border-radius: var(--ds-radius-sm);
+}
+
+.ds-button--sm {
+	height: 32px;
+	padding: 0 var(--ds-space-3);
+	font-size: var(--ds-font-size-md);
+	border-radius: var(--ds-radius-sm);
 }
 
 .ds-button--md {
-	height: 32px;
-	padding: 0 var(--ds-space-3);
+	height: 40px;
+	padding: 0 var(--ds-space-4);
 	font-size: var(--ds-font-size-md);
 }
 
 .ds-button--lg {
-	height: 40px;
-	padding: 0 var(--ds-space-4);
-	font-size: var(--ds-font-size-lg);
+	height: 48px;
+	padding: 0 var(--ds-space-5);
+	font-size: var(--ds-font-size-xl);
+}
+
+.ds-button--xl {
+	height: 56px;
+	padding: 0 var(--ds-space-6);
+	font-size: var(--ds-font-size-xl);
 }
 
 /* ----- Variants ----- */
@@ -82,31 +93,36 @@
 	--_bg-hover: var(--ds-color-accent-8);
 	--_bg-active: var(--ds-color-accent-9);
 	--_fg: var(--ds-text-inverse);
-	--_border: var(--ds-color-accent-7);
+	--_border: transparent;
 }
 
+/* Horizon btn-secondary: grey fill, no border. */
 .ds-button--secondary {
-	--_bg: var(--ds-bg-surface);
-	--_bg-hover: var(--ds-bg-hover);
-	--_bg-active: var(--ds-bg-active);
-	--_fg: var(--ds-text-primary);
-	--_border: var(--ds-border-strong);
+	--_bg: var(--ds-color-neutral-4);
+	/* Secondary mixed 10% / 18% toward the text color (black in light). */
+	--_bg-hover: color-mix(in srgb, var(--_bg), var(--ds-text-primary) 10%);
+	--_bg-active: color-mix(in srgb, var(--_bg), var(--ds-text-primary) 18%);
+	--_fg: var(--ds-color-neutral-9);
+	--_border: transparent;
 }
 
+/* Outline: tertiary actions still need a visible edge, and Horizon's
+ * borderless btn-light disappears on a white surface. */
 .ds-button--tertiary {
 	--_bg: transparent;
 	--_bg-hover: var(--ds-bg-hover);
 	--_bg-active: var(--ds-bg-active);
-	--_fg: var(--ds-text-accent);
-	--_border: transparent;
+	--_fg: var(--ds-text-primary);
+	--_border: var(--ds-color-neutral-5);
 }
 
+/* Horizon soft error. */
 .ds-button--negative {
-	--_bg: var(--ds-color-negative-7);
-	--_bg-hover: var(--ds-color-negative-9);
-	--_bg-active: var(--ds-color-negative-9);
-	--_fg: var(--ds-text-inverse);
-	--_border: var(--ds-color-negative-7);
+	--_bg: var(--ds-color-negative-2);
+	--_bg-hover: var(--ds-color-negative-3);
+	--_bg-active: var(--ds-color-negative-4);
+	--_fg: var(--ds-color-negative-8);
+	--_border: transparent;
 }
 
 .ds-button--bare {
@@ -129,7 +145,13 @@
 
 .ds-button__icon {
 	display: inline-flex;
-	width: 1em;
-	height: 1em;
+	width: 16px;
+	height: 16px;
 	flex: 0 0 auto;
+}
+
+.ds-button--lg .ds-button__icon,
+.ds-button--xl .ds-button__icon {
+	width: 20px;
+	height: 20px;
 }

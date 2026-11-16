@@ -1,10 +1,10 @@
-@import "../tokens.css";
 .ds-nav-root {
 	position: relative;
 	display: flex;
 	justify-content: flex-start;
 	width: 100%;
 	z-index: 1;
+	font-family: var(--ds-font-family-body);
 }
 
 .ds-nav-list {
@@ -13,9 +13,6 @@
 	margin: 0;
 	padding: var(--ds-space-1);
 	gap: var(--ds-space-1);
-	background: var(--ds-bg-surface);
-	border: 1px solid var(--ds-border-subtle);
-	border-radius: var(--ds-radius-md);
 }
 
 .ds-nav-item {
@@ -28,26 +25,42 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--ds-space-1);
-	height: 28px;
+	height: 32px;
 	padding: 0 var(--ds-space-3);
 	border-radius: var(--ds-radius-sm);
 	font-size: var(--ds-font-size-md);
-	font-weight: var(--ds-font-weight-medium);
-	color: var(--ds-text-secondary);
+	font-weight: var(--ds-font-weight-regular);
+	color: var(--ds-text-primary);
 	cursor: pointer;
 }
 
 .ds-nav-trigger:hover,
-.ds-nav-link:hover,
+.ds-nav-link:hover {
+	background: var(--ds-bg-hover);
+}
+
 .ds-nav-trigger:focus-visible,
 .ds-nav-link:focus-visible {
-	background: var(--ds-bg-hover);
-	color: var(--ds-text-primary);
+	box-shadow: var(--ds-ring-focus);
 }
 
 .ds-nav-trigger[data-state="open"] {
-	background: var(--ds-bg-selected);
-	color: var(--ds-color-accent-9);
+	background: var(--ds-bg-active);
+}
+
+/* Current page in the top-level bar: the Tabs indicator (3px, 80% wide). */
+.ds-nav-list > .ds-nav-item > .ds-nav-link[data-active] {
+	position: relative;
+}
+
+.ds-nav-list > .ds-nav-item > .ds-nav-link[data-active]::after {
+	content: "";
+	position: absolute;
+	inset-inline: 10%;
+	bottom: 0;
+	height: 3px;
+	border-radius: var(--ds-radius-md);
+	background: currentColor;
 }
 
 .ds-nav-trigger__caret {
@@ -68,7 +81,7 @@
 	margin-top: var(--ds-space-2);
 	background: var(--ds-bg-surface);
 	border: 1px solid var(--ds-border-subtle);
-	border-radius: var(--ds-radius-lg);
+	border-radius: 0.65rem; /* Horizon --radius-2xl, as menu panels */
 	box-shadow: var(--ds-shadow-lg);
 	padding: var(--ds-space-3);
 	min-width: 280px;

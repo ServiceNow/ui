@@ -9,6 +9,7 @@
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
 		},
+		"./tokens.css": "./dist/tokens.css",
 		"./*": {
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
@@ -32,6 +33,7 @@
 	],
 	"scripts": {
 		"build": "tsup",
+		"build:ci": "tsup",
 		"dev": "tsup --watch",
 		"typecheck": "tsc --noEmit && pnpm run docs:typecheck",
 		"docs:typecheck": "tsc -p ./examples/tsconfig.json",
@@ -71,7 +73,8 @@
 		"@radix-ui/react-toggle-group": "1.1.12",
 		"@radix-ui/react-tooltip": "1.2.9",
 		"@servicenow/nui-core": "workspace:*",
-		"@types/json-schema": "catalog:"
+		"@types/json-schema": "catalog:",
+		"@types/react": "catalog:"
 	},
 	"devDependencies": {
 		"@storybook/addon-docs": "catalog:",
@@ -80,7 +83,6 @@
 		"@testing-library/jest-dom": "catalog:",
 		"@testing-library/react": "catalog:",
 		"@testing-library/user-event": "catalog:",
-		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@vitest/browser": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
@@ -88,7 +90,7 @@
 		"jsdom": "catalog:",
 		"markdown-autodocs": "catalog:",
 		"playwright": "catalog:",
-		"postcss-import": "catalog:",
+		"postcss": "catalog:",
 		"storybook": "catalog:",
 		"storybook-addon-code-editor": "catalog:",
 		"tsup": "catalog:",
@@ -99,7 +101,7 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"react": ">=18",
-		"react-dom": ">=18"
+		"react": "^19.0.0",
+		"react-dom": "^19.0.0"
 	}
 }

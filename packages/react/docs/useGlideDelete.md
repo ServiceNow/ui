@@ -63,7 +63,7 @@ export default function Example({
 						</AlertDialogCancel>
 						<AlertDialogAction asChild>
 							<Button
-								variant="negative"
+								variant="primary"
 								onClick={async () => {
 									// `remove` rethrows, so guard if you handle it here.
 									await remove();

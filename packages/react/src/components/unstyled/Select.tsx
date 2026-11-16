@@ -3,6 +3,7 @@ import * as RadixSelect from "@radix-ui/react-select";
 import React from "react";
 import { cx } from "../../lib/cx";
 import { useFieldA11y } from "./FieldWrapper";
+import type { InputSize } from "./Input";
 
 export const Select = RadixSelect.Root;
 export const SelectGroup = RadixSelect.Group;
@@ -13,7 +14,13 @@ export const SelectValue = RadixSelect.Value;
  * chevron, which this wrapper supplies — don't add your own.
  */
 export interface SelectTriggerProps
-	extends React.ComponentPropsWithoutRef<typeof RadixSelect.Trigger> {}
+	extends React.ComponentPropsWithoutRef<typeof RadixSelect.Trigger> {
+	/**
+	 * Height/padding scale, matching {@link Input}'s.
+	 * @default "md"
+	 */
+	size?: InputSize;
+}
 
 export const SelectTrigger = React.forwardRef<
 	HTMLButtonElement,
@@ -21,6 +28,7 @@ export const SelectTrigger = React.forwardRef<
 >(function SelectTrigger(
 	{
 		className,
+		size = "md",
 		children,
 		id,
 		"aria-describedby": describedBy,
@@ -36,7 +44,11 @@ export const SelectTrigger = React.forwardRef<
 			id={id ?? fieldA11y?.id}
 			aria-describedby={describedBy ?? fieldA11y?.describedBy}
 			aria-invalid={(ariaInvalid ?? fieldA11y?.invalid) || undefined}
-			className={cx("ds-select-trigger", className)}
+			className={cx(
+				"ds-select-trigger",
+				`ds-select-trigger--${size}`,
+				className,
+			)}
 			{...rest}
 		>
 			{children}

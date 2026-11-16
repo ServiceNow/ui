@@ -38,10 +38,10 @@
  * inferred from the fields present on the first row (label = field name,
  * `sys_id` excluded).
  *
- * Either mode accepts `groupBy` to bucket rows under collapsible headers —
- * server-side in table mode (real per-group totals), client-side in data mode:
+ * Either mode accepts `defaultGroupBy` to bucket rows under collapsible headers
+ * — server-side in table mode (real per-group totals), client-side in data mode:
  *
- *        <NowList table="incident" groupBy="priority" columns={columns} />
+ *        <NowList table="incident" defaultGroupBy="priority" columns={columns} />
  *
  * A toggleable per-column filter row (operator + value, with a remove button
  * once applied) shows below the header by default — server-side in table mode
@@ -104,6 +104,7 @@ import {
 	DropdownMenuTrigger,
 } from "./DropdownMenu";
 import { Input } from "./Input";
+import { NotificationMessage } from "./NotificationMessage";
 import { useInstanceOptions } from "./NowInstanceProvider";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import {
@@ -120,6 +121,16 @@ import {
 	TooltipTrigger,
 } from "./Tooltip";
 
+/** Passed to a column's `render` and to `typeRenderers`. */
+export type NowListCellContext = {
+	/**
+	 * Re-fetch the list, keeping its page, sort and filters — e.g. after a
+	 * row's delete button removes the record. Table mode only; a no-op in data
+	 * mode, where you update `records` yourself.
+	 */
+	refetch: () => void;
+};
+
 export type NowListColumn = {
 	/** Field name on the record (key into `record.fields`). */
 	field: string;
@@ -127,8 +138,8 @@ export type NowListColumn = {
 	label?: React.ReactNode;
 	/** Show the raw stored value instead of the display value. */
 	raw?: boolean;
-	/** Fully custom cell renderer; receives the whole row. */
-	render?: (record: ListRecord) => React.ReactNode;
+	/** Fully custom cell renderer; receives the whole row and the list's context. */
+	render?: (record: ListRecord, list: NowListCellContext) => React.ReactNode;
 	/** Fixed column width (e.g. `120` or `'20%'`). */
 	width?: number | string;
 	/** Cell text alignment. Defaults to `start`. */
@@ -175,12 +186,12 @@ export type NowListSort = {
 /**
  * Passed to `onColumnsChange` alongside the new column list. Call
  * `preventDefault()` to skip NowList's default save (`saveListColumns` —
- * PATCH `/api/now/ui/personalize_columns/{table}`) and refetch. The default
- * runs whenever `preventDefault()` isn't called, including when
+ * PATCH `/api/now/ui/personalize_columns/{table}`), refetch, and re-render.
+ * The default runs whenever `preventDefault()` isn't called, including when
  * `onColumnsChange` itself is omitted.
  */
 export type NowListColumnsChangeEvent = {
-	/** Skip the default save + refetch. */
+	/** Skip the default save, refetch and re-render. */
 	preventDefault: () => void;
 };
 
@@ -210,13 +221,21 @@ export type NowListCommonProps = {
 	/**
 	 * Columns to render, in order. When omitted, they're inferred — from the
 	 * list layout in table mode, from the first row's fields in data mode.
+	 *
+	 * In table mode this is the default layout: a selection the user saves in
+	 * the "Edit columns" dialog replaces it (see `onColumnsChange`).
 	 */
 	columns?: NowListColumn[];
 	/** Extra class on the list root. */
 	className?: string;
 	/** Accessible list title, shown above the table. */
 	caption?: React.ReactNode;
-	/** Called when a row is clicked or activated via keyboard. Makes rows interactive. */
+	/**
+	 * Called when a row is clicked or activated via keyboard. Makes rows
+	 * interactive. Clicks and keys on a control inside the row (a button, link
+	 * or input in a custom cell), or in content a cell opens (a dialog or menu),
+	 * don't trigger it.
+	 */
 	onRowClick?: (record: ListRecord) => void;
 	/**
 	 * Shown when there are zero rows.
@@ -257,7 +276,11 @@ export type NowListCommonProps = {
 	 */
 	typeRenderers?: Record<
 		string,
-		(record: ListRecord, col: NowListColumn) => React.ReactNode
+		(
+			record: ListRecord,
+			col: NowListColumn,
+			list: NowListCellContext,
+		) => React.ReactNode
 	>;
 };
 
@@ -289,6 +312,19 @@ export type NowListTableProps = NowListCommonProps & {
 	 */
 	defaultSort?: NowListSort;
 	/**
+	 * Replaces the default "Couldn't load this list." when a load fails. The
+	 * underlying failure is never rendered — it reaches you via {@link onError}.
+	 */
+	errorMessage?: React.ReactNode;
+	/**
+	 * Called when a load fails, with the raw failure for logging or your own
+	 * messaging. The list shows its own banner for this; call
+	 * `event.preventDefault()` to suppress it if you're presenting the error
+	 * yourself. With no handler attached, the failure is logged to the console
+	 * so it isn't lost.
+	 */
+	onError?: (event: ListErrorEvent) => void;
+	/**
 	 * Show the pager footer + page through results.
 	 * @default true
 	 */
@@ -303,10 +339,11 @@ export type NowListTableProps = NowListCommonProps & {
 	 * dialog (table mode).
 	 *
 	 * By default NowList persists the selection (`saveListColumns` — PATCH
-	 * `/api/now/ui/personalize_columns/{table}`) and refetches. Call
-	 * `event.preventDefault()` to take over persistence yourself. An explicit
-	 * `columns` prop still wins over whatever was selected — update it here if
-	 * you want the new selection to render.
+	 * `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in
+	 * place of the `columns` prop, keeping each declared column's `render`,
+	 * `width` and the rest. Call `event.preventDefault()` to take over
+	 * persistence yourself — `columns` then stays in control, so apply the new
+	 * selection there if you want it to render.
 	 *
 	 * `fetchAvailableColumns` from `@servicenow/nui-core` fetches the
 	 * same field list, for building a custom picker.
@@ -316,6 +353,16 @@ export type NowListTableProps = NowListCommonProps & {
 		event: NowListColumnsChangeEvent,
 	) => void | Promise<void>;
 	records?: never;
+};
+
+/** Passed to {@link NowListTableProps.onError}. */
+export type ListErrorEvent = {
+	/** The table whose load failed. */
+	table: string;
+	/** The raw failure from the data layer — diagnostic, not user-facing copy. */
+	error: string;
+	/** Skip the list's own default error banner for this failure. */
+	preventDefault: () => void;
 };
 
 /**
@@ -331,6 +378,8 @@ export type NowListDataProps = NowListCommonProps & {
 	fields?: never;
 	view?: never;
 	defaultSort?: never;
+	errorMessage?: never;
+	onError?: never;
 	paginated?: never;
 	pageSizeOptions?: never;
 	onColumnsChange?: never;
@@ -385,15 +434,25 @@ function GlideBackedList(props: NowListTableProps) {
 		paginated = true,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
-		// `groupBy` prop seeds the initial grouping; the column-header menu drives
-		// it thereafter. In table mode grouping is server-side (passed to the
-		// loader below), so the raw prop must not also reach ListView as `groupBy`.
+		// Seeds the initial grouping; the column-header menu drives it thereafter.
+		// Renamed out of `...rest` so the raw prop can't reach ListView — the live
+		// state is passed to it explicitly below.
 		defaultGroupBy: initialGroupBy,
 		onColumnsChange,
+		// Error handling belongs to this component, not the view below — and
+		// `onError` is a DOM event name, so it must never ride along in `rest`.
+		errorMessage,
+		onError,
 		...rest
 	} = props;
 
 	const [columnsDialogOpen, setColumnsDialogOpen] = React.useState(false);
+	// `columns` is the default layout; a selection the user saves in the "Edit
+	// columns" dialog is personalization on top of it, and wins from then on.
+	// `null` until they save one.
+	const [personalizedFields, setPersonalizedFields] = React.useState<
+		string[] | null
+	>(null);
 	const instance = useInstanceOptions();
 
 	// `null` means "no explicit sort" — let the platform apply the table's
@@ -437,7 +496,9 @@ function GlideBackedList(props: NowListTableProps) {
 	// Default the fetched field set to the declared columns so the request
 	// is no wider than what's rendered.
 	const fetchFields =
-		fields ?? (columns?.length ? columns.map((c) => c.field) : undefined);
+		fields ??
+		personalizedFields ??
+		(columns?.length ? columns.map((c) => c.field) : undefined);
 	const {
 		records,
 		total,
@@ -463,6 +524,35 @@ function GlideBackedList(props: NowListTableProps) {
 	});
 
 	const grouped = !!groupBy;
+
+	// Report a load failure once per distinct error, not per render. `onError`
+	// may suppress the default banner, so that verdict is state the render
+	// below reads. With no handler attached the failure would otherwise vanish
+	// — it is no longer rendered — so log it instead of dropping it.
+	const [errorSuppressed, setErrorSuppressed] = React.useState(false);
+	const reportedError = React.useRef<string | null>(null);
+	React.useEffect(() => {
+		if (!error) {
+			reportedError.current = null;
+			setErrorSuppressed(false);
+			return;
+		}
+		if (reportedError.current === error) return;
+		reportedError.current = error;
+		if (!onError) {
+			console.error(`[nui-react] NowList failed to load ${table}: ${error}`);
+			return;
+		}
+		let suppressed = false;
+		onError({
+			table,
+			error,
+			preventDefault: () => {
+				suppressed = true;
+			},
+		});
+		setErrorSuppressed(suppressed);
+	}, [error, onError, table]);
 
 	// Learn the server's groups-per-page window the first time we see a page
 	// that doesn't include the last group (a full window). It's a fixed server
@@ -493,8 +583,20 @@ function GlideBackedList(props: NowListTableProps) {
 		() => new Map(layoutColumns.map((c) => [c.name, c])),
 		[layoutColumns],
 	);
-	const effectiveColumns: NowListColumn[] | undefined = columns?.length
-		? columns.map((col) => {
+	const declaredByField = React.useMemo(
+		() => new Map((columns ?? []).map((c) => [c.field, c])),
+		[columns],
+	);
+	// A saved selection replaces which columns render and in what order, but
+	// keeps the consumer's definition (`render`, `width`, …) for any field they
+	// declared — rebuilding a bare `{ field }` would drop a custom cell.
+	const baseColumns = personalizedFields
+		? personalizedFields.map(
+				(field): NowListColumn => declaredByField.get(field) ?? { field },
+			)
+		: columns;
+	const effectiveColumns: NowListColumn[] | undefined = baseColumns?.length
+		? baseColumns.map((col) => {
 				const layout = layoutByField.get(col.field);
 				if (!layout) return col;
 				return {
@@ -572,25 +674,47 @@ function GlideBackedList(props: NowListTableProps) {
 			? fields.filter((field) => realFields.has(field))
 			: fields;
 		await saveListColumns({ table, view, fields: persistedFields, instance });
+		setPersonalizedFields(fields);
 		setColumnsDialogOpen(false);
 		refetch();
 	}
 
 	if (error) {
 		return (
-			<div className={cx("ds-list", props.className)}>
-				<div className="ds-list__status ds-list__status--error">
-					Error loading {table}: {error}
+			<>
+				<ListSrStatus text="" />
+				<div className={cx("ds-list", props.className)}>
+					{props.caption ? (
+						<div className="ds-list__caption">
+							<span className="ds-list__caption-text">{props.caption}</span>
+						</div>
+					) : null}
+					{errorSuppressed ? null : (
+						<div className="ds-list__error">
+							{/* `level="negative"` carries its own role="alert". The raw
+							    failure is deliberately not rendered — resolver paths and
+							    package tags are for `onError`, not for the reader. */}
+							<NotificationMessage level="negative">
+								{errorMessage ?? "Couldn't load this list."}
+							</NotificationMessage>
+						</div>
+					)}
 				</div>
-			</div>
+			</>
 		);
 	}
 	if (records === null) {
 		// First load only — refetches keep the previous rows visible.
 		return (
-			<div className={cx("ds-list", props.className)}>
-				<div className="ds-list__status">Loading…</div>
-			</div>
+			<>
+				<ListSrStatus text="Loading…" />
+				<div className={cx("ds-list", props.className)}>
+					{/* Decorative: the live region above is what announces the load. */}
+					<div className="ds-list__status" aria-hidden="true">
+						Loading…
+					</div>
+				</div>
+			</>
 		);
 	}
 
@@ -623,6 +747,7 @@ function GlideBackedList(props: NowListTableProps) {
 
 	return (
 		<>
+			<ListSrStatus text={listStatusText(records, total)} />
 			<ListView
 				records={records}
 				columns={effectiveColumns}
@@ -680,15 +805,49 @@ function DataList(props: NowListDataProps) {
 		[records, filters],
 	);
 	return (
-		<ListView
-			records={filtered}
-			defaultGroupBy={groupBy}
-			onGroupByChange={setGroupBy}
-			filters={filters}
-			onFilterChange={handleFilterChange}
-			{...rest}
-		/>
+		<>
+			<ListSrStatus text={listStatusText(filtered, undefined)} />
+			<ListView
+				records={filtered}
+				defaultGroupBy={groupBy}
+				onGroupByChange={setGroupBy}
+				filters={filters}
+				onFilterChange={handleFilterChange}
+				{...rest}
+			/>
+		</>
 	);
+}
+
+/**
+ * Announces load/empty/count changes. A screen reader only reads a change out
+ * if the changed text was already on the page inside a live region, so this
+ * node is rendered by `GlideBackedList`/`DataList` — above the loading branch —
+ * rather than by `ListView`, which unmounts when the list is still loading. One
+ * instance per list: two live regions would announce everything twice.
+ */
+function ListSrStatus({ text }: { text: string }) {
+	return (
+		<div className="ds-list__sr-status" aria-live="polite" aria-atomic="true">
+			{text}
+		</div>
+	);
+}
+
+/**
+ * A count, deliberately not `emptyMessage` — that text is already on screen, and
+ * repeating it here would put it in the accessibility tree twice. Empty for the
+ * error state, whose visible element carries `role="alert"` and announces itself.
+ */
+function listStatusText(
+	records: ListRecord[] | null,
+	total: number | undefined,
+): string {
+	if (records === null) return "Loading…";
+	if (records.length === 0) return "0 records";
+	return total != null
+		? `${records.length} of ${total} records`
+		: `${records.length} records`;
 }
 
 /* ─── presentation ─── */
@@ -702,7 +861,7 @@ type ListViewProps = NowListCommonProps & {
 	/**
 	 * Server-computed group buckets (table mode). When present they're rendered
 	 * directly — their `count` is the true total across all matching rows. Takes
-	 * precedence over client-side grouping by `groupBy`.
+	 * precedence over client-side grouping by `defaultGroupBy`.
 	 */
 	groups?: ListGroup[];
 	/**
@@ -734,7 +893,7 @@ type ListViewProps = NowListCommonProps & {
 	onEditColumns?: () => void;
 };
 
-/** A run of records sharing the same `groupBy` value. */
+/** A run of records sharing the same grouped-field value. */
 type RecordGroup = {
 	/** The raw field value — stable React key, even when the label is empty. */
 	key: string;
@@ -817,13 +976,6 @@ function ColumnHeaderMenu({
  * Per-cell dropdown for quick filtering on the cell's value: "Show matching"
  * applies an equality filter; "Filter out" applies a not-equal filter.
  * Replaces any existing filter on the same field.
- *
- * Stops the trigger's and the menu's click/keydown events from bubbling —
- * otherwise they'd also fire the row's `onRowClick` (a `<tr onClick>` /
- * `<tr onKeyDown>` ancestor) when the list is clickable: click bubbling
- * because React bubbles portaled content along the component tree regardless
- * of where it renders in the DOM, and keydown bubbling because opening the
- * trigger or selecting an item with Enter is a keydown, not a click.
  */
 function CellActionsMenu({
 	value,
@@ -832,18 +984,15 @@ function CellActionsMenu({
 	value: string;
 	onFilter: (filter: ListFilter) => void;
 }) {
-	const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__cell-menu"
 				aria-label="Cell actions"
-				onClick={stop}
-				onKeyDown={stop}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" onClick={stop} onKeyDown={stop}>
+			<DropdownMenuContent align="end">
 				<DropdownMenuItem onSelect={() => onFilter({ operator: "is", value })}>
 					Show matching
 				</DropdownMenuItem>
@@ -1225,6 +1374,23 @@ function ListActionButton({
 	);
 }
 
+const INTERACTIVE =
+	"button, a[href], input, select, textarea, [role=button], [role=menuitem]";
+
+/**
+ * Whether an event on a clickable row should open it: not when it started on
+ * a control inside the row (e.g. a button in a custom cell), nor when React
+ * bubbled it up from portalled content such as a cell's dialog or menu.
+ */
+function activatesRow(e: React.SyntheticEvent): boolean {
+	const target = e.target;
+	return (
+		target instanceof Element &&
+		e.currentTarget.contains(target) &&
+		target.closest(INTERACTIVE) === null
+	);
+}
+
 function ListView({
 	records,
 	columns,
@@ -1248,6 +1414,9 @@ function ListView({
 	onRefresh,
 	onEditColumns,
 }: ListViewProps) {
+	// The caption is arbitrary nodes, so the table takes its name by reference
+	// rather than as an `aria-label` string.
+	const captionId = React.useId();
 	const cols = columns?.length ? columns : inferColumns(records);
 	const clickable = typeof onRowClick === "function";
 	const canSort = (col: NowListColumn) =>
@@ -1258,6 +1427,10 @@ function ListView({
 	const canFilter = (col: NowListColumn) =>
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
+	const cellContext = React.useMemo<NowListCellContext>(
+		() => ({ refetch: onRefresh ?? (() => {}) }),
+		[onRefresh],
+	);
 	const canEditColumns = !!onEditColumns;
 	const actionsEnabled = filtersEnabled || canRefresh || canEditColumns;
 
@@ -1346,10 +1519,17 @@ function ListView({
 			className="ds-list__row"
 			data-clickable={clickable || undefined}
 			tabIndex={clickable ? 0 : undefined}
-			onClick={clickable ? () => onRowClick?.(record) : undefined}
+			onClick={
+				clickable
+					? (e) => {
+							if (activatesRow(e)) onRowClick?.(record);
+						}
+					: undefined
+			}
 			onKeyDown={
 				clickable
 					? (e) => {
+							if (!activatesRow(e)) return;
 							if (e.key === "Enter" || e.key === " ") {
 								e.preventDefault();
 								onRowClick?.(record);
@@ -1382,7 +1562,7 @@ function ListView({
 					>
 						<span className="ds-list__cell-inner">
 							<span className="ds-list__cell-text">
-								{cellContent(record, col, typeRenderers)}
+								{cellContent(record, col, cellContext, typeRenderers)}
 							</span>
 							{cellMenu}
 						</span>
@@ -1393,17 +1573,18 @@ function ListView({
 	);
 
 	const isEmpty = records.length === 0;
-	// When filtering is on, keep the header + filter row visible even with zero
-	// matches, so the user can adjust or clear the filter that emptied the list;
-	// the empty message moves into a spanning body row. Otherwise the empty
-	// state replaces the table entirely.
-	const showTable = !isEmpty || filtersEnabled;
+	// The table, its caption and its headers render even with zero rows — the
+	// headers say what the list holds, and the platform's own list behaves this
+	// way. The empty message goes in a spanning body row.
+	// A `<tr>` must hold at least one cell, so a column-less list (data mode with
+	// neither rows to infer from nor explicit columns) gets no header row at all.
+	const hasHeader = cols.length > 0 || hasGutter;
+	// At least 1: `cols` is empty when a data-mode list has neither rows to infer
+	// columns from nor explicit ones, and `colspan="0"` is invalid.
+	const emptyCellSpan = Math.max(1, cols.length + (hasGutter ? 1 : 0));
 	const emptyRow = (
 		<tr>
-			<td
-				className="ds-list__empty-cell"
-				colSpan={cols.length + (hasGutter ? 1 : 0)}
-			>
+			<td className="ds-list__empty-cell" colSpan={emptyCellSpan}>
 				{emptyMessage ?? "No records."}
 			</td>
 		</tr>
@@ -1419,7 +1600,9 @@ function ListView({
 				{caption || actionsEnabled ? (
 					<div className="ds-list__caption">
 						{caption ? (
-							<span className="ds-list__caption-text">{caption}</span>
+							<span className="ds-list__caption-text" id={captionId}>
+								{caption}
+							</span>
 						) : null}
 						{actionsEnabled ? (
 							<div className="ds-list__toolbar">
@@ -1457,9 +1640,15 @@ function ListView({
 					</div>
 				) : null}
 
-				{showTable ? (
-					<div className="ds-list__scroll">
-						<table className="ds-list__table">
+				{loading ? (
+					<div className="ds-list__progress" aria-hidden="true" />
+				) : null}
+				<div className="ds-list__scroll">
+					<table
+						className="ds-list__table"
+						aria-labelledby={caption ? captionId : undefined}
+					>
+						{hasHeader ? (
 							<thead className="ds-list__head">
 								<tr>
 									{hasGutter ? (
@@ -1584,69 +1773,67 @@ function ListView({
 									</tr>
 								) : null}
 							</thead>
-							{groups && !isEmpty ? (
-								// Grouped: one <tbody> per group, with a collapsible header
-								// row spanning every column. `rowIndex` runs across all
-								// groups so the row-key fallback index stays unique.
-								(() => {
-									let rowIndex = 0;
-									return groups.map((group) => {
-										const isCollapsed = !expandedGroups.has(group.key);
-										return (
-											<tbody key={group.key} className="ds-list__group">
-												<tr className="ds-list__group-row">
-													<td
-														className="ds-list__group-cell"
-														colSpan={cols.length + (hasGutter ? 1 : 0)}
+						) : null}
+						{groups && !isEmpty ? (
+							// Grouped: one <tbody> per group, with a collapsible header
+							// row spanning every column. `rowIndex` runs across all
+							// groups so the row-key fallback index stays unique.
+							(() => {
+								let rowIndex = 0;
+								return groups.map((group) => {
+									const isCollapsed = !expandedGroups.has(group.key);
+									return (
+										<tbody key={group.key} className="ds-list__group">
+											<tr className="ds-list__group-row">
+												<td
+													className="ds-list__group-cell"
+													colSpan={cols.length + (hasGutter ? 1 : 0)}
+												>
+													<button
+														type="button"
+														className="ds-list__group-toggle"
+														aria-expanded={!isCollapsed}
+														onClick={() => toggleGroup(group.key)}
 													>
-														<button
-															type="button"
-															className="ds-list__group-toggle"
-															aria-expanded={!isCollapsed}
-															onClick={() => toggleGroup(group.key)}
+														<span
+															className="ds-list__group-chevron"
+															aria-hidden="true"
 														>
-															<span
-																className="ds-list__group-chevron"
-																aria-hidden="true"
-															>
-																{isCollapsed ? (
-																	<ChevronRightIcon />
-																) : (
-																	<ChevronDownIcon />
-																)}
-															</span>
-															<span className="ds-list__group-label">
-																{group.label}
-															</span>
-															<span className="ds-list__group-count">
-																{group.count ?? group.records.length}
-															</span>
-														</button>
-													</td>
-												</tr>
-												{isCollapsed
-													? null
-													: group.records.map((record) =>
-															renderRow(record, rowIndex++),
-														)}
-											</tbody>
-										);
-									});
-								})()
-							) : (
-								<tbody>
-									{isEmpty
-										? emptyRow
-										: records.map((record, rowIndex) =>
-												renderRow(record, rowIndex),
-											)}
-								</tbody>
-							)}
-						</table>
-					</div>
-				) : (
-					<div className="ds-list__status">{emptyMessage ?? "No records."}</div>
-				)}
+															{isCollapsed ? (
+																<ChevronRightIcon />
+															) : (
+																<ChevronDownIcon />
+															)}
+														</span>
+														<span className="ds-list__group-label">
+															{group.label}
+														</span>
+														<span className="ds-list__group-count">
+															{group.count ?? group.records.length}
+														</span>
+													</button>
+												</td>
+											</tr>
+											{isCollapsed
+												? null
+												: group.records.map((record) =>
+														renderRow(record, rowIndex++),
+													)}
+										</tbody>
+									);
+								});
+							})()
+						) : (
+							<tbody>
+								{isEmpty
+									? emptyRow
+									: records.map((record, rowIndex) =>
+											renderRow(record, rowIndex),
+										)}
+							</tbody>
+						)}
+					</table>
+				</div>
 
 				{pagination ? <Pager {...pagination} /> : null}
 			</div>
@@ -2309,6 +2496,14 @@ function Pager({
 		.filter((size, i, arr) => arr.indexOf(size) === i)
 		.sort((a, b) => a - b);
 
+	// With nothing to page through, the page buttons and the size selector do
+	// nothing — and on an otherwise-empty list the size selector is the only form
+	// control present, which misrepresents what the user can do. The count text
+	// stays, since "Showing 0-0 of 0" is the useful part. Controls return once the
+	// user has paged past the end, which is the one empty page they must navigate
+	// off.
+	const navigable = offset > 0 || (total ?? count) > 0;
+
 	return (
 		<div className="ds-list__footer">
 			<span className="ds-list__count">
@@ -2316,93 +2511,97 @@ function Pager({
 				{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}
 			</span>
 
-			<nav className="ds-list__pages" aria-label="Pagination">
-				<button
-					type="button"
-					className="ds-list__page"
-					aria-label="First page"
-					disabled={!canPrev}
-					onClick={() => goToPage(0)}
-				>
-					<DoubleArrowLeftIcon />
-				</button>
-				<button
-					type="button"
-					className="ds-list__page"
-					aria-label="Previous page"
-					disabled={!canPrev}
-					onClick={() => goToPage(current - 1)}
-				>
-					<ChevronLeftIcon />
-				</button>
-
-				{totalPages != null
-					? pageItems(current, totalPages).map((item, i) =>
-							item === "gap" ? (
-								<span
-									key={`gap-${i}`}
-									className="ds-list__gap"
-									aria-hidden="true"
-								>
-									…
-								</span>
-							) : (
-								<button
-									key={item}
-									type="button"
-									className="ds-list__page"
-									aria-current={item === current ? "page" : undefined}
-									onClick={() => goToPage(item)}
-								>
-									{item + 1}
-								</button>
-							),
-						)
-					: null}
-
-				<button
-					type="button"
-					className="ds-list__page"
-					aria-label="Next page"
-					disabled={!canNext}
-					onClick={() => goToPage(current + 1)}
-				>
-					<ChevronRightIcon />
-				</button>
-				{totalPages != null ? (
+			{navigable ? (
+				<nav className="ds-list__pages" aria-label="Pagination">
 					<button
 						type="button"
 						className="ds-list__page"
-						aria-label="Last page"
-						disabled={!canNext}
-						onClick={() => goToPage(totalPages - 1)}
+						aria-label="First page"
+						disabled={!canPrev}
+						onClick={() => goToPage(0)}
 					>
-						<DoubleArrowRightIcon />
+						<DoubleArrowLeftIcon />
 					</button>
-				) : null}
-			</nav>
-
-			<div className="ds-list__pagesize">
-				<Select
-					value={String(pageSize)}
-					onValueChange={(value) => onPageSize(Number(value))}
-				>
-					<SelectTrigger
-						className="ds-list__pagesize-trigger"
-						aria-label={grouped ? "Rows per group" : "Records per page"}
+					<button
+						type="button"
+						className="ds-list__page"
+						aria-label="Previous page"
+						disabled={!canPrev}
+						onClick={() => goToPage(current - 1)}
 					>
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent className="ds-list__pagesize-content">
-						{sizes.map((size) => (
-							<SelectItem key={size} value={String(size)}>
-								{size}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<span>{grouped ? "rows per group" : "rows per page"}</span>
-			</div>
+						<ChevronLeftIcon />
+					</button>
+
+					{totalPages != null
+						? pageItems(current, totalPages).map((item, i) =>
+								item === "gap" ? (
+									<span
+										key={`gap-${i}`}
+										className="ds-list__gap"
+										aria-hidden="true"
+									>
+										…
+									</span>
+								) : (
+									<button
+										key={item}
+										type="button"
+										className="ds-list__page"
+										aria-current={item === current ? "page" : undefined}
+										onClick={() => goToPage(item)}
+									>
+										{item + 1}
+									</button>
+								),
+							)
+						: null}
+
+					<button
+						type="button"
+						className="ds-list__page"
+						aria-label="Next page"
+						disabled={!canNext}
+						onClick={() => goToPage(current + 1)}
+					>
+						<ChevronRightIcon />
+					</button>
+					{totalPages != null ? (
+						<button
+							type="button"
+							className="ds-list__page"
+							aria-label="Last page"
+							disabled={!canNext}
+							onClick={() => goToPage(totalPages - 1)}
+						>
+							<DoubleArrowRightIcon />
+						</button>
+					) : null}
+				</nav>
+			) : null}
+
+			{navigable ? (
+				<div className="ds-list__pagesize">
+					<Select
+						value={String(pageSize)}
+						onValueChange={(value) => onPageSize(Number(value))}
+					>
+						<SelectTrigger
+							className="ds-list__pagesize-trigger"
+							aria-label={grouped ? "Rows per group" : "Records per page"}
+						>
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent className="ds-list__pagesize-content">
+							{sizes.map((size) => (
+								<SelectItem key={size} value={String(size)}>
+									{size}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					<span>{grouped ? "rows per group" : "rows per page"}</span>
+				</div>
+			) : null}
 		</div>
 	);
 }
@@ -2439,16 +2638,21 @@ function pageItems(current: number, totalPages: number): (number | "gap")[] {
 function cellContent(
 	record: ListRecord,
 	col: NowListColumn,
+	list: NowListCellContext,
 	typeRenderers?: Record<
 		string,
-		(record: ListRecord, col: NowListColumn) => React.ReactNode
+		(
+			record: ListRecord,
+			col: NowListColumn,
+			list: NowListCellContext,
+		) => React.ReactNode
 	>,
 ): React.ReactNode {
 	// Column config wins when both a column-level and a type-level renderer
 	// apply to the same column — more specific wins.
-	if (col.render) return col.render(record);
+	if (col.render) return col.render(record, list);
 	const typeRenderer = col.internalType && typeRenderers?.[col.internalType];
-	if (typeRenderer) return typeRenderer(record, col);
+	if (typeRenderer) return typeRenderer(record, col, list);
 	const fv = record.fields[col.field];
 	if (!fv) return "";
 	return col.raw ? fv.value : fv.displayValue || fv.value;

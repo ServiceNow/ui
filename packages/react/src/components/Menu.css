@@ -1,4 +1,3 @@
-@import "../tokens.css";
 /*
  * Shared menu surface used by DropdownMenu and ContextMenu.
  * Selector lists both components so a single rule covers both.
@@ -6,9 +5,74 @@
 
 .ds-menu-content {
 	min-width: 200px;
-	padding: var(--ds-space-1);
+	padding: var(--ds-space-2);
 	font-size: var(--ds-font-size-md);
 	z-index: var(--ds-z-popover);
+	--_reveal: ds-menu-reveal-down;
+}
+
+/* Horizon dropdown reveal: the panel unclips away from its trigger while it
+   fades in. The -12px end inset leaves room for the shadow. */
+@keyframes ds-menu-reveal-down {
+	from {
+		clip-path: inset(0 0 50% 0);
+	}
+	to {
+		clip-path: inset(-12px);
+	}
+}
+
+@keyframes ds-menu-reveal-up {
+	from {
+		clip-path: inset(50% 0 0 0);
+	}
+	to {
+		clip-path: inset(-12px);
+	}
+}
+
+@keyframes ds-menu-reveal-right {
+	from {
+		clip-path: inset(0 50% 0 0);
+	}
+	to {
+		clip-path: inset(-12px);
+	}
+}
+
+@keyframes ds-menu-reveal-left {
+	from {
+		clip-path: inset(0 0 0 50%);
+	}
+	to {
+		clip-path: inset(-12px);
+	}
+}
+
+/* Qualified with .ds-panel to beat the shared panel animation whatever the
+   file order. */
+.ds-panel.ds-menu-content[data-state="open"] {
+	animation:
+		ds-overlay-fade-in var(--ds-duration-normal) linear,
+		var(--_reveal) var(--ds-duration-slow) var(--ds-easing-standard);
+}
+
+.ds-panel.ds-menu-content[data-state="closed"] {
+	animation:
+		ds-overlay-fade-out var(--ds-duration-fast) linear,
+		var(--_reveal) var(--ds-duration-fast) var(--ds-easing-standard) reverse;
+}
+
+.ds-menu-content[data-side="top"] {
+	--_reveal: ds-menu-reveal-up;
+}
+
+.ds-menu-content[data-side="right"] {
+	--_reveal: ds-menu-reveal-right;
+}
+
+.ds-menu-content[data-side="left"] {
+	--_reveal: ds-menu-reveal-left;
 }
 
 .ds-menu-item,
@@ -19,8 +83,9 @@
 	display: flex;
 	align-items: center;
 	gap: var(--ds-space-2);
-	padding: 0 var(--ds-space-2) 0 var(--ds-space-6);
-	height: 28px;
+	/* Start padding leaves room for the check/radio indicator. */
+	padding: 0 var(--ds-space-3) 0 var(--ds-space-6);
+	height: 32px;
 	border-radius: var(--ds-radius-sm);
 	color: var(--ds-text-primary);
 	cursor: pointer;
@@ -34,8 +99,13 @@
 .ds-menu-radio-item[data-highlighted],
 .ds-menu-subtrigger[data-highlighted],
 .ds-menu-subtrigger[data-state="open"] {
-	background: var(--ds-bg-selected);
-	color: var(--ds-color-accent-9);
+	background: var(--ds-bg-hover);
+}
+
+.ds-menu-item:active,
+.ds-menu-checkbox-item:active,
+.ds-menu-radio-item:active {
+	background: var(--ds-bg-active);
 }
 
 .ds-menu-item[data-disabled],
@@ -51,7 +121,6 @@
 
 .ds-menu-item[data-variant="negative"][data-highlighted] {
 	background: var(--ds-color-negative-1);
-	color: var(--ds-color-negative-9);
 }
 
 .ds-menu-item__shortcut {
@@ -66,22 +135,20 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	color: var(--ds-color-accent-7);
+	color: var(--ds-text-primary);
 }
 
 .ds-menu-label {
-	padding: var(--ds-space-1) var(--ds-space-3);
-	font-size: var(--ds-font-size-xs);
-	text-transform: uppercase;
-	letter-spacing: 0.08em;
+	padding: var(--ds-space-2) var(--ds-space-3);
+	font-size: var(--ds-font-size-md);
 	color: var(--ds-text-tertiary);
-	font-weight: var(--ds-font-weight-semibold);
+	font-weight: var(--ds-font-weight-regular);
 }
 
 .ds-menu-separator {
 	height: 1px;
 	background: var(--ds-border-subtle);
-	margin: var(--ds-space-1) 0;
+	margin: var(--ds-space-1) var(--ds-space-2);
 }
 
 .ds-menu-subtrigger__chevron {

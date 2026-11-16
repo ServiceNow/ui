@@ -2,8 +2,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { getCodeEditorStaticDirs } from "storybook-addon-code-editor/getStaticDirs";
+import { wrapInLayer } from "../scripts/css-layer.mts";
 import { examplesAlias } from "../scripts/examples-alias.mts";
-import { getInstanceProxyConfig } from "./instance-proxy.ts";
+import {
+	getInstanceProxyConfig,
+	isInstanceAvailable,
+} from "./instance-proxy.ts";
 
 /**
  * storybook-addon-code-editor's Monaco setup only registers types for
@@ -67,7 +71,7 @@ const typePackages = [
 const config: StorybookConfig = {
 	stories: process.env.VITEST
 		? listInteractionTestStories(resolve(import.meta.dirname, "../src"))
-		: ["../src/**/*.stories.@(ts|tsx)"],
+		: ["../src/**/*.mdx", "../src/**/*.stories.@(ts|tsx)"],
 	addons: ["storybook-addon-code-editor", "@storybook/addon-docs"],
 	staticDirs: [
 		...getCodeEditorStaticDirs(),
@@ -83,12 +87,21 @@ const config: StorybookConfig = {
 	features: {
 		sidebarOnboardingChecklist: false,
 	},
-	viteFinal: (config, options) => {
+	viteFinal: async (config, options) => {
 		if (process.env.SB_BASE) {
 			config.base = process.env.SB_BASE;
 		}
+		const proxying =
+			options.configType === "DEVELOPMENT" && !process.env.VITEST;
+		const instanceAvailable = proxying && (await isInstanceAvailable());
+		if (proxying && !instanceAvailable) {
+			console.log(
+				"[storybook] No instance reachable — NowForm/NowList stories will use fixture data.",
+			);
+		}
 		config.define = {
 			...config.define,
+			__INSTANCE_AVAILABLE__: JSON.stringify(instanceAvailable),
 			__TYPE_PACKAGE_FILES__: JSON.stringify(
 				Object.fromEntries(
 					typePackages.map(({ name, dir }) => [name, listDtsFiles(dir)]),
@@ -112,12 +125,26 @@ const config: StorybookConfig = {
 				...examplesAlias(),
 			],
 		};
+		// Layer the library's CSS exactly as tsup does for dist/, so stories
+		// render the cascade consumers get. preview.css stays unlayered, like
+		// an app's own CSS.
+		config.css = {
+			...config.css,
+			postcss: {
+				plugins: [
+					wrapInLayer({
+						name: "nui",
+						dir: resolve(import.meta.dirname, "../src"),
+					}),
+				],
+			},
+		};
 		// Dev-server-only: `storybook build` has no dev server to proxy through.
 		// `@storybook/addon-vitest`'s interaction-test runner also reports
 		// configType "DEVELOPMENT" (it reuses the same Vite config to spin up
 		// its Playwright browser), so exclude it explicitly — tests never hit
 		// a real instance and shouldn't wire up (or log) this proxy.
-		if (options.configType === "DEVELOPMENT" && !process.env.VITEST) {
+		if (proxying) {
 			config.server = {
 				...config.server,
 				proxy: { ...config.server?.proxy, ...getInstanceProxyConfig() },
