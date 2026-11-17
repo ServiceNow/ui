@@ -233,7 +233,7 @@ function hasOptions(schema: JSONSchema7): boolean;
 
 ### `widgetKindOf`
 
-Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-reference` keyword → `reference` 2. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 3. a string longer than 255 characters with no `ui:widget` → `textarea` 4. string `format` — `date`, `date-time`, `email`, `uri`/`url` 5. options (`enum`/`oneOf`) → `select`; then `type` — `boolean`, `number`/`integer`, `string` 6. otherwise `fallback`
+Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-reference` keyword → `reference` 2. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 3. a string longer than 255 characters with no `ui:widget` → `textarea` 4. string `format` — `date`, `date-time`, `email`, `uri`/`url` 5. `type: "boolean"` → `boolean` (even with an `enum`) 6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 7. otherwise `fallback`
 
 ```ts
 function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind;

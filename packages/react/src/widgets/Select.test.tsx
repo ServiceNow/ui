@@ -50,6 +50,13 @@ vi.mock("../components/unstyled/Select", () => ({
 			>
 				fire-opt1
 			</button>
+			<button
+				data-testid="fire-two"
+				onClick={() => onValueChange?.("2")}
+				type="button"
+			>
+				fire-two
+			</button>
 			{children}
 		</div>
 	),
@@ -188,6 +195,42 @@ describe("selectWidget", () => {
 			render(selectWidget(makeCtx({ setValue })));
 			await userEvent.click(screen.getByTestId("fire-option"));
 			expect(setValue).toHaveBeenCalledWith("opt1");
+		});
+
+		it("keeps a numeric enum value's type", async () => {
+			const setValue = vi.fn();
+			render(
+				selectWidget(
+					makeCtx({
+						schema: { type: "integer", enum: [1, 2, 3] },
+						value: 1,
+						setValue,
+					}),
+				),
+			);
+			await userEvent.click(screen.getByTestId("fire-two"));
+			expect(setValue).toHaveBeenCalledWith(2);
+		});
+
+		it("keeps a numeric oneOf const's type", async () => {
+			const setValue = vi.fn();
+			render(
+				selectWidget(
+					makeCtx({
+						schema: {
+							type: "integer",
+							oneOf: [
+								{ const: 1, title: "One" },
+								{ const: 2, title: "Two" },
+							],
+						},
+						value: 1,
+						setValue,
+					}),
+				),
+			);
+			await userEvent.click(screen.getByTestId("fire-two"));
+			expect(setValue).toHaveBeenCalledWith(2);
 		});
 	});
 

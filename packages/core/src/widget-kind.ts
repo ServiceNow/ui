@@ -35,9 +35,10 @@ export type WidgetKind =
  *      `radio` (fields with options)
  *   3. a string longer than 255 characters with no `ui:widget` → `textarea`
  *   4. string `format` — `date`, `date-time`, `email`, `uri`/`url`
- *   5. options (`enum`/`oneOf`) → `select`; then `type` — `boolean`,
- *      `number`/`integer`, `string`
- *   6. otherwise `fallback`
+ *   5. `type: "boolean"` → `boolean` (even with an `enum`)
+ *   6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`,
+ *      `string`
+ *   7. otherwise `fallback`
  *
  * @category Schema Helpers
  */
@@ -72,8 +73,8 @@ export function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind {
 		}
 	}
 
-	if (hasOptions(schema)) return "select";
 	if (schema.type === "boolean") return "boolean";
+	if (hasOptions(schema)) return "select";
 	if (schema.type === "number" || schema.type === "integer") return "number";
 	if (isString) return "string";
 	return "fallback";

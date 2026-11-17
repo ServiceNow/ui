@@ -38,6 +38,12 @@ describe("widgetKindOf", () => {
 		expect(widgetKindOf({ type: "integer", enum: [1, 2] })).toBe("select");
 	});
 
+	it("keeps boolean fields on the boolean widget even with an enum", () => {
+		expect(widgetKindOf({ type: "boolean", enum: [true, false] })).toBe(
+			"boolean",
+		);
+	});
+
 	it("honours an explicit ui:widget", () => {
 		expect(widgetKindOf({ type: "string" }, { "ui:widget": "password" })).toBe(
 			"password",

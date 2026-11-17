@@ -554,8 +554,9 @@ Each field renders the first match of:
 | `'ui:widget'` of `password` / `textarea` (strings), `radio` (with options) | password / textarea / radio |
 | string with `maxLength > 255`, no `ui:widget` | textarea |
 | `format` of `date` / `date-time` / `email` / `uri` \| `url` (strings) | date / datetime / email / url |
+| `type: 'boolean'` (even with an `enum`) | boolean |
 | has `oneOf` or `enum` | select |
-| `type` of `boolean` / `number` \| `integer` / `string` | boolean / number / string |
+| `type` of `number` \| `integer` / `string` | number / string |
 | anything else | fallback |
 
 The order lives in `widgetKindOf` (`@servicenow/nui-core`); each adapter maps the

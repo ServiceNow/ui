@@ -1,4 +1,5 @@
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
+import type { JSONSchema7 } from "json-schema";
 import { useContext } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { FormContext } from "../components/unstyled/FormContext";
@@ -20,6 +21,24 @@ import type { ReactWidget } from "../widget-types";
 const EMPTY_VALUE = " ";
 const toRadix = (v: string) => (v === "" ? EMPTY_VALUE : v);
 const fromRadix = (v: string) => (v === EMPTY_VALUE ? "" : v);
+
+/**
+ * `optionsOf` stringifies option values; map a chosen option back to the
+ * schema's own `enum`/`oneOf` value so numeric and boolean choices keep their
+ * type. Values the schema doesn't list (e.g. live-fetched dependent choices)
+ * pass through as strings.
+ */
+function schemaValueOf(schema: JSONSchema7, value: string): unknown {
+	const values = Array.isArray(schema.oneOf)
+		? schema.oneOf.map((entry) =>
+				typeof entry === "object" && entry !== null ? entry.const : undefined,
+			)
+		: (schema.enum ?? []);
+	const match = values.find(
+		(candidate) => candidate != null && String(candidate) === value,
+	);
+	return match === undefined ? value : match;
+}
 
 export const selectWidget: ReactWidget = (ctx) => <SelectField ctx={ctx} />;
 
@@ -75,7 +94,7 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 					// choice maps to EMPTY_VALUE — so a raw "" is always that spurious
 					// reset and must be ignored, or it would wipe the field's value.
 					if (v === "") return;
-					ctx.setValue(fromRadix(v));
+					ctx.setValue(schemaValueOf(ctx.schema, fromRadix(v)));
 				}}
 				required={ctx.required || undefined}
 				disabled={isDisabled(ctx) || undefined}

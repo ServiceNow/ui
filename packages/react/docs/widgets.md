@@ -82,9 +82,10 @@ React component, so a small widget can be an inline function with no ceremony.
 | 2 | `ui:widget` of `password` / `textarea` (strings), `radio` (with options) | password / textarea / radio |
 | 3 | string with `maxLength > 255` and no `ui:widget` | textarea |
 | 4 | string `format` of `date`, `date-time`, `email`, `uri`/`url` | date / datetime / email / url |
-| 5 | `enum` or `oneOf` | select |
-| 6 | `type` of `boolean`, `number`/`integer`, `string` | boolean / number / string |
-| 7 | anything else | fallback |
+| 5 | `type` of `boolean` (even with an `enum`) | boolean |
+| 6 | `enum` or `oneOf` | select |
+| 7 | `type` of `number`/`integer`, `string` | number / string |
+| 8 | anything else | fallback |
 
 `widgetMap` is scoped to the form it's passed to. To use the same widgets on every
 form, define the map once and pass it to each `<NowForm>`.
