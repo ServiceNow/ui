@@ -4205,6 +4205,24 @@ describe("NowForm — widgetMap", () => {
 		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
 		expect(vi.mocked(resolveWidget)).not.toHaveBeenCalled();
 	});
+
+	it.each([
+		"toString",
+		"__proto__",
+		"constructor",
+	])("ignores inherited Object.prototype keys like %s", (name) => {
+		const rating = () => <div data-testid="rating" />;
+		render(
+			<NowForm schema={simpleSchema} selective widgetMap={{ rating }}>
+				<NowField name="name" widget={name} />
+			</NowForm>,
+		);
+		expect(screen.getByTestId("field-name")).toBeInTheDocument();
+		expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
+			expect.any(Object),
+			expect.objectContaining({ "ui:widget": name }),
+		);
+	});
 });
 
 /* ─── allowDangerousMarkup ─── */

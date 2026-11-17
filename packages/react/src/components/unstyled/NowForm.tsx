@@ -1982,15 +1982,21 @@ function FieldRenderer({
 		);
 	} else {
 		// A `widgetMap` entry wins over the built-ins: keyed by the field's
-		// `ui:widget` name when it has one, else by `format`, then `type`.
+		// `ui:widget` name when it has one, else by `format`, then `type`. Own
+		// keys only, so a name like `toString` or `__proto__` doesn't pick up an
+		// inherited `Object.prototype` member.
+		const lookup = (key: string | undefined) =>
+			key && widgetMap && Object.hasOwn(widgetMap, key)
+				? widgetMap[key]
+				: undefined;
 		const requested = ctx.ui?.["ui:widget"];
 		const format =
 			typeof ctx.schema.format === "string" ? ctx.schema.format : undefined;
 		const type =
 			typeof ctx.schema.type === "string" ? ctx.schema.type : undefined;
 		const mapped = requested
-			? widgetMap?.[requested]
-			: (format && widgetMap?.[format]) || (type && widgetMap?.[type]);
+			? lookup(requested)
+			: lookup(format) || lookup(type);
 		content = (mapped || resolveWidget(ctx.schema, ctx.ui))(ctx);
 	}
 
