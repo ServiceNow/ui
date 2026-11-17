@@ -1,39 +1,46 @@
 /**
- * Default widget catalog for the React adapter.
- *
- * Call `registerDefaultWidgets()` once on app start (or import
- * `@servicenow/nui-react` which calls it for you). Calling it
- * twice does no harm, but each call appends — clear before re-registering
- * if you want a pristine catalog.
+ * Built-in widget catalog for the React adapter: maps each core
+ * `WidgetKind` to the component that renders it.
  */
 
-import { registerWidget, setFallbackWidget } from "../registry";
-import { booleanTester, booleanWidget } from "./Boolean";
-import { dateTester, dateWidget } from "./Date";
-import { datetimeTester, datetimeWidget } from "./DateTime";
-import { emailTester, emailWidget } from "./Email";
+import type { UIOptions, WidgetKind } from "@servicenow/nui-core";
+import { widgetKindOf } from "@servicenow/nui-core";
+import type { JSONSchema7 } from "json-schema";
+import type { ReactWidget } from "../widget-types";
+import { booleanWidget } from "./Boolean";
+import { dateWidget } from "./Date";
+import { datetimeWidget } from "./DateTime";
+import { emailWidget } from "./Email";
 import { fallbackWidget } from "./Fallback";
-import { numberTester, numberWidget } from "./Number";
-import { passwordTester, passwordWidget } from "./Password";
-import { radioTester, radioWidget } from "./Radio";
-import { referenceTester, referenceWidget } from "./Reference";
-import { selectTester, selectWidget } from "./Select";
-import { stringTester, stringWidget } from "./String";
-import { textareaTester, textareaWidget } from "./Textarea";
-import { urlTester, urlWidget } from "./Url";
+import { numberWidget } from "./Number";
+import { passwordWidget } from "./Password";
+import { radioWidget } from "./Radio";
+import { referenceWidget } from "./Reference";
+import { selectWidget } from "./Select";
+import { stringWidget } from "./String";
+import { textareaWidget } from "./Textarea";
+import { urlWidget } from "./Url";
 
-export function registerDefaultWidgets(): void {
-	registerWidget({ tester: stringTester, widget: stringWidget });
-	registerWidget({ tester: booleanTester, widget: booleanWidget });
-	registerWidget({ tester: numberTester, widget: numberWidget });
-	registerWidget({ tester: selectTester, widget: selectWidget });
-	registerWidget({ tester: dateTester, widget: dateWidget });
-	registerWidget({ tester: datetimeTester, widget: datetimeWidget });
-	registerWidget({ tester: emailTester, widget: emailWidget });
-	registerWidget({ tester: urlTester, widget: urlWidget });
-	registerWidget({ tester: passwordTester, widget: passwordWidget });
-	registerWidget({ tester: textareaTester, widget: textareaWidget });
-	registerWidget({ tester: radioTester, widget: radioWidget });
-	registerWidget({ tester: referenceTester, widget: referenceWidget });
-	setFallbackWidget(fallbackWidget);
+const defaultWidgets: Record<WidgetKind, ReactWidget> = {
+	reference: referenceWidget,
+	password: passwordWidget,
+	textarea: textareaWidget,
+	radio: radioWidget,
+	date: dateWidget,
+	datetime: datetimeWidget,
+	email: emailWidget,
+	url: urlWidget,
+	boolean: booleanWidget,
+	number: numberWidget,
+	select: selectWidget,
+	string: stringWidget,
+	fallback: fallbackWidget,
+};
+
+/** The built-in widget for a field — see `widgetKindOf` for the order. */
+export function resolveWidget(
+	schema: JSONSchema7,
+	ui?: UIOptions,
+): ReactWidget {
+	return defaultWidgets[widgetKindOf(schema, ui)];
 }

@@ -17,8 +17,8 @@ describe("core imports are safe in Node (no window/document required)", () => {
 		await expect(import("./walk")).resolves.toBeDefined();
 	});
 
-	it("imports registry without throwing", async () => {
-		await expect(import("./registry")).resolves.toBeDefined();
+	it("imports widget-kind without throwing", async () => {
+		await expect(import("./widget-kind")).resolves.toBeDefined();
 	});
 
 	it("imports context without throwing", async () => {

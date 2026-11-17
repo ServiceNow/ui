@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
-
-export const stringTester: Tester = (schema) =>
-	schema?.type === "string" ? 1 : false;
 
 export const stringWidget: ReactWidget = (ctx) => {
 	const s = ctx.schema as JSONSchema7;

@@ -22,9 +22,10 @@ exists inside a widget.
 <!-- The below code snippet is automatically added from ../examples/FieldWrapper.example.tsx -->
 ```tsx
 import { isReadOnly } from "@servicenow/nui-core";
+import type { ReactWidget } from "@servicenow/nui-react";
 import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
 import { Input } from "@servicenow/nui-react/Input";
-import { registerWidget } from "@servicenow/nui-react/registry";
+import { NowForm } from "@servicenow/nui-react/NowForm";
 
 // A custom widget for `type: "string"` fields marked `ui:widget: "sysid"`.
 // `FieldWrapper` supplies the label (wired to the control via `id`/`htmlFor`),
@@ -32,24 +33,32 @@ import { registerWidget } from "@servicenow/nui-react/registry";
 // as a hidden, always-in-the-DOM span so it's still `aria-describedby`-able
 // while the tooltip is closed). `Input` reads that same wiring on its own —
 // `id`/`aria-describedby`/`aria-invalid` — so this widget doesn't set them.
-registerWidget({
-	tester: (_schema, ui) => (ui?.["ui:widget"] === "sysid" ? 10 : 0),
-	widget: (ctx) => (
-		<FieldWrapper ctx={ctx} modifier="monospace">
-			<Input
-				value={String(ctx.value ?? "")}
-				readOnly={isReadOnly(ctx)}
-				style={{ fontFamily: "monospace" }}
-				onChange={(event) => ctx.setValue(event.target.value)}
-			/>
-		</FieldWrapper>
-	),
-});
+const sysid: ReactWidget = (ctx) => (
+	<FieldWrapper ctx={ctx} modifier="monospace">
+		<Input
+			value={String(ctx.value ?? "")}
+			readOnly={isReadOnly(ctx)}
+			style={{ fontFamily: "monospace" }}
+			onChange={(event) => ctx.setValue(event.target.value)}
+		/>
+	</FieldWrapper>
+);
+
+const schema = {
+	type: "object" as const,
+	properties: {
+		caller: { type: "string" as const, title: "Caller sys_id" },
+	},
+};
 
 export default function Example() {
-	// Widgets are registered at module scope; this file exists to be typechecked
-	// alongside the docs, so the component itself has nothing to render.
-	return null;
+	return (
+		<NowForm
+			schema={schema}
+			ui={{ fields: { caller: { "ui:widget": "sysid" } } }}
+			widgetMap={{ sysid }}
+		/>
+	);
 }
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->

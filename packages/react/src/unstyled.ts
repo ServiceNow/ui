@@ -16,11 +16,9 @@ export type {
 	LoadGlideListOptions,
 	LoadGlideListResult,
 	Option,
-	Tester,
 	UIOptions,
 	UISchema,
 	WidgetContext,
-	WidgetEntry,
 } from "@servicenow/nui-core";
 export {
 	hasOptions,
@@ -28,10 +26,6 @@ export {
 	isDisabled,
 	isReadOnly,
 	labelOf,
-	matchFormat,
-	matchKeyword,
-	matchType,
-	matchUiWidget,
 	optionsOf,
 	placeholderOf,
 } from "@servicenow/nui-core";
@@ -158,11 +152,4 @@ export {
 	useReferenceLookup,
 } from "./hooks/useReferenceLookup";
 export { type ClassValue, cx } from "./lib/cx";
-export {
-	clearWidgets,
-	dispatchWidget,
-	registerWidget,
-	setFallbackWidget,
-} from "./registry";
 export type { ReactWidget } from "./widget-types";
-export { registerDefaultWidgets } from "./widgets/index";

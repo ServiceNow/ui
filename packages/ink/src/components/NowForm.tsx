@@ -44,8 +44,8 @@ import {
 } from "react";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
-import { dispatchWidget } from "../registry";
 import type { InkWidget, InkWidgetContext } from "../widget-types";
+import { resolveWidget } from "../widgets/index";
 import { FormContext } from "./FormContext";
 import { NowField, type NowFieldProps } from "./NowField";
 
@@ -431,7 +431,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				};
 				continue;
 			}
-			const widget = dispatchWidget(prop, mergedUi);
+			const widget = resolveWidget(prop, mergedUi);
 			const ctx = baseCtx(
 				name,
 				prop,

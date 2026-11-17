@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { placeholderOf } from "@servicenow/nui-core";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";
-
-export const stringTester: Tester = (schema) =>
-	schema?.type === "string" ? 1 : false;
 
 export const stringWidget: InkWidget = {
 	focusable: editable,

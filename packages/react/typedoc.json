@@ -4,8 +4,7 @@
 		"src/components/unstyled/*.tsx",
 		"src/components/unstyled/formActions.ts",
 		"src/hooks/*.ts",
-		"src/lib/cx.ts",
-		"src/registry.ts"
+		"src/lib/cx.ts"
 	],
 	"entryPointStrategy": "expand",
 	"exclude": [

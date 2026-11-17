@@ -4,11 +4,11 @@
  * Most consumers want `@servicenow/nui-react` (the React adapter).
  * This package exists for:
  *   - authors of new adapters (Vue / Angular / Solid / vanilla)
- *   - integrations that need the schema walkers or tester helpers without
+ *   - integrations that need the schema walkers or widget resolution without
  *     pulling React in
  */
 
-export type { Tester, UIOptions, WidgetContext } from "./context";
+export type { UIOptions, WidgetContext } from "./context";
 export {
 	type AvailableColumn,
 	type ChoiceDataBatchVariables,
@@ -179,14 +179,6 @@ export type {
 	SectionLayout,
 	SectionRow,
 } from "./glide/types";
-export type { WidgetEntry } from "./registry";
-export {
-	matchFormat,
-	matchKeyword,
-	matchType,
-	matchUiWidget,
-	WidgetRegistry,
-} from "./registry";
 export {
 	displayStringOf,
 	type FieldLike,
@@ -237,3 +229,4 @@ export {
 	type UISectionRow,
 	walkSchema,
 } from "./walk";
+export { type WidgetKind, widgetKindOf } from "./widget-kind";

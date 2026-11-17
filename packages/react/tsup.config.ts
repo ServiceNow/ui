@@ -168,8 +168,6 @@ export default defineConfig([
 			// Utilities
 			cx: "src/lib/cx.ts",
 			icons: "src/icons.ts",
-			registry: "src/registry.ts",
-			widgets: "src/widgets/index.ts",
 		},
 		clean: true,
 		esbuildPlugins: [processCss, rewriteToStyled],

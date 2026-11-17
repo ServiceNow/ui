@@ -75,7 +75,7 @@ things yourself.
 
 ## Utilities
 
-- [Widget registry](./registry.md) — decide which component renders a schema field.
+- [Widgets](./widgets.md) — decide which component renders a schema field.
 - [cx](./cx.md) — join class names.
 - [icons](./icons.md) — the components' own icon set, re-exported.
 

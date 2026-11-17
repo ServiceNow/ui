@@ -1,10 +1,4 @@
-import type { Tester } from "@servicenow/nui-core";
-import {
-	hasOptions,
-	isDisabled,
-	isReadOnly,
-	placeholderOf,
-} from "@servicenow/nui-core";
+import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import { useContext } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { FormContext } from "../components/unstyled/FormContext";
@@ -26,9 +20,6 @@ import type { ReactWidget } from "../widget-types";
 const EMPTY_VALUE = " ";
 const toRadix = (v: string) => (v === "" ? EMPTY_VALUE : v);
 const fromRadix = (v: string) => (v === EMPTY_VALUE ? "" : v);
-
-export const selectTester: Tester = (schema) =>
-	hasOptions(schema) ? 5 : false;
 
 export const selectWidget: ReactWidget = (ctx) => <SelectField ctx={ctx} />;
 

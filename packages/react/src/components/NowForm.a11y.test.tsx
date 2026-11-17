@@ -1,6 +1,6 @@
 /**
  * End-to-end field accessibility: real widget dispatch (not the
- * `dispatchWidget` test double `NowForm.test.tsx` installs), so these check
+ * `resolveWidget` test double `NowForm.test.tsx` installs), so these check
  * the actual id/aria-describedby/aria-invalid wiring `FieldRenderer`
  * publishes and `FieldWrapper`/`Input` consume together.
  */

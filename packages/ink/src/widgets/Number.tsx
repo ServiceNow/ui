@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { placeholderOf } from "@servicenow/nui-core";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";
-
-export const numberTester: Tester = (schema) =>
-	schema?.type === "number" || schema?.type === "integer" ? 5 : false;
 
 /** Keep a clean number in the data, but tolerate mid-entry strings (`-`, `1.`). */
 function coerce(raw: string): unknown {

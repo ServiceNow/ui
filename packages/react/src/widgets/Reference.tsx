@@ -11,7 +11,6 @@
  * wires it to the reference lookup and the field's value.
  */
 
-import type { Tester } from "@servicenow/nui-core";
 import {
 	getReferenceSelection,
 	isDisabled,
@@ -26,11 +25,6 @@ import { Input } from "../components/unstyled/Input";
 import { Typeahead } from "../components/unstyled/Typeahead";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";
 import type { ReactWidget } from "../widget-types";
-
-export const referenceTester: Tester = (schema) =>
-	schema && typeof schema === "object" && "x-snc-reference" in schema
-		? 50
-		: false;
 
 export const referenceWidget: ReactWidget = (ctx) => (
 	<ReferenceField ctx={ctx} />

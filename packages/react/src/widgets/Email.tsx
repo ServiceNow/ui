@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
-
-export const emailTester: Tester = (schema) =>
-	schema?.type === "string" && schema?.format === "email" ? 10 : false;
 
 export const emailWidget: ReactWidget = (ctx) => {
 	const s = ctx.schema as JSONSchema7;

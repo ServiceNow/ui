@@ -1,13 +1,9 @@
-import type { Tester } from "@servicenow/nui-core";
-import { hasOptions, type Option, optionsOf } from "@servicenow/nui-core";
+import { type Option, optionsOf } from "@servicenow/nui-core";
 import { Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";
-
-export const selectTester: Tester = (schema) =>
-	hasOptions(schema) ? 5 : false;
 
 function indexOf(options: Option[], value: unknown): number {
 	const v = value == null ? "" : String(value);
