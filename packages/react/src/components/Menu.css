@@ -50,11 +50,12 @@
 }
 
 /* Qualified with .ds-panel to beat the shared panel animation whatever the
-   file order. */
+   file order. Runs on --ds-duration-fast: the Horizon 300ms appear felt
+   sluggish for a menu, which is opened and dismissed constantly. */
 .ds-panel.ds-menu-content[data-state="open"] {
 	animation:
-		ds-overlay-fade-in var(--ds-duration-normal) linear,
-		var(--_reveal) var(--ds-duration-slow) var(--ds-easing-standard);
+		ds-overlay-fade-in var(--ds-duration-fast) linear,
+		var(--_reveal) var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
 .ds-panel.ds-menu-content[data-state="closed"] {

@@ -74,14 +74,30 @@
 	/* z-index is set per-surface so tooltips > popovers > dialogs > dimmer */
 }
 
-/* Horizon appear/dismiss: scale on the enter/exit curves, opacity linear. */
-.ds-panel[data-state="open"] {
+/* Horizon appear/dismiss: scale on the enter/exit curves, opacity linear.
+   Limited to our overlay content classes: Radix also puts data-state on
+   triggers, so a trigger styled with ds-panel would otherwise animate (and
+   flash) every time its menu opens or closes. :where() keeps specificity at
+   .ds-panel[data-state] so the per-surface overrides still win. */
+.ds-panel:where(
+	.ds-menu-content,
+	.ds-popover-content,
+	.ds-hovercard-content,
+	.ds-tooltip-content,
+	.ds-dialog-content
+)[data-state="open"] {
 	animation:
 		ds-overlay-fade-in var(--ds-duration-normal) linear,
 		ds-popper-in var(--ds-duration-normal) var(--ds-easing-enter);
 }
 
-.ds-panel[data-state="closed"] {
+.ds-panel:where(
+	.ds-menu-content,
+	.ds-popover-content,
+	.ds-hovercard-content,
+	.ds-tooltip-content,
+	.ds-dialog-content
+)[data-state="closed"] {
 	animation:
 		ds-overlay-fade-out var(--ds-duration-fast) linear,
 		ds-popper-out var(--ds-duration-fast) var(--ds-easing-exit);

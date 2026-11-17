@@ -1,3 +1,21 @@
+/* Wrapper rendered when `label` is set: the label sits above the track. */
+.ds-slider-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem; /* Horizon fieldset gap (6px), matching .ds-field */
+	color: var(--ds-text-primary);
+	font-family: var(--ds-font-family-body);
+}
+
+.ds-slider-field__label {
+	font-size: var(--ds-font-size-md);
+	font-weight: var(--ds-font-weight-regular);
+}
+
+.ds-slider-field[data-disabled] > .ds-slider-field__label {
+	opacity: var(--ds-opacity-disabled);
+}
+
 .ds-slider {
 	position: relative;
 	display: flex;
@@ -38,6 +56,9 @@
 
 .ds-slider[data-orientation="vertical"] .ds-slider__range {
 	width: 100%;
+	/* Radix sets inline top/bottom in vertical orientation; a fixed height
+	   would override them and make the range run past the track. */
+	height: auto;
 }
 
 .ds-slider__thumb {

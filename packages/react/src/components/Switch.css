@@ -24,7 +24,9 @@
 	width: 40px;
 	height: 24px;
 	border-radius: var(--ds-radius-full);
-	border: 1px solid var(--ds-border-default);
+	/* Strong border + white thumb so "off" reads as an active control, not a
+	   disabled one (disabled is the same, dimmed). */
+	border: 1px solid var(--ds-border-strong);
 	background: var(--ds-bg-subtle);
 	transition:
 		background-color var(--ds-duration-fast) var(--ds-easing-standard),
@@ -51,8 +53,11 @@
 	display: block;
 	width: 16px;
 	height: 16px;
-	background: var(--ds-border-default);
+	background: #ffffff;
 	border-radius: 50%;
+	box-shadow:
+		0 0 0 1px var(--ds-border-strong),
+		var(--ds-shadow-sm);
 	transform: translateX(3px);
 	transition:
 		transform var(--ds-duration-normal) var(--ds-easing-standard),
@@ -62,5 +67,6 @@
 
 .ds-switch__thumb[data-state="checked"] {
 	background: var(--ds-text-inverse);
+	box-shadow: none;
 	transform: translateX(19px);
 }

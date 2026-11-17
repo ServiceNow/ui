@@ -4,6 +4,7 @@ import { setupMonaco } from "storybook-addon-code-editor";
 import { Connect } from "../src/stories/connect";
 import { ComponentDocsPage } from "./ComponentDocsPage";
 import { componentNameFromTitle } from "./story-title";
+import { applyThemeGlobals } from "./theme-globals";
 
 declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
 
@@ -142,13 +143,7 @@ const preview: Preview = {
 	// title doesn't match, so it renders unwrapped.
 	decorators: [
 		(Story, context) => {
-			const root = document.documentElement;
-			root.setAttribute("data-theme", context.globals.theme ?? "light");
-			if (context.globals.density && context.globals.density !== "normal") {
-				root.setAttribute("data-density", context.globals.density);
-			} else {
-				root.removeAttribute("data-density");
-			}
+			applyThemeGlobals(context.globals);
 			return <Story />;
 		},
 		(Story, context) => {

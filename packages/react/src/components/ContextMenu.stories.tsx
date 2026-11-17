@@ -33,7 +33,14 @@ const availableImports = baseAvailableImports();
 export const Default: Story = {
 	render: (args) => (
 		<ContextMenu {...args}>
-			<ContextMenuTrigger className="ds-panel" style={{ padding: 32 }}>
+			<ContextMenuTrigger
+				style={{
+					display: "block",
+					padding: 32,
+					border: "1px dashed var(--ds-border-default)",
+					borderRadius: "var(--ds-radius-md)",
+				}}
+			>
 				Right-click here
 			</ContextMenuTrigger>
 			<ContextMenuContent>
@@ -67,7 +74,14 @@ import {
 export default function Story() {
   return (
     <ContextMenu>
-      <ContextMenuTrigger className="ds-panel" style={{ padding: 32 }}>
+      <ContextMenuTrigger
+        style={{
+          display: "block",
+          padding: 32,
+          border: "1px dashed var(--ds-border-default)",
+          borderRadius: "var(--ds-radius-md)",
+        }}
+      >
         Right-click here
       </ContextMenuTrigger>
       <ContextMenuContent>
@@ -94,7 +108,14 @@ export default function Story() {
 export const WithSubmenu: Story = {
 	render: (args) => (
 		<ContextMenu {...args}>
-			<ContextMenuTrigger className="ds-panel" style={{ padding: 32 }}>
+			<ContextMenuTrigger
+				style={{
+					display: "block",
+					padding: 32,
+					border: "1px dashed var(--ds-border-default)",
+					borderRadius: "var(--ds-radius-md)",
+				}}
+			>
 				Right-click for more options
 			</ContextMenuTrigger>
 			<ContextMenuContent>
@@ -130,7 +151,14 @@ import {
 export default function Story() {
   return (
     <ContextMenu>
-      <ContextMenuTrigger className="ds-panel" style={{ padding: 32 }}>
+      <ContextMenuTrigger
+        style={{
+          display: "block",
+          padding: 32,
+          border: "1px dashed var(--ds-border-default)",
+          borderRadius: "var(--ds-radius-md)",
+        }}
+      >
         Right-click for more options
       </ContextMenuTrigger>
       <ContextMenuContent>

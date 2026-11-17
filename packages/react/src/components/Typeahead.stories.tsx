@@ -274,19 +274,38 @@ export default function Story() {
 
 const TYPEAHEAD_SIZES = ["xs", "sm", "md", "lg"] as const;
 
+// Typeahead is controlled — the input shows `valueLabel` — so each size
+// keeps its own query and selection, the same as DefaultDemo.
+function SizedTypeahead({ size }: { size: (typeof TYPEAHEAD_SIZES)[number] }) {
+	const [query, setQuery] = React.useState("");
+	const [selected, setSelected] = React.useState<{
+		value: string;
+		label: string;
+	} | null>(null);
+
+	const options = FRUITS.filter((f) =>
+		f.label.toLowerCase().includes(query.toLowerCase()),
+	);
+
+	return (
+		<Typeahead
+			size={size}
+			options={options}
+			valueLabel={selected?.label ?? ""}
+			selectedValue={selected?.value}
+			onSearch={setQuery}
+			onSelect={setSelected}
+			aria-label={`${size} typeahead`}
+			placeholder="Search fruits…"
+		/>
+	);
+}
+
 export const Sizes: Story = {
 	render: () => (
 		<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
 			{TYPEAHEAD_SIZES.map((size) => (
-				<Typeahead
-					key={size}
-					size={size}
-					options={FRUITS}
-					onSearch={() => {}}
-					onSelect={() => {}}
-					aria-label={`${size} typeahead`}
-					placeholder="Search fruits…"
-				/>
+				<SizedTypeahead key={size} size={size} />
 			))}
 		</div>
 	),
@@ -295,7 +314,7 @@ export const Sizes: Story = {
 makeLiveEditStory(Sizes, {
 	availableImports,
 	code: `
-import React from "react";
+import React, { useState } from "react";
 import { Typeahead } from "@servicenow/nui-react";
 
 const FRUITS = [
@@ -303,19 +322,35 @@ const FRUITS = [
   { value: "banana", label: "Banana" },
 ];
 
+// Typeahead is controlled: the input shows \`valueLabel\`, so each size keeps
+// its own query and selection.
+function SizedTypeahead({ size }) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState(null);
+
+  const options = FRUITS.filter((f) =>
+    f.label.toLowerCase().includes(query.toLowerCase()),
+  );
+
+  return (
+    <Typeahead
+      size={size}
+      options={options}
+      valueLabel={selected?.label ?? ""}
+      selectedValue={selected?.value}
+      onSearch={setQuery}
+      onSelect={setSelected}
+      aria-label={\`\${size} typeahead\`}
+      placeholder="Search fruits…"
+    />
+  );
+}
+
 export default function Story() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       {(["xs", "sm", "md", "lg"] as const).map((size) => (
-        <Typeahead
-          key={size}
-          size={size}
-          options={FRUITS}
-          onSearch={() => {}}
-          onSelect={() => {}}
-          aria-label={\`\${size} typeahead\`}
-          placeholder="Search fruits…"
-        />
+        <SizedTypeahead key={size} size={size} />
       ))}
     </div>
   );
