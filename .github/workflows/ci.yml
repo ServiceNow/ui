@@ -64,6 +64,36 @@ jobs:
       - name: Build, typecheck, lint
         run: pnpm run ci
 
+  # Continuous preview releases via https://pkg.pr.new (requires the pkg.pr.new GitHub App).
+  # Publishes every package under packages/* for each push/PR once build and test pass;
+  # workspace:* deps are rewritten to the matching preview URLs, and a comment with install
+  # commands is posted on PRs.
+  preview:
+    needs: [versions, build, test]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.versions.outputs.nvmrc }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm -r --filter './packages/*' build:ci
+
+      - name: Publish preview packages
+        run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm './packages/*'
+
   test:
     needs: [versions, build]
     runs-on: ubuntu-latest
