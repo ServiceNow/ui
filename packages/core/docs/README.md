@@ -20,7 +20,6 @@ read it from source.
 
 ## Schema & widgets
 
-- [Widget Registry](./registry.md) — the library-agnostic widget registry.
 - [Schema Helpers](./schema.md) — the widget/context contract, the pure functions for reading label/hint/readOnly/options from it, and reference-field schema extensions.
 
 ## Validation

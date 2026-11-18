@@ -1,21 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
-import {
-	hasOptions,
-	isDisabled,
-	isReadOnly,
-	placeholderOf,
-} from "@servicenow/nui-core";
+import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
-
-export const numberTester: Tester = (schema) => {
-	if (!schema) return false;
-	if (schema.type !== "integer" && schema.type !== "number") return false;
-	if (hasOptions(schema)) return false;
-	return 5;
-};
 
 export const numberWidget: ReactWidget = (ctx) => {
 	const s = ctx.schema as JSONSchema7;

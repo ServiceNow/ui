@@ -12,7 +12,6 @@
  * current value + target table, and isn't focusable.
  */
 
-import type { Tester } from "@servicenow/nui-core";
 import {
 	getReferenceSelection,
 	getReferenceTarget,
@@ -27,11 +26,6 @@ import { useFormContext } from "../components/FormContext";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";
 import type { InkWidget, InkWidgetContext } from "../widget-types";
 import { valueString } from "./shared";
-
-export const referenceTester: Tester = (schema) =>
-	schema && typeof schema === "object" && "x-snc-reference" in schema
-		? 50
-		: false;
 
 /** Interactive only when there's a Glide table to look up against. */
 const isInteractive = (ctx: InkWidgetContext) => Boolean(ctx.table);

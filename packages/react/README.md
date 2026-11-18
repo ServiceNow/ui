@@ -31,7 +31,7 @@ Full API docs and worked examples: **[`docs/`](./docs/README.md)**.
 - [NowForm](./docs/NowForm.md) — a record form, from a table or a JSON Schema.
 - [NowField](./docs/NowField.md) — per-field overrides and custom rendering.
 - [NowList](./docs/NowList.md) — a record list with server-side sorting, filtering, and paging.
-- [Widget registry](./docs/registry.md) — decide which component renders a schema field.
+- [Widgets](./docs/widgets.md) — decide which component renders a schema field.
 
 Every primitive ([Button](./docs/Button.md), [Select](./docs/Select.md),
 [Dialog](./docs/Dialog.md), [Typeahead](./docs/Typeahead.md), …) and every hook

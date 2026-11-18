@@ -67,18 +67,3 @@ export type WidgetContext = {
 	 */
 	setOptions?: (options: Option[]) => void;
 };
-
-/**
- * Tester: returns a positive number (the "rank") if this widget can render
- * the given schema, or a falsy value if it can't. Higher rank wins.
- *
- *   - rank 1   — generic default (e.g. any string)
- *   - rank 5   — type-specific default (boolean, integer, etc.)
- *   - rank 10  — format-specific default (date, email)
- *   - rank 20  — `'ui:widget'` explicit override (radio, textarea)
- *   - rank 50  — custom-keyword markers (x-snc-reference)
- *   - rank 100 — consumer-registered overrides (escape hatch)
- *
- * @category Schema Helpers
- */
-export type Tester = (schema: JSONSchema7, ui?: UIOptions) => number | false;

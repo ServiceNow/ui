@@ -25,10 +25,9 @@ runTypedocSplitByCategory({
 	// Schema Helpers also carries reference.ts's pure schema-reading half
 	// (getReferenceTarget/getReferenceExtension/getDependentField — no
 	// network call, unlike lookupReferences) and what was once "Context":
-	// every function here takes the WidgetContext/UIOptions/Tester types as
+	// every function here takes the WidgetContext/UIOptions types as
 	// its subject.
 	"Schema Helpers": "schema",
-	"Widget Registry": "registry",
 	// Validation Engine also carries what was once "Data Type Rules",
 	// "Field Validate" and "Schema Walker" — all thin, single-purpose pages
 	// in the same validation subsystem, better read as one.

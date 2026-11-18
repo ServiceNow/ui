@@ -539,48 +539,51 @@ Reference fields come back tagged with the custom JSON Schema keyword:
 The bundled `reference` widget picks these up by tester (rank 50) and renders
 a read-only display with the resolved `displayValue`.
 
-## Widget registry
+## Widgets
 
-Tester-based dispatch. Each widget declares a tester that takes the field's
-schema + UI options and returns a rank or `false`. Highest rank wins.
+Each field renders the first match of:
 
-Default widgets:
+1. `<NowField render>`.
+2. A `<NowForm widgetMap>` entry — keyed by the field's `ui:widget` name when it
+   has one, else by its `format`, then its `type`.
+3. The built-in widget, in this order:
 
-| Widget | Match | Rank |
-|---|---|---|
-| string | `type === 'string'` | 1 |
-| boolean | `type === 'boolean'` | 5 |
-| number | `type === 'number' \| 'integer'` | 5 |
-| select | has `oneOf` or `enum` | 5 |
-| date | `format === 'date'` | 10 |
-| datetime | `format === 'date-time'` | 10 |
-| email | `format === 'email'` | 10 |
-| url | `format === 'uri' \| 'url'` | 10 |
-| password | `'ui:widget' === 'password'` | 20 |
-| textarea | `'ui:widget' === 'textarea'` | 20 |
-| radio | `'ui:widget' === 'radio'` (with options) | 20 |
-| reference | `'x-snc-reference' in schema` | 50 |
-| fallback | `*` | 0 |
+| Schema / UI | Widget |
+|---|---|
+| `'x-snc-reference' in schema` | reference |
+| `'ui:widget'` of `password` / `textarea` (strings), `radio` (with options) | password / textarea / radio |
+| string with `maxLength > 255`, no `ui:widget` | textarea |
+| `format` of `date` / `date-time` / `email` / `uri` \| `url` (strings) | date / datetime / email / url |
+| `type: 'boolean'` (even with an `enum`) | boolean |
+| has `oneOf` or `enum` | select |
+| `type` of `number` \| `integer` / `string` | number / string |
+| anything else | fallback |
 
-### Register a custom widget
+The order lives in `widgetKindOf` (`@servicenow/nui-core`); each adapter maps the
+returned kind to its own component.
+
+### Add a custom widget
 
 ```tsx
-import { registerWidget, matchUiWidget, FieldWrapper } from '@servicenow/nui-react'
+import { FieldWrapper, NowForm, type ReactWidget } from '@servicenow/nui-react'
 
-registerWidget({
-    tester: matchUiWidget('rating'),
-    widget: (ctx) => (
-        <FieldWrapper ctx={ctx}>
-            <input
-                type="range"
-                min={1}
-                max={5}
-                value={String(ctx.value ?? 3)}
-                onChange={(e) => ctx.setValue(Number(e.target.value))}
-            />
-        </FieldWrapper>
-    ),
-})
+const rating: ReactWidget = (ctx) => (
+    <FieldWrapper ctx={ctx}>
+        <input
+            type="range"
+            min={1}
+            max={5}
+            value={String(ctx.value ?? 3)}
+            onChange={(e) => ctx.setValue(Number(e.target.value))}
+        />
+    </FieldWrapper>
+)
+
+<NowForm
+    schema={schema}
+    ui={{ fields: { score: { 'ui:widget': 'rating' } } }}
+    widgetMap={{ rating }}
+/>
 ```
 
 `FieldWrapper` generates the field's `id`/label association and its hint text, but a
@@ -590,21 +593,17 @@ that field's `{ id, describedBy, invalid }`, or `null` outside a field. `Input`,
 `Textarea`, `Select`, and `Typeahead` already consume it themselves, so a custom
 widget built from one of those needs no extra wiring at all.
 
-### Replace the default catalog
+### Replace a built-in widget
+
+Key `widgetMap` by `type` or `format` to swap the bundled widgets for a design
+system (Shoelace, Web Awesome, your own) without forking the library:
 
 ```tsx
-import { clearWidgets, registerDefaultWidgets, registerWidget, matchType } from '@servicenow/nui-react'
-
-clearWidgets()
-registerDefaultWidgets()   // re-add the bundled defaults
-registerWidget({
-    tester: (s) => (s?.type === 'string' ? 10 : false),  // outrank default rank-1
-    widget: (ctx) => <ShoelaceInput ctx={ctx} />,
-})
+<NowForm schema={schema} widgetMap={{ string: ShoelaceInput, date: ShoelaceDatePicker }} />
 ```
 
-This is the path to swap the bundled widgets for a design system (Shoelace,
-Web Awesome, your own) without forking the library.
+`widgetMap` is per form — define it once and pass it to every `<NowForm>` that
+should use it.
 
 ## Packages
 
@@ -612,9 +611,9 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 
 | Package / entry | What it is | When to depend on it |
 |---|---|---|
-| `@servicenow/nui-react` | Styled React adapter — `<NowForm>`, `<NowField>`, all UI primitives, widget registry. CSS injected as side effects. | All React consumers who want default styles. |
+| `@servicenow/nui-react` | Styled React adapter — `<NowForm>`, `<NowField>`, all UI primitives, built-in widgets. CSS injected as side effects. | All React consumers who want default styles. |
 | `@servicenow/nui-react/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
-| `@servicenow/nui-core` | `WidgetRegistry`, `Tester`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
+| `@servicenow/nui-core` | `widgetKindOf`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
 | `@servicenow/nui-ink` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. | Terminal/CLI consumers. |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't

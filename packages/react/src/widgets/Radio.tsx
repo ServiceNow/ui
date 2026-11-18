@@ -1,6 +1,4 @@
-import type { Tester } from "@servicenow/nui-core";
 import {
-	hasOptions,
 	hintOf,
 	isDisabled,
 	isInvalid,
@@ -17,11 +15,6 @@ import { RadioGroup, RadioGroupItem } from "../components/unstyled/RadioGroup";
 import { ReadOnlyValue } from "../components/unstyled/ReadOnlyValue";
 import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
-
-export const radioTester: Tester = (schema, ui) => {
-	if (!hasOptions(schema)) return false;
-	return ui?.["ui:widget"] === "radio" ? 20 : false;
-};
 
 export const radioWidget: ReactWidget = (ctx) => <RadioField ctx={ctx} />;
 

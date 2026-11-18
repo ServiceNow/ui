@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { placeholderOf } from "@servicenow/nui-core";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";
-
-export const dateTester: Tester = (schema) =>
-	schema?.format === "date" ? 10 : false;
 
 export const dateWidget: InkWidget = {
 	focusable: editable,

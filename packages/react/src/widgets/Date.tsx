@@ -1,11 +1,7 @@
-import type { Tester } from "@servicenow/nui-core";
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
-
-export const dateTester: Tester = (schema) =>
-	schema?.type === "string" && schema?.format === "date" ? 10 : false;
 
 export const dateWidget: ReactWidget = (ctx) => (
 	<FieldWrapper ctx={ctx}>

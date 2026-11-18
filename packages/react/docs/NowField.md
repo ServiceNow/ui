@@ -192,5 +192,5 @@ can call `useFieldA11y()` itself to pick up this field's `id`/`aria-describedby`
 `aria-invalid` — the same wiring `Input`/`Textarea`/`Select`/`Typeahead` already
 read on their own. See [`FieldWrapper`](./FieldWrapper.md#also-exported).
 
-For a widget you want on *every* form rather than one field, register it in the
-[widget registry](./registry.md) instead.
+For a widget you want on every field of a type or format, pass it through
+`<NowForm widgetMap>` instead — see [Widgets](./widgets.md).

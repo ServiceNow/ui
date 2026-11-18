@@ -9,11 +9,8 @@ import {
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../registry", () => ({
-	dispatchWidget: vi.fn(),
-	clearWidgets: vi.fn(),
-	registerWidget: vi.fn(),
-	setFallbackWidget: vi.fn(),
+vi.mock("../widgets/index", () => ({
+	resolveWidget: vi.fn(),
 }));
 
 vi.mock("../hooks/useGlideForm", () => ({
@@ -55,7 +52,7 @@ import { useGlideActions } from "../hooks/useGlideActions";
 import { useGlideDelete } from "../hooks/useGlideDelete";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { type SubmitResult, useGlideSubmit } from "../hooks/useGlideSubmit";
-import { dispatchWidget } from "../registry";
+import { resolveWidget } from "../widgets/index";
 import { NowField } from "./NowField";
 import {
 	NowForm,
@@ -162,7 +159,7 @@ const priorityLookupFields = [
 ];
 
 beforeEach(() => {
-	vi.mocked(dispatchWidget).mockReturnValue(textWidget);
+	vi.mocked(resolveWidget).mockReturnValue(textWidget);
 	vi.mocked(useGlideForm).mockReturnValue({
 		form: null,
 		error: null,
@@ -213,13 +210,13 @@ describe("NowForm — schema mode", () => {
 			);
 		});
 
-		it("calls dispatchWidget for each field", () => {
+		it("calls resolveWidget for each field", () => {
 			render(<NowForm schema={simpleSchema} />);
 			// By the schemas dispatched, not the call count: the form commits twice
 			// on mount (the message renderers register their placements), so a count
 			// would be asserting render passes rather than coverage.
 			const dispatched = new Set(
-				vi.mocked(dispatchWidget).mock.calls.map((call) => call[0]?.title),
+				vi.mocked(resolveWidget).mock.calls.map((call) => call[0]?.title),
 			);
 			expect(dispatched).toEqual(new Set(["Name", "Email"]));
 		});
@@ -367,7 +364,7 @@ describe("NowForm — schema mode", () => {
 					screen.getByRole("button", { name: "Saving…" }),
 				).toBeInTheDocument(),
 			);
-			const submitCalls = vi.mocked(dispatchWidget).mock.calls;
+			const submitCalls = vi.mocked(resolveWidget).mock.calls;
 			const uiWhileSubmitting = submitCalls[submitCalls.length - 1][1];
 			expect(uiWhileSubmitting).toEqual(
 				expect.objectContaining({ "ui:readonly": true }),
@@ -376,7 +373,7 @@ describe("NowForm — schema mode", () => {
 			await act(async () => {
 				resolve();
 			});
-			const callsAfterSubmit = vi.mocked(dispatchWidget).mock.calls;
+			const callsAfterSubmit = vi.mocked(resolveWidget).mock.calls;
 			const uiAfterSubmit = callsAfterSubmit[callsAfterSubmit.length - 1][1];
 			expect(uiAfterSubmit).not.toEqual(
 				expect.objectContaining({ "ui:readonly": true }),
@@ -808,7 +805,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" label="Full Name" />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({ "ui:title": "Full Name" }),
 			);
@@ -820,7 +817,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" readOnly />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({ "ui:readonly": true }),
 			);
@@ -832,7 +829,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" rows={8} />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({
 					"ui:options": expect.objectContaining({ rows: 8 }),
@@ -849,7 +846,7 @@ describe("NowForm — schema mode", () => {
 					/>
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({
 					"ui:options": expect.objectContaining({ custom: true }),
@@ -863,7 +860,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" disabled />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({ "ui:disabled": true }),
 			);
@@ -875,7 +872,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" description="Help text" />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({ "ui:description": "Help text" }),
 			);
@@ -887,7 +884,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" placeholder="Enter name" />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({ "ui:placeholder": "Enter name" }),
 			);
@@ -900,7 +897,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" rows={4} />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({
 					"ui:options": expect.objectContaining({ maxLength: 100, rows: 4 }),
@@ -914,7 +911,7 @@ describe("NowForm — schema mode", () => {
 					<NowField name="name" widget="textarea" />
 				</NowForm>,
 			);
-			expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+			expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 				expect.any(Object),
 				expect.objectContaining({ "ui:widget": "textarea" }),
 			);
@@ -924,7 +921,7 @@ describe("NowForm — schema mode", () => {
 	describe('form-level mode="readonly"', () => {
 		it('defaults every field to ui:readonly when mode is "readonly"', () => {
 			render(<NowForm schema={simpleSchema} mode="readonly" />);
-			for (const call of vi.mocked(dispatchWidget).mock.calls) {
+			for (const call of vi.mocked(resolveWidget).mock.calls) {
 				expect(call[1]).toEqual(
 					expect.objectContaining({ "ui:readonly": true }),
 				);
@@ -939,10 +936,10 @@ describe("NowForm — schema mode", () => {
 					mode="readonly"
 				/>,
 			);
-			// dispatchWidget is called as (schema, ui); find the "name" field by
+			// resolveWidget is called as (schema, ui); find the "name" field by
 			// its schema title. It keeps its explicit false — not forced read-only.
 			const nameCall = vi
-				.mocked(dispatchWidget)
+				.mocked(resolveWidget)
 				.mock.calls.find((c) => (c[0] as { title?: string })?.title === "Name");
 			expect(nameCall?.[1]).toEqual(
 				expect.objectContaining({ "ui:readonly": false }),
@@ -996,7 +993,7 @@ describe("NowForm — schema mode", () => {
 				/>,
 			);
 			// No interactive widgets are dispatched…
-			expect(vi.mocked(dispatchWidget)).not.toHaveBeenCalled();
+			expect(vi.mocked(resolveWidget)).not.toHaveBeenCalled();
 			// …each field shows its value as a read-only value instead.
 			const values = container.querySelectorAll(".ds-form__readonly-value");
 			expect(values).toHaveLength(2);
@@ -3600,7 +3597,7 @@ describe("NowForm — validation", () => {
 				/>
 			);
 		}
-		vi.mocked(dispatchWidget).mockReturnValue((ctx) => (
+		vi.mocked(resolveWidget).mockReturnValue((ctx) => (
 			<LiveOptionsField ctx={ctx} />
 		));
 
@@ -4114,7 +4111,7 @@ describe("NowForm — onError", () => {
 /* ─── widgetMap ─── */
 
 describe("NowForm — widgetMap", () => {
-	it("uses widgetMap by schema type instead of the registry when the field's type matches", () => {
+	it("uses widgetMap by schema type instead of the built-ins when the field's type matches", () => {
 		const customWidget = (ctx: WidgetContext) => (
 			<div data-testid={`custom-${ctx.name}`} />
 		);
@@ -4124,7 +4121,7 @@ describe("NowForm — widgetMap", () => {
 		};
 		render(<NowForm schema={schema} widgetMap={{ boolean: customWidget }} />);
 		expect(screen.getByTestId("custom-active")).toBeInTheDocument();
-		expect(vi.mocked(dispatchWidget)).not.toHaveBeenCalled();
+		expect(vi.mocked(resolveWidget)).not.toHaveBeenCalled();
 	});
 
 	it("prefers a format match over a type match when both are present", () => {
@@ -4150,7 +4147,7 @@ describe("NowForm — widgetMap", () => {
 		expect(screen.queryByTestId("type-start")).not.toBeInTheDocument();
 	});
 
-	it("falls back to the registry when no widgetMap entry matches the field", () => {
+	it("falls back to the built-ins when no widgetMap entry matches the field", () => {
 		const schema = {
 			type: "object" as const,
 			properties: { name: { type: "string" as const, title: "Name" } },
@@ -4185,9 +4182,45 @@ describe("NowForm — widgetMap", () => {
 			</NowForm>,
 		);
 		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
-		expect(vi.mocked(dispatchWidget)).toHaveBeenCalledWith(
+		expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
 			expect.any(Object),
 			expect.objectContaining({ "ui:widget": "textarea" }),
+		);
+	});
+
+	it("looks up a field's ui:widget name in widgetMap", () => {
+		const rating = (ctx: WidgetContext) => (
+			<div data-testid={`rating-${ctx.name}`} />
+		);
+		render(
+			<NowForm
+				schema={simpleSchema}
+				selective
+				widgetMap={{ rating, string: () => <div data-testid="mapped" /> }}
+			>
+				<NowField name="name" widget="rating" />
+			</NowForm>,
+		);
+		expect(screen.getByTestId("rating-name")).toBeInTheDocument();
+		expect(screen.queryByTestId("mapped")).not.toBeInTheDocument();
+		expect(vi.mocked(resolveWidget)).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		"toString",
+		"__proto__",
+		"constructor",
+	])("ignores inherited Object.prototype keys like %s", (name) => {
+		const rating = () => <div data-testid="rating" />;
+		render(
+			<NowForm schema={simpleSchema} selective widgetMap={{ rating }}>
+				<NowField name="name" widget={name} />
+			</NowForm>,
+		);
+		expect(screen.getByTestId("field-name")).toBeInTheDocument();
+		expect(vi.mocked(resolveWidget)).toHaveBeenCalledWith(
+			expect.any(Object),
+			expect.objectContaining({ "ui:widget": name }),
 		);
 	});
 });

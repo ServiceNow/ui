@@ -12,22 +12,14 @@
  *
  * ## Why these are listed rather than globbed
  *
- * Two kinds of example must not be rendered here, and an `import.meta.glob`
- * can express neither in a way the compiler checks:
+ * One kind of example must not be rendered here, and an `import.meta.glob`
+ * can't express it in a way the compiler checks:
  *
- *  1. **Module-scope side effects.** `FieldWrapper.example.tsx` and
- *     `registry.example.tsx` call `registerWidget`/`setFallbackWidget` at
- *     module scope, against the single module-level registry in
- *     `src/registry.ts`. Merely importing them rewires widget resolution — and
- *     `setFallbackWidget` replaces the shipped fallback — for every story in
- *     the session, with no teardown. An eager glob runs that on preview load,
- *     before you navigate anywhere. They are absent below, which is the whole
- *     mechanism: there is no negation to keep in sync.
- *  2. **Examples that take props.** ComponentDocsPage renders `<Example />`
- *     with none, so a required prop means a crash (`useReferenceLookup` and
- *     `useDependentChoices` deref `ctx` immediately). The `satisfies` below
- *     makes that a `tsc` error instead: a prop-taking example is not
- *     assignable to `ComponentType<Record<string, never>>`.
+ *  - **Examples that take props.** ComponentDocsPage renders `<Example />`
+ *    with none, so a required prop means a crash (`useReferenceLookup` and
+ *    `useDependentChoices` deref `ctx` immediately). The `satisfies` below
+ *    makes that a `tsc` error instead: a prop-taking example is not
+ *    assignable to `ComponentType<Record<string, never>>`.
  *
  * The cost is that a new example has to be added here to get a live preview —
  * it is no longer picked up automatically.

@@ -9,9 +9,9 @@ adapter, and the adapter-neutral core.
 
 | Package | Description |
 |---|---|
-| `@servicenow/nui-react` | React adapter — `<NowForm>`, `<NowField>`, `<NowList>`, widget registry, Radix UI primitives |
+| `@servicenow/nui-react` | React adapter — `<NowForm>`, `<NowField>`, `<NowList>`, built-in widgets, Radix UI primitives |
 | `@servicenow/nui-ink` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
-| `@servicenow/nui-core` | Adapter-neutral primitives — widget registry, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
+| `@servicenow/nui-core` | Adapter-neutral primitives — widget resolution, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
 
 ## Use
 

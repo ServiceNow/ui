@@ -75,9 +75,8 @@ import { useGlideActions } from "../../hooks/useGlideActions";
 import { useGlideDelete } from "../../hooks/useGlideDelete";
 import { useGlideForm } from "../../hooks/useGlideForm";
 import { type SubmitResult, useGlideSubmit } from "../../hooks/useGlideSubmit";
-import { dispatchWidget } from "../../registry";
 import type { ReactWidget } from "../../widget-types";
-import { registerDefaultWidgets } from "../../widgets/index";
+import { resolveWidget } from "../../widgets/index";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -148,8 +147,6 @@ export {
 	useFormActions,
 } from "./NowFormActions";
 export { NowFormProvider } from "./NowFormProvider";
-
-registerDefaultWidgets();
 
 /**
  * Platform save/update/insert/delete verbs — including the workspace `ws_`
@@ -476,13 +473,12 @@ export type NowFormCommonProps = {
 	 */
 	allowDangerousMarkup?: boolean;
 	/**
-	 * Map a field's JSON Schema `format` or `type` to a widget component,
-	 * scoped to just this `<NowForm>` — unlike the imperative `registerWidget`
-	 * catalog (module-global, affects every form) this is the way to override
-	 * every field of a given type/format for one form without a wrapper
-	 * component that rewrites the schema. Keyed by `format` first, then `type`
-	 * (e.g. `{ boolean: MyToggle, date: MyDatePicker }`); a more specific
-	 * `ui:widget` / `<NowField widget>` / `<NowField render>` still wins.
+	 * Map a widget name, `format`, or `type` to a widget component for this
+	 * `<NowForm>` — the way to plug in custom widgets or replace a built-in one.
+	 * A field with a `ui:widget` (or `<NowField widget>`) looks up that name
+	 * only; any other field looks up its `format`, then its `type` (e.g.
+	 * `{ rating: MyRating, boolean: MyToggle, date: MyDatePicker }`). Fields
+	 * with no match use the built-in widgets. `<NowField render>` still wins.
 	 */
 	widgetMap?: Record<string, ReactWidget>;
 	/** `<NowField>` markers, plus any other content to render in the form. */
@@ -1985,17 +1981,23 @@ function FieldRenderer({
 			</FieldWrapper>
 		);
 	} else {
-		// A per-form `widgetMap` entry (keyed by the more specific `format`
-		// first, then `type`) overrides the registry's dispatch for this form
-		// only — the registry stays untouched for every other `<NowForm>`.
+		// A `widgetMap` entry wins over the built-ins: keyed by the field's
+		// `ui:widget` name when it has one, else by `format`, then `type`. Own
+		// keys only, so a name like `toString` or `__proto__` doesn't pick up an
+		// inherited `Object.prototype` member.
+		const lookup = (key: string | undefined) =>
+			key && widgetMap && Object.hasOwn(widgetMap, key)
+				? widgetMap[key]
+				: undefined;
+		const requested = ctx.ui?.["ui:widget"];
 		const format =
 			typeof ctx.schema.format === "string" ? ctx.schema.format : undefined;
 		const type =
 			typeof ctx.schema.type === "string" ? ctx.schema.type : undefined;
-		const mapped = ctx.ui?.["ui:widget"]
-			? undefined
-			: (format && widgetMap?.[format]) || (type && widgetMap?.[type]);
-		content = (mapped || dispatchWidget(ctx.schema, ctx.ui))(ctx);
+		const mapped = requested
+			? lookup(requested)
+			: lookup(format) || lookup(type);
+		content = (mapped || resolveWidget(ctx.schema, ctx.ui))(ctx);
 	}
 
 	// One id namespace for this field, shared by its label, its hint (kept in

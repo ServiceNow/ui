@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { hintOf, labelOf } from "@servicenow/nui-core";
 import { Box, Text } from "ink";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";
-
-export const booleanTester: Tester = (schema) =>
-	schema?.type === "boolean" ? 5 : false;
 
 function isChecked(value: unknown): boolean {
 	return value === true || value === "true";

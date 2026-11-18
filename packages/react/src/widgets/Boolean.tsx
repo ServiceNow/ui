@@ -1,4 +1,3 @@
-import type { Tester } from "@servicenow/nui-core";
 import {
 	hintOf,
 	isDisabled,
@@ -12,9 +11,6 @@ import {
 	withHintTooltip,
 } from "../components/unstyled/FieldWrapper";
 import type { ReactWidget } from "../widget-types";
-
-export const booleanTester: Tester = (schema) =>
-	schema?.type === "boolean" ? 5 : false;
 
 export const booleanWidget: ReactWidget = (ctx) => {
 	return <BooleanWidget ctx={ctx} />;

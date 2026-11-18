@@ -1,15 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
-
-export const urlTester: Tester = (schema) =>
-	schema?.type === "string" &&
-	(schema?.format === "uri" || schema?.format === "url")
-		? 10
-		: false;
 
 export const urlWidget: ReactWidget = (ctx) => {
 	const s = ctx.schema as JSONSchema7;

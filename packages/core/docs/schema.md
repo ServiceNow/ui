@@ -1,6 +1,6 @@
 # Schema Helpers
 
-Source: `src/schema.ts`, `src/context.ts`, `src/glide/reference.ts`
+Source: `src/schema.ts`, `src/context.ts`, `src/widget-kind.ts`, `src/glide/reference.ts`
 (schema-reading half)
 
 Library-agnostic schema helpers. Pure functions over `WidgetContext` /
@@ -9,8 +9,8 @@ schema — no DOM, no React, no network calls.
 Adapters (react/, future vue/, etc.) all use these to read label / hint /
 placeholder / readOnly / disabled / option-list info consistently — every
 function here takes the `WidgetContext`/`UIOptions` types (below, under
-Types) as its subject; `Tester` is the matching function shape a
-`WidgetRegistry` entry provides (see [Widget Registry](./registry.md)).
+Types) as its subject. `widgetKindOf` picks the built-in widget kind an
+adapter renders for a field.
 
 Also here: `getReferenceTarget`/`getReferenceExtension`/`getDependentField`
 read a field's `x-snc-reference`/`x-snc-dependent` schema extensions —
@@ -229,6 +229,20 @@ function hasOptions(schema: JSONSchema7): boolean;
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `schema` | `JSONSchema7` | Yes | - |  |
+
+
+### `widgetKindOf`
+
+Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-reference` keyword → `reference` 2. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 3. a string longer than 255 characters with no `ui:widget` → `textarea` 4. string `format` — `date`, `date-time`, `email`, `uri`/`url` 5. `type: "boolean"` → `boolean` (even with an `enum`) 6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 7. otherwise `fallback`
+
+```ts
+function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | `JSONSchema7` | Yes | - |  |
+| `ui` | `UIOptions` | No | - |  |
 <!-- The below content is automatically added from ./generated/schema.functions.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -238,7 +252,7 @@ function hasOptions(schema: JSONSchema7): boolean;
 <!-- The below content is automatically added from ./generated/schema.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `Tester` | `(schema: JSONSchema7, ui?: UIOptions) => number \| false` | Tester: returns a positive number (the "rank") if this widget can render the given schema, or a falsy value if it can't. Higher rank wins. - rank 1 — generic default (e.g. any string) - rank 5 — type-specific default (boolean, integer, etc.) - rank 10 — format-specific default (date, email) - rank 20 — `'ui:widget'` explicit override (radio, textarea) - rank 50 — custom-keyword markers (x-snc-reference) - rank 100 — consumer-registered overrides (escape hatch) |
+| `WidgetKind` | `'reference' \| 'password' \| 'textarea' \| 'radio' \| 'date' \| 'datetime' \| 'email' \| 'url' \| 'boolean' \| 'number' \| 'select' \| 'string' \| 'fallback'` | A built-in widget kind, as returned by `widgetKindOf`. |
 
 ### `UIOptions`
 

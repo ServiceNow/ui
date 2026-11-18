@@ -1,12 +1,8 @@
-import type { Tester } from "@servicenow/nui-core";
 import { placeholderOf } from "@servicenow/nui-core";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";
-
-export const passwordTester: Tester = (_schema, ui) =>
-	ui?.["ui:widget"] === "password" ? 20 : false;
 
 export const passwordWidget: InkWidget = {
 	focusable: editable,

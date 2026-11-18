@@ -1,19 +1,9 @@
-import type { Tester } from "@servicenow/nui-core";
-import {
-	hasOptions,
-	hintOf,
-	labelOf,
-	type Option,
-	optionsOf,
-} from "@servicenow/nui-core";
+import { hintOf, labelOf, type Option, optionsOf } from "@servicenow/nui-core";
 import { Box, Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";
-
-export const radioTester: Tester = (schema, ui) =>
-	ui?.["ui:widget"] === "radio" && hasOptions(schema) ? 20 : false;
 
 function indexOf(options: Option[], value: unknown): number {
 	const v = value == null ? "" : String(value);

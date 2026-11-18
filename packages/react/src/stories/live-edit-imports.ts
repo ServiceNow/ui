@@ -29,9 +29,7 @@ import * as CoreComponents from "@servicenow/nui-core";
 import React, { useState } from "react";
 import * as ReactComponents from "../index";
 import * as cx from "../lib/cx";
-import * as registry from "../registry";
 import * as Unstyled from "../unstyled";
-import * as widgets from "../widgets";
 
 type ModuleMap = Record<string, Record<string, unknown>>;
 
@@ -72,9 +70,7 @@ const subpathImports: ModuleMap = {
 	...bySpecifier(hookModules, "../"),
 	"@servicenow/nui-react/cx": { ...cx },
 	"@servicenow/nui-react/icons": { ...RadixIcons },
-	"@servicenow/nui-react/registry": { ...registry },
 	"@servicenow/nui-react/unstyled": { ...Unstyled },
-	"@servicenow/nui-react/widgets": { ...widgets },
 };
 
 export function baseAvailableImports(): ModuleMap {

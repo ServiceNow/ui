@@ -1,11 +1,7 @@
-import type { Tester } from "@servicenow/nui-core";
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
-
-export const passwordTester: Tester = (schema, ui) =>
-	schema?.type === "string" && ui?.["ui:widget"] === "password" ? 20 : false;
 
 export const passwordWidget: ReactWidget = (ctx) => (
 	<FieldWrapper ctx={ctx}>

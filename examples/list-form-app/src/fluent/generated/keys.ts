@@ -25,13 +25,6 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
-                        id: '079693320df547d2a420057881be7a58'
-                        key: {
-                            name: 'x_snc_nsu_lf/vendor-@radix-ui-react-icons--c6ceeebe'
-                        }
-                    },
-                    {
-                        table: 'sys_ux_lib_asset'
                         id: '15c52417946647cb964843302388d0e5'
                         key: {
                             name: 'x_snc_nsu_lf/vendor-react-router--0397e62f'
@@ -39,9 +32,9 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
-                        id: '2072d9bc966c4965b343553aab10acff'
+                        id: '1d309b3f0e1e4a73b2e9033369060106'
                         key: {
-                            name: 'x_snc_nsu_lf/vendor-@radix-ui-react-icons--c6ceeebe.js.map'
+                            name: 'x_snc_nsu_lf/vendor-@radix-ui-react-icons--055a1702.js.map'
                         }
                     },
                     {
@@ -83,6 +76,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ux_lib_asset'
+                        id: '65dad0d3507948cc85e7699eda5cc242'
+                        key: {
+                            name: 'x_snc_nsu_lf/vendor-@radix-ui-react-icons--055a1702'
+                        }
+                    },
+                    {
                         table: 'sn_glider_source_artifact_m2m'
                         id: '750c7ef90be5410e9627b01477e29d6f'
                         key: {
@@ -114,6 +114,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '881a81ed26e64568a4715e3d3b057d90'
+                        key: {
+                            application_file: '1d309b3f0e1e4a73b2e9033369060106'
+                            source_artifact: 'ff9b922701de4ec187f8edb356db9b28'
+                        }
+                    },
+                    {
                         table: 'sys_ux_lib_asset'
                         id: '901c297e2c274dd6a086da87c5b8566c'
                         key: {
@@ -140,14 +148,6 @@ declare global {
                         id: 'a5d85c35e6f948ed8e9f1fb99b1910a6'
                         key: {
                             name: 'x_snc_nsu_lf/vendor-lodash--06b6a5f7'
-                        }
-                    },
-                    {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: 'a7e94af4abbe45ceb77f8594ec876950'
-                        key: {
-                            application_file: '079693320df547d2a420057881be7a58'
-                            source_artifact: 'ff9b922701de4ec187f8edb356db9b28'
                         }
                     },
                     {
@@ -188,9 +188,9 @@ declare global {
                     },
                     {
                         table: 'sn_glider_source_artifact_m2m'
-                        id: 'e68350456fcf4ee9862d6cd7e1e5830d'
+                        id: 'e6765243f7324d4d8f4d1efd248b8216'
                         key: {
-                            application_file: '2072d9bc966c4965b343553aab10acff'
+                            application_file: '65dad0d3507948cc85e7699eda5cc242'
                             source_artifact: 'ff9b922701de4ec187f8edb356db9b28'
                         }
                     },
