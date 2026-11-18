@@ -28,7 +28,7 @@ default placement and which options apply.
 Per-field validation errors are not messages — they render at their field and
 are unaffected by any of this.
 
-`stripMarkup` is on for `session` and off elsewhere. For `load` it is applied on
+`stripMarkup` defaults on for `load` and `session`, and off for `action`. For `load` it is applied on
 the read path by `toFormMessages`, which is why a scope conflict arrives as text
 already; turn it off to keep the anchor markup the platform sent.
 
@@ -36,7 +36,9 @@ already; turn it off to keep the anchor markup the platform sent.
 
 `top` and `bottom` sit inside the `<form>`, above and below the fields.
 `actionbar` is inside `<NowFormActions>`, so it follows the bar if you move it
-to a header. `toast` floats at the top centre of the viewport, portaled to
+to a header — and it only exists while a bar actually renders. A
+`<NowFormActions>` with no visible actions (e.g. under `mode="display"`) renders
+nothing, so its `actionbar` isn't offered and messages fall back. `toast` floats at the top centre of the viewport, portaled to
 `<body>`.
 
 **Toast messages are dismissable; nothing else is.** A floating card obstructs
@@ -77,7 +79,8 @@ export default function Example() {
 	return (
 		<NowFormProvider>
 			{/* A custom header taking the `actionbar` placement, so a save's outcome
-			    appears up here instead of at the bottom of the form. */}
+			    appears up here. The form's footer bar is hidden below, since it
+			    offers `actionbar` too and the messages would render twice. */}
 			<header style={{ display: "flex", flexDirection: "column", gap: 8 }}>
 				<h2>Incident</h2>
 				<FormMessages offers="actionbar" />
@@ -86,6 +89,7 @@ export default function Example() {
 			<NowForm
 				table="incident"
 				sysId="a1b2c3"
+				actions={{ hideActions: true }}
 				messageOptions={{
 					// The record's own state reads better up top; a rule's aside floats.
 					load: { display: "top" },
@@ -121,7 +125,11 @@ to the nearest form:
 ```
 
 One renderer per placement per form. Two mounts offering the same placement would both
-claim its messages and render them twice.
+claim its messages and render them twice — and the form's own footer bar is one
+of those mounts, which is why both examples above hide it with `hideActions`.
+Registration isn't reference-counted either:
+if two renderers offer the same placement and one unmounts, the placement is
+unregistered and its messages fall back even though the other is still mounted.
 
 ## `onMessage`
 
@@ -137,9 +145,11 @@ messageOptions={{
 }}
 ```
 
-It fires once per message as it is published — not per render — and receives the
+It fires as each message is published — not per render — and receives the
 text as it will be rendered, with `stripMarkup` already applied. `operation` is
 the handle to branch on: `'load' | 'validate' | 'save' | 'delete' | 'ui-action'`.
+It runs inside a React state updater, so under `<StrictMode>` in development it
+can fire twice for the same message — keep it free of side effects.
 
 There is no option to hide the validation summary, because suppression is this
 hook's job. `action.showDetail` exists only because `detail` is a *property* of
@@ -220,7 +230,7 @@ Also accepts every field of `PublishedMessage`.
 | `load` | `BucketOptions` | No | - |  |
 | `action` | `BucketOptions & { showDetail?: boolean }` | No | - |  |
 | `session` | `BucketOptions` | No | - |  |
-| `onMessage` | `(event: FormMessageEvent) => void` | No | - | Fired once per message as it is published — not per render. Veto with `preventDefault()`, retarget with `setDisplay()`. |
+| `onMessage` | `(event: FormMessageEvent) => void` | No | - | Fired as each message is published — not per render. It runs inside a state updater, so StrictMode in development can call it twice; keep it free of side effects. Veto with `preventDefault()`, retarget with `setDisplay()`. |
 
 ### `MessagesState`
 
@@ -253,8 +263,8 @@ And this component's own:
 ## Accessibility
 
 Level drives the ARIA role, so severity is announced rather than only coloured:
-`error` renders `role="alert"` and interrupts the screen reader, `warning` and
-`info` render `role="status"` and wait for a gap in speech. See
+`negative` renders `role="alert"` and interrupts the screen reader, `caution` and
+`neutral` render `role="status"` and wait for a gap in speech. See
 [NotificationMessage](./NotificationMessage.md), which is what each message
 renders as.
 

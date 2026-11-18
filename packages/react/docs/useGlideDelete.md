@@ -114,7 +114,7 @@ is gone and can no longer carry them:
 
 ```ts
 const messages = await remove();
-// e.g. [{ level: 'info', message: 'Linked tasks were reassigned.' }]
+// e.g. [{ level: 'neutral', message: 'Linked tasks were reassigned.' }]
 ```
 
 `remove` **rethrows** after recording the error, so `await remove()` needs handling

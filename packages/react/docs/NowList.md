@@ -11,8 +11,9 @@ import { NowList } from "@servicenow/ui-react/NowList";
 - **Table mode** — to list records from a Glide table. The list fetches its own
   rows, and sorting, per-column filtering, grouping, and paging all happen
   server-side against the real result set.
-- **Data mode** — to render rows you already have. The same UI, with sorting,
-  filtering, and grouping applied client-side over what you passed.
+- **Data mode** — to render rows you already have. The same UI, with filtering
+  and grouping applied client-side over what you passed. Sorting and paging are
+  yours to do before passing the rows.
 
 The two are mutually exclusive at the type level: `table` and `records` can't both
 be passed. This mirrors [NowForm](./NowForm.md)'s two modes.
@@ -115,7 +116,7 @@ Also accepts every prop of `NowListCommonProps`.
 
 ### `NowListDataProps`
 
-Data-mode props: the consumer supplies the rows and owns fetching. Sorting, filtering, and grouping are applied client-side.
+Data-mode props: the consumer supplies the rows and owns fetching, sorting, and paging. Filtering and grouping are applied client-side.
 
 Also accepts every prop of `NowListCommonProps`.
 
@@ -225,20 +226,20 @@ so if you want `typeRenderers` to apply there, set it yourself per column.
 
 ## Sorting, filtering, grouping, paging
 
-All four exist in both modes; the difference is only where the work happens.
+Filtering and grouping exist in both modes; sorting and paging are table mode only.
 
-- **Sorting** — click a header. Table mode adds `ORDERBY` to the query; data mode
-  sorts the rows you passed. `defaultSort` sets the initial state (table mode);
-  omit it to follow the table's configured order. Opt a column out with
-  `sortable: false`.
+- **Sorting** — table mode only: click a header to add `ORDERBY` to the query.
+  `defaultSort` sets the initial state; omit it to follow the table's configured
+  order. Opt a column out with `sortable: false`. In data mode the headers aren't
+  clickable — pass the rows in the order you want.
 - **Filtering** — a per-column row of operator + value, shown by default and
   toggled from the toolbar. Table mode composes it into the query (debounced ~300ms
   so typing doesn't fetch per character); data mode filters locally, immediately.
   `hideFilter` removes the UI; `filterable: false` opts one column out.
 - **Grouping** — `defaultGroupBy` buckets rows under collapsible headers. Table
   mode groups server-side, so each group's count is the true total across all
-  pages, and the footer pages through *groups*; `pageSize` then means rows per
-  group. Data mode groups the rows you passed.
+  pages, and the footer pages through *groups*; the page size (`defaultLimit` / the
+  size selector) then means rows per group. Data mode groups the rows you passed.
 - **Paging** — table mode only. `defaultLimit` sets the initial page size and
   `pageSizeOptions` fills the selector. `paginated={false}` drops the footer.
 

@@ -119,7 +119,7 @@ use as much or as little of the set as the content needs.
 
 | Part | Element | Notes |
 | --- | --- | --- |
-| `Card` | `<div>` | The bordered container. |
+| `Card` | `<div>` | The bordered container. `raised` swaps the flat border for a drop shadow; `interactive` styles it as clickable. |
 | `CardHeader` | `<div>` | Holds the title and subtitle. |
 | `CardTitle` | `<h3>` | Fixed level — see below. |
 | `CardSubtitle` | `<p>` | Secondary line under the title. |
@@ -128,9 +128,30 @@ use as much or as little of the set as the content needs.
 
 ## Making a card clickable
 
-The card has no interactive behaviour of its own, and adding `onClick` to the
-container makes it unreachable by keyboard. Put the affordance on a real control
-inside instead — usually a link on the title:
+`interactive` styles the whole card as clickable — pointer, hover lift, and focus
+ring — but it's styling only. Supply the behaviour yourself: `onClick` plus, for a
+non-link card, `role="button"`, `tabIndex={0}`, and an Enter/Space handler, or the
+card stays unreachable by keyboard:
+
+```tsx
+<Card
+	interactive
+	role="button"
+	tabIndex={0}
+	onClick={open}
+	onKeyDown={(event) => {
+		if (event.key === "Enter" || event.key === " ") {
+			event.preventDefault();
+			open();
+		}
+	}}
+>
+	…
+</Card>
+```
+
+Alternatively, put the affordance on a real control inside — usually a link on the
+title:
 
 ```tsx
 <Card>

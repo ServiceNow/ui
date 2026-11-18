@@ -8,6 +8,7 @@ import {
 	PopoverAnchor,
 	PopoverClose,
 	PopoverContent,
+	PopoverHeader,
 	PopoverTrigger,
 } from "@servicenow/ui-react/Popover";
 ```
@@ -116,6 +117,7 @@ _`Popover` exports no additional types._
 | `Popover` | Root. Owns `open` / `onOpenChange`. |
 | `PopoverTrigger` | The control that opens it. Use `asChild`. |
 | `PopoverContent` | The panel, portaled to `<body>`. Defaults `sideOffset` to `6` and draws an arrow. |
+| `PopoverHeader` | Optional `<div>` title row across the top, divided from the content below. Put a `PopoverClose` in it for a close button. |
 | `PopoverClose` | Closes it. Wrap your button with `asChild`. |
 | `PopoverAnchor` | Positions the panel against a different element than the trigger. |
 

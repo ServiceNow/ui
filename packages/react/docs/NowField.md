@@ -79,8 +79,8 @@ export default function Example() {
 | `disabled` | `boolean` | No | - | Disable the field. |
 | `rows` | `number` | No | - | Hint for textarea row count. |
 | `uiOptions` | `UIOptions` | No | - | Escape hatch for less-common UI Schema keys (`'ui:options'` etc.). Merged into the resolved UI options ABOVE the schema-derived defaults but BELOW the typed props above. |
-| `render` | `(ctx: WidgetContext) => React.ReactNode` | No | - | Custom render. When provided, everything except `name` is ignored and the function fully owns the field's UI. |
-| `validate` | `FieldValidateHandler` | No | - | Custom validation for this field, run on submit. See `FieldValidateHandler`. |
+| `render` | `(ctx: WidgetContext) => React.ReactNode` | No | - | Custom render. When provided, the function replaces the field's widget. The other props still apply: they're merged into the `ctx.ui` it receives (and affect validation — e.g. `readOnly` skips it), `validate` still runs, and the form still renders the field's error list below the returned output. |
+| `validate` | `FieldValidateHandler` | No | - | Custom validation for this field, run on submit. Never runs for a read-only, disabled, or display-mode field (including a form-level `mode="readonly"`/`"display"`). See `FieldValidateHandler`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -112,11 +112,15 @@ itself. Two consequences:
   or a `<div>` hides it from the collection pass.
 - There's no DOM to style. Layout comes from the form.
 
+Each `name` should appear once. A duplicate marker is ignored — the first one wins
+and the form logs a warning.
+
 ## Precedence
 
 For one field, highest wins:
 
-1. `render` — if set, everything except `name` is ignored.
+1. `render` — if set, it replaces the widget (see [Custom rendering](#custom-rendering)
+   for what still applies).
 2. Markup props on the marker (`widget`, `label`, `description`, …).
 3. `uiOptions` on the marker.
 4. The UI Schema's `ui.fields[name]`.
@@ -169,10 +173,13 @@ to silence a rule you'd rather not satisfy.
 
 Async validators are awaited, so a server check is fine here.
 
+`validate` never runs for a field that is read-only, disabled, or in display mode —
+including every field of a form with `mode="readonly"` or `mode="display"`.
+
 ## Custom rendering
 
 `render` receives the field's `WidgetContext` — value, schema, UI options,
-`setValue`, `errors` — and fully owns the field's UI. Wrap the result in
+`setValue`, `errors` — and replaces the field's widget. Wrap the result in
 [`FieldWrapper`](./FieldWrapper.md) to keep the form's label, required marker, and
 hint tooltip:
 
@@ -186,6 +193,11 @@ hint tooltip:
 	)}
 />
 ```
+
+The marker's other props still apply alongside `render`: `label`, `readOnly`,
+`uiOptions` and the rest are merged into the `ctx.ui` it receives (and affect
+validation — `readOnly`, for one, skips it), `validate` still runs, and the form
+still renders the field's error list below your output.
 
 `render` runs inside the same field the built-in widgets do, so `PriorityPicker`
 can call `useFieldA11y()` itself to pick up this field's `id`/`aria-describedby`/

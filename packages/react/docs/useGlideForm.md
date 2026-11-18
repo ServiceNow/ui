@@ -96,7 +96,7 @@ export default function Example({ sysId }: { sysId: string }) {
 | `schema` | The record's JSON Schema. |
 | `ui` | The UI Schema derived from the platform form layout. |
 | `data` | Current field values. |
-| `displayValues` | Resolved labels for reference fields. |
+| `displayValues` | Display text for every field with a non-empty display value (reference labels, choice labels, and so on). |
 | `meta` | `sysId`, `modCount`, `encodedRecord`, and ACL flags. |
 | `formMessages` / `fieldMessages` | Server-supplied messages. |
 | `dataLookupFields` | Fields driven by data-lookup definitions — see [`useDataLookup`](./useDataLookup.md). |
@@ -104,8 +104,9 @@ export default function Example({ sysId }: { sysId: string }) {
 
 ## Loading and errors
 
-`form` is `null` while loading, so `!form` is the loading test — there's no separate
-flag. `error` holds the message on failure.
+`form` is `null` while loading and also after a failed load, so check `error` first
+(it holds the message on failure); after that, `!form` is the loading test — there's
+no separate flag.
 
 `sysId === null` loads the empty form: the table's create layout, with defaults and
 no record values.

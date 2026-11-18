@@ -113,13 +113,15 @@ at, so the `<label>` renders without `for`.
 
 Plus:
 
-- A required marker (`*` and the `--required` class) — but only when the field is
+- A required marker (a `ds-form__required-marker` span holding `*`, plus the
+  `ds-form__label--required` class on the label) — but only when the field is
   actually fillable. A read-only, disabled, or display-mode field drops it, since
   asking for a value the user can't enter is misleading.
 - The field's hint as a **tooltip** on the label + control (matching the platform
-  form) *and* as a visually-hidden span kept in the DOM regardless of the
-  tooltip's open state, so it stays `aria-describedby`-able. No hint, no tooltip,
-  no hidden span.
+  form) *and*, inside a NowForm field, as a visually-hidden span kept in the DOM
+  regardless of the tooltip's open state, so it stays `aria-describedby`-able. The
+  span needs the field's hint id, so a standalone render gets the tooltip only. No
+  hint, no tooltip, no hidden span.
 - Any non-`ui:` keys from the field's UI options spread onto the `<div>` as HTML
   attributes, with `class`/`className` merged into the wrapper's class.
 

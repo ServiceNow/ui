@@ -8,7 +8,11 @@ import { useGlideSubmit } from "@servicenow/ui-react/hooks/useGlideSubmit";
 ```
 
 ```ts
-function useGlideSubmit(table: string, sysId: string): UseGlideSubmitResult;
+function useGlideSubmit(
+	table: string,
+	sysId: string,
+	options: SaveRecordOptions = {},
+): UseGlideSubmitResult;
 ```
 
 ## When to use
@@ -104,8 +108,11 @@ The `sysId` you pass decides which happens:
 
 | `sysId` | Behaviour | Resolves with |
 | --- | --- | --- |
-| `""` or `"-1"` | Inserts a new record | `{ sysId }` — the new record's id |
-| Anything else | Updates that record in place | `{}` |
+| `""` or `"-1"` | Inserts a new record | A `SubmitResult` including `sysId` — the new record's id |
+| Anything else | Updates that record in place | A `SubmitResult` without `sysId` |
+
+Either way the `SubmitResult` is `{ sysId?, status, fieldErrors, fieldWriteErrors, serverValues, serverMessages }`.
+`status` is `"success"`, or `"partial"` when the record saved but some fields were not written (see `fieldWriteErrors`).
 
 So a create form passes `"-1"` and reads the id back:
 

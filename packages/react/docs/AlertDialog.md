@@ -138,6 +138,8 @@ _`AlertDialog` exports no additional types._
 | `AlertDialogContent` | The panel, portaled over a modal overlay. |
 | `AlertDialogTitle` | Required — names the dialog for assistive technology. |
 | `AlertDialogDescription` | The consequence, in plain words. |
+| `AlertDialogHeader` | Optional `<div>` holding the title and description in a sectioned dialog. Pair it with `AlertDialogBody` so the header and footer stay put while the body scrolls. |
+| `AlertDialogBody` | Optional `<div>`: the scrolling middle section of a sectioned dialog. |
 | `AlertDialogFooter` | Right-aligned row for the two actions. |
 | `AlertDialogAction` | Confirms and closes. Wrap your button with `asChild`. |
 | `AlertDialogCancel` | Dismisses and closes. Receives focus when the dialog opens. |

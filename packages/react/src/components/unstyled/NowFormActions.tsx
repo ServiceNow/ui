@@ -3,9 +3,9 @@
  *
  * Renders the Save / platform / Delete / Cancel buttons for the nearest bound
  * form. <NowForm> renders this internally as its footer; you can also
- * render it yourself — inside the form's `children`, or outside the form
- * entirely (e.g. an app header) as long as it's under the same
- * <NowFormProvider>. Every instance shares one run state, so pressing a
+ * render it yourself outside the form (e.g. an app header) as long as it's
+ * under the same <NowFormProvider>. (<NowForm> doesn't render children other
+ * than <NowField> markers, so a bar placed in its `children` never shows.) Every instance shares one run state, so pressing a
  * button in one bar disables the others and shows the same errors.
  *
  *     <NowFormProvider>

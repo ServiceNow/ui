@@ -89,9 +89,9 @@ latter:
 
 ## Accessibility
 
-- The viewport is focusable and responds to arrow keys, Page Up/Down, Home, and
-  End, so keyboard users can scroll it. Give it a name when it's a meaningful
-  region: `<ScrollArea aria-label="Work notes">`.
+- `aria-label` and other extra props land on the outer root, not the scrolling
+  viewport. To name a meaningful region, wrap it in a labelled element:
+  `<section aria-label="Work notes"><ScrollArea>…</ScrollArea></section>`.
 - The scrollbars are custom elements. Native find-in-page still scrolls the
   viewport, but scroll anchoring and some browser gestures don't apply — one more
   reason to keep these regions small and bounded.

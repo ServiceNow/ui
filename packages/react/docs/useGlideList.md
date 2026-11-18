@@ -117,7 +117,9 @@ export default function Example() {
 ## Options
 
 `LoadGlideListOptions` covers `fields`, `query`, `orderBy`, `orderDir`, `limit`,
-`offset`, `view`, and `groupBy`. They're compared by value, so an inline object is
+`offset`, `view`, `groupBy`, `filters` (per-column filters, keyed by field, composed
+into the query server-side), `fixedQuery` (an encoded query the user can't remove), and
+`queryCategory` (list context category, defaults to `list`). They're compared by value, so an inline object is
 safe — it won't refetch every render.
 
 ```ts

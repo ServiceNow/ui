@@ -145,6 +145,8 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 | `DialogContent` | The panel, portaled over a modal overlay. Adds the ✕ close button. |
 | `DialogTitle` | Required — names the dialog for assistive technology. |
 | `DialogDescription` | Optional supporting line. |
+| `DialogHeader` | Optional `<div>` holding the title and description in a sectioned dialog. Pair it with `DialogBody` so the header and footer stay put while the body scrolls. |
+| `DialogBody` | Optional `<div>`: the scrolling middle section of a sectioned dialog. |
 | `DialogFooter` | Right-aligned action row. |
 | `DialogClose` | Closes it. Wrap your button with `asChild`. |
 

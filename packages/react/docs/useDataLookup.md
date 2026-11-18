@@ -113,10 +113,12 @@ form's values **after** the change. It:
 
 1. Checks whether `changedField` drives any lookup. If not, resolves to `null` — so
    calling it on every change is fine.
-2. POSTs the serialized form to the platform's data-lookup endpoint.
-3. Follows cascades server-side, round by round: if a recomputed field itself drives
-   a lookup, that runs too.
-4. Resolves with only the fields that changed, as `{ values, displayValues }`.
+2. POSTs the serialized form to the platform's data-lookup endpoint, once per matching
+   definition. A definition whose request fails is skipped silently.
+3. Follows cascades client-side: if a recomputed field itself drives a lookup, that
+   definition is queued and run too.
+4. Resolves with every field any lookup returned, as `{ values, displayValues }`, or
+   `null` if none returned anything.
 
 Apply both maps — `values` for the stored data, `displayValues` for the labels a
 person reads:

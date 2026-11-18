@@ -97,8 +97,8 @@ Every field is optional:
 | Field | Type | Description |
 | --- | --- | --- |
 | `baseUrl` | `string` | Instance URL or path prefix. Defaults to same origin. |
-| `getAuthHeaders` | `() => Promise<Record<string, string>> \| Record<string, string>` | Auth headers per request. Called for each request, so a rotating token stays fresh. |
-| `getUserToken` | `() => string \| undefined` | CSRF token. Defaults to `window.g_ck`. Ignored if `getAuthHeaders` is set. |
+| `getAuthHeaders` | `(request: InstanceRequest) => Record<string, string> \| undefined \| Promise<Record<string, string> \| undefined>` | Auth headers per request. Called for each request, so a rotating token stays fresh. Wins over `getUserToken` on a header-name collision. |
+| `getUserToken` | `() => string \| undefined \| Promise<string \| undefined>` | CSRF token, sent as `X-UserToken`. No default: when unset, no `X-UserToken` header is added (the default transport handles `g_ck` itself). Runs alongside `getAuthHeaders`. |
 | `withCredentials` | `boolean` | Send cookies cross-origin. Needed for session-cookie auth against a different origin. Defaults to `false`. |
 | `httpClient` | `SnHttpClient` | Custom HTTP transport. For separate cookie jars or interceptor stacks. |
 
@@ -106,8 +106,9 @@ Every field is optional:
 
 - **Providers replace, they don't merge.** An inner provider replaces the outer config
   entirely — it doesn't inherit any fields.
-- **Identity changes don't refetch.** Inline objects and closures are safe. The provider
-  stabilizes the context value, so only actual config changes trigger new requests.
+- **Most identity changes don't refetch.** `baseUrl` and `withCredentials` are compared
+  by value and the auth hooks by presence, so inline values and closures are safe.
+  `httpClient` is compared by identity — memoize it, or every render triggers new requests.
 - **Auth hooks run per request.** `getAuthHeaders` and `getUserToken` are called for
   each request and awaited, so a rotating token function always sees the latest value.
 
