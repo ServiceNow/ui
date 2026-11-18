@@ -3,17 +3,18 @@
  * credentials.
  *
  * now-sdk keeps credentials in the OS secret store (added via `now-sdk auth`).
- * `@servicenow/sdk-cli` exposes the reader + login flow:
+ * `@servicenow/sdk-cli` turns them into a `LazyCredential`
+ * (`@servicenow/sdk-api/credentials`):
  *
- *   - `getDefaultCredentials()` / `getCredentials(alias)` → the stored creds
- *     (instance URL + basic password or OAuth tokens) for an alias.
- *   - `getUserSession(creds)` → logs in and returns a session carrying a
- *     cookie jar + `userToken` (the `X-UserToken` CSRF value). OAuth creds are
- *     exchanged for the same cookie/token pair.
- *   - `getAuthCookie(session)` → the `Cookie` header string for the instance.
+ *   - `credentialProvider(alias)` → a credential for the alias, or the default
+ *     one when `alias` is undefined. Throws if neither is stored.
+ *   - `credential.getHeaders()` → the auth headers for the instance: a
+ *     `Cookie` + `X-UserToken` (CSRF) pair for basic auth, an
+ *     `Authorization: Bearer` header for OAuth. It logs in on first use, then
+ *     caches and refreshes the session as it expires.
  *
- * The auth API lives at a deep, unpublished path — there's no public export
- * for it yet — so the import is intentionally quarantined to this file.
+ * `credentialProvider` lives at a deep, unpublished path — there's no public
+ * export for it yet — so the import is intentionally quarantined to this file.
  */
 
 import type { InstanceOptions, SnHttpClient } from "@servicenow/nui-core";
@@ -30,43 +31,19 @@ export type Connection = {
 	};
 };
 
-type Creds = { instanceUrl: string; type: string } & Record<string, unknown>;
-type UserSession = {
-	instanceUrl: string;
-	userToken?: string;
-	cookie?: unknown;
-};
-
 // The deep CLI auth API isn't part of the package's public surface, so pin it
-// to the small slice we use rather than coupling to its internal types.
-const auth = sdkCliAuth as unknown as {
-	getDefaultCredentials(): Promise<{ alias: string; creds: Creds } | undefined>;
-	getCredentials(alias: string): Promise<Creds | undefined>;
-	getUserSession(
-		creds: Creds,
-		logger?: unknown,
-	): Promise<UserSession | undefined>;
-	getAuthCookie(session: UserSession): string | undefined;
+// to the small slice we use rather than coupling to its internal types (or
+// adding a dependency on `@servicenow/sdk-api` just for `LazyCredential`).
+type LazyCredential = {
+	getUrl(): URL;
+	resolveAuth(): Promise<{ type: string }>;
+	getHeaders(): Promise<Record<string, string>>;
 };
 
-/** Captures login errors the sdk logs rather than throws, so we can surface them. */
-function captureLogger() {
-	const errors: string[] = [];
-	const noop = () => {};
-	return {
-		logger: {
-			info: noop,
-			warn: noop,
-			debug: noop,
-			trace: noop,
-			success: noop,
-			log: noop,
-			error: (msg: unknown) =>
-				errors.push(String((msg as Error)?.message ?? msg)),
-		},
-		errors,
-	};
-}
+const auth = sdkCliAuth as unknown as {
+	credentialProvider(alias: string | undefined): Promise<LazyCredential>;
+	getDefaultCredentials(): Promise<{ alias: string } | undefined>;
+};
 
 /**
  * Resolve credentials (default or a named alias), log in, and return the
@@ -74,48 +51,33 @@ function captureLogger() {
  * actionable message when no credentials are stored or the login fails.
  */
 export async function connect(alias?: string): Promise<Connection> {
-	let creds: Creds | undefined;
-	let resolvedAlias: string;
+	const credential = await auth.credentialProvider(alias);
+	const baseUrl = credential.getUrl().origin;
 
-	if (alias) {
-		creds = await auth.getCredentials(alias);
-		resolvedAlias = alias;
-		if (!creds) {
-			throw new Error(
-				`No now-sdk credentials found for alias "${alias}". Add one with \`now-sdk auth --add <instance>\`.`,
-			);
-		}
-	} else {
-		const def = await auth.getDefaultCredentials();
-		if (!def) {
-			throw new Error(
-				"No default now-sdk credentials found. Add an instance with `now-sdk auth --add <instance>`.",
-			);
-		}
-		creds = def.creds;
-		resolvedAlias = def.alias;
-	}
-
-	const { logger, errors } = captureLogger();
-	const session = await auth.getUserSession(creds, logger);
-	if (!session) {
+	// Log in now so a bad password or expired token fails at startup with a
+	// clear message, rather than on the first query.
+	let authType: string;
+	try {
+		authType = (await credential.resolveAuth()).type;
+	} catch (e) {
+		const reason = e instanceof Error ? e.message : String(e);
 		throw new Error(
-			`Could not establish a session for ${creds.instanceUrl}.${errors.length ? ` (${errors.join("; ")})` : ""}`,
+			`Could not establish a session for ${baseUrl}. (${reason})`,
 		);
 	}
 
-	const headers: Record<string, string> = {};
-	const cookie = auth.getAuthCookie(session);
-	if (cookie) headers.Cookie = cookie;
-	if (session.userToken) headers["X-UserToken"] = session.userToken;
-
 	return {
 		instance: {
-			baseUrl: creds.instanceUrl,
-			getAuthHeaders: () => headers,
+			baseUrl,
+			// Re-read per request: the credential caches the session and
+			// refreshes it once it expires.
+			getAuthHeaders: () => credential.getHeaders(),
 			httpClient: makeFetchClient(),
 		},
-		meta: { alias: resolvedAlias, authType: creds.type },
+		meta: {
+			alias: alias ?? (await auth.getDefaultCredentials())?.alias ?? "default",
+			authType,
+		},
 	};
 }
 

@@ -7,7 +7,7 @@
 	"type": "module",
 	"packageManager": "pnpm@9.15.0",
 	"engines": {
-		"node": ">=20.18"
+		"node": ">=22.22.0"
 	},
 	"scripts": {
 		"nuke": "git clean -fxd && pnpm install && pnpm run ci",

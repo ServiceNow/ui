@@ -227,7 +227,7 @@ live code editor and (in dev mode) a proxy to a real ServiceNow instance.
 
 ## Development
 
-**Requirements:** Node ≥ 20.18 (`.nvmrc` pins 22), pnpm 9.
+**Requirements:** Node ≥ 22.22 (`.nvmrc` pins 22.22.3), pnpm 9.
 
 ```bash
 pnpm install        # one shot — workspace deps resolve via workspace:*
