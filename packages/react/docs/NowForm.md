@@ -61,6 +61,23 @@ export default function Example() {
 		</NowForm>
 	);
 }
+
+export function CreateExample() {
+	return (
+		// Create mode: no sysId, so the form loads the table's create layout and
+		// inserts on save. `defaultData` prefills fields on top of the layout's
+		// own defaults — including ones not on the view, like `cmdb_ci` here,
+		// which are still sent with the insert.
+		<NowForm
+			table="incident"
+			defaultData={{
+				short_description: "Expense report page won't load",
+				cmdb_ci: "27d32778c0a8000b00db970eeaa60f16",
+			}}
+			onCreated={(sysId) => console.log(`created incident ${sysId}`)}
+		/>
+	);
+}
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -118,6 +135,7 @@ Also accepts every prop of `NowFormCommonProps`.
 | `onCreated` | `(sysId: string) => void` | No | - | Called with the new sys_id after an insert. The form stays in create mode, so update `sysId` here or the next Save inserts again. |
 | `view` | `string` | No | - | Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to the GraphQL `view` variable on `nowUiForm`. Falls back to the platform default when omitted. |
 | `hidePlatformActions` | `boolean` | No | - | Skip the record's platform UI Actions (Resolve, etc.) and show only the built-in Save/Delete/Cancel. By default they are fetched — condition/ACL-filtered server-side — and rendered alongside the built-in actions; set this to avoid the extra round-trip. |
+| `defaultData` | `Record<string, unknown>` | No | - | Initial values for a new record, layered over the defaults the table's create layout loads with. Keys are field names, and values take the same shape the form holds (a reference field takes its sys_id). A field that isn't on the form view is still submitted with the insert. Create mode only: ignored when `sysId` names an existing record. Read when the form loads (and again on a reload), not on every render, so passing a new object each render doesn't reset the user's edits. The prefilled values are the form's starting point, so they don't count as unsaved changes by themselves. |
 
 ### `NowFormSchemaProps`
 

@@ -37,6 +37,7 @@ Props split into two mutually-exclusive modes:
 |---|---|---|---|
 | `table` | `string` | yes | Glide table name. |
 | `sysId` | `string` | yes | Record sys_id. |
+| `defaultData` | `Record<string, unknown>` | no | Create mode only (no `sysId`, or `"-1"`): initial values layered over the create layout's defaults. Fields not on the view are still submitted. Read on load, not per render; prefilled values don't count as dirty. |
 | `actions` | `NowFormActionsConfig` | no | Everything about the footer — `submit`/`delete`/`cancel` config, `custom` actions, `onSuccess`/`onError`, `hideActions`. `actions.submit.onSubmit` runs **before** the default Glide save; the default fires after it resolves unless you call `preventDefault()`. `actions.submit.label` defaults to `"Save"`. See [Intercepting submit](#intercepting-submit). |
 | `messageOptions` | `FormMessageOptions` | no | Where each kind of form message renders (`load` / `action` / `session`), and `onMessage` to observe, suppress or retarget one. `action.showDetail` adds the server's raw failure text, which names the business rule and its sys_id — off by default. |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |

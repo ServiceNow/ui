@@ -1466,6 +1466,106 @@ describe("NowForm — table mode", () => {
 		});
 	});
 
+	describe("defaultData", () => {
+		it("layers defaultData over the create layout's defaults", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Server default", email: "" } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm table="incident" defaultData={{ email: "me@example.com" }} />,
+			);
+			expect(screen.getByTestId("field-name")).toHaveValue("Server default");
+			expect(screen.getByTestId("field-email")).toHaveValue("me@example.com");
+		});
+
+		it("submits prefilled values, including fields not on the view", async () => {
+			const submit = vi.fn().mockResolvedValue(submitResult({ sysId: "new1" }));
+			const onCreated = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "", email: "" } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideSubmit).mockReturnValue({
+				submit,
+				status: "idle",
+				error: null,
+			});
+			const { container } = render(
+				<NowForm
+					table="incident"
+					sysId="-1"
+					defaultData={{ name: "Prefilled", cmdb_ci: "ci123" }}
+					onCreated={onCreated}
+				/>,
+			);
+			submitForm(container);
+			await waitFor(() => {
+				expect(submit).toHaveBeenCalledWith({
+					name: "Prefilled",
+					email: "",
+					cmdb_ci: "ci123",
+				});
+				expect(onCreated).toHaveBeenCalledWith("new1");
+			});
+		});
+
+		it("ignores defaultData when editing an existing record", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "Loaded", email: "" } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm
+					table="incident"
+					sysId="abc123"
+					defaultData={{ name: "Prefilled" }}
+				/>,
+			);
+			expect(screen.getByTestId("field-name")).toHaveValue("Loaded");
+		});
+
+		it("doesn't count prefilled values as unsaved changes", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "", email: "" } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowFormProvider>
+					<NowForm table="incident" defaultData={{ name: "Prefilled" }} />
+					<DirtyProbe />
+				</NowFormProvider>,
+			);
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("false:");
+			fireEvent.change(screen.getByTestId("field-email"), {
+				target: { value: "x@example.com" },
+			});
+			expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:email");
+		});
+
+		it("keeps the user's edits when re-rendered with a new defaultData object", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ data: { name: "", email: "" } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			const { rerender } = render(
+				<NowForm table="incident" defaultData={{ name: "Prefilled" }} />,
+			);
+			fireEvent.change(screen.getByTestId("field-name"), {
+				target: { value: "Edited" },
+			});
+			rerender(
+				<NowForm table="incident" defaultData={{ name: "Prefilled" }} />,
+			);
+			expect(screen.getByTestId("field-name")).toHaveValue("Edited");
+		});
+	});
+
 	it("runs onSubmit then the Glide save when onSubmit does not call preventDefault", async () => {
 		const submit = vi.fn().mockResolvedValue(submitResult());
 		const reload = vi.fn().mockResolvedValue(undefined);
