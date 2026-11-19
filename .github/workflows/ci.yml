@@ -95,7 +95,7 @@ jobs:
         run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm './packages/*'
 
   test:
-    needs: [versions, build]
+    needs: versions
     runs-on: ubuntu-latest
 
     strategy:
