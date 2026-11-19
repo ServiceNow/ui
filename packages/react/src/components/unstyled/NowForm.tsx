@@ -709,7 +709,14 @@ function GlideBackedForm(props: NowFormTableProps) {
 					? { ...form.data, ...defaultDataRef.current }
 					: form.data;
 			setData(seeded);
-			setDisplayValues(form.displayValues);
+			// A loaded label belongs to the loaded value: drop it for any field
+			// `defaultData` changed, so a reference shows its raw sys_id rather
+			// than the name of the record it replaced.
+			const labels = { ...form.displayValues };
+			for (const name of Object.keys(labels)) {
+				if (seeded[name] !== form.data[name]) delete labels[name];
+			}
+			setDisplayValues(labels);
 			// What the form starts from is the dirty-check baseline — "as last
 			// saved" after a post-save reload, so anything typed since either
 			// point counts as dirty and nothing else does. The submit baseline

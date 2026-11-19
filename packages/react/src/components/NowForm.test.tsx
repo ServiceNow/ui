@@ -1512,6 +1512,30 @@ describe("NowForm — table mode", () => {
 			});
 		});
 
+		it("drops the loaded label of a field defaultData overrides", () => {
+			vi.mocked(resolveWidget).mockReturnValue((ctx: WidgetContext) => (
+				<span data-testid={`label-${ctx.name}`}>{ctx.displayValue ?? ""}</span>
+			));
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					data: { name: "user-a", email: "e1" },
+					displayValues: { name: "Alice", email: "Email label" },
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm
+					table="incident"
+					defaultData={{ name: "user-b", email: "e1" }}
+				/>,
+			);
+			expect(screen.getByTestId("label-name")).toHaveTextContent(/^$/);
+			expect(screen.getByTestId("label-email")).toHaveTextContent(
+				"Email label",
+			);
+		});
+
 		it("ignores defaultData when editing an existing record", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Loaded", email: "" } }),
