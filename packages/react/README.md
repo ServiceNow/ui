@@ -29,6 +29,10 @@ components can be rendered from React Server Components (for example, a Next.js 
 Router page). Server code that calls a schema helper such as `labelOf` should import it
 from `@servicenow/nui-core`, not from this package.
 
+A `NowForm` with `NowField` children must be created inside a client component. Created
+directly in a server component, the form doesn't recognize its `NowField` children: a
+`selective` form renders no fields, and other forms ignore the field overrides.
+
 ## Documentation
 
 Full API docs and worked examples: **[`docs/`](./docs/README.md)**.
@@ -55,6 +59,12 @@ import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
 Prefer these subpath imports in apps that care about bundle size. The package entry
 (`@servicenow/nui-react`) is a single module that pulls in every component and all of
 their CSS, whichever ones you use.
+
+Each entry point carries its own copy of the instance configuration. If you use
+`NowInstanceProvider`, import it and the `NowForm`, `NowList` and hooks under it from the
+same entry, the package entry. A `NowList` imported from
+`@servicenow/nui-react/NowList` under a provider from `@servicenow/nui-react` ignores
+the provider and uses the same-origin defaults.
 
 Every component also has an unstyled twin, for apps that bring their own CSS:
 
