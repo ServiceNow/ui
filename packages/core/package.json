@@ -2,7 +2,7 @@
 	"name": "@servicenow/nui-core",
 	"version": "0.0.2",
 	"description": "Adapter-neutral primitives for @servicenow/nui — JSON Schema widget resolution, helpers, and walker.",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/ServiceNow/ui.git",

@@ -2,7 +2,7 @@
 	"name": "@servicenow/nui-react",
 	"version": "0.0.2",
 	"description": "React components for schema-driven ServiceNow table forms.",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/ServiceNow/ui.git",

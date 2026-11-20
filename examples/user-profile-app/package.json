@@ -2,7 +2,7 @@
 	"name": "user-profile-app",
 	"version": "0.0.1",
 	"description": "Minimal now-sdk app demonstrating @servicenow/nui-react for sys_user.",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@9.0.0",

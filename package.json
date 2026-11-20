@@ -2,7 +2,7 @@
 	"name": "@servicenow/nui",
 	"version": "0.0.2",
 	"description": "Components for ServiceNow UI.",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@9.15.0",

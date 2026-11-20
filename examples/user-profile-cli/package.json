@@ -2,7 +2,7 @@
 	"name": "user-profile-cli",
 	"version": "0.0.1",
 	"description": "Terminal demo of @servicenow/nui-ink for sys_user.",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"bin": {
