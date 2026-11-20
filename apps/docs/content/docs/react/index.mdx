@@ -1,0 +1,39 @@
+---
+title: Introduction
+description: Components for building apps on ServiceNow.
+---
+
+ServiceNow UI is a component library for building apps on ServiceNow. It
+ships two kinds of components:
+
+- **Primitives** such as Button, Select, Dialog and Tabs, built on Radix UI and
+  styled with ServiceNow's Horizon design tokens.
+- **ServiceNow components** such as `NowForm` and `NowList`. Point them at a
+  table and they fetch the schema and records, render them, and save changes.
+
+## Packages
+
+| Package | What it is |
+| --- | --- |
+| `@servicenow/nui-react` | The React components. Start here. |
+| `@servicenow/nui-ink` | The same form and list API, rendered in the terminal with Ink. |
+| `@servicenow/nui-core` | Framework-neutral logic shared by both. Use it directly only to build a new adapter. |
+
+## Styled or unstyled
+
+Every component comes in two builds:
+
+- `@servicenow/nui-react` includes Horizon styles, which load automatically
+  when you import a component.
+- `@servicenow/nui-react/unstyled` ships the same components with no CSS, for
+  apps that bring their own styles.
+
+## Using an AI assistant
+
+Every page is available as markdown for AI tools. Add `.md` to any page URL,
+or point your assistant at [`/llms.txt`](/llms.txt) for the full index.
+
+<Cards>
+  <Card title="Getting started" href="/docs/react/getting-started" />
+  <Card title="Button" href="/docs/react/components/button" />
+</Cards>

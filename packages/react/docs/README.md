@@ -55,6 +55,7 @@ form or list, and save changes back.
 - [Avatar](./Avatar.md): a person's picture, with an initials fallback.
 - [Badge](./Badge.md): a small inline status or category label.
 - [Button](./Button.md): a clickable action.
+- [Icons](./icons.md): the components' own icon set, re-exported.
 - [NotificationMessage](./NotificationMessage.md): a toast or banner message not tied to one field.
 - [Progress](./Progress.md): how far along a task is.
 
@@ -77,7 +78,6 @@ the same requests.
 
 - [Widgets](./widgets.md): decide which component renders a schema field.
 - [cx](./cx.md): join class names.
-- [icons](./icons.md): the components' own icon set, re-exported.
 
 ## Import paths
 

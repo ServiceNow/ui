@@ -1,0 +1,13 @@
+{
+	"title": "React",
+	"description": "Components for React apps",
+	"root": true,
+	"pages": [
+		"index",
+		"getting-started",
+		"styling",
+		"localization",
+		"accessibility",
+		"...components"
+	]
+}

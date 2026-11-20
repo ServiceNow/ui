@@ -1,0 +1,84 @@
+---
+title: Accessibility
+description: What the components handle for keyboard and screen-reader users, and what your app still owns.
+---
+
+<Callout type="info" title="Not audited">
+  The components haven't been audited against WCAG, and the repo has no
+  automated accessibility checks yet. This page describes how they're built,
+  not a compliance claim.
+</Callout>
+
+## What the components handle
+
+- **Keyboard and focus.** Overlays, menus and most controls are built on Radix
+  UI primitives: Accordion, AlertDialog, Checkbox, ContextMenu, Dialog,
+  DropdownMenu, HoverCard, NavigationMenu, Popover, RadioGroup, Select,
+  Slider, Switch, Tabs, Toggle and Tooltip. They come with keyboard support,
+  focus management (a dialog traps focus and returns it on close) and the
+  matching ARIA roles and states.
+- **Form fields.** [FieldWrapper](/docs/react/components/now-form/field-wrapper)
+  points each label at its field. Input, Textarea, Select and Typeahead set their
+  own `id`, `aria-describedby` and `aria-invalid`. A read-only field drops the
+  required marker, since it can't be filled in.
+- **Lists.** [NowList](/docs/react/components/now-list) renders a real `<table>`.
+  Clickable rows work from the keyboard, sort state is announced, and loading is
+  announced to screen readers.
+- **Motion.** Animations turn off when the user's system asks for reduced
+  motion.
+
+## What your app still owns
+
+- **Names.** Give every NowList a `caption`, every Dialog a title, and every
+  icon-only button an `aria-label`.
+- **Your own controls inside a form.** A bare native element inside a NowForm
+  field needs `id={useFieldA11y()?.id}`, or it stays unlabelled. See
+  [FieldWrapper](/docs/react/components/now-form/field-wrapper#accessibility).
+- **Required information.** Hint tooltips and hover cards don't reach touch
+  users. Anything a user must read belongs in the label, the page or a
+  validation message.
+- **Contrast.** If you override `--ds-*` color tokens, check the new colors'
+  contrast yourself. See [Styling](/docs/react/styling#design-tokens).
+- **Language.** Some screen-reader labels are English-only. See
+  [Localization](/docs/react/localization#whats-english-only).
+
+## Per-component notes
+
+These pages each have an Accessibility section with details for that component:
+
+- Platform: [NowForm](/docs/react/components/now-form#accessibility),
+  [FieldWrapper](/docs/react/components/now-form/field-wrapper#accessibility),
+  [FormMessages](/docs/react/components/now-form/form-messages#accessibility),
+  [NowFormActions](/docs/react/components/now-form/now-form-actions#accessibility),
+  [NowList](/docs/react/components/now-list#accessibility).
+- Base:
+  [Accordion](/docs/react/components/accordion#accessibility),
+  [AlertDialog](/docs/react/components/alert-dialog#accessibility),
+  [Avatar](/docs/react/components/avatar#accessibility),
+  [Badge](/docs/react/components/badge#accessibility),
+  [Button](/docs/react/components/button#accessibility),
+  [Card](/docs/react/components/card#accessibility),
+  [Checkbox](/docs/react/components/checkbox#accessibility),
+  [ContextMenu](/docs/react/components/context-menu#accessibility),
+  [Dialog](/docs/react/components/dialog#accessibility),
+  [DropdownMenu](/docs/react/components/dropdown-menu#accessibility),
+  [Heading](/docs/react/components/heading#accessibility),
+  [HoverCard](/docs/react/components/hover-card#accessibility),
+  [Icons](/docs/react/components/icons#accessibility),
+  [Input](/docs/react/components/input#accessibility),
+  [NavigationMenu](/docs/react/components/navigation-menu#accessibility),
+  [NotificationMessage](/docs/react/components/notification-message#accessibility),
+  [Popover](/docs/react/components/popover#accessibility),
+  [Progress](/docs/react/components/progress#accessibility),
+  [RadioGroup](/docs/react/components/radio-group#accessibility),
+  [ReadOnlyValue](/docs/react/components/read-only-value#accessibility),
+  [ScrollArea](/docs/react/components/scroll-area#accessibility),
+  [Select](/docs/react/components/select#accessibility),
+  [Separator](/docs/react/components/separator#accessibility),
+  [Slider](/docs/react/components/slider#accessibility),
+  [Switch](/docs/react/components/switch#accessibility),
+  [Tabs](/docs/react/components/tabs#accessibility),
+  [Textarea](/docs/react/components/textarea#accessibility),
+  [Toggle](/docs/react/components/toggle#accessibility),
+  [Tooltip](/docs/react/components/tooltip#accessibility),
+  [Typeahead](/docs/react/components/typeahead#accessibility).

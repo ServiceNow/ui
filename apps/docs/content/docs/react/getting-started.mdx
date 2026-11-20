@@ -1,0 +1,76 @@
+---
+title: Getting started
+description: Set up a now-sdk app and render your first component.
+---
+
+<Callout type="warn">
+  The packages aren't published to npm yet. The install commands below show
+  what they will look like at release.
+</Callout>
+
+## Prerequisites
+
+- Node.js 20.18 or later.
+- A ServiceNow instance to deploy to. A personal developer instance works.
+- The ServiceNow SDK, `@servicenow/sdk`.
+
+## 1. Create a now-sdk app
+
+Follow the SDK's
+[getting started guide](https://servicenow.github.io/sdk/getting-started) to
+install the SDK and create an app. The components run in the app's client
+code, the part that renders in the browser.
+
+## 2. Install the package
+
+<Tabs items={["npm", "pnpm", "yarn", "bun"]}>
+  <Tab value="npm">
+    ```bash
+    npm install @servicenow/nui-react
+    ```
+  </Tab>
+  <Tab value="pnpm">
+    ```bash
+    pnpm add @servicenow/nui-react
+    ```
+  </Tab>
+  <Tab value="yarn">
+    ```bash
+    yarn add @servicenow/nui-react
+    ```
+  </Tab>
+  <Tab value="bun">
+    ```bash
+    bun add @servicenow/nui-react
+    ```
+  </Tab>
+</Tabs>
+
+React 19 (`react` and `react-dom`) is a peer dependency. Install it too if
+your app doesn't have it yet.
+
+## 3. Render a component
+
+Import a component and use it. Styles load automatically with the import, so
+there is no stylesheet to add.
+
+```tsx
+import { Button } from "@servicenow/nui-react/Button";
+
+export default function App() {
+	return <Button onClick={() => console.log("saved")}>Save</Button>;
+}
+```
+
+## 4. Render a record form
+
+`NowForm` loads a record's schema and data from the instance it runs on, and
+saves on submit.
+
+```tsx
+import { NowForm } from "@servicenow/nui-react";
+
+export default function UserForm({ sysId }: { sysId: string }) {
+	return <NowForm table="sys_user" sysId={sysId} />;
+}
+```

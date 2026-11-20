@@ -1,0 +1,33 @@
+{
+	"name": "@servicenow/ui-docs",
+	"version": "0.0.0",
+	"description": "Docs site for @servicenow/ui-react (Fumadocs POC).",
+	"license": "UNLICENSED",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"sync": "node scripts/sync-docs.mjs",
+		"dev": "pnpm run sync && next dev",
+		"build": "pnpm run sync && next build && node scripts/finalize-export.mjs",
+		"build:ci": "pnpm run build"
+	},
+	"dependencies": {
+		"@servicenow/ui-react": "workspace:*",
+		"fumadocs-core": "16.19.4",
+		"fumadocs-mdx": "15.6.3",
+		"fumadocs-ui": "npm:@fumadocs/base-ui@16.19.4",
+		"next": "16.4.6",
+		"react": "catalog:",
+		"react-dom": "catalog:"
+	},
+	"devDependencies": {
+		"@tailwindcss/postcss": "4.3.5",
+		"@types/mdx": "2.0.14",
+		"@types/node": "26.6.6",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"postcss": "catalog:",
+		"tailwindcss": "4.3.5",
+		"typescript": "catalog:"
+	}
+}

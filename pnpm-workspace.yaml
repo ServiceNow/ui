@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - examples/*
+  - apps/*
 
 # Shared dep versions referenced across the workspace via `catalog:`.
 # Bump once here, every consumer follows.
