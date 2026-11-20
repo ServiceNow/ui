@@ -20,7 +20,7 @@ describe("useFormContext", () => {
 	it("throws when used outside a FormContext.Provider", () => {
 		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 		expect(() => render(<Consumer />)).toThrow(
-			"[ui-components] useFormContext must be used inside <NowForm>.",
+			"[ui] useFormContext must be used inside <NowForm>.",
 		);
 		spy.mockRestore();
 	});

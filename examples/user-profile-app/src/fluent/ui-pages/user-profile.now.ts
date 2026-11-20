@@ -5,7 +5,7 @@ import userProfilePage from "../../client/index.html";
 UiPage({
 	$id: Now.ID["user-profile-page"],
 	endpoint: "x_snc_nsu_examples_user_profile.do",
-	description: "User profile demo for ui-components",
+	description: "User profile demo for ui",
 	category: "general",
 	html: userProfilePage,
 	direct: true,

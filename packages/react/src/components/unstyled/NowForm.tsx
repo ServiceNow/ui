@@ -1018,7 +1018,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	useEffect(() => {
 		if (!allowDangerousMarkup) return;
 		console.warn(
-			"[ui-components] <NowForm allowDangerousMarkup> is on: form/session/" +
+			"[ui] <NowForm allowDangerousMarkup> is on: form/session/" +
 				"server message text keeps any markup characters instead of having " +
 				"them stripped. This form only ever renders that text as plain, " +
 				"escaped React content, so it can't execute a script by itself — but " +
@@ -1086,7 +1086,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		if (selective) {
 			if (overrides.order.length === 0) {
 				console.warn(
-					"[ui-components] <NowForm selective> has no <NowField> children, so it renders no fields.",
+					"[ui] <NowForm selective> has no <NowField> children, so it renders no fields.",
 				);
 			}
 			const props = (schema.properties ?? {}) as Record<string, JSONSchema7>;
@@ -1099,7 +1099,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					const prop = props[name];
 					if (!prop) {
 						console.warn(
-							`[ui-components] <NowField name="${name}"> doesn't match any property on the JSON Schema. Skipping.`,
+							`[ui] <NowField name="${name}"> doesn't match any property on the JSON Schema. Skipping.`,
 						);
 						return null;
 					}
@@ -1331,10 +1331,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						},
 					});
 				} catch (onSuccessErr) {
-					console.error(
-						"[ui-components] <NowForm onSuccess> threw:",
-						onSuccessErr,
-					);
+					console.error("[ui] <NowForm onSuccess> threw:", onSuccessErr);
 				}
 				// The write looks like a success on the wire, so this caution
 				// banner (and whatever the rule said itself) is the only signal
@@ -1375,7 +1372,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						},
 					});
 				} catch (onErrorErr) {
-					console.error("[ui-components] <NowForm onError> threw:", onErrorErr);
+					console.error("[ui] <NowForm onError> threw:", onErrorErr);
 				}
 				// The outcome of the save, alongside whatever the rule said
 				// itself — unless `onError` took over presenting the failure.
@@ -1452,10 +1449,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						},
 					});
 				} catch (onSuccessErr) {
-					console.error(
-						"[ui-components] <NowForm onSuccess> threw:",
-						onSuccessErr,
-					);
+					console.error("[ui] <NowForm onSuccess> threw:", onSuccessErr);
 				}
 				if (!successDefaultPrevented) addSessionMessages(ruleMessages);
 			} catch (err) {
@@ -1470,7 +1464,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						},
 					});
 				} catch (onErrorErr) {
-					console.error("[ui-components] <NowForm onError> threw:", onErrorErr);
+					console.error("[ui] <NowForm onError> threw:", onErrorErr);
 				}
 				// Same banner the generic action runner would otherwise show for
 				// a thrown action — handled here instead so `onError`'s
@@ -1729,7 +1723,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		const prop = props[name];
 		if (!prop) {
 			console.warn(
-				`[ui-components] Section layout references "${name}" but it's not in the schema. Skipping.`,
+				`[ui] Section layout references "${name}" but it's not in the schema. Skipping.`,
 			);
 			return null;
 		}
@@ -2072,12 +2066,12 @@ function extractOverrides(children: ReactNode): {
 		if (!isNowField((child as ReactElement).type)) return;
 		const props = child.props as NowFieldProps;
 		if (!props.name) {
-			console.warn('[ui-components] <NowField> needs a "name" prop. Ignoring.');
+			console.warn('[ui] <NowField> needs a "name" prop. Ignoring.');
 			return;
 		}
 		if (props.name in byName) {
 			console.warn(
-				`[ui-components] Duplicate <NowField name="${props.name}">. Keeping the first.`,
+				`[ui] Duplicate <NowField name="${props.name}">. Keeping the first.`,
 			);
 			return;
 		}

@@ -30,9 +30,7 @@ export const FormContext = createContext<FormContextValue | null>(null);
 export function useFormContext(): FormContextValue {
 	const ctx = useContext(FormContext);
 	if (!ctx) {
-		throw new Error(
-			"[ui-components] useFormContext must be used inside <NowForm>.",
-		);
+		throw new Error("[ui] useFormContext must be used inside <NowForm>.");
 	}
 	return ctx;
 }

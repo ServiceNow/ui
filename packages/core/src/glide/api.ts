@@ -255,13 +255,13 @@ export async function fetchFormData(
 
 	if (body.errors?.length) {
 		throw new Error(
-			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
 	const formLayout = body.data?.GlideLayout_Query?.formLayout;
 	if (!formLayout) {
-		throw new Error("[ui-components] GraphQL response missing formLayout");
+		throw new Error("[ui] GraphQL response missing formLayout");
 	}
 	const dataLookupFields =
 		body.data?.GlideDataLookupQuery_Query?.dataLookup?.fields ?? [];
@@ -945,7 +945,7 @@ export async function fetchFormActions(
 	// Neither backend returned data — surface any error, else empty.
 	if (body.errors?.length) {
 		throw new Error(
-			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 	return EMPTY_ACTIONS;
@@ -1026,7 +1026,7 @@ export async function executeFormAction(
 		const message =
 			payload?.error?.message ??
 			(typeof payload?.error === "string" ? payload.error : "UI action failed");
-		throw new Error(`[ui-components] ${message}`);
+		throw new Error(`[ui] ${message}`);
 	}
 	return (payload as ExecuteFormActionResult | undefined) ?? {};
 }
@@ -1178,13 +1178,13 @@ export async function fetchRecordList(
 
 	if (body.errors?.length) {
 		throw new Error(
-			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
 	const layout = body.data?.GlideListLayout_Query?.getListLayout;
 	if (!layout) {
-		throw new Error("[ui-components] GraphQL response missing getListLayout");
+		throw new Error("[ui] GraphQL response missing getListLayout");
 	}
 
 	const rows = layout.layoutQuery?.queryRows ?? [];
@@ -1358,7 +1358,7 @@ export async function fetchAvailableColumns(
 	const body: GraphQLFieldNameListResponse = response?.data ?? response;
 	if (body.errors?.length) {
 		throw new Error(
-			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
@@ -1488,15 +1488,13 @@ export async function fetchReferenceData(
 
 	if (body.errors?.length) {
 		throw new Error(
-			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 
 	const retriever = body.data?.GlideLayout_Query?.referenceDataRetriever;
 	if (!retriever) {
-		throw new Error(
-			"[ui-components] GraphQL response missing referenceDataRetriever",
-		);
+		throw new Error("[ui] GraphQL response missing referenceDataRetriever");
 	}
 	return retriever;
 }
@@ -1750,7 +1748,7 @@ ${selections}
 	const body: GraphQLChoiceDataBatchResponse = response?.data ?? response;
 	if (body.errors?.length) {
 		throw new Error(
-			`[ui-components] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
+			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 	const layer = body.data?.GlideLayout_Query ?? {};

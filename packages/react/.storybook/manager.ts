@@ -4,7 +4,7 @@ import { create } from "storybook/theming";
 const theme = create({
 	base: "light",
 	brandTitle: "UI Components",
-	brandUrl: "https://github.com/ServiceNow/ui-components",
+	brandUrl: "https://github.com/ServiceNow/ui",
 	brandImage: "logo.png",
 });
 

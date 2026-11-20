@@ -410,7 +410,7 @@ export function useFormMessages(
 			warned.current.add(message.id);
 			const from = message.operation ? ` from ${message.operation}` : "";
 			console.warn(
-				`[ui-components] A "${message.bucket}" message${from} asked for the "${wantedPlacement(message, displayOptions)}" placement and has nowhere to render — no <FormMessages> offers any of ${FALLBACK[message.bucket].join(", ")}.`,
+				`[ui] A "${message.bucket}" message${from} asked for the "${wantedPlacement(message, displayOptions)}" placement and has nowhere to render — no <FormMessages> offers any of ${FALLBACK[message.bucket].join(", ")}.`,
 			);
 		}
 	}, [state, displayOptions, registered, dismissed]);
