@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import type { Plugin } from "esbuild";
 import postcss from "postcss";
@@ -110,6 +116,11 @@ const unstyledEntries = Object.fromEntries(
 
 const shared = {
 	format: ["esm"] as ["esm"],
+	// Mark every module as a React Client Component boundary, so the components
+	// work when imported from a React Server Component (e.g. a Next.js App Router
+	// page). Without it, hooks and createContext fail at build time there.
+	// Bundlers without RSC support ignore the directive.
+	banner: { js: '"use client";' },
 	splitting: false,
 	dts: true,
 	sourcemap: true,
@@ -136,6 +147,12 @@ const shared = {
 		/^@radix-ui\//,
 	],
 };
+
+// Clean dist/ once, before any of the builds below start. tsup's own `clean`
+// option can't be used here: a config with `clean: true` also deletes every
+// *.d.ts in dist/ when its declaration build starts, which wipes declarations
+// another config has already written.
+rmSync(resolve("dist"), { recursive: true, force: true });
 
 export default defineConfig([
 	// ── Styled build ────────────────────────────────────────────────
@@ -165,11 +182,10 @@ export default defineConfig([
 			"hooks/useGlideSubmit": "src/hooks/useGlideSubmit.ts",
 			"hooks/useReferenceLookup": "src/hooks/useReferenceLookup.ts",
 
-			// Utilities
-			cx: "src/lib/cx.ts",
+			// Utilities (cx is built separately, without "use client"; see below)
 			icons: "src/icons.ts",
 		},
-		clean: true,
+		clean: false,
 		esbuildPlugins: [processCss, rewriteToStyled],
 	},
 
@@ -186,6 +202,17 @@ export default defineConfig([
 			"unstyled/NowField": "src/components/unstyled/NowField.tsx",
 			"unstyled/NowList": "src/components/unstyled/NowList.tsx",
 		},
+		clean: false,
+		esbuildPlugins: [],
+	},
+
+	// ── Server-safe utilities ───────────────────────────────────────
+	// No "use client" banner: cx is a plain function, and a server component
+	// must be able to call it rather than receive a client reference.
+	{
+		...shared,
+		banner: {},
+		entry: { cx: "src/lib/cx.ts" },
 		clean: false,
 		esbuildPlugins: [],
 	},

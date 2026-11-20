@@ -3,6 +3,15 @@
 	"version": "0.0.2",
 	"description": "Adapter-neutral primitives for @servicenow/nui — JSON Schema widget resolution, helpers, and walker.",
 	"license": "UNLICENSED",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ServiceNow/ui.git",
+		"directory": "packages/core"
+	},
+	"homepage": "https://github.com/ServiceNow/ui/tree/master/packages/core#readme",
+	"bugs": {
+		"url": "https://github.com/ServiceNow/ui/issues"
+	},
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -44,5 +53,8 @@
 		"typedoc": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "4.1.9"
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }

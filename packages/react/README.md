@@ -9,7 +9,7 @@ primitives they're built from.
 npm install @servicenow/nui-react
 ```
 
-Requires React 18 or 19.
+Requires React 19.
 
 ## Use
 
@@ -23,6 +23,11 @@ import { NowForm } from "@servicenow/nui-react";
 
 Styles come with the component. Importing from the package entry (or from a
 component's subpath) pulls in that component's CSS as a side effect.
+
+Every module except `@servicenow/nui-react/cx` is marked `"use client"`, so the
+components can be rendered from React Server Components (for example, a Next.js App
+Router page). Server code that calls a schema helper such as `labelOf` should import it
+from `@servicenow/nui-core`, not from this package.
 
 ## Documentation
 
@@ -46,6 +51,10 @@ Components are individually importable, so you only pay for what you render:
 import { Button } from "@servicenow/nui-react/Button";
 import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
 ```
+
+Prefer these subpath imports in apps that care about bundle size. The package entry
+(`@servicenow/nui-react`) is a single module that pulls in every component and all of
+their CSS, whichever ones you use.
 
 Every component also has an unstyled twin, for apps that bring their own CSS:
 

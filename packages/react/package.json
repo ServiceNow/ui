@@ -3,6 +3,15 @@
 	"version": "0.0.2",
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "UNLICENSED",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ServiceNow/ui.git",
+		"directory": "packages/react"
+	},
+	"homepage": "https://github.com/ServiceNow/ui/tree/master/packages/react#readme",
+	"bugs": {
+		"url": "https://github.com/ServiceNow/ui/issues"
+	},
 	"type": "module",
 	"exports": {
 		".": {
@@ -72,9 +81,8 @@
 		"@radix-ui/react-toggle": "1.1.11",
 		"@radix-ui/react-toggle-group": "1.1.12",
 		"@radix-ui/react-tooltip": "1.2.9",
-		"@servicenow/nui-core": "workspace:*",
-		"@types/json-schema": "catalog:",
-		"@types/react": "catalog:"
+		"@servicenow/nui-core": "workspace:^",
+		"@types/json-schema": "catalog:"
 	},
 	"devDependencies": {
 		"@storybook/addon-docs": "catalog:",
@@ -83,6 +91,7 @@
 		"@testing-library/jest-dom": "catalog:",
 		"@testing-library/react": "catalog:",
 		"@testing-library/user-event": "catalog:",
+		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
 		"@vitest/browser": "catalog:",
 		"@vitest/browser-playwright": "catalog:",
@@ -101,7 +110,16 @@
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
+		"@types/react": "^19.0.0",
 		"react": "^19.0.0",
 		"react-dom": "^19.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@types/react": {
+			"optional": true
+		}
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }
