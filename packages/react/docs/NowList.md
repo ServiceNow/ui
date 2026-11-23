@@ -1,8 +1,9 @@
 # NowList
 
-`NowList` is a record list styled like the ServiceNow Workspace list. It renders a `<table>`
-inside a `div.ds-list` root, with a toolbar, a per-column filter row and, in
-table mode, a pager.
+`NowList` is a record list styled like the ServiceNow Workspace list, with a toolbar, a per-column
+filter row and, in table mode, a pager.
+
+It renders a `<table>` inside a `div.ds-list` root.
 
 ```ts
 import { NowList } from "@servicenow/ui-react/NowList";
