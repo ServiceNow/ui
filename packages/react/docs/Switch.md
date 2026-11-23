@@ -1,6 +1,8 @@
 # Switch
 
-Wraps Radix `Switch.Root` and renders `<button role="switch">` with a sliding thumb, for a setting that takes effect immediately.
+An on/off control for a setting that takes effect immediately.
+
+Wraps Radix `Switch.Root` and renders `<button role="switch">` with a sliding thumb.
 
 ```ts
 import { Switch } from "@servicenow/ui-react/Switch";

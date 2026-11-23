@@ -1,6 +1,8 @@
 # Slider
 
-Wraps Radix `Slider.Root`. Renders a `<span class="ds-slider">` track with one `<span role="slider">` thumb per value, for picking a number or a range.
+A track-and-thumb control for picking a number or a range.
+
+Wraps Radix `Slider.Root`. Renders a `<span class="ds-slider">` track with one `<span role="slider">` thumb per value.
 
 ```ts
 import { Slider } from "@servicenow/ui-react/Slider";

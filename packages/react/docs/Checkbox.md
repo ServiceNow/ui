@@ -1,6 +1,8 @@
 # Checkbox
 
-Wraps Radix `Checkbox.Root` and renders `<button role="checkbox">`, with an optional built-in `<label>`.
+A box the user checks to turn one option on or off, with an optional built-in label.
+
+Wraps Radix `Checkbox.Root` and renders `<button role="checkbox">`, with an optional `<label>`.
 
 ```ts
 import { Checkbox } from "@servicenow/ui-react/Checkbox";

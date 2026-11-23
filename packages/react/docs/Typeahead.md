@@ -1,6 +1,8 @@
 # Typeahead
 
-A single-select combobox for large, server-side lists. It renders an `<input role="combobox">` and a `role="listbox"` panel, and you supply the options.
+A single-select combobox for server-side lists: the user types, and you supply the matching options.
+
+It renders an `<input role="combobox">` and a `role="listbox"` panel.
 
 ```ts
 import {

@@ -1,6 +1,8 @@
 # Separator
 
-A rule between groups of content. Wraps the Radix `Separator` primitive and renders a `<div class="ds-separator">`, 1 px thick.
+A rule between groups of content.
+
+Wraps the Radix `Separator` primitive and renders a `<div class="ds-separator">`, 1 px thick.
 
 ```ts
 import { Separator } from "@servicenow/ui-react/Separator";

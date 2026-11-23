@@ -1,6 +1,8 @@
 # Dialog
 
-A modal panel over the page, for a focused task. Wraps Radix `Dialog` and renders `<div role="dialog">` in a portal over a dimmed overlay.
+A modal panel over the page, for a focused task.
+
+Wraps Radix `Dialog` and renders `<div role="dialog">` in a portal over a dimmed overlay.
 
 ```ts
 import {

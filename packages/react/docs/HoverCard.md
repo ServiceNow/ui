@@ -1,6 +1,8 @@
 # HoverCard
 
-A preview card that appears on hover or focus of a link. Wraps Radix `HoverCard`. The trigger renders `<a>` and the card renders in a portal.
+A preview card that appears on hover or focus of a link.
+
+Wraps Radix `HoverCard`. The trigger renders `<a>` and the card renders in a portal.
 
 ```ts
 import {

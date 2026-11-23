@@ -1,6 +1,8 @@
 # Tooltip
 
-A label that appears on hover or focus. Wraps Radix `Tooltip`. The content renders in a portal with a visually hidden `role="tooltip"` copy of the text. While the tooltip is open, the trigger gets `aria-describedby`.
+A label that appears on hover or focus.
+
+Wraps Radix `Tooltip`. The content renders in a portal with a visually hidden `role="tooltip"` copy of the text. While the tooltip is open, the trigger gets `aria-describedby`.
 
 ```ts
 import {

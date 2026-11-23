@@ -1,6 +1,8 @@
 # Avatar
 
-A person's picture, with initials or an icon as the fallback. Wraps Radix `Avatar.Root` and renders a `<span>`.
+A person's picture, with initials or an icon as the fallback.
+
+Wraps Radix `Avatar.Root` and renders a `<span>`.
 
 ```ts
 import { Avatar } from "@servicenow/ui-react/Avatar";

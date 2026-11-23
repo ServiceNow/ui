@@ -1,6 +1,8 @@
 # ContextMenu
 
-A menu opened by right-click, or by a long press on touch, on a target region. Wraps Radix `ContextMenu`. The trigger renders a `<span>` and the content renders in a portal.
+A menu opened by right-click, or by a long press on touch, on a target region.
+
+Wraps Radix `ContextMenu`. The trigger renders a `<span>` and the content renders in a portal.
 
 ```ts
 import {

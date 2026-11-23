@@ -1,6 +1,8 @@
 # NotificationMessage
 
-A message the user did not ask for: what the server said, what a rule decided, what went wrong. `NotificationMessage` renders a `<div>` with `role="alert"` or `role="status"` chosen by its `level`. `NotificationStack` groups messages inline or as toasts.
+A message the user did not ask for: what the server said, what a rule decided, what went wrong. `NotificationStack` groups messages inline or as toasts.
+
+`NotificationMessage` renders a `<div>` with `role="alert"` or `role="status"`, chosen by its `level`.
 
 ```ts
 import {

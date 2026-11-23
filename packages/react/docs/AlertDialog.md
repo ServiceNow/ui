@@ -1,6 +1,8 @@
 # AlertDialog
 
-A modal that interrupts to confirm something consequential. Wraps Radix `AlertDialog` and renders `<div role="alertdialog">` in a portal over a dimmed overlay.
+A modal that interrupts to confirm something consequential.
+
+Wraps Radix `AlertDialog` and renders `<div role="alertdialog">` in a portal over a dimmed overlay.
 
 ```ts
 import {

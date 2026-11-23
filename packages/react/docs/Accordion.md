@@ -1,6 +1,8 @@
 # Accordion
 
-Stacked sections that expand and collapse. Wraps the Radix `Accordion` primitive. The root renders a `<div class="ds-accordion">`, and each trigger renders inside an `<h3>` header.
+Stacked sections that expand and collapse.
+
+Wraps the Radix `Accordion` primitive. The root renders a `<div class="ds-accordion">`, and each trigger renders inside an `<h3>` header.
 
 ```ts
 import {

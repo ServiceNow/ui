@@ -1,5 +1,7 @@
 # Select
 
+A dropdown for picking one value from a list of options.
+
 Wraps Radix `Select` as a set of parts. The trigger renders `<button role="combobox">` and the list renders `role="listbox"` in a portal.
 
 ```ts

@@ -1,6 +1,8 @@
 # Input
 
-A native `<input>` with a size scale, error styling, and optional icons, plus the `Field` wrapper that adds a label, hint, and error message.
+A text field with a size scale, error styling, and optional icons, plus the `Field` wrapper that adds a label, hint, and error message.
+
+`Input` renders a native `<input>`.
 
 ```ts
 import { Field, Input } from "@servicenow/ui-react/Input";

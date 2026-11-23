@@ -1,6 +1,8 @@
 # Textarea
 
-Renders a native `<textarea class="ds-textarea">` with error styling and optional wiring from a surrounding `<NowForm>` field.
+A multi-line text field with error styling. Inside a [NowForm](./NowForm.md) field, it picks up the field's id and `aria-*` wiring.
+
+Renders a native `<textarea class="ds-textarea">`.
 
 ```ts
 import { Textarea } from "@servicenow/ui-react/Textarea";

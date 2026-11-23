@@ -1,6 +1,8 @@
 # RadioGroup
 
-Wraps Radix `RadioGroup` and renders `<div role="radiogroup">` containing `<button role="radio">` items, all visible at once.
+A set of options where the user picks one, with every option visible at once.
+
+Wraps Radix `RadioGroup` and renders `<div role="radiogroup">` containing `<button role="radio">` items.
 
 ```ts
 import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react/RadioGroup";

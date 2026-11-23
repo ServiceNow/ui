@@ -1,5 +1,7 @@
 # Toggle
 
+A button that stays pressed or unpressed, alone or in a group.
+
 Wraps Radix `Toggle` and `ToggleGroup`. `Toggle` renders `<button aria-pressed>`, and `ToggleGroup` renders a `role="group"` of toggle buttons.
 
 ```ts

@@ -1,6 +1,8 @@
 # Popover
 
-A non-modal panel anchored to a trigger, for interactive content. Wraps Radix `Popover` and renders `<div role="dialog">` in a portal.
+A non-modal panel anchored to a trigger, for interactive content.
+
+Wraps Radix `Popover` and renders `<div role="dialog">` in a portal.
 
 ```ts
 import {

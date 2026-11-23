@@ -1,6 +1,8 @@
 # Progress
 
-A horizontal bar showing how far along something is. Wraps Radix `Progress.Root` and renders `<div role="progressbar">`.
+A horizontal bar showing how far along something is.
+
+Wraps Radix `Progress.Root` and renders `<div role="progressbar">`.
 
 ```ts
 import { Progress } from "@servicenow/ui-react/Progress";

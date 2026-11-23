@@ -1,6 +1,8 @@
 # Badge
 
-A small inline label for status, counts, or categories. Renders a `<span>`.
+An inline label for status, counts, or categories.
+
+Renders a `<span>`.
 
 ```ts
 import { Badge } from "@servicenow/ui-react/Badge";

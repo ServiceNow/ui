@@ -1,6 +1,8 @@
 # NavigationMenu
 
-A navigation bar whose items can open panels of links. Wraps the Radix `NavigationMenu` primitive and renders a `<nav>` containing a `<ul>` of items.
+A navigation bar whose items can open panels of links.
+
+Wraps the Radix `NavigationMenu` primitive and renders a `<nav>` containing a `<ul>` of items.
 
 ```ts
 import {

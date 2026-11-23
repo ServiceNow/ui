@@ -1,6 +1,8 @@
 # DropdownMenu
 
-A menu of commands anchored to a button. Wraps Radix `DropdownMenu`. The trigger gets `aria-haspopup="menu"` and the content renders in a portal as `role="menu"`.
+A menu of commands anchored to a button.
+
+Wraps Radix `DropdownMenu`. The trigger gets `aria-haspopup="menu"` and the content renders in a portal as `role="menu"`.
 
 ```ts
 import {

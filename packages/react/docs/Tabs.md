@@ -1,6 +1,8 @@
 # Tabs
 
-Alternative views of the same subject, one visible at a time. Wraps the Radix `Tabs` primitive. `TabsList` renders `role="tablist"`, each `TabsTrigger` a `<button role="tab">`, and each `TabsContent` a `<div role="tabpanel">`.
+Alternative views of the same subject, one visible at a time.
+
+Wraps the Radix `Tabs` primitive. `TabsList` renders `role="tablist"`, each `TabsTrigger` a `<button role="tab">`, and each `TabsContent` a `<div role="tabpanel">`.
 
 ```ts
 import {

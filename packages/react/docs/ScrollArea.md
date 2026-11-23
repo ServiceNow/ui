@@ -1,6 +1,8 @@
 # ScrollArea
 
-A scrollable region with styled scrollbars. Wraps the Radix `ScrollArea` primitive and renders a root `<div>` holding a scrolling viewport, a vertical and a horizontal scrollbar, and a corner.
+A scrollable region with styled scrollbars.
+
+Wraps the Radix `ScrollArea` primitive and renders a root `<div>` holding a scrolling viewport, a vertical and a horizontal scrollbar, and a corner.
 
 ```ts
 import { ScrollArea } from "@servicenow/ui-react/ScrollArea";
