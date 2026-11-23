@@ -77,7 +77,7 @@ _`Checkbox` exports no additional types._
 
 Pass `checked` plus `onCheckedChange` to control the box. Pass `defaultChecked` to let it manage its own state.
 
-`checked` accepts `true`, `false`, or `"indeterminate"`. `onCheckedChange` receives `boolean | "indeterminate"`, so narrow it before storing a boolean:
+`checked` accepts `true`, `false`, or `"indeterminate"`. `onCheckedChange` receives `boolean | "indeterminate"`. Narrow it before storing a boolean:
 
 ```tsx
 <Checkbox
@@ -88,7 +88,7 @@ Pass `checked` plus `onCheckedChange` to control the box. Pass `defaultChecked` 
 
 ## Indeterminate state
 
-`"indeterminate"` is a display state. The button sets `aria-checked="mixed"` and the indicator shows a dash. A click on an indeterminate box moves it to checked, so `onCheckedChange` receives `true`. You own the tri-state logic:
+`"indeterminate"` is a display state. The button sets `aria-checked="mixed"` and the indicator shows a dash. A click on an indeterminate box moves it to checked. `onCheckedChange` receives `true`. You own the tri-state logic:
 
 ```tsx
 const all = rows.every((r) => r.selected);
@@ -101,7 +101,7 @@ const some = rows.some((r) => r.selected);
 />;
 ```
 
-The dash icon follows the `checked` prop only. With `defaultChecked="indeterminate"` the button reports `mixed`, but the indicator shows a check icon. Control `checked` if you need the dash.
+The dash icon follows the `checked` prop only. With `defaultChecked="indeterminate"` the button reports `mixed`. The indicator shows a check icon. Control `checked` if you need the dash.
 
 ## Labels
 
@@ -119,13 +119,13 @@ If the text lives elsewhere, omit `label` and name the control yourself:
 The control is a `<button type="button">`. If it sits inside a `<form>`, or you pass `form`, Radix also renders a hidden `<input type="checkbox">` that carries `name`, `value`, `required`, and `disabled`.
 
 - A checked box submits `name=value`. `value` defaults to `"on"`. An unchecked or indeterminate box submits nothing.
-- Without `name`, nothing is submitted.
+- Without `name`, the form submits nothing.
 - A form `reset` sets the box back to its first-render state. A controlled box calls `onCheckedChange` with that value.
 - `required` sets `aria-required` on the button and goes to the hidden input.
 
 ## Accessibility
 
 - Every checkbox needs a name: `label`, or `aria-label` / `aria-labelledby` on the bare control. A bare control with no name has no accessible label.
-- Keyboard: `Space` toggles the box. `Enter` does nothing, so it never submits the surrounding form.
-- Group related checkboxes in a `<fieldset>` with a `<legend>`, so the group's purpose is announced once.
-- With `disabled`, the button is natively disabled and the label row gets `data-disabled`.
+- Keyboard: `Space` toggles the box. `Enter` does nothing and never submits the surrounding form.
+- Group related checkboxes in a `<fieldset>` with a `<legend>`, which names the group once.
+- With `disabled`, the button gets the native `disabled` attribute, and the label row gets `data-disabled`.

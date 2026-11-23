@@ -69,7 +69,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLSpanElement>` (from `@types
 
 ## Rendering and sizes
 
-`Badge` renders `<span class="ds-badge ds-badge--{tone} ds-badge--{size}">`. `className` and rest props go on that span. `BadgeProps` does not declare `ref`, so TypeScript rejects it. To measure a badge, wrap it in an element you own.
+`Badge` renders `<span class="ds-badge ds-badge--{tone} ds-badge--{size}">`. `className` and rest props go on that span. `BadgeProps` does not declare `ref`; TypeScript rejects it. To measure a badge, wrap it in an element you own.
 
 With `dot`, a `<span class="ds-badge__dot" aria-hidden>` (a 6px circle in `currentColor`) comes before the children.
 
@@ -86,11 +86,11 @@ With `dot`, a `<span class="ds-badge__dot" aria-hidden>` (a 6px circle in `curre
 
 ## Accessibility
 
-`Badge` has no ARIA role, so screen readers read its text inline with the surrounding content.
+`Badge` sets no ARIA role. Its text sits inline with the surrounding content.
 
-- `dot` is hidden from assistive technology. The label must carry the meaning: `<Badge tone="negative" dot>Breached</Badge>` exposes the text "Breached". A badge with only a dot exposes no text.
+- `dot` sets `aria-hidden`. The label must carry the meaning: `<Badge tone="negative" dot>Breached</Badge>` exposes the text "Breached". A badge with only a dot exposes no text.
 - Color alone is not a status. `tone` reinforces the label and never replaces it.
-- If a badge value changes because of something the user did elsewhere, put the badge inside a live region so the change is announced.
+- If a badge value changes because of something the user did elsewhere, put the badge inside a live region (an element with `role="status"`, for example).
 
 ```tsx
 <span aria-live="polite">

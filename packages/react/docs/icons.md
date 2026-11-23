@@ -52,9 +52,9 @@ export default function Example() {
 
 This entry re-exports every icon in [Radix Icons](https://www.radix-ui.com/icons). Each name is PascalCase and ends in `Icon`. The entry adds no icons of its own.
 
-Names follow the icon gallery: `magnifying-glass` there is `MagnifyingGlassIcon` here. Some carry a number (`Pencil1Icon`, `Cross2Icon`). A wrong name is a type error, so check the gallery or let your editor complete the import.
+Names follow the icon gallery: `magnifying-glass` there is `MagnifyingGlassIcon` here. Several names end in a number (`Pencil1Icon`, `Cross2Icon`). A wrong name is a type error, so check the gallery or let your editor complete the import.
 
-Common ones:
+Icons for common actions:
 
 | For | Icon |
 | --- | --- |
@@ -84,8 +84,8 @@ Common ones:
 Each icon is a `forwardRef` component that renders an `<svg>`.
 
 - The default size is `width="15" height="15"`. Set `width` and `height` to resize it.
-- The default `color` prop is `"currentColor"`, applied as the path `fill`. The icon follows the surrounding text color.
-- Other SVG attributes (`className`, `style`, `aria-*`) are spread onto the `<svg>`, and `ref` reaches it. `children` is not allowed.
+- The default `color` prop is `"currentColor"`, which the icon sets as the path `fill`. The icon follows the surrounding text color.
+- The icon spreads other SVG attributes (`className`, `style`, `aria-*`) onto the `<svg>`, and `ref` reaches it. The type sets `children` to `never`.
 - `color` sets the path `fill`. To tint an icon with CSS `color`, leave `color` at its `"currentColor"` default.
 
 ## Accessibility

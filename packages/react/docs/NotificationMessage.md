@@ -106,7 +106,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 Notes on props:
 
 - `className` and any other `HTMLAttributes<HTMLDivElement>` prop go on the root `<div>`. Event handlers you pass for `onMouseEnter`, `onMouseLeave`, `onFocus` and `onBlur` run in addition to the pause logic.
-- The remaining props spread onto the root after `role` and `data-paused`, so a `role` you pass replaces the level's role. Don't override it unless you mean to change how the message is announced.
+- The component spreads the remaining props onto the root after `role` and `data-paused`. A `role` you pass replaces the level's role. Don't override it unless you want a different live-region behavior.
 - `NotificationStack` forwards `className` and other div props the same way. It renders no role of its own.
 
 ## Types
@@ -129,7 +129,7 @@ Notes on props:
 | `caution` | warning (triangle) | `status` | Something succeeded with caveats. |
 | `negative` | cross (circle) | `alert` | A failure the user is waiting on. |
 
-The root element also gets `ds-notification--{level}`. The icon is decorative (`aria-hidden`), so the text must carry the meaning without the color or icon.
+The root element also gets `ds-notification--{level}`. The icon is decorative (`aria-hidden`). The text must carry the meaning without the color or icon.
 
 ## Content
 
@@ -147,9 +147,11 @@ The root element also gets `ds-notification--{level}`. The icon is decorative (`
 | `"inline"` | A column in normal flow. Messages take space and push content down. | A form's validation summary, a panel's status (a banner). |
 | `"toast"` | A `position: fixed` group at the top center of the viewport, portaled to `<body>`. | Transient notices that shouldn't move the page. |
 
-A toast stack is at most `32rem` wide (less on narrow viewports). Its cards overlap in one grid cell. The last child is in front, and the second to last is offset and scaled down. Every earlier child shares the third offset. When the front card is removed, the next one comes forward.
+A toast stack is at most `32rem` wide (less on narrow viewports). Its cards overlap in one grid cell.
 
-**Order the children oldest-first.** CSS computes depth from the end of the list, so the last child is the front card.
+CSS puts the last child in front, offsets the second to last and scales it down, and gives every earlier child the third offset. When you remove the front card, the next one comes forward.
+
+**Order the children oldest-first.** CSS computes depth from the end of the list. The last child is the front card.
 
 A stack of many simultaneous messages reads better inline than as a toast, because the cards behind the front one show only a sliver. During server-side rendering a `"toast"` stack renders in place, because there is no `<body>` to portal into.
 
@@ -166,13 +168,13 @@ Passing `onDismiss` renders the close button. The component reports the click an
 </NotificationMessage>
 ```
 
-If the user shouldn't be able to close a message, omit `onDismiss`. A blocking condition is the clear case: hiding "3 mandatory fields are not filled in" removes the explanation while the save is still blocked.
+If the user shouldn't be able to close a message, omit `onDismiss`. A blocking condition is the clear case: hiding "3 mandatory fields are not filled in" removes the explanation while the form still blocks the save.
 
 ## Auto-dismiss
 
-`autoDismiss={ms}` calls `onDismiss` after `ms` milliseconds and shows a bar that shrinks along the bottom edge. It does nothing without `onDismiss`, and it is off by default.
+`autoDismiss={ms}` calls `onDismiss` after `ms` milliseconds and shows a bar that shrinks along the bottom edge. It is off by default and does nothing without `onDismiss`.
 
-The countdown pauses while the pointer is over the message or focus is inside it. When it resumes, it finishes the time that was left instead of restarting. The timer only calls `onDismiss`; you still remove the message.
+The countdown pauses while the pointer is over the message or focus is inside it. When it resumes, it finishes the time that was left instead of restarting. The timer only calls `onDismiss`. You still remove the message.
 
 ```tsx
 <NotificationMessage level="neutral" autoDismiss={5000} onDismiss={() => close(id)}>
@@ -189,11 +191,11 @@ The role comes from `level`:
 - `negative` renders `role="alert"`, which interrupts the screen reader.
 - `caution` and `neutral` render `role="status"`, which waits for a gap in speech.
 
-The component sets no `aria-live`, `aria-atomic` or focus handling beyond those roles. It never moves focus. A card with `role="alert"` or `role="status"` is a live region, so mount each notification once. A new `key` with the same text is a new element and can be announced again.
+The component sets no `aria-live`, `aria-atomic` or focus handling beyond those roles. It never moves focus. A card with `role="alert"` or `role="status"` is a live region. Mount each notification once. A new `key` with the same text creates a new element, and the live region can announce it again.
 
 The close button is a real `<button type="button">` with `aria-label="Dismiss message"`. Set `dismissLabel` when several stacks share a page and the label must say which one it closes. The timer bar is `aria-hidden`.
 
 ## Caveats
 
 - **`role` can be overridden.** A `role` prop replaces the level-derived role. The color and icon still follow `level`.
-- **Changing `autoDismiss` mid-countdown only restarts the bar.** The bar restarts, and the pending timeout keeps its original deadline. The new duration applies after the next pause and resume, or on a new mount. Give the message a new `key` to restart both.
+- **Changing `autoDismiss` mid-countdown only restarts the bar.** The bar restarts. The pending timeout keeps its original deadline. The new duration applies after the next pause and resume, or on a new mount. Give the message a new `key` to restart both.

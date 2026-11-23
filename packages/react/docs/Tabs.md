@@ -17,10 +17,10 @@ import {
 
 - Peer views of one record: Details, Work notes, Related records.
 
-If the sections aren't alternatives and the user may want several open, use an
-[Accordion](./Accordion.md). Don't use tabs for steps in a sequence, because
-tabs let users open panels in any order. With many tabs, a [Select](./Select.md)
-or side navigation scans better.
+If the user may want several sections open at once, use an
+[Accordion](./Accordion.md). Tabs let users open panels in any order, which
+suits peer views and not steps in a sequence. If the tabs no longer fit in one
+row, use a [Select](./Select.md) or side navigation.
 
 ## Basic usage
 
@@ -122,11 +122,11 @@ Each `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
 from `onValueChange(value: string)`. If you omit it, the tabs are uncontrolled
 and start at `defaultValue`.
 
-With neither `value` nor `defaultValue`, no tab is selected and no panel shows.
+With neither `value` nor `defaultValue`, Radix selects no tab and shows no panel.
 Always set one.
 
-Control the value when the tab belongs in the URL, so a link can open a specific
-tab and a reload keeps it:
+If the tab belongs in the URL, control the value. A link can then open a specific
+tab, and a reload keeps it:
 
 ```tsx
 <Tabs value={tab} onValueChange={(next) => setSearchParams({ tab: next })}>
@@ -140,15 +140,15 @@ tab and a reload keeps it:
 | `activationMode` | `"automatic"`, `"manual"` | `"automatic"` | `"automatic"` selects a tab when it receives focus. `"manual"` moves focus only, and `Enter` or `Space` selects. |
 | `dir` | `"ltr"`, `"rtl"` | inherited | Reverses the left and right arrows for `"rtl"`. |
 
-Use `activationMode="manual"` when selecting a tab is expensive (a network fetch),
-so arrow-key browsing doesn't trigger it for each tab.
+If selecting a tab is expensive (a network fetch), use `activationMode="manual"`.
+Arrow keys then move focus without selecting a tab.
 
 A click selects on `mousedown`, not `click`.
 
 ## Mounting behavior
 
-`TabsContent` unmounts an inactive panel (the `<div>` is removed from the DOM), so
-its state resets when the user returns. To keep an in-progress form or a
+`TabsContent` unmounts an inactive panel, and Radix removes its `<div>` from the DOM.
+Its state resets when the user returns. To keep an in-progress form or a
 scroll position, set `forceMount` and hide the inactive panel yourself:
 
 ```tsx
@@ -182,7 +182,7 @@ Set `loop={false}` on `TabsList` to stop wrapping.
 
 ## Caveats
 
-- The tab panel has `tabIndex={0}` so keyboard users can reach it, but
+- The tab panel has `tabIndex={0}`, so keyboard users can reach it.
   `ds-tabs-content` sets `outline: none` and defines no focus style. A focused
   panel shows no ring. If you need one, add a `:focus-visible` rule for
   `.ds-tabs-content`.
