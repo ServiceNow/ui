@@ -8,7 +8,7 @@ import {
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { getMDXComponents } from "@/components/mdx";
+import { DocsLink, getMDXComponents } from "@/components/mdx";
 import { source } from "@/lib/source";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -39,7 +39,7 @@ export default async function Page(props: Props) {
 			<DocsBody>
 				<MDX
 					components={getMDXComponents({
-						a: createRelativeLink(source, page),
+						a: createRelativeLink(source, page, DocsLink),
 					})}
 				/>
 			</DocsBody>
