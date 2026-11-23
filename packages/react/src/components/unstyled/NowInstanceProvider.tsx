@@ -21,8 +21,11 @@ import {
 const InstanceContext = createContext<InstanceOptions | undefined>(undefined);
 
 /**
- * The instance configuration for the calling component. Returns `undefined`
- * when no provider is present. Referentially stable for dependency lists.
+ * The instance configuration from the nearest `<NowInstanceProvider>`, or
+ * `undefined` when there is none. The object is the provider's memoized
+ * copy, not the `instance` prop itself: its auth hooks delegate to the latest
+ * prop's hooks. Its identity stays the same across re-renders until the
+ * provider's instance changes, so it is safe in dependency lists.
  */
 export function useInstanceOptions(): InstanceOptions | undefined {
 	return useContext(InstanceContext);
@@ -30,8 +33,12 @@ export function useInstanceOptions(): InstanceOptions | undefined {
 
 export type NowInstanceProviderProps = {
 	/**
-	 * Instance configuration for this subtree. Inline objects and closures
-	 * are safe — identity changes don't trigger refetches.
+	 * Instance configuration for this subtree. It replaces any outer
+	 * provider's configuration. An inline object and inline auth closures are
+	 * safe: consumers refetch only when `baseUrl` or `withCredentials` changes
+	 * value, `httpClient` changes identity, or an auth hook is added or
+	 * removed. Set `baseUrl` (`""` for same origin); without it every request
+	 * throws a `TypeError`.
 	 */
 	instance: InstanceOptions;
 	children: ReactNode;

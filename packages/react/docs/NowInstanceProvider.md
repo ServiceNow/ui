@@ -1,6 +1,8 @@
 # NowInstanceProvider
 
-Configure which ServiceNow instance a subtree of components talks to.
+Sets which ServiceNow instance, auth and transport the components and hooks in a
+subtree use. The provider is a React context provider: it renders only its
+children and adds no DOM.
 
 ```ts
 import { NowInstanceProvider } from "@servicenow/ui-react";
@@ -8,13 +10,15 @@ import { NowInstanceProvider } from "@servicenow/ui-react";
 
 ## When to use
 
-- To connect to a different ServiceNow instance than the default (same-origin).
-- To manage multiple instances on one page.
-- To override authentication or transport for a specific component tree.
+- To connect to an instance on a different origin than the page.
+- To use token auth (an `Authorization` header) instead of the page's session.
+- To show data from more than one instance on one page.
+- To supply a custom HTTP client for a subtree.
 
-By default, components connect to the same origin with session cookie authentication
-(`window.g_ck`). Use `NowInstanceProvider` to point a subtree at a different instance,
-use token authentication, or supply a custom HTTP client.
+Without a provider, every request goes to the page's own origin through the
+default transport, which sends `window.g_ck` (the session's CSRF token) as
+`X-UserToken`. That is correct inside a ServiceNow UI page. To read the active
+configuration in your own code, use [`useInstanceOptions`](./useInstanceOptions.md).
 
 ## Basic usage
 
@@ -78,7 +82,7 @@ async function getToken() {
 <!-- The below content is automatically added from ./generated/NowInstanceProvider.props.generated.md -->
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `instance` | `InstanceOptions` | Yes | - | Instance configuration for this subtree. Inline objects and closures are safe — identity changes don't trigger refetches. |
+| `instance` | `InstanceOptions` | Yes | - | Instance configuration for this subtree. It replaces any outer provider's configuration. An inline object and inline auth closures are safe: consumers refetch only when `baseUrl` or `withCredentials` changes value, `httpClient` changes identity, or an auth hook is added or removed. Set `baseUrl` (`""` for same origin); without it every request throws a `TypeError`. |
 | `children` | `React.ReactNode` | Yes | - |  |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -91,29 +95,82 @@ _`NowInstanceProvider` exports no additional types._
 
 ## Instance options
 
-The `instance` prop accepts an `InstanceOptions` object from `@servicenow/ui-sdk`.
-Every field is optional:
+The `instance` prop takes an `InstanceOptions` object from `@servicenow/ui-sdk`.
+The type marks every field optional, but set `baseUrl` (see
+[Caveats](#caveats)).
 
-| Field | Type | Description |
+| Field | Type | Behavior |
 | --- | --- | --- |
-| `baseUrl` | `string` | Instance URL or path prefix. Defaults to same origin. |
-| `getAuthHeaders` | `(request: InstanceRequest) => Record<string, string> \| undefined \| Promise<Record<string, string> \| undefined>` | Auth headers per request. Called for each request, so a rotating token stays fresh. Wins over `getUserToken` on a header-name collision. |
-| `getUserToken` | `() => string \| undefined \| Promise<string \| undefined>` | CSRF token, sent as `X-UserToken`. No default: when unset, no `X-UserToken` header is added (the default transport handles `g_ck` itself). Runs alongside `getAuthHeaders`. |
-| `withCredentials` | `boolean` | Send cookies cross-origin. Needed for session-cookie auth against a different origin. Defaults to `false`. |
-| `httpClient` | `SnHttpClient` | Custom HTTP transport. For separate cookie jars or interceptor stacks. |
+| `baseUrl` | `string` | Prepended to every instance-relative path. Use an origin (`https://dev12345.service-now.com`), a same-origin prefix (`/sn-proxy`), or `""` for the page's origin. Trailing slashes are trimmed. An absolute request URL passes through unchanged. |
+| `getAuthHeaders` | `(request: InstanceRequest) => Record<string, string> \| undefined \| Promise<…>` | Called and awaited once per request with `{ path, url, method }`. Return headers such as `Authorization`. |
+| `getUserToken` | `() => string \| undefined \| Promise<string \| undefined>` | Called and awaited once per request. A non-empty result is sent as `X-UserToken`. When unset, the provider adds no `X-UserToken`; the default transport sends `window.g_ck` itself. |
+| `withCredentials` | `boolean` | `true` sends cookies cross-origin (`credentials: "include"`), for session-cookie auth against another origin. When unset, `fetch` keeps its `same-origin` default. |
+| `httpClient` | `SnHttpClient` | Transport for this subtree's requests. It receives the resolved URL and headers. Use it for a separate cookie jar or interceptor stack. |
 
-## Behavior
+## Header precedence
 
-- **Providers replace, they don't merge.** An inner provider replaces the outer config
-  entirely — it doesn't inherit any fields.
-- **Most identity changes don't refetch.** `baseUrl` and `withCredentials` are compared
-  by value and the auth hooks by presence, so inline values and closures are safe.
-  `httpClient` is compared by identity — memoize it, or every render triggers new requests.
-- **Auth hooks run per request.** `getAuthHeaders` and `getUserToken` are called for
-  each request and awaited, so a rotating token function always sees the latest value.
+Each request builds its headers in this order, and a later source wins on a name
+collision:
+
+1. `X-UserToken` from `getUserToken`.
+2. The headers `getAuthHeaders` returns.
+3. Headers the core call sets itself.
+
+Both hooks run for every request, including requests sent through a custom
+`httpClient`.
+
+## Nested providers
+
+The nearest provider wins, and its `instance` replaces the outer one completely.
+An inner provider inherits no fields, so an outer `getAuthHeaders` never reaches a
+different instance:
+
+```tsx
+<NowInstanceProvider instance={{ baseUrl: A, getAuthHeaders: authA }}>
+	{/* Requests here: baseUrl A, with authA. */}
+	<NowInstanceProvider instance={{ baseUrl: B }}>
+		{/* Requests here: baseUrl B, no auth hooks. */}
+	</NowInstanceProvider>
+</NowInstanceProvider>
+```
+
+If the inner subtree needs the same auth, pass it again.
+
+## Re-renders and refetching
+
+The provider memoizes its context value. Consumers such as
+[`useGlideList`](./useGlideList.md) refetch only when that value changes:
+
+| Field | Compared by |
+| --- | --- |
+| `baseUrl`, `withCredentials` | value |
+| `getAuthHeaders`, `getUserToken` | presence (set or unset) |
+| `httpClient` | identity: memoize it, or every render refetches |
+
+A new inline object or new closures on each render don't refetch. The context
+value's auth hooks forward to the latest prop's hooks, so a rotated token takes
+effect on the next request.
+
+## Caveats
+
+- If `instance` has no `baseUrl` key, every request throws a `TypeError`. The
+  provider passes `baseUrl: undefined` through, and URL resolution calls
+  `.replace` on it. Set `baseUrl: ""` for the page's own origin.
+- In the published build, each subpath entry (`@servicenow/nui-react/NowForm`,
+  `@servicenow/nui-react/hooks/useGlideList`, …) bundles its own copy of the
+  provider's context. A provider imported from `@servicenow/nui-react` doesn't
+  reach a component or hook imported from a subpath entry. Import the provider and
+  every component and hook that must see it from one barrel: `@servicenow/nui-react`,
+  or `@servicenow/nui-react/unstyled` for unstyled components.
+- The default transport is one shared client, created on the first request that
+  has no `httpClient`. Its built-in `X-UserToken` comes from that first request's
+  `getUserToken`, or from `window.g_ck`, and every later default-transport
+  request reuses it. If subtrees need different CSRF tokens, give each its own
+  `httpClient`.
 
 ## Related
 
-- [NowForm](./NowForm.md), [NowList](./NowList.md) — Components that respect the provider.
-- All hooks (`useGlideForm`, `useGlideList`, `useGlideSubmit`, etc.) read from the
-  nearest provider automatically.
+- [`useInstanceOptions`](./useInstanceOptions.md): read the active configuration.
+- [NowForm](./NowForm.md), [NowList](./NowList.md) and every data hook
+  (`useGlideForm`, `useGlideList`, `useGlideSubmit`, `useReferenceLookup`, …)
+  read the nearest provider.

@@ -34,9 +34,9 @@
  * both as "what this user may see" rather than what the table holds. A row the
  * list never showed can still be read by sys_id.
  *
- * `columns` is optional in either mode: when omitted, the columns are
- * inferred from the fields present on the first row (label = field name,
- * `sys_id` excluded).
+ * `columns` is optional in either mode. When omitted, table mode takes the
+ * columns from the list layout, and data mode infers them from the first
+ * row's fields (label = field name, `sys_id` excluded).
  *
  * Either mode accepts `defaultGroupBy` to bucket rows under collapsible headers
  * — server-side in table mode (real per-group totals), client-side in data mode:
@@ -134,7 +134,10 @@ export type NowListCellContext = {
 export type NowListColumn = {
 	/** Field name on the record (key into `record.fields`). */
 	field: string;
-	/** Header label. Defaults to the field name. */
+	/**
+	 * Header label. Defaults to the layout's label in table mode, and to the
+	 * field name otherwise.
+	 */
 	label?: React.ReactNode;
 	/** Show the raw stored value instead of the display value. */
 	raw?: boolean;
@@ -144,7 +147,11 @@ export type NowListColumn = {
 	width?: number | string;
 	/** Cell text alignment. Defaults to `start`. */
 	align?: "start" | "center" | "end";
-	/** Opt a column out of server-side sorting (table mode). Default sortable. */
+	/**
+	 * Set `false` to opt a column out of server-side sorting (table mode). In
+	 * table mode this is inherited from the layout's `sortable` unless set
+	 * explicitly. Data mode never sorts.
+	 */
 	sortable?: boolean;
 	/**
 	 * Opt a column out of the group-by header menu. In table mode this is
@@ -160,8 +167,9 @@ export type NowListColumn = {
 	filterable?: boolean;
 	/**
 	 * The column's underlying storage type (e.g. `string`, `integer`,
-	 * `reference`), as reported by the list layout in table mode. Not meant to
-	 * be set directly by consumers.
+	 * `reference`). Table mode takes it from the list layout for each column the
+	 * layout returns, and keeps your value for any other column. In data mode,
+	 * set it yourself if you want `typeRenderers` to apply.
 	 */
 	internalType?: string;
 	/**
@@ -169,8 +177,9 @@ export type NowListColumn = {
 	 * (table mode only). Not implied by `internalType` — e.g. incident's
 	 * `priority` and `state` report `internalType: "integer"` but are
 	 * choice-backed. Drives whether the filter row fetches choice options and
-	 * offers a dropdown (see `ColumnFilter`) — not meant to be set directly by
-	 * consumers.
+	 * offers a checklist instead of a text filter. Table mode takes it from the
+	 * layout for each column the layout returns, and keeps your value for any
+	 * other column.
 	 */
 	isChoice?: boolean;
 };
@@ -231,8 +240,8 @@ export type NowListCommonProps = {
 	/** Accessible list title, shown above the table. */
 	caption?: React.ReactNode;
 	/**
-	 * Called when a row is clicked or activated via keyboard. Makes rows
-	 * interactive. Clicks and keys on a control inside the row (a button, link
+	 * Called when a row is clicked, or focused and activated with Enter or
+	 * Space. Makes every row a tab stop. Clicks and keys on a control inside the row (a button, link
 	 * or input in a custom cell), or in content a cell opens (a dialog or menu),
 	 * don't trigger it.
 	 */
@@ -251,7 +260,10 @@ export type NowListCommonProps = {
 	 * through the groups (total from the layout's `groupCount`); the size
 	 * selector sets how many rows show per group. Data mode: grouping is
 	 * client-side over the supplied rows. Either way the label is the field's
-	 * display value.
+	 * display value, and groups start collapsed.
+	 *
+	 * Read on mount only. After that, each column header's menu changes the
+	 * grouping.
 	 */
 	defaultGroupBy?: string;
 	/**
@@ -299,7 +311,12 @@ export type NowListTableProps = NowListCommonProps & {
 	 * @default 50
 	 */
 	defaultLimit?: number;
-	/** Restrict fetched fields. Defaults to the `columns` fields (+ sys_id). */
+	/**
+	 * Restrict fetched fields. Defaults to the `columns` fields, or to the
+	 * user's saved "Edit columns" selection. When set, it also restricts that
+	 * selection: a column the user adds outside `fields` renders empty.
+	 * `record.sysId` is populated either way.
+	 */
 	fields?: string[];
 	/**
 	 * List view whose layout (columns and labels) applies. Falls back to the
@@ -317,8 +334,8 @@ export type NowListTableProps = NowListCommonProps & {
 	 */
 	errorMessage?: React.ReactNode;
 	/**
-	 * Called when a load fails, with the raw failure for logging or your own
-	 * messaging. The list shows its own banner for this; call
+	 * Called once per distinct load failure, with the raw failure for logging
+	 * or your own messaging. The list shows its own banner for this; call
 	 * `event.preventDefault()` to suppress it if you're presenting the error
 	 * yourself. With no handler attached, the failure is logged to the console
 	 * so it isn't lost.
@@ -330,7 +347,8 @@ export type NowListTableProps = NowListCommonProps & {
 	 */
 	paginated?: boolean;
 	/**
-	 * Options for the "records per page" selector.
+	 * Options for the "records per page" selector. The current page size is
+	 * always offered too, even when it isn't listed.
 	 * @default [10, 20, 50, 100]
 	 */
 	pageSizeOptions?: number[];
@@ -338,12 +356,14 @@ export type NowListTableProps = NowListCommonProps & {
 	 * Fired with the new column list when the user saves the "Edit columns"
 	 * dialog (table mode).
 	 *
-	 * By default NowList persists the selection (`saveListColumns` — PATCH
+	 * NowList awaits this callback first. By default it then persists the
+	 * selection (`saveListColumns`, a PATCH to
 	 * `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in
 	 * place of the `columns` prop, keeping each declared column's `render`,
 	 * `width` and the rest. Call `event.preventDefault()` to take over
-	 * persistence yourself — `columns` then stays in control, so apply the new
-	 * selection there if you want it to render.
+	 * persistence yourself: `columns` then stays in control, so apply the new
+	 * selection there if you want it to render. If the callback throws, the
+	 * dialog stays open and shows the error.
 	 *
 	 * `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the
 	 * same field list, for building a custom picker.
@@ -934,8 +954,8 @@ function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
 }
 
 /**
- * Per-column header dropdown. Offers "Group by {label}" — or "Remove grouping"
- * when this column is the active group. Rendered only when grouping is wired up
+ * Per-column header dropdown. Offers "Group by {label}", or "Ungroup by
+ * {label}" when this column is the active group. Rendered only when grouping is wired up
  * (an `onGroupByChange` handler is available).
  */
 function ColumnHeaderMenu({
@@ -1074,7 +1094,7 @@ function useChoiceFilterOptionsBatch(
 
 /**
  * Multi-select value control for a choice-backed filter column (see
- * `useChoiceFilterOptions`). Comparing a choice field against one value with
+ * `useChoiceFilterOptionsBatch`). Comparing a choice field against one value with
  * an operator ("is", "contains", …) doesn't map to how people actually want
  * to filter it — they want a set of the values they care about. This renders
  * that set as a checklist (+ select all / select none) instead of an operator

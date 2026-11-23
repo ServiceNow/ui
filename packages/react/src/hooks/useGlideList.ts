@@ -1,6 +1,7 @@
 /**
  * Loads a page of records for a Glide table via the `loadGlideList` core
- * loader (REST Table API) and exposes them as React state.
+ * loader (the `GlideListLayout` GraphQL backend) and exposes them as React
+ * state.
  *
  * Used internally by <NowList> when the `table` prop is given. Also
  * exported so consumers can drive the fetch themselves and render their
@@ -35,7 +36,12 @@ import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 export type ListSort = { field: string; dir: "asc" | "desc" };
 
 export type UseGlideListState = {
+	/**
+	 * The current page of rows. `null` until the first response. Kept during a
+	 * refetch and after a failed refetch.
+	 */
 	records: ListRecord[] | null;
+	/** Total matching rows, or `undefined` when the platform returns no count. */
 	total: number | undefined;
 	/** Column metadata from the resolved list layout. */
 	columns: ListColumn[];
@@ -47,9 +53,11 @@ export type UseGlideListState = {
 	groups?: ListGroup[];
 	/** Total number of groups across all pages (when grouped). */
 	groupCount?: number;
+	/** True from the first render until a response settles, and during every refetch. */
 	loading: boolean;
+	/** The last fetch failure, as a message string. Cleared when a fetch starts. */
 	error: string | null;
-	/** Re-runs the last fetch with the same table/options. */
+	/** Re-runs the last fetch with the same table and options. */
 	refetch: () => void;
 };
 

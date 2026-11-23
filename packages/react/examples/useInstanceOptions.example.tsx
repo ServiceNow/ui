@@ -1,5 +1,5 @@
 import { NowInstanceProvider, useInstanceOptions } from "@servicenow/ui-react";
-import { fetchRecordList } from "@servicenow/ui-sdk";
+import { loadGlideList } from "@servicenow/ui-sdk";
 import { useEffect, useState } from "react";
 
 /**
@@ -16,16 +16,16 @@ function useIncidentCount() {
 		setCount(null);
 		setError(null);
 
-		// Pass the instance from the provider to the core API call
-		fetchRecordList({
-			table: "incident",
+		loadGlideList("incident", {
 			query: "active=true",
 			fields: ["sys_id"],
 			limit: 1,
 			instance,
 		})
 			.then((result) => {
-				if (!cancelled) setCount(result.total);
+				if (cancelled) return;
+				if (result.total === undefined) setError("No count returned.");
+				else setCount(result.total);
 			})
 			.catch((e: unknown) => {
 				if (!cancelled) setError(e instanceof Error ? e.message : String(e));

@@ -30,7 +30,7 @@ export default function Example() {
 					),
 				},
 				{ field: "assigned_to", label: "Assigned to" },
-				// Free-text sorting and filtering on this column make no sense.
+				// Opt one column out of header sorting.
 				{ field: "sys_updated_on", label: "Updated", sortable: false },
 			]}
 			onRowClick={(record) => console.log("open", record.sysId)}
