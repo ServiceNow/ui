@@ -1,6 +1,8 @@
 # NowFormActions
 
-`NowFormActions` renders a [NowForm](./NowForm.md)'s action bar anywhere under the same `NowFormProvider`. It renders a `<div class="ds-form__actions">` with one `Button` per visible action, followed by the form's `actionbar` message placement.
+`NowFormActions` renders a [NowForm](./NowForm.md)'s action bar anywhere under the same `NowFormProvider`.
+
+It renders a `<div class="ds-form__actions">` with one `Button` per visible action, followed by the form's `actionbar` message placement.
 
 ```ts
 import {

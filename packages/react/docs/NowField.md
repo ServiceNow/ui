@@ -1,6 +1,8 @@
 # NowField
 
-A `<NowField>` marker configures one field of its parent [NowForm](./NowForm.md). It renders nothing (`return null`); the form reads its props.
+A marker that configures one field of its parent [NowForm](./NowForm.md). It renders nothing; the form reads its props.
+
+`NowField` returns `null`.
 
 ```ts
 import { NowField } from "@servicenow/ui-react/NowField";

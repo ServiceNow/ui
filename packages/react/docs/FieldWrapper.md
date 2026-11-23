@@ -1,7 +1,8 @@
 # FieldWrapper
 
-`FieldWrapper` is the label-and-layout wrapper a form widget renders its control inside. It renders
-a `<div class="ds-form__field">` with the field's label, required marker and hint,
+`FieldWrapper` is the label-and-layout wrapper a form widget renders its control inside.
+
+It renders a `<div class="ds-form__field">` with the field's label, required marker and hint,
 then your control.
 
 ```ts

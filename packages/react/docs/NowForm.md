@@ -1,6 +1,8 @@
 # NowForm
 
-`NowForm` renders a `<form>` from a JSON Schema you pass in (schema mode). In table mode, it loads a Glide table record, renders it, and saves it itself.
+`NowForm` renders a form from a JSON Schema you pass in (schema mode). In table mode, it loads a Glide table record, renders it, and saves it itself.
+
+The root element is a `<form>`.
 
 ```ts
 import { NowForm } from "@servicenow/ui-react/NowForm";
