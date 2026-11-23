@@ -9,8 +9,11 @@ import {
 } from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
 
+// Radix Select throws on an empty item value, so "-- None --" uses a sentinel.
+const NONE = "__none__";
+
 /**
- * A choice widget that stays in sync with its controlling field — pick a new
+ * A choice widget that stays in sync with its controlling field: pick a new
  * `category` and this `subcategory` re-fetches the filtered list, clearing
  * itself if the current value is no longer valid.
  */
@@ -41,16 +44,24 @@ export default function Example({
 
 	return (
 		<FieldWrapper ctx={ctx}>
-			<Select value={value} onValueChange={ctx.setValue} disabled={loading}>
+			<Select
+				value={value}
+				onValueChange={(next) => ctx.setValue(next === NONE ? "" : next)}
+				disabled={loading}
+			>
 				<SelectTrigger>
 					<SelectValue placeholder={loading ? "Loading…" : "Choose one"} />
 				</SelectTrigger>
 				<SelectContent>
-					{options.map((option) => (
-						<SelectItem key={option.value} value={option.value}>
-							{option.label}
-						</SelectItem>
-					))}
+					{/* Offer a way to clear only when the field isn't required. */}
+					{!ctx.required && <SelectItem value={NONE}>-- None --</SelectItem>}
+					{options
+						.filter((option) => option.value !== "")
+						.map((option) => (
+							<SelectItem key={option.value} value={option.value}>
+								{option.label}
+							</SelectItem>
+						))}
 				</SelectContent>
 			</Select>
 		</FieldWrapper>

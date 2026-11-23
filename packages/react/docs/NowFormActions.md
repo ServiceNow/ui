@@ -1,6 +1,6 @@
 # NowFormActions
 
-A form's action bar, rendered wherever you want it.
+`NowFormActions` renders a [NowForm](./NowForm.md)'s action bar anywhere under the same `NowFormProvider`. It renders a `<div class="ds-form__actions">` with one `Button` per visible action, followed by the form's `actionbar` message placement.
 
 ```ts
 import {
@@ -10,14 +10,14 @@ import {
 } from "@servicenow/ui-react/NowForm";
 ```
 
-Note the import path: these live on the form's own entry so the bar and the form share one React context. Importing them from a different subpath would give you two contexts and a bar that never binds.
+Import all three from `@servicenow/nui-react/NowForm`, the form's own entry. Each entry bundles its own React contexts. A bar imported from another entry gets a second context and never binds to the form.
 
 ## When to use
 
-- To put Save / Delete / Cancel in an app header or toolbar instead of the form's footer.
-- To render the same actions in two places at once, sharing one run state.
+- To put Save, Delete and Cancel in an app header or toolbar instead of the form's footer.
+- To render the same actions in two places that share one run state.
 
-[NowForm](./NowForm.md) renders this internally as its footer, so you only reach for it directly when the bar belongs somewhere else.
+`<NowForm>` already renders `<NowFormActions>` as its footer. Render it yourself only when the bar belongs somewhere else. To change which actions exist, configure the form's `actions` prop instead. See [NowForm](./NowForm.md#the-actions-config).
 
 ## Basic usage
 
@@ -60,22 +60,6 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Two bars, one run state
-
-The example above hides the footer (`actions={{ hideActions: true }}`), so only the header bar renders. Drop that, and both bars render at once, reading the identical live state — press Save in either one and the other disables too, and a failure shows in both:
-
-```tsx
-<NowFormProvider>
-	<header><NowFormActions /></header>
-	<main>
-		<NowForm table="incident" sysId={sysId} />
-		{/* footer bar renders here, since hideActions isn't set */}
-	</main>
-</NowFormProvider>
-```
-
-There's exactly one `<form>` and one action-run state; the two bars are just two renderers reading it. Nothing keys the pair beyond render position — the first `<NowFormActions>` under the provider that finds a bound form, and the form's own footer, both read the same `FormActionsValue`.
-
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowFormActions.props.generated.md) -->
@@ -83,8 +67,10 @@ There's exactly one `<form>` and one action-run state; the two bars are just two
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `className` | `string` | No | - | Extra class on the action bar container. |
-| `actionOverrides` | `Record<string, FormActionOverride>` | No | - | Override a specific action's rendered label and/or variant by its `name` (`"save"`, `"delete"`, `"cancel"`, a platform action's `"platform:<id>"`, or a custom action's own `name`) at this render site, without touching the form's own `actions.submit`/`actions.delete`/`actions.cancel` config — e.g. so a header bar can say "Publish" while the footer still says "Save" for the same action. A busy action's transient label ("Saving…"/"Working…") still wins while it's running. |
+| `actionOverrides` | `Record<string, FormActionOverride>` | No | - | Override a specific action's rendered label and/or variant by its `name` (`"save"`, `"delete"`, `"cancel"`, a platform UI Action's `"platform:<sys_id>"`, or a custom action's own `name`) at this render site, without touching the form's own `actions.submit`/`actions.delete`/`actions.cancel` config. For example, a header bar can say "Publish" while the footer still says "Save" for the same action. A busy action's transient label ("Saving…"/"Working…") still wins while it's running. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
+
+`className` lands on the `ds-form__actions` container. The component takes no `ref` and no other props.
 
 ## Types
 
@@ -92,13 +78,60 @@ There's exactly one `<form>` and one action-run state; the two bars are just two
 <!-- The below content is automatically added from ./generated/NowFormActions.types.generated.md -->
 ### `FormActionOverride`
 
-Per-action label/variant override — see `actionOverrides`.
+Per-action label/variant override. See `actionOverrides`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `label` | `string` | No | - |  |
-| `variant` | `ButtonVariant` | No | - |  |
+| `label` | `string` | No | - | Label at this render site. The busy label still replaces it while the action runs. |
+| `variant` | `ButtonVariant` | No | - | Button variant at this render site. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
+
+## How the bar finds its form
+
+`NowFormActions` reads the nearest bound form's state through `useFormActions()`. It renders nothing, and doesn't throw, when that returns `null` or the form has no visible actions.
+
+| Where the bar renders | Result |
+| --- | --- |
+| The form's own footer (default) | Reads the form's context directly. No provider needed. |
+| Outside the form, under a `NowFormProvider` that wraps one form | Binds once the form mounts. Renders nothing on the first render. In table mode it also renders nothing while the record loads or if the load fails. |
+| Outside the form, with no `NowFormProvider` | Renders nothing. |
+| In `<NowForm>`'s `children` | Never rendered. `<NowForm>` reads only `<NowField>` markers from `children`. |
+| Under a `NowFormProvider` that wraps two forms | Unreliable. See [Caveats](#caveats). |
+
+A nested `NowFormProvider` shadows the outer one for its subtree. Give each form its own provider, and place each bar under the provider of the form it controls.
+
+## Rendered buttons
+
+The bar renders the form's visible actions in the form's order: Delete, then platform UI Actions and `actions.custom`, then Cancel, then Save. A UI Action is a ServiceNow form button defined on the instance, such as Resolve.
+
+| | Submit action (`submit: true`, the built-in Save) | Every other action |
+| --- | --- | --- |
+| `type` | `"submit"`, with `form={formId}` | `"button"` |
+| Default `variant` | `"primary"` | `"secondary"` |
+| `title` attribute | Not rendered | `action.title` |
+| Label while running | `"Saving…"` | `"Working…"`, on the running action only |
+| `disabled` | While any action runs, or when `action.disabled(ctx)` returns `true` | Same |
+| Click | Submits the `<form>` | Calls the form's `runAction`, which opens the confirm dialog first if `confirm` is set |
+
+Each button carries `data-action="<name>"`. The confirm dialog is the form's own `AlertDialog`, so it also opens from a bar outside the form.
+
+## Two bars, one run state
+
+If you keep the footer (no `hideActions`) and add an external bar, both render. Every `NowFormActions` bound to the form reads the same `FormActionsValue`. Pressing Save in either bar disables both, and both show the same messages.
+
+```tsx
+<NowFormProvider>
+	<header>
+		<NowFormActions />
+	</header>
+	<main>
+		{/* The footer bar renders too, since hideActions isn't set. */}
+		<NowForm table="incident" sysId={sysId} />
+	</main>
+</NowFormProvider>
+```
+
+Each bar also mounts its own `actionbar` message placement. With two bars, every message routed to `actionbar` renders twice, once per bar. To show messages in one bar only, hide the footer with `actions={{ hideActions: true }}`.
 
 ## The action model
 
@@ -106,7 +139,7 @@ Per-action label/variant override — see `actionOverrides`.
 <!-- The below content is automatically added from ./generated/formActions.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `FormMode` | `'create' \| 'edit' \| 'readonly' \| 'display'` | The form's mode — folds the old separate `readOnly`/`displayMode` props into one: `"create"`/`"edit"` render normally, `"readonly"` disables the normal input chrome, and `"display"` flattens every field to plain label/value text with no footer actions at all. |
+| `FormMode` | `'create' \| 'edit' \| 'readonly' \| 'display'` | The form's mode. `"create"`/`"edit"` render editable fields. `"readonly"` renders every field read-only (not `disabled`); select and radio fields show their label as text. `"display"` flattens every field to plain label/value text with no actions at all. |
 
 ### `FormAction`
 
@@ -116,8 +149,8 @@ One footer action — the shape of each entry in `actions.custom` (`NowFormActio
 | --- | --- | --- | --- | --- |
 | `name` | `string` | Yes | - | Stable identifier, e.g. `"save"`, `"delete"`, `"cancel"`. |
 | `label` | `string` | Yes | - | Button label. |
-| `title` | `string` | No | - | Tooltip text (the button's `title` attribute). |
-| `variant` | `ButtonVariant` | No | - | Button variant. Defaults to `"secondary"` (or none for the submit action). |
+| `title` | `string` | No | - | Tooltip text (the button's `title` attribute). Not rendered on the submit action. |
+| `variant` | `ButtonVariant` | No | - | Button variant. Defaults to `"secondary"`, or `"primary"` for the submit action. |
 | `submit` | `boolean` | No | - | Marks this as the form's submit action (see type docs). |
 | `confirm` | `string \| FormActionConfirm` | No | - | Require confirmation before the handler runs. The form shows an `<AlertDialog>` (not `window.confirm`); the handler runs only if the user confirms. A plain string is used as the dialog body; pass a `FormActionConfirm` for a title + custom button labels. Used for destructive actions like Delete. |
 | `hidden` | `(ctx: FormActionContext) => boolean` | No | - | Hide the action for the current form context. |
@@ -147,7 +180,7 @@ Live form state handed to every action predicate and handler — what a `custom`
 | `table` | `string` | No | - | Glide table, in table mode only. |
 | `sysId` | `string` | No | - | Record sys_id, in table mode only. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record (table mode). No-op in schema mode. |
-| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Cleared automatically the next time any custom or platform action runs (they share one tag), and replaced by any submit attempt — same as the automatic negative banner an uncaught throw from `onClick` shows — so if you call this to present your own error, don't also rethrow, or the automatic banner will show alongside it. |
+| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Cleared automatically the next time any custom action, platform action or the built-in Cancel runs (they share the `"ui-action"` tag; the built-in Delete doesn't clear them), and replaced by any submit attempt. The automatic negative banner an uncaught throw from `onClick` shows follows the same rules. If you call this to present your own error, don't also rethrow, or the automatic banner shows alongside it. |
 
 ### `FormActionMessage`
 
@@ -162,9 +195,9 @@ One message passed to `addMessages`.
 
 ## Reporting a custom action's own outcome
 
-A custom action's `onClick` has no framework-owned "default" behavior running after it the way `onSubmit`/`onDelete` do — it's the whole operation, so error handling is already yours: throwing shows the form's automatic negative banner, and catching the error yourself (without rethrowing) suppresses it.
+A custom action's `onClick` is the whole operation. No default behavior runs after it. If `onClick` throws, the form shows a `negative` message in the `action` bucket. If you catch the error and don't rethrow, no automatic message appears.
 
-What it doesn't have on its own is a way to show a *success* message in the same place — `ctx.addMessages` is that:
+To show your own outcome in the same place, call `ctx.addMessages`:
 
 ```tsx
 actions={{
@@ -181,40 +214,55 @@ actions={{
 }}
 ```
 
-It renders through the same message service as everything else (default placement: the action bar), and is cleared automatically the next time *any* custom or platform action runs (they share one `"ui-action"` tag), and replaced by any submit attempt — same lifecycle as the automatic failure banner. If you call it to present your *own* error text, don't also rethrow — otherwise both show.
+`ctx.addMessages` publishes to the `action` bucket with `operation: "ui-action"`, the same tag as the automatic failure message. Its default placement is the action bar. See [FormMessages](./FormMessages.md).
 
-## Why the provider exists
+| Event | Effect on `"ui-action"` messages |
+| --- | --- |
+| Any custom action, platform UI Action, or the built-in Cancel starts | Cleared |
+| The built-in Delete starts | Kept (Delete clears its own `"delete"` messages) |
+| Any submit attempt | Replaced, with the rest of the `action` bucket |
+| A field edit | Kept |
 
-A header is a sibling or an ancestor of the form, so it can't read the form's descendant context. And HTML's `form=` attribute only helps submit buttons — Delete and the platform actions need JS handlers.
-
-`NowFormProvider` solves both. Wrap the region; the form registers its live action state into the nearest provider, and any `NowFormActions` under that provider renders the nearest form's actions. Every instance shares one run state, so pressing a button in one bar disables the others and shows the same errors.
-
-The form's built-in footer is the only bar that needs no provider. `<NowForm>` renders only `<NowField>` markers from its `children`, so a `<NowFormActions>` placed there never shows — any extra bar goes outside the form, under a `NowFormProvider`.
+If you call `ctx.addMessages` to report your own error, don't also rethrow. Both messages would show.
 
 ## Building your own bar
 
-`useFormActions()` returns the same state the bar reads, or `null` when no form is bound yet:
+`useFormActions()` returns the same `FormActionsValue` the bar reads, or `null` when no form is bound:
+
+| Field | Type | Use |
+| --- | --- | --- |
+| `actions` | `FormAction[]` | Visible actions, already filtered by each `hidden` predicate. |
+| `runAction` | `(action) => void \| Promise<void>` | Runs a non-submit action, with confirm and busy tracking. |
+| `actionCtx` | `FormActionContext` | Pass to each action's `disabled` predicate. |
+| `submitting` | `boolean` | The submit is in flight. |
+| `busyAction` | `string \| null` | `name` of the running non-submit action. |
+| `busy` | `boolean` | Any action is in flight. |
+| `submitError` | `GlideWriteError \| null` | Why the last save failed. Branch on `submitError.kind`; the text is already published as a message. |
+| `formId` | `string` | The `<form id>`. Set `form={formId}` on a submit button outside the `<form>`. |
 
 ```tsx
+import { Button } from "@servicenow/nui-react/Button";
+import { FormMessages, useFormActions } from "@servicenow/nui-react/NowForm";
+
 function SaveOnly() {
 	const state = useFormActions();
 	if (!state) return null;
 	return (
-		<Button type="submit" form={state.formId} disabled={state.busy}>
-			{state.submitting ? "Saving…" : "Save"}
-		</Button>
+		<div>
+			<Button type="submit" form={state.formId} disabled={state.busy}>
+				{state.submitting ? "Saving…" : "Save"}
+			</Button>
+			<FormMessages offers="actionbar" />
+		</div>
 	);
 }
 ```
 
-`formId` is what associates a submit button rendered outside the `<form>` element. `busy` covers any action in flight; `busyAction` names the non-submit one that's
-running.
+A custom bar doesn't mount the `actionbar` placement unless you render `<FormMessages offers="actionbar" />` yourself. Without it, and with the footer hidden, `action` messages fall back to the form's `bottom` placement.
 
-## Customising the actions
+## Customizing the actions
 
-The buttons come from the form, not from this component — so change them on the form via its `actions` prop (`submit`/`delete`/`cancel`/`custom`, see [NowForm](./NowForm.md#actions-all-in-one-place)), not here.
-
-For just a label or variant tweak on a specific render site — "Save" → "Publish" in a header bar while the footer still says "Save", or a different button color — `actionOverrides` on `<NowFormActions>` itself is lighter-weight than changing the form's own config:
+If you only need a different label or variant at one render site, use `actionOverrides`. The form's `actions` config, and every other bar, stay unchanged:
 
 ```tsx
 <NowFormActions
@@ -222,12 +270,17 @@ For just a label or variant tweak on a specific render site — "Save" → "Publ
 />
 ```
 
-It keys by the action's `name` (`"save"`, `"delete"`, `"cancel"`, a platform action's `"platform:<id>"`, or a custom action's own `name`) and only touches what you pass — every other action, and everything else about the one you override, renders unchanged. A busy label ("Saving…"/"Working…") still wins while the action is running.
+`actionOverrides` keys by the action's `name`: `"save"`, `"delete"`, `"cancel"`, `"platform:<sys_id>"` for a platform UI Action, or a custom action's own `name`. It changes only the fields you pass. The busy label (`"Saving…"` or `"Working…"`) still replaces an overridden label while the action runs.
 
 ## Accessibility
 
-- Renders nothing when no form is bound or the form has no visible actions, so an empty toolbar never appears.
-- The submit button carries `form={formId}`, which is what keeps it working from
-  outside the `<form>`.
-- In-flight labels change ("Saving…", "Working…") rather than only the styling, so the state change is announced.
-- With two bars on screen, the same action appears twice in the tab order. Prefer one bar per form unless a second placement is genuinely worth it.
+- The bar renders no element when no form is bound or no action is visible.
+- The container is a plain `<div>` with no role. If the bar sits in a header, give the surrounding landmark its own label.
+- The submit button carries `form={formId}`, so it submits the form from outside the `<form>` element.
+- A running action changes its label text (`"Saving…"`, `"Working…"`), not only its styling.
+- With two bars on screen, each action appears twice in the tab order.
+
+## Caveats
+
+- **Two forms under one provider.** A `NowFormProvider` holds one slot each for action state, dirty state and the message service. Each form overwrites it whenever its state changes, for example on every keystroke. An external bar then flips to whichever form changed last, and unmounting either form empties it. Wrap each form in its own `NowFormProvider`.
+- **Placement registration isn't counted.** If two bars mount and one unmounts, the `actionbar` placement unregisters. `action` messages then fall back to `bottom`, even though the other bar is still mounted. Keep one bar per form.

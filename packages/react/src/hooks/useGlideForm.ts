@@ -14,8 +14,8 @@
  * `parentTable`, etc. — so consumers can target a specific form view or
  * pass a filter without re-implementing the loader.
  *
- * `form` is `null` while loading. `sysId === null` loads the empty form
- * (no record values).
+ * `form` is `null` while loading. `sysId === null` requests the layout with
+ * an empty sys_id; `<NowForm>` passes `"-1"` instead for its create form.
  */
 
 import {
@@ -27,13 +27,21 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideFormState = {
+	/**
+	 * The loaded record. `null` until the first load resolves, after a failed
+	 * first load, and again whenever `table`, `sysId` or an option changes.
+	 */
 	form: LoadGlideFormResult | null;
+	/**
+	 * The last load or reload failure, as a message string. Cleared when a new
+	 * load starts and when a reload succeeds.
+	 */
 	error: string | null;
 	/**
-	 * Re-fetch the record from the server (e.g. after a save) and replace the
-	 * form in place — keeps the current form visible while it refreshes, so
-	 * server-recalculated fields (business rules, derived values) show up
-	 * without blanking the screen.
+	 * Re-fetch the record (e.g. after a save) and replace `form` in place. The
+	 * current `form` stays visible while it refreshes, so server-recalculated
+	 * fields appear without blanking the screen. Never rejects: a failure sets
+	 * `error` and keeps the previous `form`.
 	 */
 	reload: () => Promise<void>;
 };

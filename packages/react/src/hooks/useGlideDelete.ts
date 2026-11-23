@@ -28,10 +28,19 @@ import {
 import { useCallback, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
+/**
+ * `"deleting"` while a request is in flight, `"error"` after a rejected
+ * delete until the next `remove`, `"idle"` otherwise.
+ */
 export type DeleteStatus = "idle" | "deleting" | "error";
 
 export type UseGlideDeleteResult = {
-	/** Resolves with what the rules that ran said, `[]` when they said nothing. */
+	/**
+	 * Delete the record. Resolves with what the rules that ran said, `[]` when
+	 * they said nothing. Rejects with a `GlideWriteFailure` after setting `error`:
+	 * an `Error` whose `.glideError` is the normalized `GlideWriteError` and
+	 * whose `.cause` is the original error.
+	 */
 	remove: () => Promise<ValidationFormMessage[]>;
 	status: DeleteStatus;
 	/**

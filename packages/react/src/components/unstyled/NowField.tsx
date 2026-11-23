@@ -22,15 +22,16 @@ import type { ReactNode } from "react";
 /**
  * Argument passed to a field-level {@link NowFieldProps.validate}.
  * Calling `preventDefault()` makes this validator's result authoritative for
- * THIS field — it discards any errors from the built-in rules (mandatory,
- * JSON-Schema, data-type), not just the JSON-Schema constraint check.
+ * THIS field: it discards every built-in error (mandatory, JSON-Schema,
+ * data-type). With `preventDefault()` and no returned message, the field is
+ * valid.
  */
 export type FieldValidateEvent = {
 	/** Current value of this field. */
 	value: unknown;
 	/** All current form values (for cross-field checks). */
 	data: Record<string, unknown>;
-	/** Discard the built-in rules' errors for this field, keeping only this validator's. */
+	/** Discard the built-in rules' errors for this field, keeping only this validator's (none, if it returns nothing). */
 	preventDefault: () => void;
 };
 
@@ -68,17 +69,19 @@ export type NowFieldProps = {
 	 */
 	uiOptions?: UIOptions;
 	/**
-	 * Custom render. When provided, the function replaces the field's widget.
-	 * The other props still apply: they're merged into the `ctx.ui` it
-	 * receives (and affect validation — e.g. `readOnly` skips it), `validate`
-	 * still runs, and the form still renders the field's error list below
-	 * the returned output.
+	 * Custom render. When provided, the function replaces the field's widget,
+	 * also in display mode. The other props still apply: they're merged into
+	 * the `ctx.ui` it receives (and `readOnly`/`disabled` skip validation),
+	 * `validate` still runs, and the form still renders the field's error list
+	 * below the returned output. The output gets no label unless you wrap it
+	 * in `FieldWrapper`.
 	 */
 	render?: (ctx: WidgetContext) => ReactNode;
 	/**
-	 * Custom validation for this field, run on submit. Never runs for a
-	 * read-only, disabled, or display-mode field (including a form-level
-	 * `mode="readonly"`/`"display"`). See {@link FieldValidateHandler}.
+	 * Custom validation for this field, run on submit only, after the
+	 * built-in rules. Never runs for a read-only, disabled, or display-mode
+	 * field (including a form-level `mode="readonly"`/`"display"`). See
+	 * {@link FieldValidateHandler}.
 	 */
 	validate?: FieldValidateHandler;
 };

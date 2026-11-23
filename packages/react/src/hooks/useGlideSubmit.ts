@@ -49,6 +49,10 @@ import {
 import { useCallback, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
+/**
+ * `"saving"` while a request is in flight, `"error"` after a rejected save
+ * until the next `submit`, `"idle"` otherwise.
+ */
 export type SubmitStatus = "idle" | "saving" | "error";
 
 /** Result of a save. */
@@ -64,7 +68,10 @@ export type SubmitResult = {
 	fieldErrors: Record<string, string[]>;
 	/** The same reasons with their full detail (submitted vs. stored value). */
 	fieldWriteErrors: FieldWriteError[];
-	/** What the server actually stored, for fields it reported on. */
+	/**
+	 * Raw stored values for the fields whose stored value differs from what was
+	 * submitted. Empty when the server kept everything.
+	 */
 	serverValues: Record<string, string>;
 	/**
 	 * What the rules that ran said, via `gs.addInfoMessage`. Not a failure
@@ -74,6 +81,13 @@ export type SubmitResult = {
 };
 
 export type UseGlideSubmitResult = {
+	/**
+	 * Insert (`sysId` is `""` or `"-1"`) or update the record with `data`.
+	 * Rejects with a `GlideWriteFailure` after setting `error`: an `Error` whose
+	 * `.glideError` is the normalized `GlideWriteError` and whose `.cause` is
+	 * the original error. Identity changes
+	 * only when `table`, `sysId` or the provider's instance changes.
+	 */
 	submit: (data: Record<string, unknown>) => Promise<SubmitResult>;
 	status: SubmitStatus;
 	/**

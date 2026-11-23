@@ -3,7 +3,8 @@
  * unless it has a reason not to:
  *
  *   <div class="ds-form__field" data-field="name">
- *     <label class="ds-form__label">…</label>
+ *     <label class="ds-form__label" for="«field id»">…</label>
+ *     <span id="«field id»-hint" style="«visually hidden»">«hint»</span>
  *     {control}
  *   </div>
  *
@@ -77,13 +78,27 @@ export function withHintTooltip(
 }
 
 export type FieldWrapperProps = {
+	/** The widget's context. Supplies the label, hint, required state, `data-field` name and extra HTML attributes. */
 	ctx: WidgetContext;
-	/** Optional modifier appended as `ds-form__field--{modifier}`. */
+	/** Layout variant. Adds the class `ds-form__field--{modifier}` to the wrapper. */
 	modifier?: string;
-	/** Some widgets (boolean, radio) own their own labels — pass `false` to skip. */
+	/**
+	 * Render the label element. Pass `false` for a widget that renders its own
+	 * label (boolean, radio).
+	 *
+	 * @default true
+	 */
 	showLabel?: boolean;
-	/** Custom <label> element (e.g. radio uses <legend>). */
+	/**
+	 * The label element. `"legend"` renders a `<legend>` (no `htmlFor`) inside
+	 * the wrapper `<div>`, so it is never a `<fieldset>`'s first child. For a
+	 * real control group, render your own `<fieldset>` and `<legend>`, as the
+	 * built-in radio widget does.
+	 *
+	 * @default "label"
+	 */
 	labelTag?: "label" | "legend";
+	/** The field's control. */
 	children: ReactNode;
 };
 

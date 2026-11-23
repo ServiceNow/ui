@@ -28,8 +28,8 @@ export default function Example() {
 				}
 			/>
 
-			{/* `render` takes over the field completely — everything but `name`
-			    is ignored. */}
+			{/* `render` replaces the widget. The marker's other props still feed
+			    `ctx.ui`, and the form still renders the field's errors below. */}
 			<NowField
 				name="priority"
 				render={(ctx) => (

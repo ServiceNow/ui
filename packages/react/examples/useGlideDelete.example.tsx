@@ -39,9 +39,13 @@ export default function Example({
 							<Button
 								variant="primary"
 								onClick={async () => {
-									// `remove` rethrows, so guard if you handle it here.
-									await remove();
-									onDeleted();
+									try {
+										await remove();
+										onDeleted();
+									} catch {
+										// `remove` rethrows after setting `error`, which renders
+										// below. Catching stops `onDeleted` and an unhandled rejection.
+									}
 								}}
 							>
 								Delete

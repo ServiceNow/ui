@@ -22,11 +22,13 @@ export type MessagePlacement =
 	| "toast"
 	| "hidden";
 
+/** Severity. `negative` renders `role="alert"`; `caution` and `neutral` render `role="status"`. */
 export type MessageLevel = "neutral" | "caution" | "negative";
 
 /**
- * What produced a message. Not used to pick a placement — it's the handle
- * {@link FormMessageOptions.onMessage} matches on.
+ * What produced a message. Not used to pick a placement: it's the handle
+ * {@link FormMessageOptions.onMessage} matches on. Absent on `session`
+ * messages and on `onSubmit`'s `setFormMessages` output.
  */
 export type MessageOperation =
 	| "load"
@@ -69,7 +71,10 @@ export type FormMessageEvent = PublishedMessage & {
 export type BucketOptions = {
 	/** Where this bucket's messages go. Defaults to the head of its fallback chain. */
 	display?: MessagePlacement;
-	/** Reduce message text to its text content before storing it. */
+	/**
+	 * Reduce message text (and `detail`) to its text content before storing
+	 * it. Defaults to `true` for `load` and `session`, `false` for `action`.
+	 */
 	stripMarkup?: boolean;
 };
 
