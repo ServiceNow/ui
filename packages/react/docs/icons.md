@@ -1,6 +1,6 @@
 # icons
 
-The icon set the components use themselves, re-exported from `@radix-ui/react-icons` (1.3.2).
+The icon set the components use themselves, re-exported from `@radix-ui/react-icons`.
 
 ```ts
 import { PlusIcon } from "@servicenow/ui-react/icons";
@@ -50,7 +50,7 @@ export default function Example() {
 
 ## Names
 
-The `icons` entry is `export * from "@radix-ui/react-icons"`. It re-exports all 318 icons in [Radix Icons](https://www.radix-ui.com/icons) 1.3.2, each a PascalCase name ending in `Icon`. It adds no icons of its own.
+This entry re-exports every icon in [Radix Icons](https://www.radix-ui.com/icons). Each name is PascalCase and ends in `Icon`. The entry adds no icons of its own.
 
 Names follow the icon gallery: `magnifying-glass` there is `MagnifyingGlassIcon` here. Some carry a number (`Pencil1Icon`, `Cross2Icon`). A wrong name is a type error, so check the gallery or let your editor complete the import.
 

@@ -91,7 +91,7 @@ _`Accordion` exports no additional types._
 
 ## Single vs. multiple
 
-You must set `type`. It sets both the behavior and the shape of `value`:
+`type` is required and has no default. It sets both the behavior and the shape of `value`:
 
 | `type` | `value` / `defaultValue` | `onValueChange` payload | Close behavior |
 | --- | --- | --- | --- |
@@ -105,6 +105,9 @@ You must set `type`. It sets both the behavior and the shape of `value`:
 {/* Any number open. `value` is an array. */}
 <Accordion type="multiple" defaultValue={["details", "notes"]}>
 ```
+
+TypeScript rejects an `Accordion` without `type`. Without it at runtime (for example,
+from plain JavaScript), Radix renders a single accordion.
 
 If `type="single"` has no `collapsible`, clicking the open trigger does nothing, and
 that trigger gets `aria-disabled="true"`.
