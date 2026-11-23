@@ -1,7 +1,6 @@
 # Input
 
-A single-line text field, plus the `Field` wrapper that gives it a label, hint,
-and error.
+A native `<input>` with a size scale, error styling, and optional icons, plus the `Field` wrapper that adds a label, hint, and error message.
 
 ```ts
 import { Field, Input } from "@servicenow/ui-react/Input";
@@ -9,14 +8,11 @@ import { Field, Input } from "@servicenow/ui-react/Input";
 
 ## When to use
 
-- `Input` for any single-line value — text, email, url, number, date.
-- `Field` around any control that needs a label, hint, or validation message.
-  It's not Input-specific: [Select](./Select.md), [Textarea](./Textarea.md), and
-  [Typeahead](./Typeahead.md) all use it in their examples.
+- `Input` for any single-line value: text, email, url, number, date.
+- `Field` around any control that needs a visible label, hint, or error message. It works with any control, including [Select](./Select.md), [Textarea](./Textarea.md), and [Typeahead](./Typeahead.md).
+- [Textarea](./Textarea.md) for multi-line text.
 
-Inside a [NowForm](./NowForm.md) you don't reach for either — the
-form's widgets render them for you. Use these directly for hand-built forms and
-for custom widgets.
+Inside a [NowForm](./NowForm.md), the form's widgets render these for you. Use them directly for hand-built forms and custom widgets.
 
 ## Basic usage
 
@@ -92,7 +88,7 @@ Also accepts every prop of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 's
 
 ### `Field`
 
-Label / hint / error scaffolding around a single, hand-built form control — you own the `id` and pass it via `htmlFor`. For a schema-driven field inside `<NowForm>`, widgets use `FieldWrapper` instead: it derives its `ctx` from the form's own field data and publishes the id/describedby wiring via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
+Label / hint / error scaffolding around a single, hand-built form control. You own the `id` and pass it via `htmlFor`. For a schema-driven field inside `<NowForm>`, widgets use `FieldWrapper` instead: it derives its `ctx` from the form's own field data. NowForm publishes the id/describedby wiring via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -113,43 +109,52 @@ Label / hint / error scaffolding around a single, hand-built form control — yo
 | `InputSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Field height scale: xs 24, sm 32, md 40, lg 48px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Field and Input are separate on purpose
+## Where props land
 
-`Input` renders only the control, so `Field` can wrap anything:
+- `Input` renders `<input class="ds-input ds-input--{size}">`. `className`, `style`, `ref` (`HTMLInputElement`), and all other props go to the `<input>`.
+- If `startIcon` or `endIcon` is set, the `<input>` sits inside `<span class="ds-input-wrap">` with the icons in `ds-input-wrap__affix` spans. `className` still targets the `<input>`, not the wrapper.
+- `Field` renders `<div class="ds-field">` and applies `className` there. It accepts no other props, so it forwards no `ref` or `data-*` attributes.
+
+## Field and Input
+
+`Field` wraps any control. `Input` renders only the control.
 
 ```tsx
 <Field label="State" htmlFor="state">
-	<Select>…</Select>
+	<Select>
+		<SelectTrigger id="state">{/* … */}</SelectTrigger>
+		{/* … */}
+	</Select>
 </Field>
 ```
 
-Wire `htmlFor` to the control's `id` yourself — `Field` doesn't generate ids or
-inject them into children, because it can't know which descendant is the control.
+`Field` generates no ids and injects nothing into its children. Set `htmlFor` on `Field` and the same `id` on the control. If `label` is falsy, `Field` renders no `<label>`.
 
-Inside a `<NowForm>` field this is automatic instead: `Input` picks up its
-`id`/`aria-describedby`/`aria-invalid` from the field's own
-[`FieldWrapper`](./FieldWrapper.md), so a schema-driven widget built from
-`Input` never wires any of this by hand.
+Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` field context instead. It uses that `id` and `aria-describedby`, and sets `aria-invalid` when the field has errors. An explicit prop on `Input` wins over the context value. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint.
 
-## Errors
+## Errors and hints
 
-`invalid` on the control and `error` on the field are both needed: the first sets
-`aria-invalid` and the error styling, the second renders the message a sighted
-user reads.
+`Field` renders `error` as `<span class="ds-field__error">` with a warning icon. It renders `hint` as `<span class="ds-field__hint">` only while `error` is falsy. The two never show together.
+
+`Field` does not link either span to the control. Neither span has an `id`, and `Field` sets no `aria-describedby`. `Input` sets `aria-invalid` only if you pass `invalid` (or a `<NowForm>` field reports errors), and `Field`'s `error` has no effect on it. Pass `invalid`, and link a message element that you render yourself:
 
 ```tsx
-<Field label="Caller email" htmlFor="email" error={message}>
-	<Input id="email" type="email" invalid={!!message} />
+<Field label="Caller email" htmlFor="email">
+	<Input
+		id="email"
+		type="email"
+		invalid={!!message}
+		aria-describedby={message ? "email-error" : undefined}
+	/>
+	{message ? <span id="email-error">{message}</span> : null}
 </Field>
 ```
 
-`hint` is hidden while `error` is set, so the two never stack.
+`Field`'s `error` span cannot take an `id`, so a hand-built form that needs the message linked must render its own message element, as above. Inside a `<NowForm>`, `FieldWrapper` does this wiring for you.
 
 ## Icons
 
-`startIcon` / `endIcon` pin content inside the field's edges and add the
-padding to match. They're for a search icon or a unit — not for buttons, which
-can't be reached inside the field's box:
+`startIcon` and `endIcon` pin content inside the field's edges and add matching padding. Use them for a search icon or a unit. Don't put buttons there: the affix spans set `pointer-events: none`, so clicks pass through to the input.
 
 ```tsx
 <Input startIcon={<MagnifyingGlassIcon />} placeholder="Search incidents" />
@@ -158,12 +163,8 @@ can't be reached inside the field's box:
 
 ## Accessibility
 
-- Every input needs a label. `Field` with `htmlFor` is the default route;
-  `aria-label` is the fallback when no visible label exists.
-- A placeholder is not a label. It vanishes on the first keystroke and is often
-  skipped by screen readers.
-- `invalid` alone sets `aria-invalid` but announces no reason. Always pair it with
-  a visible message.
-- `readOnly` keeps the field focusable and readable — right for a value the user
-  should see but not change. `disabled` removes it from the tab order, so use it
-  only for something genuinely inapplicable.
+- Every input needs a name. Use `Field` with `htmlFor`, or `aria-label` when no visible label exists.
+- A placeholder is not a label. It disappears on the first keystroke.
+- `invalid` sets `aria-invalid="true"` but gives no reason. Link a visible message with `aria-describedby`.
+- `readOnly` keeps the input focusable and submitted with its form. `disabled` removes it from the tab order and from submission.
+- The component adds no keyboard behavior. It is a native `<input>`.

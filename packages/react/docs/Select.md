@@ -1,6 +1,6 @@
 # Select
 
-A dropdown for picking one value from a known list.
+Wraps Radix `Select` as a set of parts. The trigger renders `<button role="combobox">` and the list renders `role="listbox"` in a portal.
 
 ```ts
 import {
@@ -17,13 +17,9 @@ import {
 
 ## When to use
 
-- For a choice field with a fixed list — state, priority, assignment group.
+- For a choice field with a fixed list, such as state, priority, or assignment group.
 
-Under about five options, [RadioGroup](./RadioGroup.md) shows them all without a
-click. Past a few dozen, or when the list comes from a table,
-[Typeahead](./Typeahead.md) is the right control — a select with 500 options is
-unusable. For a menu of *actions* rather than a value, use
-[DropdownMenu](./DropdownMenu.md).
+Under about five options, [RadioGroup](./RadioGroup.md) shows every option without a click. For a long list, or a list that comes from a table, use [Typeahead](./Typeahead.md). For a menu of actions rather than a value, use [DropdownMenu](./DropdownMenu.md).
 
 ## Basic usage
 
@@ -150,46 +146,46 @@ _`Select` exports no additional types._
 
 ## Parts
 
-| Part | What it does |
-| --- | --- |
-| `Select` | Root. Owns `value` / `onValueChange`, or `defaultValue`. |
-| `SelectTrigger` | The closed-state button. Appends the chevron itself. |
-| `SelectValue` | Renders the selected item's label, or `placeholder` when empty. |
-| `SelectContent` | The open listbox, portaled to `<body>`. |
-| `SelectItem` | One option. `value` is what's reported; `children` is the label. |
-| `SelectGroup` / `SelectLabel` | A titled group of items. |
-| `SelectSeparator` | A rule between groups. |
+| Part | Renders | `className` / `ref` land on |
+| --- | --- | --- |
+| `Select` | No wrapper element (it renders a hidden `<select>` in forms, see below). Radix root: `value`, `defaultValue`, `onValueChange`, `open`, `onOpenChange`, `name`, `required`, `disabled`. | n/a |
+| `SelectTrigger` | `<button role="combobox" class="ds-select-trigger">` plus a chevron. | The button. |
+| `SelectValue` | The selected item's text, or `placeholder` when empty. | Radix `Select.Value`. |
+| `SelectContent` | `<div role="listbox" class="ds-select-content">` in a portal on `<body>`, with a `ds-select-viewport` inside. | The content `<div>`. |
+| `SelectItem` | `<div role="option" class="ds-select-item">` with a check indicator. | The item `<div>`. |
+| `SelectGroup` / `SelectLabel` | `SelectGroup` is a `div` with `role="group"` and `aria-labelledby`. `SelectLabel` is a plain `div` with an `id`, not a heading. | Radix parts. |
+| `SelectSeparator` | An `aria-hidden` rule. | The separator `<div>`. |
 
-## Value and label
+## Controlled and uncontrolled
 
-`SelectItem` carries both: `value` is stored, `children` is displayed. `SelectValue`
-then reads the chosen item's children back into the trigger, so you don't
-maintain a separate value→label map:
+Pass `value` and `onValueChange` to control the select, or `defaultValue` to leave it uncontrolled. `onValueChange` receives the chosen item's `value` as a `string`.
 
 ```tsx
-<SelectTrigger><SelectValue placeholder="Choose a state" /></SelectTrigger>
-<SelectContent>
-	<SelectItem value="2">In progress</SelectItem>
-</SelectContent>
+<Select value={state} onValueChange={setState}>
+	{/* … */}
+</Select>
 ```
 
-An empty string is not a usable `value` — Radix reserves it for "nothing
-selected", so use `placeholder` for the empty state instead of an empty-valued
-item.
+`SelectItem` carries both: `value` is stored, `children` is displayed. `SelectValue` reads the chosen item's children back into the trigger, so you keep no value-to-label map.
+
+## Empty value and placeholder
+
+An item with `value=""` throws in Radix 2.3.0. An empty string is the "nothing selected" state. If `value` is `""` or `undefined`, `SelectValue` shows its `placeholder`.
+
+To let users clear the selection, set the controlled `value` back to `""` from your own control. Don't add an empty-valued item.
+
+## Native forms
+
+Inside a `<form>`, or with the `form` prop, Radix renders a hidden `<select aria-hidden>` that carries `name`, `required`, `disabled`, and the current value. The form submits `name=value` for the selected item. With no `name`, nothing is submitted.
+
+`required` sets `aria-required` on the trigger and `required` on the hidden `<select>`.
 
 ## Accessibility
 
-- The trigger needs a label. Use [`Field`](./Input.md) with `htmlFor` pointing at
-  the trigger's `id`, as the example does, or `aria-label`. Inside a `<NowForm>`
-  field this is automatic instead — `SelectTrigger` picks up its
-  `id`/`aria-describedby`/`aria-invalid` from the field's own
-  [`FieldWrapper`](./FieldWrapper.md).
-- Radix wires the combobox/listbox roles, type-ahead, arrow keys, Home/End, and
-  Escape.
-- The listbox is portaled to `<body>`, so it can't be clipped by an
-  `overflow: hidden` ancestor. Nothing to configure.
-- A disabled item stays in the list and is announced as unavailable, which is
-  usually better than removing it. Removing it makes the list look wrong to
-  someone who expected it.
-- The viewport scrolls with a plain scrollbar rather than Radix's scroll buttons —
-  a long list works, but see the guidance above about when to switch controls.
+- The trigger needs a name. Use [`Field`](./Input.md) with `htmlFor` set to the trigger's `id`, as the example does, or `aria-label`.
+- Inside a `<NowForm>` field, `SelectTrigger` takes `id`, `aria-describedby`, and `aria-invalid` from the `NowForm` field context. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint. An explicit prop wins.
+- Keyboard on the trigger: `Space`, `Enter`, `ArrowUp`, and `ArrowDown` open the list. Typing a character on the closed trigger selects the matching item and fires `onValueChange` without opening the list.
+- Keyboard in the list: `ArrowUp`, `ArrowDown`, `Home`, and `End` move focus. `Space` and `Enter` select. `Escape` closes.
+- A disabled `SelectItem` stays in the list with `aria-disabled`. Keep it when users expect the option to exist.
+- The portal keeps the list from being clipped by an `overflow: hidden` ancestor.
+- The viewport scrolls with a plain scrollbar. `SelectContent` renders no Radix scroll buttons.

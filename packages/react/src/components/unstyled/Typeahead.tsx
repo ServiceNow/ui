@@ -10,17 +10,17 @@ import { useFieldA11y } from "./FieldWrapper";
 import type { InputSize } from "./Input";
 
 /**
- * Typeahead — a single-select combobox: a text input that surfaces an
- * asynchronous list of options as the user types, with keyboard navigation.
+ * Typeahead: a single-select combobox. A text input surfaces an asynchronous
+ * list of options as the user types, with keyboard navigation.
  *
  * It owns the interaction state (open / highlighted option / whether the user
  * has started typing) and the display swap between the current selection's
  * label and the live search text. Data is the caller's job: feed `options`
  * (plus `loading` / `error`) and react to `onSearch` to fetch them.
  *
- * Built from the design-system primitives — `ds-input` for the field, and a
+ * Built from the design-system primitives: `ds-input` for the field, and a
  * popover surface + rows that mirror the Select component (so the two pickers
- * look identical in both default and DaisyUI modes) — rather than Radix
+ * look identical in both default and DaisyUI modes), rather than Radix
  * Popover, whose focus-trapping fights the combobox model (focus must stay in
  * the input while the list is open).
  */
@@ -38,23 +38,27 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	 * @default ""
 	 */
 	valueLabel?: string;
-	/** Currently-selected option value — marked with a check in the list. */
+	/** Value of the selected option. Its row gets a check icon (visual only). */
 	selectedValue?: string;
 	/** Options to show. Map your data to `{ value, label }` (extra fields OK). */
 	options: T[];
-	/** Fired (with debouncing left to the caller) as the query changes. */
+	/**
+	 * Called synchronously on every input change with the raw text, and with
+	 * `""` when the clear button is used. No debounce or minimum length: you
+	 * debounce and drop stale responses.
+	 */
 	onSearch: (query: string) => void;
-	/** Fired when an option is chosen. */
+	/** Called when an option is chosen (click or `Enter`). The panel then closes. */
 	onSelect: (option: T) => void;
-	/** Fired when the field is cleared. Omit to hide the clear affordance. */
+	/** Called when the clear button is clicked. Omit to hide the clear button. */
 	onClear?: () => void;
 	/**
-	 * A fetch is in flight — the list shows a "Searching…" row.
+	 * A fetch is in flight. The panel shows a "Searching…" row and hides `options` and `error`.
 	 * @default false
 	 */
 	loading?: boolean;
 	/**
-	 * Message from a failed fetch, shown in place of the options.
+	 * Message from a failed fetch, shown in place of `options`. `loading` takes priority.
 	 * @default null
 	 */
 	error?: string | null;
@@ -63,7 +67,7 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	 * @default "Search…"
 	 */
 	placeholder?: string;
-	/** Disable the field. */
+	/** Disable the input and hide the clear button. */
 	disabled?: boolean;
 	/** Mark the field as required (`aria-required`). */
 	required?: boolean;
@@ -85,7 +89,9 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	/** Custom option row content. Defaults to `option.label`. */
 	renderOption?: (option: T) => React.ReactNode;
 	/**
-	 * Max option rows shown before the list scrolls.
+	 * Max option rows shown before the list scrolls. Measured when the panel
+	 * opens and on scroll or resize. With no option rows at open time there is
+	 * no row cap, and options that arrive later do not re-measure.
 	 * @default 10
 	 */
 	maxVisibleOptions?: number;
@@ -94,7 +100,7 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	 * field's id (so its `<label>` points here); otherwise a generated one.
 	 */
 	id?: string;
-	/** `name` of the input, for form submission. */
+	/** `name` of the text input. Its value is the displayed label, not `selectedValue`. */
 	name?: string;
 	/**
 	 * Height/padding scale, matching {@link Input}'s.
@@ -105,7 +111,7 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	className?: string;
 	/** Accessible name for the input, when no visible `<label>` points at it. */
 	"aria-label"?: string;
-	/** `id`(s) of the text describing the input (hint, error, …). */
+	/** `id`(s) of the text describing the input (hint, error, etc.). */
 	"aria-describedby"?: string;
 }
 

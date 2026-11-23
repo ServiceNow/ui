@@ -86,11 +86,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 );
 
 /**
- * Label / hint / error scaffolding around a single, hand-built form control —
- * you own the `id` and pass it via `htmlFor`. For a schema-driven field inside
+ * Label / hint / error scaffolding around a single, hand-built form control.
+ * You own the `id` and pass it via `htmlFor`. For a schema-driven field inside
  * `<NowForm>`, widgets use {@link FieldWrapper} instead: it derives its `ctx`
- * from the form's own field data and publishes the id/describedby wiring via
- * context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
+ * from the form's own field data. NowForm publishes the id/describedby wiring
+ * via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
  */
 export interface FieldProps {
 	/** Label text, rendered above the control. */

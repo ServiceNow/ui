@@ -1,6 +1,6 @@
 # Textarea
 
-A multi-line text field.
+Renders a native `<textarea class="ds-textarea">` with error styling and optional wiring from a surrounding `<NowForm>` field.
 
 ```ts
 import { Textarea } from "@servicenow/ui-react/Textarea";
@@ -8,12 +8,9 @@ import { Textarea } from "@servicenow/ui-react/Textarea";
 
 ## When to use
 
-- For prose the user writes in sentences — a description, a work note, a
-  resolution.
+- For prose the user writes in sentences, such as a description, a work note, or a resolution.
 
-Use [Input](./Input.md) for anything that fits on one line. A textarea invites a
-paragraph, so giving one to a short value produces awkward input and awkward
-display everywhere the value is shown later.
+Use [Input](./Input.md) for anything that fits on one line. A textarea invites a paragraph, which makes a short value awkward to enter and to display later.
 
 ## Basic usage
 
@@ -78,14 +75,17 @@ Also accepts every prop of `React.TextareaHTMLAttributes<HTMLTextAreaElement>` (
 _`Textarea` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Props notes
+
+`className`, `ref` (`HTMLTextAreaElement`), and every native textarea prop (`rows`, `value`, `defaultValue`, `onChange`, `maxLength`, `name`, `required`, `readOnly`, `disabled`) land on the `<textarea>`. The component adds no wrapper element.
+
 ## Sizing
 
-`rows` sets the initial height and comes from the underlying `<textarea>`. It's a
-starting size, not a limit — the field scrolls once the content passes it. Pick a
-number that fits the *typical* entry: `rows={3}` for a work note, `rows={6}` for a
-description.
+`rows` sets the initial height. It is a starting size, not a limit: the field scrolls once content passes it. The default stylesheet also lets the user resize it vertically (`resize: vertical`).
 
-Inside a [NowForm](./NowForm.md), set it on the field marker instead:
+The styled entry also sets `min-height: 80px`, so a small `rows` value does not shrink the field below that. Use `rows={3}` for a work note and `rows={6}` for a description.
+
+Inside a [NowForm](./NowForm.md), set `rows` on the field marker. A textarea widget with no `rows` renders 4 rows.
 
 ```tsx
 <NowField name="description" widget="textarea" rows={6} />
@@ -93,28 +93,22 @@ Inside a [NowForm](./NowForm.md), set it on the field marker instead:
 
 ## Errors and counts
 
-Same split as [Input](./Input.md): `invalid` on the control sets `aria-invalid` and
-the error styling, `error` on the surrounding `Field` renders the message. A
-character count fits naturally in `hint`, which `Field` hides while an error is
-showing:
+`invalid` on `Textarea` sets `aria-invalid="true"` and the error styling. `error` on the surrounding [`Field`](./Input.md) renders the message. Neither affects the other, and `Field` does not link its message to the control. Add `aria-describedby` yourself in a hand-built form.
+
+`Field` hides `hint` while `error` is set, so a character count in `hint` disappears during an error:
 
 ```tsx
 <Field label="Work note" hint={`${note.length}/400`} error={message} htmlFor="note">
-	<Textarea id="note" value={note} invalid={!!message} onChange={…} />
+	<Textarea id="note" value={note} invalid={!!message} onChange={/* … */} />
 </Field>
 ```
 
-Inside a `<NowForm>` field this is automatic instead: `Textarea` picks up its
-`id`/`aria-describedby`/`aria-invalid` from the field's own
-[`FieldWrapper`](./FieldWrapper.md).
+Inside a `<NowForm>` field, `Textarea` takes `id`, `aria-describedby`, and `aria-invalid` from the `NowForm` field context. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint. An explicit prop wins.
 
 ## Accessibility
 
-- Label it — [`Field`](./Input.md) with `htmlFor`, or `aria-label`.
-- Don't use `maxLength` as your only limit. It silently drops keystrokes, which
-  reads as a broken keyboard. Validate and explain instead, as above.
-- A live character count belongs in `aria-live="polite"` at most; announcing on
-  every keystroke is worse than not announcing at all. Counting down only near the
-  limit is the usual compromise.
-- Never disable resizing for a field meant to hold prose — being able to grow the
-  box is an accessibility affordance, not a decoration.
+- Name the textarea with [`Field`](./Input.md) and `htmlFor`, or with `aria-label`.
+- Don't use `maxLength` as the only limit. The browser silently drops keystrokes, which reads as a broken keyboard. Validate and explain instead, as in the example.
+- Announce a live character count with `aria-live="polite"` at most. Announcing every keystroke is worse than not announcing. Counting only near the limit is a common compromise.
+- Don't disable resizing on a field meant for prose. Growing the box is an accessibility affordance.
+- The component adds no keyboard behavior. It is a native `<textarea>`.

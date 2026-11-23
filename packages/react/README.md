@@ -1,6 +1,6 @@
 # `@servicenow/ui-react`
 
-React components for schema-driven ServiceNow table forms — plus the design-system
+React components for schema-driven ServiceNow forms and lists, plus the design-system
 primitives they're built from.
 
 ## Install
@@ -21,8 +21,9 @@ import { NowForm } from "@servicenow/ui-react";
 <NowForm table="incident" sysId={sysId} />;
 ```
 
-Styles come with the component. Importing from the package entry (or from a
-component's subpath) pulls in that component's CSS as a side effect.
+Styles come with the component. A component's subpath (`@servicenow/nui-react/Button`)
+imports that component's CSS as a side effect. The package entry imports every
+component's CSS.
 
 Every module except `@servicenow/ui-react/cx` is marked `"use client"`, so the
 components can be rendered from React Server Components (for example, a Next.js App
@@ -37,15 +38,16 @@ directly in a server component, the form doesn't recognize its `NowField` childr
 
 Full API docs and worked examples: **[`docs/`](./docs/README.md)**.
 
-- [NowForm](./docs/NowForm.md) — a record form, from a table or a JSON Schema.
-- [NowField](./docs/NowField.md) — per-field overrides and custom rendering.
-- [NowList](./docs/NowList.md) — a record list with server-side sorting, filtering, and paging.
-- [Widgets](./docs/widgets.md) — decide which component renders a schema field.
+- [NowForm](./docs/NowForm.md): a record form, from a table or a JSON Schema.
+- [NowField](./docs/NowField.md): per-field overrides and custom rendering.
+- [NowList](./docs/NowList.md): a record list over a table (sorted, filtered, grouped, and paged
+  server-side), or over rows you supply.
+- [Widgets](./docs/widgets.md): decide which component renders a schema field.
 
 Every primitive ([Button](./docs/Button.md), [Select](./docs/Select.md),
 [Dialog](./docs/Dialog.md), [Typeahead](./docs/Typeahead.md), …) and every hook
 ([useGlideForm](./docs/useGlideForm.md), [useGlideList](./docs/useGlideList.md), …)
-has a page of its own — see the [index](./docs/README.md).
+has a page of its own. See the [index](./docs/README.md).
 
 ## Import paths
 
@@ -78,10 +80,14 @@ Every component also has an unstyled twin, for apps that bring their own CSS:
 import { Button } from "@servicenow/ui-react/unstyled/Button";
 ```
 
+Each entry is bundled on its own, so React context isn't shared across entries. Import
+`NowInstanceProvider` and the components and hooks under it from one barrel
+(`@servicenow/nui-react`). See [Import paths](./docs/README.md#import-paths).
+
 ## Contributing to the docs
 
 The prose in `docs/` is hand-written. Everything between `MARKDOWN-AUTO-DOCS`
-markers is generated — props and types tables from the source's TypeScript and
+markers is generated: props and types tables from the source's TypeScript and
 JSDoc, examples from `examples/`.
 
 ```bash
@@ -93,5 +99,5 @@ pnpm run docs:check     # fail if the checked-in pages are stale
 are the committed artifact.
 
 To change a props table, change the JSDoc in `src/`. To change an example, edit the
-file in `examples/` — they're typechecked against the working tree by
-`pnpm run typecheck`, so a doc example can't drift from the API without CI noticing.
+file in `examples/`. `pnpm run typecheck` checks the examples against the working tree,
+so a doc example can't drift from the API without CI noticing.

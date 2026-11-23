@@ -25,7 +25,7 @@ form.
 
 Single-select only, for now: this hook and the reference widget built on it don't
 support a multi-valued field (`glide_list`/`watch_list`) — see
-[Typeahead's note on multi-select](./Typeahead.md#multi-select-isnt-supported-yet).
+[Typeahead's note on multi-select](./Typeahead.md#caveats).
 
 ## Basic usage
 

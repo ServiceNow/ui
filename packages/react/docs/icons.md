@@ -1,6 +1,6 @@
 # icons
 
-The icon set the components use themselves, re-exported.
+The icon set the components use themselves, re-exported from `@radix-ui/react-icons` (1.3.2).
 
 ```ts
 import { PlusIcon } from "@servicenow/ui-react/icons";
@@ -8,12 +8,9 @@ import { PlusIcon } from "@servicenow/ui-react/icons";
 
 ## When to use
 
-- For an icon in a `Button` (`startIcon`, `endIcon`, or the child of an
-  `iconOnly` button), a menu item, or beside text.
+- For an icon in a [Button](./Button.md) (`startIcon`, `endIcon`, or the child of an `iconOnly` button), a menu item, or beside text.
 
-Import icons from here, not from `@radix-ui/react-icons`. That package is a
-dependency of this one, not of your app, so importing it directly only works
-while your package manager happens to hoist it.
+Import icons from `@servicenow/nui-react/icons`, not from `@radix-ui/react-icons`. That package is a dependency of this one, not of your app. A direct import works only while your package manager hoists it.
 
 ## Basic usage
 
@@ -53,11 +50,9 @@ export default function Example() {
 
 ## Names
 
-This entry re-exports every icon in [Radix Icons](https://www.radix-ui.com/icons):
-about 320, each a PascalCase name ending in `Icon`. Names come from the icon
-gallery, so `magnifying-glass` there is `MagnifyingGlassIcon` here, and a few
-carry a number (`Pencil1Icon`, `Cross2Icon`). A wrong name is a type error, so
-don't guess; check the gallery, or let your editor complete the import.
+The `icons` entry is `export * from "@radix-ui/react-icons"`. It re-exports all 318 icons in [Radix Icons](https://www.radix-ui.com/icons) 1.3.2, each a PascalCase name ending in `Icon`. It adds no icons of its own.
+
+Names follow the icon gallery: `magnifying-glass` there is `MagnifyingGlassIcon` here. Some carry a number (`Pencil1Icon`, `Cross2Icon`). A wrong name is a type error, so check the gallery or let your editor complete the import.
 
 Common ones:
 
@@ -86,13 +81,17 @@ Common ones:
 
 ## Props
 
-Each icon is an `<svg>`, 15 × 15 by default, drawn in `currentColor` so it takes
-the surrounding text color. It accepts every SVG attribute; set `width` and
-`height` to resize it.
+Each icon is a `forwardRef` component that renders an `<svg>`.
+
+- The default size is `width="15" height="15"`. Set `width` and `height` to resize it.
+- The default `color` prop is `"currentColor"`, applied as the path `fill`. The icon follows the surrounding text color.
+- Other SVG attributes (`className`, `style`, `aria-*`) are spread onto the `<svg>`, and `ref` reaches it. `children` is not allowed.
+- `color` sets the path `fill`. To tint an icon with CSS `color`, leave `color` at its `"currentColor"` default.
 
 ## Accessibility
 
-An icon has no accessible name of its own. Next to a label, the label names the
-control, so hide a purely decorative icon with `aria-hidden="true"`. An
-`iconOnly` button has nothing else to read, so give the button an
-`aria-label`, as in the example above.
+The icons set no `aria-hidden`, `role` or title, so an icon has no accessible name.
+
+- If a label sits next to the icon, set `aria-hidden="true"` on the icon.
+- For an `iconOnly` [Button](./Button.md), set `aria-label` on the button, as in the example above.
+- A standalone meaningful icon needs `role="img"` and an `aria-label` on the icon.

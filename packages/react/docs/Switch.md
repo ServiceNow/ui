@@ -1,6 +1,6 @@
 # Switch
 
-A toggle that takes effect immediately.
+Wraps Radix `Switch.Root` and renders `<button role="switch">` with a sliding thumb, for a setting that takes effect immediately.
 
 ```ts
 import { Switch } from "@servicenow/ui-react/Switch";
@@ -8,15 +8,9 @@ import { Switch } from "@servicenow/ui-react/Switch";
 
 ## When to use
 
-- For a setting that applies the moment it's flipped — live updates, a display
-  preference, a feature toggle.
+- For a setting that applies the moment it flips, such as live updates, a display preference, or a feature toggle.
 
-Use a [Checkbox](./Checkbox.md) when the change is part of a form and only lands
-on save. That distinction is the whole reason both exist: a switch promises
-immediacy, and a switch inside a form that needs saving breaks that promise.
-
-For a two-state *button* in a toolbar (bold, italic), use
-[Toggle](./Toggle.md).
+If the change belongs to a form and lands on save, use a [Checkbox](./Checkbox.md). For a two-state button in a toolbar (bold, italic), use [Toggle](./Toggle.md).
 
 ## Basic usage
 
@@ -60,24 +54,33 @@ Also accepts every prop of the Radix `Switch.Root` primitive (from `@radix-ui/re
 _`Switch` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Labels
+## Props notes
 
-`label` wraps the switch and text in a `<label>` with a generated id, so clicking
-the text toggles it. Unlike [Checkbox](./Checkbox.md), `onCheckedChange` hands you
-a plain `boolean` — there's no indeterminate state.
+- `className` and `ref` (`HTMLButtonElement`) land on `<button class="ds-switch">`, not on the label row.
+- Other props pass to the Radix root: `checked`, `defaultChecked`, `onCheckedChange`, `disabled`, `required`, `name`, `value`, `form`.
+- If `label` is `undefined`, the component renders the bare button. Any other value renders `<label class="ds-switch-row">` around the button and a `<span>` with the text.
+
+## Controlled and uncontrolled
+
+Pass `checked` and `onCheckedChange` to control the switch, or `defaultChecked` to leave it uncontrolled (default `false`). `onCheckedChange` receives a plain `boolean`. There is no indeterminate state.
 
 ```tsx
 <Switch label="Live updates" checked={live} onCheckedChange={setLive} />
 ```
 
-Label it for the thing being switched, not for the current state: "Live updates",
-not "Turn on live updates". The switch's position already conveys on or off, and a
-state-based label contradicts itself as soon as it's flipped.
+## Labels
+
+If you pass `label`, the component renders `<label htmlFor={id}>` using your `id` or a `useId()` value. Clicking the text toggles the switch.
+
+Name the thing being switched, not the current state. Use "Live updates", not "Turn on live updates". A state-based label contradicts the switch as soon as it flips.
+
+## Native forms
+
+Inside a `<form>`, or with `form`, Radix renders a hidden `<input type="checkbox">` carrying `name`, `value`, `required`, and `disabled`. A switch that is on submits `name=value`, and `value` defaults to `"on"`. An off switch submits nothing. Without `name`, nothing is submitted.
 
 ## Async changes
 
-Because a switch implies the change is already done, an action that can fail needs
-handling. Disable while in flight and revert on failure:
+A switch implies the change is already done. If the action can fail, disable the switch while it is in flight and revert on failure:
 
 ```tsx
 <Switch
@@ -97,9 +100,8 @@ handling. Disable while in flight and revert on failure:
 
 ## Accessibility
 
-- Every switch needs a name: `label`, or `aria-label` / `aria-labelledby`.
-- It renders `<button role="switch">` with `aria-checked`, so it announces as "on"
-  or "off" rather than "checked".
-- Space and Enter both toggle it.
-- Don't rely on the knob's position alone in a dense list. A visible label per row
-  keeps it readable at a glance and under zoom.
+- Every switch needs a name: `label`, or `aria-label` / `aria-labelledby` on the bare control.
+- The button sets `role="switch"` and `aria-checked="true"` or `"false"`. `required` sets `aria-required`.
+- `Space` and `Enter` both toggle the switch, because the control is a native `<button>`.
+- With `disabled`, the button is natively disabled and the label row gets `data-disabled`.
+- In a dense list, give each row a visible label. Knob position alone is hard to read at a glance and under zoom.

@@ -1,6 +1,6 @@
 /**
  * A notification and the stack it sits in: one piece of server- or app-authored
- * text, coloured and announced by its level, optionally closable.
+ * text, colored and announced by its level, optionally closable.
  *
  *     <NotificationStack placement="toast">
  *       {messages.map((m) => (
@@ -25,7 +25,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cx } from "../../lib/cx";
 
-/** How severe a notification is. Drives its colour and how it's announced. */
+/** How severe a notification is. Drives its color and how it's announced. */
 export type NotificationLevel = "neutral" | "caution" | "negative";
 
 const LEVEL_ICONS = {
@@ -37,7 +37,8 @@ const LEVEL_ICONS = {
 export interface NotificationMessageProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	/**
-	 * Severity.
+	 * Severity. Sets the color, the icon, and the ARIA role (`negative` renders
+	 * `role="alert"`; `caution` and `neutral` render `role="status"`).
 	 * @default "neutral"
 	 */
 	level?: NotificationLevel;
@@ -183,8 +184,8 @@ export interface NotificationStackProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	/**
 	 * `'inline'` stacks the notifications in flow. `'toast'` floats them at the
-	 * top centre of the viewport — portaled to `<body>`, so nothing in the
-	 * calling tree's overflow or transforms can clip them — and overlaps them so
+	 * top center of the viewport, portaled to `<body>` so nothing in the
+	 * calling tree's overflow or transforms can clip them, and overlaps them so
 	 * the ones behind show as a sliver beneath the front card.
 	 *
 	 * Either way, order the children oldest-first: a toast stack brings the last

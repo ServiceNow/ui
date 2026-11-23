@@ -1,6 +1,6 @@
 # RadioGroup
 
-A set of mutually exclusive options, all visible at once.
+Wraps Radix `RadioGroup` and renders `<div role="radiogroup">` containing `<button role="radio">` items, all visible at once.
 
 ```ts
 import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react/RadioGroup";
@@ -8,12 +8,9 @@ import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react/RadioGroup";
 
 ## When to use
 
-- For 2–5 exclusive options where seeing them side by side helps the choice —
-  impact, urgency, contact preference.
+- For 2 to 5 exclusive options where seeing them side by side helps the choice, such as impact, urgency, or contact preference.
 
-Past about five options, use [Select](./Select.md); past a few dozen, use
-[Typeahead](./Typeahead.md). For non-exclusive options use
-[Checkbox](./Checkbox.md).
+Past about five options, use [Select](./Select.md). For a list that comes from a table, use [Typeahead](./Typeahead.md). For non-exclusive options, use [Checkbox](./Checkbox.md).
 
 ## Basic usage
 
@@ -77,10 +74,21 @@ Also accepts every prop of the Radix `Radio.Item` primitive (from `@radix-ui/rea
 _`RadioGroup` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Props notes
+
+- `RadioGroup` renders `<div class="ds-radio-group">`. `className` and `ref` (`HTMLDivElement`) land there. All Radix root props pass through: `value`, `defaultValue`, `onValueChange`, `name`, `required`, `disabled`, `dir`, `loop`.
+- `RadioGroupItem` renders `<button role="radio" class="ds-radio">`. `className` and `ref` (`HTMLButtonElement`) land on the button. `value` is required.
+- If `label` is `undefined`, the item renders the bare button. Any other value renders `<label class="ds-radio-row">`.
+
+## Controlled and uncontrolled
+
+Pass `value` and `onValueChange` to control the group, or `defaultValue` to leave it uncontrolled. `onValueChange` receives the selected item's `value` as a `string`.
+
+With neither `value` nor `defaultValue`, no option is selected. The group has no way to clear a selection afterward in uncontrolled mode.
+
 ## Orientation
 
-`orientation` defaults to `"vertical"` and drives both the layout and which arrow
-keys move the selection. Use `"horizontal"` only for two or three short labels:
+`orientation` defaults to `"vertical"`. It sets `aria-orientation` and adds `ds-radio-group--horizontal` for the inline layout. It also picks which arrow keys move focus: `ArrowUp` and `ArrowDown` when vertical, `ArrowLeft` and `ArrowRight` when horizontal. The other pair does nothing, so a vertical group ignores `ArrowLeft`.
 
 ```tsx
 <RadioGroup orientation="horizontal">
@@ -89,22 +97,21 @@ keys move the selection. Use `"horizontal"` only for two or three short labels:
 </RadioGroup>
 ```
 
+Use `"horizontal"` only for two or three short labels.
+
 ## Labels
 
-`label` on `RadioGroupItem` wraps the control and text in a `<label>` with a generated
-id, so clicking the text selects the option. Omit it to render the bare radio and
-supply your own label.
+If you pass `label` to `RadioGroupItem`, the item renders `<label htmlFor={id}>` around the button and the text. It uses your `id` or a `useId()` value. Clicking the text selects the option.
+
+## Native forms
+
+Inside a `<form>`, Radix renders a hidden `<input type="radio">` per item. Set `name` on `RadioGroup` so the selected `value` submits as `name=value`. With no `name`, nothing is submitted. `required` on the group sets `aria-required` and goes to the hidden inputs.
 
 ## Accessibility
 
-- The group needs a name of its own, and `RadioGroup` doesn't render one. Wrap it
-  in a `<fieldset>` with a `<legend>`, as in the example above, or point
-  `aria-labelledby` at a visible heading. Without that, each option announces with
-  no idea what question it answers.
-- Arrow keys move **and select** within the group — that's the platform radio
-  behaviour, and Radix implements it. Tab moves past the whole group, not between
-  options.
-- An unselected group means the user hasn't answered. Don't pre-select a default
-  to dodge validation unless that default is genuinely the right answer.
-- Disable individual options rather than hiding them when the reason is
-  situational — a vanishing option looks like a bug.
+- `RadioGroup` renders no visible name. Wrap it in a `<fieldset>` with a `<legend>`, as in the example, or set `aria-labelledby` to a visible heading.
+- `Tab` moves focus into the group (to the selected item, or the first enabled item if none is selected) and out again. It does not step between options.
+- Arrow keys move focus and select the focused item. Focus wraps from the last item to the first (`loop` defaults to `true`).
+- Arrow keys skip disabled items. `Space` selects the focused item. `Enter` does nothing, so it never submits the form.
+- An unselected group means the user has not answered. Don't preselect a default only to pass validation.
+- Disable individual options instead of hiding them when the reason is situational.

@@ -1,6 +1,6 @@
 # Typeahead
 
-A single-select combobox: type to search, pick from an async list.
+A single-select combobox for large, server-side lists. It renders an `<input role="combobox">` and a `role="listbox"` panel, and you supply the options.
 
 ```ts
 import {
@@ -11,23 +11,10 @@ import {
 
 ## When to use
 
-- For a reference field — pick a user, a CI, a group — where the list is too large
-  to enumerate.
-- For any choice whose options come from a server query rather than a fixed set.
+- A reference field (a user, a CI, a group) where the list is too large to load up front.
+- Any single choice whose options come from a server query.
 
-Use [Select](./Select.md) when the options are known and few. The dividing line is
-whether the list can be fetched up front: if it can, Select is simpler for
-everyone.
-
-## Multi-select isn't supported yet
-
-`Typeahead` and [`useReferenceLookup`](./useReferenceLookup.md) are single-select
-only — there's no `multiple` prop or chip/tag UI for picking more than one option.
-The transport already carries multi-valued fields (a `glide_list`/`watch_list`
-field's `RecordValue.valuesList`), but nothing in this component renders one. If
-your schema has a multi-valued reference field, the [reference
-widget](./useReferenceLookup.md) will render it as a single-select control against
-a value that's actually a list — don't wire it up until multi-select lands.
+Use [Select](./Select.md) when the options are few and can be fetched up front. For a Glide reference field, use [`useReferenceLookup`](./useReferenceLookup.md) to supply the options. Typeahead picks one option only; see Caveats for multi-valued fields.
 
 ## Basic usage
 
@@ -116,28 +103,35 @@ export default function Example() {
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `valueLabel` | `string` | No | `""` | Current selection's display label, shown when the user isn't typing. |
-| `selectedValue` | `string` | No | - | Currently-selected option value — marked with a check in the list. |
+| `selectedValue` | `string` | No | - | Value of the selected option. Its row gets a check icon (visual only). |
 | `options` | `T[]` | Yes | - | Options to show. Map your data to `{ value, label }` (extra fields OK). |
-| `onSearch` | `(query: string) => void` | Yes | - | Fired (with debouncing left to the caller) as the query changes. |
-| `onSelect` | `(option: T) => void` | Yes | - | Fired when an option is chosen. |
-| `onClear` | `() => void` | No | - | Fired when the field is cleared. Omit to hide the clear affordance. |
-| `loading` | `boolean` | No | `false` | A fetch is in flight — the list shows a "Searching…" row. |
-| `error` | `string` | No | `null` | Message from a failed fetch, shown in place of the options. |
+| `onSearch` | `(query: string) => void` | Yes | - | Called synchronously on every input change with the raw text, and with `""` when the clear button is used. No debounce or minimum length: you debounce and drop stale responses. |
+| `onSelect` | `(option: T) => void` | Yes | - | Called when an option is chosen (click or `Enter`). The panel then closes. |
+| `onClear` | `() => void` | No | - | Called when the clear button is clicked. Omit to hide the clear button. |
+| `loading` | `boolean` | No | `false` | A fetch is in flight. The panel shows a "Searching…" row and hides `options` and `error`. |
+| `error` | `string` | No | `null` | Message from a failed fetch, shown in place of `options`. `loading` takes priority. |
 | `placeholder` | `string` | No | `"Search…"` | Placeholder for the search input. |
-| `disabled` | `boolean` | No | - | Disable the field. |
+| `disabled` | `boolean` | No | - | Disable the input and hide the clear button. |
 | `required` | `boolean` | No | - | Mark the field as required (`aria-required`). |
 | `invalid` | `boolean` | No | - | Mark the field as failing validation (`aria-invalid`). Inside a `<NowForm>` field this defaults to whether that field has errors. |
 | `promptMessage` | `React.ReactNode` | No | `"Type to search…"` | Shown while the query is empty. |
 | `emptyMessage` | `React.ReactNode` | No | `"No matches"` | Shown when a non-empty query yields no options. |
 | `renderOption` | `(option: T) => React.ReactNode` | No | - | Custom option row content. Defaults to `option.label`. |
-| `maxVisibleOptions` | `number` | No | `10` | Max option rows shown before the list scrolls. |
+| `maxVisibleOptions` | `number` | No | `10` | Max option rows shown before the list scrolls. Measured when the panel opens and on scroll or resize. With no option rows at open time there is no row cap, and options that arrive later do not re-measure. |
 | `id` | `string` | No | - | `id` of the input. Inside a `<NowForm>` field this defaults to that field's id (so its `<label>` points here); otherwise a generated one. |
-| `name` | `string` | No | - | `name` of the input, for form submission. |
+| `name` | `string` | No | - | `name` of the text input. Its value is the displayed label, not `selectedValue`. |
 | `size` | `InputSize` | No | `"md"` | Height/padding scale, matching `Input`'s. |
 | `className` | `string` | No | - | Extra class on the field root. |
 | `aria-label` | `string` | No | - | Accessible name for the input, when no visible `<label>` points at it. |
-| `aria-describedby` | `string` | No | - | `id`(s) of the text describing the input (hint, error, …). |
+| `aria-describedby` | `string` | No | - | `id`(s) of the text describing the input (hint, error, etc.). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
+
+Notes on props:
+
+- `className` goes on the root `<div class="ds-typeahead">`. The input and the portaled panel get no extra class.
+- `name` goes on the text `<input>`, and that input's value is the label text, not `selectedValue`. A native form submit sends the label. Read the selection from `onSelect`.
+- `id`, `aria-describedby` and `invalid` fall back to the surrounding `<NowForm>` field when you omit them.
+- There is no `ref`, no rest-prop spread, and no `onFocus`/`onBlur`/`onKeyDown` pass-through.
 
 ## Types
 
@@ -145,7 +139,7 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/Typeahead.types.generated.md -->
 ### `TypeaheadOption`
 
-Typeahead — a single-select combobox: a text input that surfaces an asynchronous list of options as the user types, with keyboard navigation. It owns the interaction state (open / highlighted option / whether the user has started typing) and the display swap between the current selection's label and the live search text. Data is the caller's job: feed `options` (plus `loading` / `error`) and react to `onSearch` to fetch them. Built from the design-system primitives — `ds-input` for the field, and a popover surface + rows that mirror the Select component (so the two pickers look identical in both default and DaisyUI modes) — rather than Radix Popover, whose focus-trapping fights the combobox model (focus must stay in the input while the list is open).
+Typeahead: a single-select combobox. A text input surfaces an asynchronous list of options as the user types, with keyboard navigation. It owns the interaction state (open / highlighted option / whether the user has started typing) and the display swap between the current selection's label and the live search text. Data is the caller's job: feed `options` (plus `loading` / `error`) and react to `onSearch` to fetch them. Built from the design-system primitives: `ds-input` for the field, and a popover surface + rows that mirror the Select component (so the two pickers look identical in both default and DaisyUI modes), rather than Radix Popover, whose focus-trapping fights the combobox model (focus must stay in the input while the list is open).
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -153,20 +147,34 @@ Typeahead — a single-select combobox: a text input that surfaces an asynchrono
 | `label` | `string` | Yes | - | Display label. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## What it owns, and what you own
+## Async search contract
 
-The component owns the interaction: whether the list is open, which row is
-highlighted, and the swap between the selection's label and the live search text.
+`onSearch(query)` is the only data hook. The component adds no debounce, no minimum query length, and no request tracking.
 
-Everything about data is yours. `onSearch` fires on **every keystroke**, with no
-debouncing, and the component doesn't track requests — so you must debounce and
-discard stale responses yourself. The example above shows the shape: a timer for
-the debounce, a request counter so a slow earlier response can't overwrite a newer
-one.
+| Event | `onSearch` call |
+| --- | --- |
+| Each input change (typing, paste, delete) | `onSearch(text)`, synchronously, with the raw text (not trimmed). |
+| The clear button | `onSearch("")`, after `onClear()`. |
+| Focus, open, `onSelect`, Escape | Not called. |
 
-For a Glide reference field, don't write that by hand — use
-[`useReferenceLookup`](./useReferenceLookup.md), which does the debouncing,
-cancellation, and reference-qualifier evaluation:
+Because of this, you own three things:
+
+- **Debounce.** Delay the fetch yourself. The example above waits 250 ms.
+- **Stale responses.** Typeahead never cancels or ignores a late response. If an older request resolves after a newer one, its options replace the newer ones unless you drop it. The example does this with a request counter.
+- **Minimum length.** To skip short queries, return early in `onSearch` and clear `options`.
+
+Typeahead renders one of four bodies in the panel, in this priority order:
+
+| Condition | Panel body |
+| --- | --- |
+| `loading` is `true` | A `Searching…` row. Any `options` are hidden while loading. |
+| `error` is a non-empty string | The error text. Any `options` are hidden. |
+| `options.length > 0` | One `role="option"` row per option, keyed by `option.value`. |
+| Otherwise | `promptMessage` if the internal search text is empty or whitespace, else `emptyMessage`. That text stays empty until the user types, so a field showing `valueLabel` still gets the prompt. |
+
+`loading` wins over `error`. Clear `error` when you start a new request, or it shows as soon as `loading` ends.
+
+`@servicenow/nui-react` ships [`useReferenceLookup`](./useReferenceLookup.md) for Glide reference fields. It debounces, drops stale responses, and evaluates reference qualifiers, so you don't write the code above by hand:
 
 ```tsx
 const { setSearch, options, loading, error } = useReferenceLookup({
@@ -188,21 +196,31 @@ const { setSearch, options, loading, error } = useReferenceLookup({
 />;
 ```
 
-## Value vs. label
+## Value, label and input text
 
-The field stores a value (a sys_id) and displays a label. Both are props, and both
-come from you:
+Typeahead is controlled for the selection and keeps its own state for the typed text.
 
-- `selectedValue` — the stored value. Marks its row with a check.
-- `valueLabel` — the label to show when the user isn't typing.
+- `selectedValue` is the stored value. The option whose `value` equals it gets a check icon. The check is visual only; the row's `aria-selected` tracks the highlighted row.
+- `valueLabel` is the text shown while the user hasn't typed. It defaults to `""`.
+- Neither is derived from `options`, because the selected record is usually not in the current results.
 
-Neither is derived from `options`, because the selected record usually isn't in the
-current search results.
+The input shows `valueLabel` until the user types. Focusing the input selects its text, so the next keystroke starts a fresh search instead of appending. After the first change, the input shows the typed text until the user selects an option, clears the field, or focuses the input again.
+
+Selecting an option calls `onSelect(option)`, closes the panel, and resets the typed text. The input then shows `valueLabel`. Update `valueLabel` and `selectedValue` in `onSelect`, or the old label returns.
+
+`onClear` is optional. If you omit it, the clear button never renders. The button shows when the field isn't `disabled` and there is something to clear. After the user types, that means the typed text is non-empty. Before then, it means `valueLabel` is non-empty. It calls `onClear()`, drops the typed text, and calls `onSearch("")`.
+
+## Panel position and height
+
+The panel is portaled to `<body>` with `position: fixed`. It flips above the input when it doesn't fit below and there is more room above. It shifts horizontally to stay in the viewport.
+
+The panel measures its position and height when it opens and on window scroll and resize. It does not measure again when `options` changes.
+
+`maxVisibleOptions` caps the list at that many option rows, using the measured height of the first row. If no option rows exist when the panel opens, there is no row cap. Only the available space limits the list height, and options that arrive later do not trigger a new measurement. A panel that opens on a `Searching…` row or a message therefore stays uncapped until the next scroll or resize.
 
 ## Extra fields on an option
 
-`TypeaheadProps` is generic over the option type, so options can carry more than
-`{ value, label }` and `renderOption` can use it:
+`Typeahead` is generic over the option type, so options can carry more than `{ value, label }` and `renderOption` can read them:
 
 ```tsx
 type User = TypeaheadOption & { department: string };
@@ -211,28 +229,43 @@ type User = TypeaheadOption & { department: string };
 	options={users}
 	renderOption={(user) => (
 		<span>
-			{user.label} <small>— {user.department}</small>
+			{user.label} <small>({user.department})</small>
 		</span>
 	)}
 	onSelect={(user) => console.log(user.department)}
+	/* … */
 />;
 ```
 
+`option.value` must be unique within `options`, because it is the React key.
+
 ## Accessibility
 
-- The input is `role="combobox"` with `aria-expanded`, `aria-controls`, and
-  `aria-activedescendant`, and the panel is `role="listbox"` — so arrow keys,
-  Enter, and Escape work as expected.
-- It needs a name: [`Field`](./Input.md) with `htmlFor` pointing at `id`, or
-  `aria-label`. Inside a `<NowForm>` field this is automatic instead —
-  `Typeahead` picks up its `id`/`aria-describedby`/`aria-invalid` from the
-  field's own [`FieldWrapper`](./FieldWrapper.md), which is how the
-  [reference field](./useReferenceLookup.md) widget above is labelled.
-- `promptMessage` and `emptyMessage` are the two states people forget. The
-  defaults ("Type to search…" / "No matches") are deliberately different, because
-  "no matches" for an empty query is misleading.
-- `loading` renders a "Searching…" row inside the listbox, so the wait is
-  announced rather than shown as an empty list.
-- The panel is portaled to `<body>` and positioned from measured geometry —
-  flipping above when there's no room below and capping its height — so it can't be
-  clipped or pushed off-screen inside a scrolling form.
+The input is `role="combobox"` with `aria-autocomplete="list"`, `aria-expanded`, and `aria-controls` pointing at the `role="listbox"` panel. While the panel is open and a row is highlighted, `aria-activedescendant` points at that row. Focus never leaves the input.
+
+Keyboard, all from the input:
+
+| Key | Behavior |
+| --- | --- |
+| Focus (click or Tab in) | Opens the panel and selects the input text. |
+| `ArrowDown` | Opens the panel if closed, then highlights the next row. It stops at the last row (no wrap). |
+| `ArrowUp` | Highlights the previous row. It stops at the first row, and from "none" it highlights the first. It doesn't open a closed panel. |
+| `Enter` | If the panel is open and a row is highlighted, selects it and closes the panel. Otherwise it does nothing itself and doesn't call `preventDefault`, so inside a `<form>` the browser's implicit submit still runs. |
+| `Escape` | Closes the panel if open. It does not clear the typed text. |
+
+`Home`, `End`, `PageUp`, `PageDown`, and type-ahead-by-letter are not handled. Hovering a row highlights it. Rows select on `mousedown`, so the input keeps focus.
+
+The consumer supplies:
+
+- **A name.** Use [`Field`](./Input.md) with `htmlFor` set to `id`, or `aria-label`. Inside a `<NowForm>` field, `Typeahead` takes `id`, `aria-describedby` and `aria-invalid` from the `NowForm` field context, so the label wiring is automatic. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint.
+- **Messages.** The defaults for `promptMessage` ("Type to search…") and `emptyMessage` ("No matches") differ on purpose. "No matches" for an empty query would mislead.
+
+The panel sets no `aria-live` region. The `Searching…`, error and empty rows are plain text inside the listbox, so announcing them depends on the screen reader.
+
+## Caveats
+
+- **Tab leaves the panel open.** There is no blur handler. After `Tab`, the panel stays open until the user presses `Escape` (only works with focus in the input), selects a row, or clicks outside.
+- **The highlight does not reset when `options` changes.** The highlighted index is kept as a number. If new results replace the old ones, the highlight stays on the same position. If `options` shrinks below that index, `Enter` does nothing until the user presses `ArrowDown` or hovers a row.
+- **Background scroll locks while open.** The panel sets `overflow: hidden` on `<body>` and restores it on close.
+- **Stale options show on focus.** Focusing the input opens the panel with the last `options` you supplied. Those options may belong to an earlier query.
+- **Multi-select is not supported.** `Typeahead` and [`useReferenceLookup`](./useReferenceLookup.md) are single-select only. There is no `multiple` prop and no chip UI. The transport carries multi-valued fields (a `glide_list` or `watch_list` field's `RecordValue.valuesList`), but no component renders them. The [reference widget](./useReferenceLookup.md) would show such a field as a single-select control, so don't wire a multi-valued reference field to it.

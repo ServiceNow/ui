@@ -1,6 +1,6 @@
 # AlertDialog
 
-A modal that interrupts to confirm something consequential.
+A modal that interrupts to confirm something consequential. Wraps Radix `AlertDialog` and renders `<div role="alertdialog">` in a portal over a dimmed overlay.
 
 ```ts
 import {
@@ -17,17 +17,12 @@ import {
 
 ## When to use
 
-- To confirm a destructive or irreversible action — delete, discard, overwrite.
+- To confirm a destructive or irreversible action: delete, discard, overwrite.
 - To make the user acknowledge a consequence before it happens.
 
-Use [Dialog](./Dialog.md) for anything else. The difference is deliberate: an
-alert dialog can't be dismissed by clicking the overlay and has no close button,
-so the user has to choose. That's right for "delete this record?" and wrong for
-"add a work note".
+Use [Dialog](./Dialog.md) for anything else. An alert dialog has no close button and ignores clicks on the overlay. Escape still closes it, so the user must choose or press Escape. That fits "delete this record?" and not "add a work note".
 
-If you're confirming a [NowForm](./NowForm.md) action, you don't need
-this component — set `confirm` on the action and the form renders the dialog for
-you.
+To confirm a [NowForm](./NowForm.md) action, set `confirm` on the action instead. The form renders the dialog for you.
 
 ## Basic usage
 
@@ -97,7 +92,7 @@ Accepts every prop of `AlertDialogCancelProps` (from `@radix-ui/react-alert-dial
 
 ### `AlertDialogContent`
 
-The dialog panel, portaled over a modal overlay. Unlike `DialogContent` it has no close button and cannot be dismissed by clicking the overlay — the user must pick `AlertDialogAction` or `AlertDialogCancel`.
+The dialog panel, portaled over a modal overlay. Unlike `DialogContent` it has no close button and ignores clicks on the overlay. The user picks `AlertDialogAction` or `AlertDialogCancel`, or presses Escape. Initial focus goes to `AlertDialogCancel` when one is rendered.
 
 Accepts every prop of the Radix `AlertDialog.Content` primitive (from `@radix-ui/react-alert-dialog`).
 
@@ -122,6 +117,12 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+Notes:
+
+- `AlertDialogContent` renders the portal and overlay for you. Render no `Portal` or overlay of your own.
+- `className` and `ref` on `AlertDialogContent` reach the panel `<div>`. `className` on `AlertDialogTitle`, `AlertDialogDescription`, `AlertDialogHeader`, `AlertDialogBody` and `AlertDialogFooter` reaches that element.
+- `AlertDialogContent` has no `size` or `placement` prop. The panel uses the `md` width of [Dialog](./Dialog.md) (512px, capped at the viewport less a 16px gutter on each side).
+
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/AlertDialog.types.generated.md) -->
@@ -133,37 +134,44 @@ _`AlertDialog` exports no additional types._
 
 | Part | What it does |
 | --- | --- |
-| `AlertDialog` | Root. Owns `open` / `onOpenChange`, or works uncontrolled with a trigger. |
+| `AlertDialog` | Root. Takes `open`, `defaultOpen` and `onOpenChange`. Always modal. |
 | `AlertDialogTrigger` | Opens the dialog. Use `asChild` to keep your own button. |
-| `AlertDialogContent` | The panel, portaled over a modal overlay. |
-| `AlertDialogTitle` | Required — names the dialog for assistive technology. |
-| `AlertDialogDescription` | The consequence, in plain words. |
-| `AlertDialogHeader` | Optional `<div>` holding the title and description in a sectioned dialog. Pair it with `AlertDialogBody` so the header and footer stay put while the body scrolls. |
-| `AlertDialogBody` | Optional `<div>`: the scrolling middle section of a sectioned dialog. |
-| `AlertDialogFooter` | Right-aligned row for the two actions. |
+| `AlertDialogContent` | The panel. Adds the portal and the `ds-overlay` overlay. No close button. |
+| `AlertDialogTitle` | Required. Names the dialog (`aria-labelledby`). |
+| `AlertDialogDescription` | The consequence, in plain words (`aria-describedby`). |
+| `AlertDialogHeader` | Optional `<div>` for the title and description in a sectioned dialog. |
+| `AlertDialogBody` | Optional `<div>`: the scrolling middle of a sectioned dialog. |
+| `AlertDialogFooter` | End-aligned, wrapping row for the actions. |
 | `AlertDialogAction` | Confirms and closes. Wrap your button with `asChild`. |
-| `AlertDialogCancel` | Dismisses and closes. Receives focus when the dialog opens. |
+| `AlertDialogCancel` | Dismisses and closes. Receives initial focus when rendered. |
 
-## Controlling it
+`AlertDialogHeader` and `AlertDialogBody` are plain `<div>` elements. When `AlertDialogBody` is a direct child of the panel, only the body scrolls. The header and footer stay put.
 
-Without a trigger, drive `open` yourself — the usual shape when the dialog is
-opened by a row action or a keyboard shortcut:
+## Controlled and uncontrolled
+
+Without `open`, the dialog manages its own state. `AlertDialogTrigger` opens it. With `open`, you own the state. `onOpenChange` reports every close request.
+
+If a row action or shortcut opens the dialog, drive `open` yourself and omit the trigger:
 
 ```tsx
 const [target, setTarget] = useState<string | null>(null);
 
-<AlertDialog open={target !== null} onOpenChange={(open) => !open && setTarget(null)}>
-	<AlertDialogContent>…</AlertDialogContent>
+<AlertDialog
+	open={target !== null}
+	onOpenChange={(open) => !open && setTarget(null)}
+>
+	<AlertDialogContent>{/* … */}</AlertDialogContent>
 </AlertDialog>;
 ```
 
+`AlertDialogAction` and `AlertDialogCancel` both close the dialog. Escape also closes it. A click outside the panel does not.
+
 ## Accessibility
 
-- `AlertDialogTitle` is not optional. Radix points `aria-labelledby` at it; with
-  no title the dialog announces as an unnamed group.
-- `AlertDialogCancel` takes initial focus, so Enter is the safe answer and Escape
-  cancels. Don't move initial focus onto the destructive action.
-- Write labels as verbs — "Delete", "Discard changes" — not "OK". "OK" tells a
-  screen-reader user nothing about what they just agreed to.
-- Focus returns to the trigger on close, so keep the trigger mounted; unmounting
-  the row that opened the dialog drops focus to the document body.
+- Always render `AlertDialogTitle`. Radix points `aria-labelledby` at it. If you omit it, Radix logs a `console.error`. The dialog then has no accessible name.
+- Always render `AlertDialogDescription`. Without it, Radix logs a `console.warn`. Passing `aria-describedby={undefined}` does not silence it.
+- When one is rendered, Radix focuses `AlertDialogCancel` on open. Enter then picks the safe answer. Keep initial focus off the destructive action.
+- Focus stays inside the panel while the dialog is open. Escape closes it.
+- On close, focus returns to the trigger. If you unmount the trigger (for example, the row that opened the dialog), focus falls to the document body.
+- Radix hides the rest of the page from assistive technology while the dialog is open.
+- Label actions with verbs ("Delete", "Discard changes"), not "OK". A screen-reader user then knows what they agreed to.

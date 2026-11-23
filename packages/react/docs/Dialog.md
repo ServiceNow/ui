@@ -1,6 +1,6 @@
 # Dialog
 
-A modal panel over the page, for a focused task.
+A modal panel over the page, for a focused task. Wraps Radix `Dialog` and renders `<div role="dialog">` in a portal over a dimmed overlay.
 
 ```ts
 import {
@@ -16,19 +16,13 @@ import {
 
 ## When to use
 
-- For a short task that shouldn't lose the user's place — add a work note,
-  reassign, pick a template.
+- For a task that keeps the user's place: add a work note, reassign, pick a template.
 - For detail that would swamp the page inline.
-- As a side sheet, with `placement="end"`: a full-height panel at the inline
-  end for a list or detail the user checks without leaving the page, such as
-  a record's activity. `size` sets its width.
+- As a side sheet with `placement="end"`: a full-height panel at the inline end. Use it for a list or detail the user checks without leaving the page, such as a record's activity. `size` sets its width.
 
-Use [AlertDialog](./AlertDialog.md) to confirm something destructive; that one
-can't be dismissed by accident. Use a [Popover](./Popover.md) for a small,
-non-modal editor attached to a control.
+Use [AlertDialog](./AlertDialog.md) to confirm something destructive. It ignores overlay clicks. Use a [Popover](./Popover.md) for a small, non-modal editor attached to a control.
 
-A dialog blocks the page. If the task involves more than a handful of fields, a
-route is kinder than a modal.
+A dialog blocks the page. If the task involves more than a handful of fields, use a route instead.
 
 ## Basic usage
 
@@ -101,8 +95,8 @@ Also accepts every prop of the Radix `Dialog.Content` primitive (from `@radix-ui
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `hideCloseButton` | `boolean` | No | `false` | Hide the built-in "✕" close button in the corner. Set only when the dialog offers another way out — Escape and the overlay click still work. |
-| `size` | `DialogSize` | No | `"md"` | Width. Never wider than the viewport less a 16px gutter each side. |
+| `hideCloseButton` | `boolean` | No | `false` | Hide the built-in "✕" close button in the corner. Set only when the dialog offers another way out. Escape and the overlay click still close it. |
+| `size` | `DialogSize` | No | `"md"` | Width. Never wider than the viewport less a 16px gutter on each side. |
 | `placement` | `DialogPlacement` | No | `"center"` | `"end"` docks the dialog as a full-height side sheet at the inline end (right in LTR, left in RTL); `size` sets its width. |
 
 ### `DialogTitle`
@@ -126,6 +120,12 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+Notes:
+
+- `DialogContent` renders the portal and overlay for you. Render no `Portal` or overlay of your own.
+- `className` and `ref` on `DialogContent` reach the panel `<div>`. The panel always carries `ds-panel` and `ds-dialog-content`.
+- `className` on the title, description, header, body and footer parts reaches that element.
+
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Dialog.types.generated.md) -->
@@ -140,49 +140,67 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 
 | Part | What it does |
 | --- | --- |
-| `Dialog` | Root. Owns `open` / `onOpenChange`, or works uncontrolled with a trigger. |
-| `DialogTrigger` | Opens it. Use `asChild` to keep your own button. |
-| `DialogContent` | The panel, portaled over a modal overlay. Adds the ✕ close button. |
-| `DialogTitle` | Required — names the dialog for assistive technology. |
-| `DialogDescription` | Optional supporting line. |
-| `DialogHeader` | Optional `<div>` holding the title and description in a sectioned dialog. Pair it with `DialogBody` so the header and footer stay put while the body scrolls. |
-| `DialogBody` | Optional `<div>`: the scrolling middle section of a sectioned dialog. |
-| `DialogFooter` | Right-aligned action row. |
-| `DialogClose` | Closes it. Wrap your button with `asChild`. |
+| `Dialog` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `true`). |
+| `DialogTrigger` | Opens the dialog. Use `asChild` to keep your own button. |
+| `DialogContent` | The panel. Adds the portal, the `ds-overlay` overlay and a corner close button. |
+| `DialogTitle` | Required. Names the dialog (`aria-labelledby`). |
+| `DialogDescription` | Supporting line (`aria-describedby`). |
+| `DialogHeader` | Optional `<div>` for the title and description in a sectioned dialog. |
+| `DialogBody` | Optional `<div>`: the scrolling middle of a sectioned dialog. |
+| `DialogFooter` | End-aligned, wrapping row for the actions. |
+| `DialogClose` | Closes the dialog. Wrap your button with `asChild`. |
 
-## Controlling it
+## Scrolling and sections
 
-Drive `open` yourself when something other than a trigger opens the dialog:
+`DialogContent` has `max-height: 85vh` and `overflow: auto`. Long content scrolls inside the panel, not the page. Skip any extra `maxHeight` or `ScrollArea`.
+
+To keep the title and footer visible while the content scrolls, use the sectioned layout. When `DialogBody` is a direct child of `DialogContent`, the panel drops its padding and the sections own it. Only the body scrolls:
+
+```tsx
+<DialogContent>
+	<DialogHeader>
+		<DialogTitle>Activity</DialogTitle>
+		<DialogDescription>Latest first.</DialogDescription>
+	</DialogHeader>
+	<DialogBody>{/* long content */}</DialogBody>
+	<DialogFooter>
+		<DialogClose asChild>
+			<Button variant="secondary">Close</Button>
+		</DialogClose>
+	</DialogFooter>
+</DialogContent>
+```
+
+With `placement="end"`, the panel is full height and `max-height` is removed.
+
+## Controlled and uncontrolled
+
+Without `open`, Radix tracks the state and `DialogTrigger` opens the dialog. If something else opens it, drive `open` yourself:
 
 ```tsx
 const [open, setOpen] = useState(false);
 
 <Dialog open={open} onOpenChange={setOpen}>
-	<DialogContent>…</DialogContent>
+	<DialogContent>{/* … */}</DialogContent>
 </Dialog>;
 ```
 
-`onOpenChange` fires for every close path — the ✕, Escape, a click on the
-overlay, and `DialogClose` — so unsaved-changes checks belong there rather than on
-individual buttons.
+`onOpenChange` fires for every close path: the corner close button, Escape, a click on the overlay, and `DialogClose`. Put unsaved-changes checks there, not on individual buttons. If you control `open`, ignore `onOpenChange(false)` to veto a close.
 
 ## Hiding the close button
 
-`hideCloseButton` defaults to `false`. Set it only when the dialog offers
-another obvious way out; Escape and the overlay click keep working either way, so
-this is about the visible affordance, not about trapping the user.
+`hideCloseButton` (default `false`) removes the corner close button. The button has `aria-label="Close"`. Escape and the overlay click still close the dialog, so the prop only changes the visible affordance. If the footer already offers a clear way out, set it.
 
 ```tsx
-<DialogContent hideCloseButton>…</DialogContent>
+<DialogContent hideCloseButton>{/* … */}</DialogContent>
 ```
 
 ## Accessibility
 
-- `DialogTitle` is not optional — it's what `aria-labelledby` points at.
-- Focus moves into the panel on open, is trapped while open, and returns to the
-  trigger on close. Keep the trigger mounted so focus has somewhere to land.
-- The panel is portaled to `<body>`, so it can't be clipped by an
-  `overflow: hidden` ancestor. That also means it escapes any ancestor with
-  `aria-hidden` — don't rely on DOM position for hiding.
-- Long content should scroll inside the panel, not the page. Give `DialogContent`
-  a `maxHeight` and put a [ScrollArea](./ScrollArea.md) around the body.
+- Always render `DialogTitle`. Radix points `aria-labelledby` at it. If you omit it, Radix logs a `console.error`. The dialog then has no accessible name.
+- Render `DialogDescription`, or pass `aria-describedby={undefined}` on `DialogContent` to opt out. Without either, Radix logs a `console.warn`.
+- On open, focus moves into the panel and stays trapped there. Escape closes the dialog.
+- On close, focus returns to the trigger. Keep the trigger mounted so focus has somewhere to land.
+- While the dialog is open, Radix hides the rest of the page from assistive technology. It also blocks page scroll and pointer interaction outside the panel.
+- `DialogContent` portals to `<body>`, so an `overflow: hidden` ancestor can't clip it.
+- If you set `modal={false}` on `Dialog`, Radix drops the overlay, the focus trap and the outside-interaction block.

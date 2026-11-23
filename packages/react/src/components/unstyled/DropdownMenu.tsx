@@ -39,8 +39,8 @@ export const DropdownMenuContent = React.forwardRef<
 export interface DropdownMenuItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDropdown.Item> {
 	/**
-	 * Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only —
-	 * binding the key is up to you.
+	 * Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only.
+	 * Binding the key is up to you.
 	 */
 	shortcut?: React.ReactNode;
 	/**

@@ -1,6 +1,6 @@
 # Separator
 
-A rule between groups of content.
+A rule between groups of content. Wraps the Radix `Separator` primitive and renders a `<div class="ds-separator">`, 1 px thick.
 
 ```ts
 import { Separator } from "@servicenow/ui-react/Separator";
@@ -8,12 +8,12 @@ import { Separator } from "@servicenow/ui-react/Separator";
 
 ## When to use
 
-- Between sections of a form, a card, or a menu, where whitespace alone isn't
+- Between sections of a form, a card, or a list, where whitespace alone isn't
   enough.
 - Vertically, between inline items in a row of metadata.
 
-Whitespace is usually the better divider. Reach for a rule when the groups are
-genuinely distinct and the layout is dense.
+Whitespace is the better divider by default. Use a rule when the groups are
+distinct and the layout is dense.
 
 ## Basic usage
 
@@ -28,13 +28,13 @@ export default function Example() {
 			<h3>Details</h3>
 			<p>VPN drops every few minutes from the Munich office.</p>
 
-			{/* Between sections — semantic, so it stays in the accessibility tree. */}
+			{/* Between sections: semantic, so it stays in the accessibility tree. */}
 			<Separator />
 
 			<h3>Resolution</h3>
 			<p>Replaced the concentrator certificate.</p>
 
-			{/* Inside a row — decorative, so assistive technology skips it. */}
+			{/* Inside a row: decorative, so assistive technology skips it. */}
 			<div
 				style={{
 					display: "flex",
@@ -71,34 +71,40 @@ Accepts every prop of the Radix `Separator.Root` primitive (from `@radix-ui/reac
 _`Separator` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Vertical separators need a height
+## Orientation
 
-A vertical separator has no intrinsic height and collapses to nothing unless its
-container gives it one — a flex row with `align-items: stretch`, or an explicit
-value:
+| `orientation` | Default | CSS | ARIA when not `decorative` |
+| --- | --- | --- | --- |
+| `"horizontal"` | Yes | `height: 1px; width: 100%`, `--ds-space-3` vertical margin (12px at default density). | `role="separator"` (horizontal is implicit). |
+| `"vertical"` | No | `width: 1px; height: 100%; align-self: stretch`, `--ds-space-3` horizontal margin (12px at default density). | `role="separator"` and `aria-orientation="vertical"`. |
+
+An invalid `orientation` value falls back to `"horizontal"`. The element always sets `data-orientation`.
+
+A vertical separator stretches to the height of a flex row. Outside a flex row,
+`height: 100%` collapses unless the parent has a definite height. Set one
+explicitly:
 
 ```tsx
 <Separator orientation="vertical" decorative style={{ height: 16 }} />
 ```
 
-## `decorative` is the important prop
+## Decorative or semantic
 
-It decides whether the rule exists for assistive technology:
+`decorative` decides whether the rule exists for assistive technology.
 
-- **Omit it** when the rule marks a real boundary between sections. It renders as
-  `role="separator"`, and a screen-reader user learns the sections are distinct.
-- **Set it** when the rule is visual filler — the dots between inline metadata,
-  say. It gets `role="none"`, so it isn't announced.
+| `decorative` | Rendered `role` | Use for |
+| --- | --- | --- |
+| omitted or `false` | `separator` | A real boundary between sections. |
+| `true` | `none` | Visual filler, such as dots between inline metadata. |
 
-Getting this backwards is the usual mistake: a row of five decorative dividers
-announced as five separators is noise.
+A row of five decorative dividers announced as five separators is noise, so
+set `decorative` on them. `className`, `ref`, and other props go onto the `<div>`.
+A `role` you pass overrides the one `decorative` sets.
 
 ## Accessibility
 
-- `decorative` as above.
-- A separator conveys structure, never content. Don't use one instead of a
-  heading; a rule tells a screen-reader user *that* something changed, not *what*.
-- Menu components ship their own separators
-  ([DropdownMenu](./DropdownMenu.md), [Select](./Select.md),
-  [ContextMenu](./ContextMenu.md)) with the right roles for a menu. Use those
-  inside menus rather than this one.
+- A separator conveys structure, not content. It does not replace a heading: a
+  rule tells a screen-reader user that something changed, not what.
+- Menu components ship their own separators ([DropdownMenu](./DropdownMenu.md),
+  [Select](./Select.md), [ContextMenu](./ContextMenu.md)) with menu roles. Use
+  those inside menus.

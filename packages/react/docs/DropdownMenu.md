@@ -1,6 +1,6 @@
 # DropdownMenu
 
-A menu of commands anchored to a button.
+A menu of commands anchored to a button. Wraps Radix `DropdownMenu`. The trigger gets `aria-haspopup="menu"` and the content renders in a portal as `role="menu"`.
 
 ```ts
 import {
@@ -22,11 +22,9 @@ import {
 ## When to use
 
 - For an overflow ("…") menu of record or row actions.
-- For view options — density, grouping, which columns show.
+- For view options: density, grouping, which columns show.
 
-This is a menu of **actions**, not a form control. To pick a value that gets
-saved, use [Select](./Select.md): it's labelled as a field, participates in
-validation, and announces itself as a combobox rather than a menu.
+A dropdown menu lists **actions**, not a form control. To pick a value that gets saved, use [Select](./Select.md). It is labelled as a field, takes part in validation, and announces itself as a combobox rather than a menu. To open a menu from a right-click, use [ContextMenu](./ContextMenu.md).
 
 ## Basic usage
 
@@ -126,7 +124,7 @@ Also accepts every prop of the Radix `Dropdown.Item` primitive (from `@radix-ui/
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `shortcut` | `React.ReactNode` | No | - | Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only — binding the key is up to you. |
+| `shortcut` | `React.ReactNode` | No | - | Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only. Binding the key is up to you. |
 | `variant` | `'negative' \| 'bare'` | No | `"bare"` | `"negative"` styles the row as destructive. |
 
 ### `DropdownMenuCheckboxItem`
@@ -158,6 +156,13 @@ Accepts every prop of `DropdownMenuSubTriggerProps` (from `@radix-ui/react-dropd
 Accepts every prop of `DropdownMenuSubContentProps` (from `@radix-ui/react-dropdown-menu`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+Notes:
+
+- `DropdownMenuContent` and `DropdownMenuSubContent` render the portal for you and default `sideOffset` to `6`.
+- `className` and `ref` on each part reach that part's element. `DropdownMenuItem` also takes `shortcut` and `variant`.
+- `shortcut` renders a right-aligned hint in a `ds-menu-item__shortcut` span. It doesn't bind the key.
+- `variant="negative"` sets `data-variant="negative"` on the row. `"bare"` (default) sets no attribute.
+
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/DropdownMenu.types.generated.md) -->
@@ -169,31 +174,32 @@ _`DropdownMenu` exports no additional types._
 
 | Part | What it does |
 | --- | --- |
-| `DropdownMenu` | Root. Owns `open` / `onOpenChange`. |
+| `DropdownMenu` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `true`). |
 | `DropdownMenuTrigger` | The button. Use `asChild` to keep your own. |
-| `DropdownMenuContent` | The surface, portaled to `<body>`. Accepts `side` / `align`. |
+| `DropdownMenuContent` | The surface, portaled to `<body>`. Accepts `side` and `align`. |
 | `DropdownMenuLabel` | A non-selectable heading. |
-| `DropdownMenuItem` | A command row. Supports `shortcut` and `variant="negative"`. |
+| `DropdownMenuItem` | A command row (`role="menuitem"`). Supports `shortcut` and `variant="negative"`. |
 | `DropdownMenuCheckboxItem` | A row with a checkmark, for independent toggles. |
-| `DropdownMenuRadioGroup` / `DropdownMenuRadioItem` | One-of-many rows. |
-| `DropdownMenuSub` / `DropdownMenuSubTrigger` / `DropdownMenuSubContent` | A nested submenu. |
+| `DropdownMenuRadioGroup` and `DropdownMenuRadioItem` | One-of-many rows. |
+| `DropdownMenuSub`, `DropdownMenuSubTrigger` and `DropdownMenuSubContent` | A nested submenu. The trigger shows a chevron. |
 | `DropdownMenuSeparator` | A rule between groups. |
 | `DropdownMenuGroup` | Groups items without a visible heading. |
 
 ## Placement
 
-`DropdownMenuContent` defaults `sideOffset` to `6`; `side` and `align` come from
-Radix and collision-flip automatically. For a right-aligned overflow button,
-`align="end"` keeps the menu inside the viewport:
+`side` and `align` come from Radix, and the menu flips on collision. For a right-aligned overflow button, `align="end"` keeps the menu inside the viewport:
 
 ```tsx
-<DropdownMenuContent align="end" side="bottom">…</DropdownMenuContent>
+<DropdownMenuContent align="end" side="bottom">{/* … */}</DropdownMenuContent>
 ```
 
-## Closing behaviour
+## Controlled and uncontrolled
 
-Selecting an item closes the menu. To keep it open — useful for a column-picker of
-checkbox items — prevent the default in `onSelect`:
+Without `open`, the trigger toggles the menu and Radix tracks the state. With `open`, you own the state and `onOpenChange` reports each open or close request.
+
+## Closing behavior
+
+Selecting an item closes the menu. To keep it open, call `preventDefault` in `onSelect`. That suits a column picker made of checkbox items:
 
 ```tsx
 <DropdownMenuCheckboxItem
@@ -207,10 +213,10 @@ checkbox items — prevent the default in `onSelect`:
 
 ## Accessibility
 
-- An icon-only trigger needs `aria-label` — see [Button](./Button.md).
-- Arrow keys, Home/End, type-ahead, and Escape are wired by Radix.
-- `shortcut` renders a display hint only; binding the key is yours.
-- Items are `<div role="menuitem">`, so an item can't submit a form. Do the work in
-  `onSelect` / `onClick`.
-- A `negative` item still needs a confirmation step for anything irreversible — see
-  [AlertDialog](./AlertDialog.md).
+- An icon-only trigger needs `aria-label`. See [Button](./Button.md).
+- The trigger opens on a left-button pointer press, or on Enter, Space or Arrow Down. Escape closes the menu.
+- Radix wires arrow-key navigation and type-ahead inside the menu.
+- On close, focus returns to the trigger. With `modal={false}`, an outside click leaves focus where the user clicked.
+- The menu is modal by default. Radix blocks pointer interaction outside it while it is open. Set `modal={false}` on `DropdownMenu` to allow it.
+- Items are `<div role="menuitem">`, so an item can't submit a form. Do the work in `onSelect`.
+- A `negative` item only changes the style. Irreversible actions still need a confirmation step. See [AlertDialog](./AlertDialog.md).

@@ -13,6 +13,11 @@ export const ContextMenuGroup = RadixContext.Group;
 export const ContextMenuSub = RadixContext.Sub;
 export const ContextMenuRadioGroup = RadixContext.RadioGroup;
 
+/**
+ * The menu surface, portaled to `<body>`. Radix fixes its placement to
+ * `side="right"`, `sideOffset={2}` and `align="start"` at the pointer, so
+ * passing those props has no effect.
+ */
 export const ContextMenuContent = React.forwardRef<
 	HTMLDivElement,
 	React.ComponentPropsWithoutRef<typeof RadixContext.Content>
@@ -31,8 +36,8 @@ export const ContextMenuContent = React.forwardRef<
 export interface ContextMenuItemProps
 	extends React.ComponentPropsWithoutRef<typeof RadixContext.Item> {
 	/**
-	 * Keyboard hint shown right-aligned in the row (e.g. `⌘C`). Display only —
-	 * binding the key is up to you.
+	 * Keyboard hint shown right-aligned in the row (e.g. `⌘C`). Display only.
+	 * Binding the key is up to you.
 	 */
 	shortcut?: React.ReactNode;
 	/**

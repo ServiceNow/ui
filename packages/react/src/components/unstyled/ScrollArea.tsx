@@ -7,8 +7,8 @@ export interface ScrollAreaProps
 	/** Extra class on the inner scrolling viewport, not the outer root. */
 	viewportClassName?: string;
 	/**
-	 * Styles on the root. Give it a bounded `height`/`maxHeight` — without one
-	 * there is nothing to scroll.
+	 * Styles on the root. Give it a bounded `height`/`maxHeight`. Without one,
+	 * nothing scrolls.
 	 */
 	style?: React.CSSProperties;
 }

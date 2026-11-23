@@ -3,8 +3,8 @@ import React from "react";
 import { cx } from "../../lib/cx";
 
 /**
- * `value` / `defaultValue` are arrays — one entry per thumb, so a two-element
- * array renders a range slider. Falls back to `[50]` when neither is given.
+ * `value` / `defaultValue` are arrays, one entry per thumb, so a two-element
+ * array renders a range slider. With neither set, one thumb renders at `min`.
  */
 export interface SliderProps
 	extends React.ComponentPropsWithoutRef<typeof RadixSlider.Root> {

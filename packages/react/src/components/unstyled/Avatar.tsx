@@ -17,7 +17,8 @@ export interface AvatarProps
 	alt?: string;
 	/**
 	 * Shown until the image loads, and permanently if it fails or `src` is
-	 * omitted — typically initials or an icon.
+	 * omitted. Typically initials or an icon. Appears after a 200 ms delay when
+	 * `src` is set, and on the next tick otherwise.
 	 */
 	fallback?: React.ReactNode;
 	/**

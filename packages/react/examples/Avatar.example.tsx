@@ -11,7 +11,7 @@ export default function Example() {
 				fallback="AT"
 			/>
 
-			{/* No image — initials only. The name is beside it, so no alt text. */}
+			{/* No image, initials only. The name is beside it, so no alt text. */}
 			<Avatar fallback="BB" size="sm" />
 			<Avatar fallback="CC" size="lg" />
 

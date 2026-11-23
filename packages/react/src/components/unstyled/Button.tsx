@@ -28,7 +28,7 @@ export interface ButtonProps
 	 */
 	size?: ButtonSize;
 	/**
-	 * Render as a square icon button — equal padding, no text gap. Pass a single
+	 * Render as a square icon button: equal padding, no text gap. Pass a single
 	 * icon as `children` and set an `aria-label`.
 	 * @default false
 	 */
