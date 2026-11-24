@@ -42,6 +42,7 @@
 }
 
 .nui-home-cta {
+	flex: none;
 	display: inline-flex;
 	align-items: center;
 	height: 2.75rem;
