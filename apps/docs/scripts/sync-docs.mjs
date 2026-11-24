@@ -1,26 +1,13 @@
 /**
- * Turns the component docs in packages/<framework>/docs into Fumadocs pages,
- * so the site renders the same markdown that ships to npm. Each framework gets
- * its own sub-route, /docs/<framework>/components/<page>. That is always the
- * latest major, the one in the working tree. Older majors are frozen copies
- * under content/docs/v<major>/<framework>/, served at /docs/v<major>/<framework>/…;
- * this script doesn't touch them.
- *
- * For each page in FRAMEWORKS it:
- * - moves the `# Title` and the first paragraph into frontmatter,
- * - replaces each typechecked example block with a live Preview / Code pair
- *   (or, for examples that need an instance, a stand-in preview or the code
- *   alone; see `standIns`),
- * - drops the markdown-autodocs HTML comments (MDX rejects HTML comments),
- * - points `./Other.md` links at the site's routes, or unlinks them when the
- *   site doesn't have that page yet.
- *
- * It also writes the sidebar: a meta.json per folder under components/.
+ * Turns packages/<framework>/docs into the latest major's pages at
+ * /docs/<framework>/components/<page>, plus their sidebar meta.json files.
+ * Older majors under content/docs/v<major>/ are frozen and left alone. Example
+ * blocks become live Preview / Code pairs, and MDX-breaking autodocs comments
+ * are dropped.
  *
  * Output (gitignored): content/docs/<framework>/components/,
- * generated/examples/<framework>/*.example.tsx, and generated/versions.json,
- * which records each framework's latest major (`{ "react": "v0" }`) for the
- * version select.
+ * generated/examples/, and generated/versions.json (the latest major per
+ * framework, for the version select).
  */
 import {
 	copyFileSync,
@@ -34,23 +21,15 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Component docs per framework. The key is the URL segment and the folder
- * under content/docs; `pkg` is the folder under packages/. Every
- * packages/<pkg>/docs/*.md except README.md becomes a page. Adding a framework
- * means adding an entry here and its content/docs/<framework>/meta.json.
+ * Keyed by URL segment; `pkg` is the folder under packages/. A new framework
+ * also needs content/docs/<framework>/meta.json.
  *
- * The sidebar has two collapsible sections:
- * - Platform Components: one collapsible folder per entry of `platform`, in
- *   that order. The folder opens on the component's own page and lists its
- *   `related` pages, then a Hooks folder with its `hooks`.
- * - Base Components: every other page, by title, then a Utilities folder with
- *   the `utilities` pages.
- * A hook (`use…`) must be listed under a platform component.
+ * `platform` pages get their own sidebar folder (with `related` and `hooks`);
+ * every other page goes under Base Components. A hook must be listed under a
+ * platform component.
  *
- * `standIns` covers examples that can't run on this site, which has no
- * ServiceNow instance. A name means the preview renders that export of
- * components/fixture-previews.tsx instead; `null` means no preview, only the
- * code.
+ * `standIns` covers examples that need an instance: a name renders that export
+ * of components/fixture-previews.tsx, `null` shows only the code.
  */
 const FRAMEWORKS = {
 	react: {

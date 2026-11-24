@@ -8,9 +8,7 @@ const withMDX = createMDX();
 // Turbopack at the monorepo root.
 const monorepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-// Production builds are a static export for GitHub Pages. DOCS_BASE_PATH
-// (e.g. /pr-preview/pr-12) serves the site from a sub-path; unset serves it
-// from the domain root.
+// DOCS_BASE_PATH (e.g. /pr-preview/pr-12) serves the site from a sub-path.
 const rawBasePath = (process.env.DOCS_BASE_PATH ?? "").replace(/\/+$/, "");
 const basePath =
 	rawBasePath && !rawBasePath.startsWith("/") ? `/${rawBasePath}` : rawBasePath;
@@ -29,9 +27,8 @@ const config = {
 /** @type {(phase: string) => import('next').NextConfig} */
 export default (phase) => {
 	if (phase === "phase-development-server") {
-		// A static export has no server, so the `.md` rewrites (and the Accept
-		// negotiation in proxy.ts) only exist in dev. In the export,
-		// scripts/finalize-export.mjs places the Markdown files instead.
+		// Dev only: an export has no server. scripts/finalize-export.mjs places the
+		// .md files instead.
 		return withMDX({
 			...config,
 			async rewrites() {

@@ -1,8 +1,5 @@
-/*
- * Home page. Colors come from the Horizon tokens, like the rest of the site.
- * Selectors stay on the page's own classes (and direct children), so nothing
- * here reaches into the library components in the showcase.
- */
+/* Selectors stay on the page's own classes, so nothing here reaches into the
+   library components in the showcase. */
 
 .nui-home {
 	width: 100%;
@@ -13,8 +10,7 @@
 
 .nui-home-hero {
 	display: grid;
-	/* minmax(0, …) so the unbreakable install command scrolls inside its box
-	   instead of widening the page. */
+	/* minmax(0, …) so the install command scrolls instead of widening the page. */
 	grid-template-columns: minmax(0, 1fr);
 	gap: 3rem;
 	align-items: center;
@@ -121,12 +117,6 @@
 	outline-offset: 2px;
 }
 
-.nui-home-note {
-	margin-top: 0.75rem;
-	font-size: 0.8125rem;
-	color: var(--ds-text-tertiary);
-}
-
 .nui-home-agent {
 	display: flex;
 	flex-wrap: wrap;
@@ -137,7 +127,6 @@
 	color: var(--ds-text-secondary);
 }
 
-/* The one bold move: the record sits on a slab of Horizon's primary navy. */
 .nui-home-stage {
 	position: relative;
 	isolation: isolate;
@@ -147,11 +136,8 @@
 	background: var(--ds-color-accent-7);
 }
 
-/*
- * Soft shapes in Horizon colors drift behind the record. Each one moves on
- * its own loop length, so the pattern doesn't visibly repeat. Only transforms
- * animate, so the browser doesn't repaint the blur every frame.
- */
+/* Each shape loops at its own length so the pattern doesn't visibly repeat.
+   Only transforms animate, so the blur isn't repainted every frame. */
 .nui-home-glow {
 	position: absolute;
 	inset: 0;
@@ -233,8 +219,6 @@
 	color: var(--ds-text-positive);
 }
 
-/* ----- Feature rows: text beside a live example, alternating sides ----- */
-
 .nui-home-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -249,8 +233,6 @@
 	letter-spacing: -0.015em;
 }
 
-/* Each title is a link, so it gets a link's color and an arrow that moves
-   when you point at it. */
 .nui-home-row-text > h2 > a {
 	color: var(--ds-text-accent);
 }
@@ -278,12 +260,6 @@
 	color: var(--ds-text-secondary);
 }
 
-.nui-home-row-text > .nui-home-row-note {
-	font-size: 0.875rem;
-	line-height: 1.5;
-	color: var(--ds-text-tertiary);
-}
-
 .nui-home-row-text code {
 	font-family: var(--ds-font-family-mono);
 	font-size: 0.875em;
@@ -295,10 +271,7 @@
 	min-width: 0;
 }
 
-/* Examples */
-
-/* Each example sits on a surface framed by a Horizon gradient: the link blue
-   into the blue-grey accent and a touch of green, as in the hero's panel. */
+/* Gradient border in the hero glow's colors. */
 .nui-home-frame {
 	display: flex;
 	align-items: center;

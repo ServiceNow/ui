@@ -17,12 +17,10 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
 				...base.nav,
 				children: <VersionSelect versions={versions} urls={urls} />,
 			}}
-			// Every framework folder is a sidebar root, including the older majors
-			// under content/docs/v<major>/. List each framework once, as its latest
-			// major (/docs/<framework>); an older one only shows while you're in it.
-			// The version select switches majors.
 			// Hook for the section and active-page styles in global.css.
 			sidebar={{ className: "nui-sidebar" }}
+			// Every framework folder, older majors included, is a sidebar root. List each
+			// framework once, as its latest major; an older one shows only while you're in it.
 			tabs={{
 				transform: (tab) => {
 					const major = tab.url.split("/")[2];

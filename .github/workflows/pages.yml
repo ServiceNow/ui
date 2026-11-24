@@ -8,16 +8,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
-# Serialize master deploys. PR previews push to the same branch from their own
-# workflow, and publish-gh-pages.sh retries so concurrent pushes never lose a deploy.
+# Serialize master deploys. publish-gh-pages.sh retries races with PR previews.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -52,6 +51,29 @@ jobs:
           mkdir -p _site/react
           cp -r apps/docs/out/. _site/
           cp -r packages/react/storybook-static/. _site/react/
+
+      - name: Upload site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: _site
+          retention-days: 1
+
+  # Runs no repo code besides .github/scripts, so only this job can push.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download site
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
 
       # Replaces everything on gh-pages except pr-preview/, which belongs to PR previews.
       - name: Publish to gh-pages

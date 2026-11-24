@@ -4,10 +4,9 @@
 # Usage: pr-preview-comment.sh <published|removed>
 #
 # Environment (required): GH_TOKEN, GITHUB_REPOSITORY, PR_NUMBER, COMMIT_SHA.
-# The comment is found by a hidden marker on a github-actions[bot] comment, so it is never
-# duplicated and a user pasting the marker cannot hijack it. Removing a preview that never
-# had a comment posts nothing. Pull requests
-# are issues for the comments API, which works whatever the PR's base branch is.
+# The comment is found by a hidden marker on a github-actions[bot] comment, so a user
+# pasting the marker can't hijack it. Removing a preview that never had a comment posts
+# nothing. The issues comments API works whatever the PR's base branch is.
 set -euo pipefail
 
 state="${1:-}"

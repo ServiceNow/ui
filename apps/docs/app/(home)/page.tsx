@@ -55,14 +55,11 @@ export default function HomePage() {
 						records.
 					</p>
 					<div className="nui-home-actions">
-						<Link href="/docs/react/getting-started" className="nui-home-cta">
+						<Link href="/docs/react" className="nui-home-cta">
 							Get started
 						</Link>
 						<InstallCommand />
 					</div>
-					<p className="nui-home-note">
-						Not on npm yet. This command works once the package is released.
-					</p>
 					<AgentPrompt />
 				</div>
 				<div className="nui-home-stage">
@@ -84,9 +81,6 @@ export default function HomePage() {
 					NowForm loads, renders, and saves a Glide record. NowList shows a
 					table's records with filters and a pager. Both also run on a schema or
 					data you pass in.
-				</p>
-				<p className="nui-home-row-note">
-					This site has no instance behind it, so the list runs on sample data.
 				</p>
 			</Row>
 

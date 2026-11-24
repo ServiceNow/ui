@@ -3,7 +3,7 @@ import { docsLlms } from "@/lib/source";
 
 export const revalidate = false;
 export const dynamic = "force-static";
-// other paths are 404s, never cached responses
+// Unknown paths 404 instead of rendering on demand.
 export const dynamicParams = false;
 
 export async function GET(

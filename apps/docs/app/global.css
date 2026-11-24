@@ -2,19 +2,12 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
-/*
- * The component library ships its CSS inside `@layer nui`. Declaring it after
- * Tailwind's layers keeps Tailwind's preflight (in `base`) from resetting the
- * components rendered in previews.
- */
+/* The library's CSS is in `@layer nui`. Declaring it last keeps Tailwind's
+   preflight from resetting the previewed components. */
 @layer theme, base, components, utilities, nui;
 
-/*
- * Site theme. Fumadocs' colors are pointed at the library's Horizon tokens
- * (`@servicenow/nui-react/tokens.css`, loaded in app/layout.tsx), so the site
- * and the components in its previews share one palette. The tokens switch on
- * `data-theme`, which the theme toggle sets on <html>.
- */
+/* Fumadocs' colors point at the library's Horizon tokens, so the site and
+   its previews share one palette. */
 :root {
 	--color-fd-background: var(--ds-bg-subtle);
 	--color-fd-foreground: var(--ds-text-primary);
@@ -42,9 +35,8 @@
 	--font-mono: var(--ds-font-family-mono);
 }
 
-/* Horizon's dark primary is a deep navy meant for filled buttons, too dark
-   for links and active items on a dark page, so the site uses its light
-   accent border instead. Surfaces step up from the page, not down. */
+/* Horizon's dark primary is too dark for links on a dark page, so use its
+   light accent border. Surfaces step up from the page, not down. */
 :root[data-theme="dark"],
 :root[data-theme="dark"] #nd-sidebar {
 	--color-fd-background: var(--ds-bg-page);
@@ -55,10 +47,8 @@
 	--color-fd-primary-foreground: var(--ds-color-accent-7);
 }
 
-/* Tailwind's preflight gives buttons the default cursor, and Fumadocs doesn't
-   set one on its own (the theme toggle, sidebar folders). In `base`, so
-   anything that sets a cursor of its own, the library's `nui` layer
-   included, still wins. */
+/* Preflight gives buttons the default cursor and Fumadocs doesn't set one.
+   In `base`, so any cursor the `nui` layer sets still wins. */
 @layer base {
 	button:not(:disabled),
 	[role="button"]:not([aria-disabled="true"]) {
@@ -76,12 +66,8 @@ html > body[data-scroll-locked] {
 	--removed-body-scroll-bar-size: 0px !important;
 }
 
-/*
- * Sidebar. The sections (Platform Components, Base Components) are top-level
- * folders; Fumadocs renders a top-level folder's toggle with the depth-0
- * indent, which is what picks them out here. Make them read as headings, and
- * give the current page an accent so it doesn't look like one.
- */
+/* Only top-level folders (the sidebar sections) get the depth-0 indent, so it
+   picks them out to style as headings. */
 .nui-sidebar button[aria-expanded][style*="calc(2 * var(--spacing))"] {
 	margin-top: calc(4 * var(--spacing));
 	font-size: 0.9375rem;
@@ -104,21 +90,16 @@ html > body[data-scroll-locked] {
 	background-color: var(--nui-sidebar-active);
 }
 
-/*
- * Tailwind's preflight strips link styling. Give plain links in previews the
- * look they'd have in an app, so a hover card's trigger reads as one.
- */
+/* Preflight strips link styling; restore it so a hover card's trigger reads
+   as a link. */
 .nui-preview a:not([class]) {
 	color: var(--ds-text-accent);
 	text-decoration: underline;
 	text-underline-offset: 2px;
 }
 
-/*
- * The preview centers its content, so an accordion would only be as wide as
- * its open panel's text and would narrow when a panel closes. Give it the
- * full width it has in an app, capped so it doesn't stretch across the page.
- */
+/* The preview centers its content, so an accordion would shrink to its open
+   panel's text. Give it its in-app width, capped. */
 .nui-preview > .ds-accordion {
 	width: 100%;
 	max-width: 32rem;

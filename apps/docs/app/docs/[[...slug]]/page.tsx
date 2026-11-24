@@ -13,10 +13,7 @@ import { source } from "@/lib/source";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
-/**
- * Framework that `/docs` sends readers to. Each framework's latest major lives
- * under `/docs/<framework>`, older majors under `/docs/v<major>/<framework>`.
- */
+/** Framework that `/docs` redirects to. */
 const defaultFramework = "react";
 
 export default async function Page(props: Props) {

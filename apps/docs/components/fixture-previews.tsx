@@ -1,14 +1,10 @@
 "use client";
 
 /**
- * Previews for the examples that need a ServiceNow instance. The NowForm and
- * NowList examples run in table mode and fetch from `/api/now/...`, and this
- * site has no instance behind it. These render the same components in
- * schema / data mode on the sample data Storybook uses for the same purpose
- * (packages/react/.storybook/static-examples.tsx). The Code tab still shows
- * the real table-mode example.
- *
- * scripts/sync-docs.mjs maps each example to one of these through `standIns`.
+ * Stand-ins for examples that fetch from an instance, which this site lacks.
+ * They render the same components on Storybook's sample data
+ * (packages/react/.storybook/static-examples.tsx). scripts/sync-docs.mjs maps
+ * examples to them through `standIns`.
  */
 import { NowForm } from "@servicenow/nui-react/NowForm";
 import { NowList } from "@servicenow/nui-react/NowList";

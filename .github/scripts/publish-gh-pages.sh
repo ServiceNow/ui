@@ -6,13 +6,12 @@
 #   publish-gh-pages.sh remove  <target>
 #
 # <target> is a folder inside gh-pages (for example pr-preview/pr-12), or "." for the
-# site root. Publishing to "." replaces everything except pr-preview/. The branch is
-# created as an orphan branch when it does not exist yet, and .nojekyll is always kept
-# at its root.
+# site root. Publishing to "." replaces everything except pr-preview/. .nojekyll is
+# always kept at the branch root.
 #
-# Several workflows push to the same branch, each touching its own folder. The script
-# rebuilds its commit on top of the latest remote branch and retries when the push loses
-# a race, so no publish is dropped.
+# Several workflows push to this branch, each to its own folder. Each publish replaces the
+# branch with one parentless commit built from the latest remote tree, so gh-pages keeps no
+# history of old site copies. A push that loses a race is retried.
 #
 # Environment (all optional):
 #   GH_PAGES_REMOTE   Remote to publish to. Default: origin.
@@ -62,13 +61,12 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
   rm -rf "$GIT_WORK_TREE" "$GIT_INDEX_FILE"
   mkdir -p "$GIT_WORK_TREE"
 
-  # Start from the latest remote branch, or from nothing when it does not exist yet.
-  parent=""
+  tip=""
   if git ls-remote --exit-code --heads "$remote" "$branch" >/dev/null 2>&1; then
-    # Fetch only the tip: the checkout is shallow, and the new commit needs just this parent.
+    # Tip only: the new commit reuses its tree, not its history.
     git fetch --quiet --no-tags --depth=1 "$remote" "+refs/heads/$branch:refs/remotes/$remote/$branch"
-    parent="$(git rev-parse "refs/remotes/$remote/$branch")"
-    git read-tree "$parent"
+    tip="$(git rev-parse "refs/remotes/$remote/$branch")"
+    git read-tree "$tip"
     git checkout-index --all --quiet
   else
     git read-tree --empty
@@ -88,16 +86,15 @@ for ((attempt = 1; attempt <= attempts; attempt++)); do
 
   git add --all
   tree="$(git write-tree)"
-  if [[ -n "$parent" && "$tree" == "$(git rev-parse "$parent^{tree}")" ]]; then
+  if [[ -n "$tip" && "$tree" == "$(git rev-parse "$tip^{tree}")" ]]; then
     echo "gh-pages already up to date for $target"
     exit 0
   fi
 
-  commit_args=(-m "$message")
-  [[ -z "$parent" ]] || commit_args=(-p "$parent" "${commit_args[@]}")
-  commit="$(git commit-tree "$tree" "${commit_args[@]}")"
+  commit="$(git commit-tree "$tree" -m "$message")"
 
-  if git push --quiet "$remote" "$commit:refs/heads/$branch"; then
+  # An empty lease (no tip) requires that the branch doesn't exist yet.
+  if git push --quiet --force-with-lease="refs/heads/$branch:$tip" "$remote" "$commit:refs/heads/$branch"; then
     echo "gh-pages updated for $target ($commit)"
     exit 0
   fi

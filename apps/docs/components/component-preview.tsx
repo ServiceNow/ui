@@ -2,10 +2,7 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import type { ReactNode } from "react";
 import { PreviewFrame } from "./preview-frame";
 
-/**
- * Preview / Code tabs for a component example. `preview` is the rendered
- * example; `children` is its source as a fenced code block.
- */
+/** Preview / Code tabs. `children` is the source as a fenced code block. */
 export function ComponentPreview({
 	preview,
 	children,

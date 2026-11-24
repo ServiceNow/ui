@@ -28,11 +28,6 @@ const states: { value: string; label: string; tone: BadgeTone }[] = [
 	{ value: "6", label: "Resolved", tone: "positive" },
 ];
 
-/**
- * The home page's live example: an incident record made of the library's
- * own components. Changing the state re-tones the badge, so it reads as a
- * working form rather than a picture of one.
- */
 export function RecordShowcase() {
 	const [state, setState] = useState("2");
 	const [saved, setSaved] = useState(false);

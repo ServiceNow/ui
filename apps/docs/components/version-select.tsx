@@ -15,25 +15,22 @@ type Props = {
 	versions: Record<string, Version[]>;
 	/** Every page URL, to tell whether a page exists in the other version. */
 	urls: string[];
+	/** The framework to show when the URL doesn't name one, as on the home page. */
+	defaultFramework?: string;
 };
 
-/**
- * Switches between the major versions of the current framework's docs: the
- * latest at /docs/<framework>/…, older ones at /docs/v<major>/<framework>/….
- * Keeps the reader on the same page when the other version has it, else opens
- * that version's introduction.
- *
- * Built from the same popover as the sidebar's framework picker, so the two
- * look and behave alike.
- */
-export function VersionSelect({ versions, urls }: Props) {
+/** Switches major versions, staying on the same page when the other version
+ * has it, else opening its introduction. */
+export function VersionSelect({ versions, urls, defaultFramework }: Props) {
 	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
 	// Drop empty segments: with `trailingSlash` the pathname ends in "/".
 	const segments = pathname.split("/").filter(Boolean).slice(1);
 	const archived = /^v\d+$/.test(segments[0] ?? "");
-	const [framework, ...rest] = archived ? segments.slice(1) : segments;
-	const options = versions[framework];
+	const [framework = defaultFramework, ...rest] = archived
+		? segments.slice(1)
+		: segments;
+	const options = framework ? versions[framework] : undefined;
 	if (!options) return null;
 	const current = archived ? segments[0] : options[0].major;
 

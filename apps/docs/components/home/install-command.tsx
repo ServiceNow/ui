@@ -31,8 +31,6 @@ export function InstallCommand() {
 				onClick={copy}
 				aria-label={copied ? "Copied" : "Copy install command"}
 			>
-				{/* Both labels sit in the same grid cell, so the button is always as
-				    wide as "Copied" and the row doesn't wrap when the label changes. */}
 				<span aria-hidden="true" data-shown={!copied}>
 					Copy
 				</span>

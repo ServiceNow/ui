@@ -1,9 +1,5 @@
 "use client";
 
-/**
- * Live examples for the home page. Each renders real library components.
- */
-
 import { Badge } from "@servicenow/nui-react/Badge";
 import { Button } from "@servicenow/nui-react/Button";
 import {
@@ -28,18 +24,13 @@ import {
 	listRecords,
 } from "../../../../packages/react/src/stories/fixtures";
 
-/* ----- Forms and lists ----- */
-
-// Three columns, so the filter row fits the example's width.
+// Three columns fit the example's width.
 const columns = listColumns.filter((c) =>
 	["number", "short_description", "state"].includes(c.field),
 );
 
-/**
- * The list's filter toggle shows and hides a row, which would change the
- * example's height and shift the page. This keeps the box at the tallest
- * height the list has had at the current width.
- */
+/** Keeps the box at its tallest height for the current width, so toggling the
+ * filter row doesn't shift the page. */
 function useStableHeight() {
 	const [content, setContent] = useState<HTMLDivElement | null>(null);
 	const [minHeight, setMinHeight] = useState(0);
@@ -82,13 +73,8 @@ export function ListExample() {
 	);
 }
 
-/* ----- Styled or unstyled ----- */
-
-/**
- * The unstyled entry keeps the same `ds-*` class names, and this page already
- * loads the styled CSS for them. A shadow root keeps that CSS out, so the
- * right-hand side shows only the stylesheet passed in.
- */
+/** A shadow root keeps the page's styled `ds-*` CSS out, so only `css`
+ * applies. */
 function ShadowBox({
 	css,
 	className,
@@ -108,8 +94,6 @@ function ShadowBox({
 	}, [host, root]);
 
 	return (
-		// The host lays out the shadow content, so page CSS can arrange it
-		// without reaching inside.
 		<div ref={setHost} className={className}>
 			{root &&
 				createPortal(
@@ -188,8 +172,6 @@ export function StylingExample() {
 		</div>
 	);
 }
-
-/* ----- Tokens and density ----- */
 
 const brands = {
 	navy: { label: "Horizon navy", style: {} },
@@ -277,9 +259,8 @@ export function ThemeExample() {
 				</fieldset>
 			</div>
 
-			{/* A hidden copy at the tallest density (comfy) reserves the space, so
-			    switching density changes the card but not the height of the
-			    example, and the text beside it stays still. */}
+			{/* A hidden comfy copy reserves the height, so switching density
+			    doesn't move the text beside it. */}
 			<div className="nui-home-theme-stack">
 				<div data-density="comfy" aria-hidden="true" inert>
 					<SampleChange idPrefix="home-theme-sizer" />
@@ -295,12 +276,8 @@ export function ThemeExample() {
 	);
 }
 
-/* ----- Agents ----- */
-
-/**
- * Lucide's `bot` icon (lucide-static v0.460.0, ISC License, Copyright (c)
- * Lucide Contributors 2022), sized to the 15px Radix icons, which have no robot.
- */
+/** Lucide `bot` (lucide-static v0.460.0, ISC License, Copyright (c) Lucide
+ * Contributors 2022). */
 function RobotIcon() {
 	return (
 		<svg
