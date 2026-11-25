@@ -19,7 +19,8 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@servicenow/nui-react/Select";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
+import { useResetAfter } from "@/lib/use-reset-after";
 
 const states: { value: string; label: string; tone: BadgeTone }[] = [
 	{ value: "1", label: "New", tone: "neutral" },
@@ -30,14 +31,8 @@ const states: { value: string; label: string; tone: BadgeTone }[] = [
 
 export function RecordShowcase() {
 	const [state, setState] = useState("2");
-	const [saved, setSaved] = useState(false);
+	const [saved, setSaved] = useResetAfter(2000);
 	const current = states.find((s) => s.value === state) ?? states[0];
-
-	useEffect(() => {
-		if (!saved) return;
-		const timer = setTimeout(() => setSaved(false), 2000);
-		return () => clearTimeout(timer);
-	}, [saved]);
 
 	function save(event: FormEvent) {
 		event.preventDefault();

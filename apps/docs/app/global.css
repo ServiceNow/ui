@@ -56,6 +56,41 @@
 	}
 }
 
+/* Fumadocs caps the navbar and docs grid at about 1400px. Use the full width. */
+#nd-home-layout,
+#nd-notebook-layout {
+	--fd-layout-width: 100%;
+}
+
+@media (min-width: 40rem) {
+	#nd-home-layout > header nav > div {
+		padding-inline: 1.5rem;
+	}
+}
+
+/* Room for the docs navbar's sidebar toggle (components/docs-header.tsx:
+   size-8 plus me-3), so the title doesn't move between pages. */
+@media (min-width: 48rem) {
+	#nd-home-layout > header nav > div {
+		padding-inline-start: 4.25rem;
+	}
+}
+
+/* The notebook layout pins the article left. Center it, wider on big screens. */
+#nd-page {
+	align-items: center;
+}
+
+#nd-page > * {
+	width: 100%;
+}
+
+@media (min-width: 105rem) {
+	#nd-page:not([data-full="true"]) > * {
+		max-width: 1040px;
+	}
+}
+
 html {
 	font-family: var(--ds-font-family-body);
 	scrollbar-gutter: stable;

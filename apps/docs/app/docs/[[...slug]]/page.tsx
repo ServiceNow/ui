@@ -4,11 +4,12 @@ import {
 	DocsPage,
 	DocsTitle,
 	MarkdownCopyButton,
-} from "fumadocs-ui/layouts/docs/page";
+} from "fumadocs-ui/layouts/notebook/page";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { DocsLink, getMDXComponents } from "@/components/mdx";
+import { withBasePath } from "@/lib/base-path";
 import { source } from "@/lib/source";
 
 type Props = { params: Promise<{ slug?: string[] }> };
@@ -25,13 +26,17 @@ export default async function Page(props: Props) {
 	const MDX = page.data.body;
 
 	return (
-		<DocsPage toc={page.data.toc} full={page.data.full}>
+		<DocsPage
+			toc={page.data.toc}
+			full={page.data.full}
+			footer={{ className: "mt-12" }}
+		>
 			<DocsTitle>{page.data.title}</DocsTitle>
 			<DocsDescription className="mb-0">
 				{page.data.description}
 			</DocsDescription>
 			<div className="flex flex-row gap-2 items-center border-b pb-6">
-				<MarkdownCopyButton markdownUrl={`${page.url}.md`} />
+				<MarkdownCopyButton markdownUrl={withBasePath(`${page.url}.md`)} />
 			</div>
 			<DocsBody>
 				<MDX

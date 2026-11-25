@@ -3,14 +3,14 @@
  * /docs/<framework>/components/<page>, plus their sidebar meta.json files.
  * Older majors under content/docs/v<major>/ are frozen and left alone. Example
  * blocks become live Preview / Code pairs, and MDX-breaking autodocs comments
- * are dropped.
+ * are dropped. The examples of the site's own pages, in examples/, are copied too.
  *
  * Output (gitignored): content/docs/<framework>/components/,
- * generated/examples/, and generated/versions.json (the latest major per
- * framework, for the version select).
+ * generated/examples/ (site/ for the site's own), generated/versions.json (the latest major per
+ * framework, for the version select), and generated/playground-examples.json
+ * (the source of each live example, for "Open in Playground").
  */
 import {
-	copyFileSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
@@ -61,7 +61,7 @@ const FRAMEWORKS = {
 		standIns: {
 			NowForm: "NowFormFixturePreview",
 			NowList: "NowListFixturePreview",
-			// Fetch from an instance.
+			// Call an instance.
 			FormMessages: null,
 			NowField: null,
 			NowFormActions: null,
@@ -71,16 +71,13 @@ const FRAMEWORKS = {
 			useGlideDelete: null,
 			useGlideForm: null,
 			useGlideList: null,
+			useGlideSubmit: null,
 			useInstanceOptions: null,
 			// Take props (a sysId, a field context, class names).
 			cx: null,
 			useDataLookup: null,
 			useDependentChoices: null,
 			useReferenceLookup: null,
-			// Call registerWidget / setFallbackWidget on import, which would
-			// rewire every form on the site for the rest of the session.
-			FieldWrapper: null,
-			widgets: null,
 		},
 	},
 };
@@ -213,9 +210,13 @@ function convert(framework, name, places, contentDir) {
 				examples.add(example);
 				preview = componentName(example);
 			}
+			// Only examples that run as written can open in the playground.
+			const playground = examples.has(example)
+				? ` playground=${JSON.stringify(example)}`
+				: "";
 			previews.push(
 				preview
-					? `<ComponentPreview preview={<${preview} />}>\n\n${code}\n\n</ComponentPreview>`
+					? `<ComponentPreview preview={<${preview} />}${playground}>\n\n${code}\n\n</ComponentPreview>`
 					: code,
 			);
 			return `@@PREVIEW_${previews.length - 1}@@`;
@@ -239,9 +240,10 @@ function convert(framework, name, places, contentDir) {
 	for (const example of examples) {
 		const from = resolve(examplesDir, `${example}.example.tsx`);
 		const to = resolve(generatedExamplesDir, `${example}.example.tsx`);
-		copyFileSync(from, to);
+		const code = readFileSync(from, "utf8");
 		// Examples attach event handlers, so they must render on the client.
-		writeFileSync(to, `"use client";\n\n${readFileSync(to, "utf8")}`);
+		writeFileSync(to, `"use client";\n\n${code}`);
+		playgroundExamples[example] = code;
 	}
 
 	const frontmatter = [
@@ -314,6 +316,9 @@ function writeMeta(framework, titles, contentDir) {
 	write(".", { title: "Components", pages: [PLATFORM, BASE] });
 }
 
+/** Example name → source, for "Open in Playground". */
+const playgroundExamples = {};
+
 rmSync(generatedRoot, { recursive: true, force: true });
 const latest = {};
 for (const framework of Object.keys(FRAMEWORKS)) {
@@ -334,7 +339,25 @@ for (const framework of Object.keys(FRAMEWORKS)) {
 		`sync-docs: wrote ${names.length} ${framework} ${latest[framework]} page(s).`,
 	);
 }
+
+const siteExamplesDir = resolve(appDir, "examples");
+mkdirSync(resolve(generatedRoot, "site"), { recursive: true });
+for (const file of readdirSync(siteExamplesDir)) {
+	const name = file.replace(/\.example\.tsx$/, "");
+	if (name in playgroundExamples)
+		throw new Error(`examples/${file}: a package example is named "${name}"`);
+	const code = readFileSync(resolve(siteExamplesDir, file), "utf8");
+	writeFileSync(
+		resolve(generatedRoot, "site", file),
+		`"use client";\n\n${code}`,
+	);
+	playgroundExamples[name] = code;
+}
 writeFileSync(
 	resolve(appDir, "generated/versions.json"),
 	`${JSON.stringify(latest, null, "\t")}\n`,
+);
+writeFileSync(
+	resolve(appDir, "generated/playground-examples.json"),
+	`${JSON.stringify(playgroundExamples, null, "\t")}\n`,
 );

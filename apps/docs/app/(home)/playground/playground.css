@@ -1,0 +1,411 @@
+.nui-pg {
+	--pg-keyword: #8839ef;
+	--pg-string: #2e7d32;
+	--pg-number: #b4580a;
+	--pg-type: #0a6c8f;
+	--pg-tag: #1859c9;
+	--pg-attr: #7a4f00;
+	--pg-comment: var(--ds-text-tertiary);
+
+	display: flex;
+	flex-direction: column;
+	height: calc(100dvh - var(--fd-nav-height, 3.5rem));
+	min-height: 32rem;
+	color: var(--color-fd-foreground);
+}
+
+:root[data-theme="dark"] .nui-pg {
+	--pg-keyword: #c792ea;
+	--pg-string: #a5d6a7;
+	--pg-number: #f7b977;
+	--pg-type: #7fd3ef;
+	--pg-tag: #8ab4ff;
+	--pg-attr: #e6c07b;
+}
+
+.nui-pg-loading {
+	align-items: center;
+	justify-content: center;
+	color: var(--color-fd-muted-foreground);
+}
+
+.nui-pg-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	padding: 0.625rem 1rem;
+	border-bottom: 1px solid var(--color-fd-border);
+}
+
+@media (min-width: 40rem) {
+	.nui-pg-toolbar {
+		padding-inline: 1.5rem;
+	}
+}
+
+.nui-pg-button,
+.nui-pg-new-file {
+	height: 2rem;
+	padding: 0 0.625rem;
+	border: 1px solid var(--color-fd-border);
+	border-radius: 0.5rem;
+	background: color-mix(in srgb, var(--color-fd-secondary) 50%, transparent);
+	color: var(--color-fd-foreground);
+	font-size: 0.875rem;
+}
+
+.nui-pg-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.nui-pg-button:not(:disabled):hover {
+	background: var(--color-fd-accent);
+}
+
+.nui-pg-description {
+	flex: 1 1 16rem;
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--color-fd-muted-foreground);
+}
+
+.nui-pg-panes {
+	flex: 1;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, var(--pg-split, 50%)) auto minmax(0, 1fr);
+}
+
+.nui-pg-code,
+.nui-pg-output {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+}
+
+.nui-pg-splitter {
+	width: 5px;
+	margin: 0 -2px;
+	z-index: 1;
+	border-inline: 2px solid transparent;
+	background: var(--color-fd-border);
+	background-clip: padding-box;
+	cursor: col-resize;
+	touch-action: none;
+}
+
+.nui-pg-splitter:hover,
+.nui-pg-splitter:focus-visible,
+.nui-pg-resizing .nui-pg-splitter {
+	background-color: var(--color-fd-primary);
+	outline: none;
+}
+
+.nui-pg-resizing {
+	cursor: col-resize;
+	user-select: none;
+}
+
+.nui-pg-name {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.nui-pg-name input {
+	flex: 1;
+	min-width: 0;
+	max-width: 22rem;
+	height: 2rem;
+	padding: 0 0.625rem;
+	border: 1px solid var(--color-fd-border);
+	border-radius: 0.5rem;
+	background: var(--color-fd-card);
+	color: var(--color-fd-foreground);
+	font-size: 0.875rem;
+	font-weight: 500;
+}
+
+.nui-pg-name input:focus-visible {
+	outline: 2px solid var(--color-fd-ring);
+	outline-offset: -1px;
+}
+
+.nui-pg-button[data-danger] {
+	border-color: var(--color-fd-error);
+	color: var(--color-fd-error);
+}
+
+/* File tabs */
+.nui-pg-tabs {
+	display: flex;
+	align-items: stretch;
+	overflow-x: auto;
+	border-bottom: 1px solid var(--color-fd-border);
+	background: var(--color-fd-background);
+	font-family: var(--ds-font-family-mono);
+	font-size: 0.8125rem;
+}
+
+.nui-pg-tab {
+	display: flex;
+	align-items: center;
+	border-right: 1px solid var(--color-fd-border);
+	color: var(--color-fd-muted-foreground);
+}
+
+.nui-pg-tab[data-active] {
+	background: var(--color-fd-card);
+	color: var(--color-fd-foreground);
+	box-shadow: inset 0 -2px 0 var(--color-fd-primary);
+}
+
+.nui-pg-tab button {
+	padding: 0.5rem 0.75rem;
+	white-space: nowrap;
+}
+
+.nui-pg-tab .nui-pg-tab-delete {
+	padding: 0.5rem 0.5rem 0.5rem 0;
+	color: var(--color-fd-muted-foreground);
+}
+
+.nui-pg-tab-delete:hover,
+.nui-pg-tab-add:hover {
+	color: var(--color-fd-foreground);
+}
+
+.nui-pg-tab-add {
+	padding: 0 0.875rem;
+	font-size: 1rem;
+	color: var(--color-fd-muted-foreground);
+}
+
+.nui-pg-new-file {
+	align-self: center;
+	height: 1.75rem;
+	margin: 0 0.5rem;
+	font-family: inherit;
+	font-size: inherit;
+}
+
+.nui-pg-new-file[aria-invalid="true"] {
+	border-color: var(--color-fd-error);
+}
+
+/* Editor */
+.nui-pg-editor {
+	flex: 1;
+	min-height: 0;
+	background: var(--color-fd-card);
+}
+
+.nui-pg-editor .cm-editor {
+	height: 100%;
+	font-size: 0.8125rem;
+}
+
+.nui-pg-editor .cm-scroller {
+	font-family: var(--ds-font-family-mono);
+	line-height: 1.6;
+}
+
+.nui-pg-editor .cm-editor.cm-focused {
+	outline: none;
+}
+
+.nui-pg-editor .cm-gutters {
+	border-right: 1px solid var(--color-fd-border);
+	background: var(--color-fd-card);
+	color: var(--color-fd-muted-foreground);
+}
+
+.nui-pg-editor .cm-activeLine,
+.nui-pg-editor .cm-activeLineGutter {
+	background: color-mix(in srgb, var(--color-fd-muted) 60%, transparent);
+}
+
+.nui-pg-editor .cm-cursor {
+	border-left-color: var(--color-fd-foreground);
+}
+
+.nui-pg-editor .cm-selectionBackground,
+.nui-pg-editor
+	.cm-focused
+	> .cm-scroller
+	> .cm-selectionLayer
+	.cm-selectionBackground {
+	background: color-mix(in srgb, var(--color-fd-primary) 25%, transparent);
+}
+
+.nui-pg-editor .cm-tooltip {
+	border: 1px solid var(--color-fd-border);
+	border-radius: 0.375rem;
+	background: var(--color-fd-popover);
+	color: var(--color-fd-popover-foreground);
+	overflow: hidden;
+}
+
+.nui-pg-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+	background: var(--color-fd-accent);
+	color: var(--color-fd-accent-foreground);
+}
+
+.nui-pg-editor .cm-panels {
+	background: var(--color-fd-background);
+	color: var(--color-fd-foreground);
+}
+
+.nui-pg-editor .cm-panels .cm-textfield,
+.nui-pg-editor .cm-panels .cm-button {
+	border: 1px solid var(--color-fd-border);
+	border-radius: 0.375rem;
+	background: var(--color-fd-secondary);
+	background-image: none;
+	color: var(--color-fd-foreground);
+}
+
+.nui-pg-editor .cm-panels .cm-button:hover {
+	background: var(--color-fd-accent);
+}
+
+.nui-pg-editor .tok-keyword,
+.nui-pg-editor .tok-operatorKeyword {
+	color: var(--pg-keyword);
+}
+.nui-pg-editor .tok-string,
+.nui-pg-editor .tok-string2 {
+	color: var(--pg-string);
+}
+.nui-pg-editor .tok-number,
+.nui-pg-editor .tok-bool,
+.nui-pg-editor .tok-atom {
+	color: var(--pg-number);
+}
+.nui-pg-editor .tok-typeName,
+.nui-pg-editor .tok-className {
+	color: var(--pg-type);
+}
+.nui-pg-editor .tok-tagName {
+	color: var(--pg-tag);
+}
+.nui-pg-editor .tok-attributeName,
+.nui-pg-editor .tok-propertyName {
+	color: var(--pg-attr);
+}
+.nui-pg-editor .tok-comment {
+	color: var(--pg-comment);
+	font-style: italic;
+}
+
+/* Preview */
+.nui-pg-preview {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	/* Lets examples use container queries against the preview's width. */
+	container-type: inline-size;
+	padding: 1.5rem;
+	background: var(--ds-bg-surface);
+	color: var(--ds-text-primary);
+}
+
+.nui-pg-error {
+	margin: 0;
+	padding: 0.75rem 1rem;
+	border-bottom: 1px solid var(--color-fd-border);
+	background: color-mix(
+		in srgb,
+		var(--color-fd-error) 12%,
+		var(--color-fd-card)
+	);
+	color: var(--color-fd-foreground);
+	font-size: 0.875rem;
+}
+
+.nui-pg-error pre {
+	margin: 0.25rem 0 0;
+	white-space: pre-wrap;
+	font-family: var(--ds-font-family-mono);
+	font-size: 0.8125rem;
+}
+
+/* Console */
+.nui-pg-console {
+	border-top: 1px solid var(--color-fd-border);
+	background: var(--color-fd-background);
+	font-size: 0.8125rem;
+}
+
+.nui-pg-console-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.25rem 0.5rem 0.25rem 1rem;
+}
+
+.nui-pg-console-bar .nui-pg-button {
+	height: 1.75rem;
+}
+
+.nui-pg-count {
+	margin-left: 0.5rem;
+	padding: 0 0.375rem;
+	border-radius: 999px;
+	background: var(--color-fd-muted);
+	font-size: 0.75rem;
+}
+
+.nui-pg-console ol {
+	max-height: 11rem;
+	margin: 0;
+	padding: 0 0 0.5rem;
+	overflow: auto;
+	list-style: none;
+	font-family: var(--ds-font-family-mono);
+}
+
+.nui-pg-console li {
+	padding: 0.125rem 1rem;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.nui-pg-console li[data-level="warn"] {
+	color: var(--color-fd-warning);
+}
+
+.nui-pg-console li[data-level="error"] {
+	color: var(--color-fd-error);
+}
+
+.nui-pg-console .nui-pg-console-empty {
+	color: var(--color-fd-muted-foreground);
+	font-family: var(--ds-font-family-body);
+}
+
+@media (max-width: 900px) {
+	.nui-pg {
+		height: auto;
+	}
+
+	.nui-pg-panes {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nui-pg-splitter {
+		display: none;
+	}
+
+	.nui-pg-code {
+		height: 60dvh;
+		border-bottom: 1px solid var(--color-fd-border);
+	}
+
+	.nui-pg-preview {
+		min-height: 24rem;
+	}
+}

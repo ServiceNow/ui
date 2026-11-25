@@ -19,6 +19,7 @@ import { Switch as UnstyledSwitch } from "@servicenow/nui-react/unstyled/Switch"
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { basePath } from "@/lib/base-path";
+import { useResetAfter } from "@/lib/use-reset-after";
 import {
 	listColumns,
 	listRecords,
@@ -303,37 +304,44 @@ function RobotIcon() {
 
 export function AgentPrompt() {
 	const [origin, setOrigin] = useState("");
-	const [copied, setCopied] = useState(false);
+	const [copied, setCopied] = useResetAfter(2000);
 
 	useEffect(() => setOrigin(window.location.origin), []);
 
-	useEffect(() => {
-		if (!copied) return;
-		const timer = setTimeout(() => setCopied(false), 2000);
-		return () => clearTimeout(timer);
-	}, [copied]);
-
-	const prompt = `Before you write code with @servicenow/nui-react, read ${origin}${basePath}/llms.txt. It links every docs page as Markdown. Open the page for each component you use and follow its examples.`;
+	const prompt = `Read ${origin}${basePath}/llms.txt before you write code with @servicenow/nui-react. It links every docs page as Markdown. Open the page for each component you use and follow its examples.`;
 
 	return (
-		<p className="nui-home-agent">
-			Using a coding agent?
-			<Button
-				variant="secondary"
-				size="sm"
-				onClick={async () => {
-					await navigator.clipboard.writeText(prompt);
-					setCopied(true);
-				}}
-			>
-				<span className="nui-home-swap">
-					<span data-shown={!copied}>Copy a prompt for it</span>
-					<span data-shown={copied} className="nui-home-beep">
+		<div className="nui-home-agent">
+			<p>Using a coding agent? Give it this prompt:</p>
+			<div className="nui-home-install nui-home-agent-row">
+				<code>
+					{/* Hidden until the site's address is known, so the link doesn't
+					    change under the reader. */}
+					<span style={origin ? undefined : { visibility: "hidden" }}>
+						{prompt}
+					</span>
+				</code>
+				<button
+					type="button"
+					onClick={async () => {
+						await navigator.clipboard.writeText(prompt);
+						setCopied(true);
+					}}
+					aria-label={copied ? "Copied" : "Copy prompt"}
+				>
+					<span aria-hidden="true" data-shown={!copied}>
+						Copy prompt
+					</span>
+					<span
+						aria-hidden="true"
+						data-shown={copied}
+						className="nui-home-beep"
+					>
 						<RobotIcon />
 						Beep boop, copied!
 					</span>
-				</span>
-			</Button>
-		</p>
+				</button>
+			</div>
+		</div>
 	);
 }

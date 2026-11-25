@@ -8,6 +8,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Check, ChevronsUpDown } from "@/components/icons";
 import type { Version } from "@/lib/versions";
 
 type Props = {
@@ -46,7 +47,7 @@ export function VersionSelect({ versions, urls, defaultFramework }: Props) {
 				className="me-1 flex items-center gap-1 rounded-lg border bg-fd-secondary/50 py-1 ps-2 pe-1.5 text-xs font-medium text-fd-secondary-foreground transition-colors hover:bg-fd-accent data-[popup-open]:bg-fd-accent data-[popup-open]:text-fd-accent-foreground"
 			>
 				{current}.x
-				<ChevronsUpDown />
+				<ChevronsUpDown className="text-fd-muted-foreground" />
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"
@@ -68,46 +69,13 @@ export function VersionSelect({ versions, urls, defaultFramework }: Props) {
 									Latest
 								</span>
 							)}
-							<Check visible={active} />
+							<Check
+								className={`ms-auto text-fd-primary${active ? "" : " invisible"}`}
+							/>
 						</Link>
 					);
 				})}
 			</PopoverContent>
 		</Popover>
-	);
-}
-
-function ChevronsUpDown() {
-	return (
-		<svg
-			aria-hidden="true"
-			viewBox="0 0 24 24"
-			className="size-3.5 shrink-0 text-fd-muted-foreground"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<path d="m7 15 5 5 5-5" />
-			<path d="m7 9 5-5 5 5" />
-		</svg>
-	);
-}
-
-function Check({ visible }: { visible: boolean }) {
-	return (
-		<svg
-			aria-hidden="true"
-			viewBox="0 0 24 24"
-			className={`ms-auto size-3.5 shrink-0 text-fd-primary${visible ? "" : " invisible"}`}
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<path d="M20 6 9 17l-5-5" />
-		</svg>
 	);
 }

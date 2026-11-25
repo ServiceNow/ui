@@ -1,21 +1,37 @@
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { PreviewFrame } from "./preview-frame";
 
-/** Preview / Code tabs. `children` is the source as a fenced code block. */
+/**
+ * Preview / Code tabs. `children` is the source as a fenced code block.
+ * `playground` names an example that can open in the playground.
+ */
 export function ComponentPreview({
 	preview,
+	playground,
 	children,
 }: {
 	preview: ReactNode;
+	playground?: string;
 	children: ReactNode;
 }) {
 	return (
-		<Tabs items={["Preview", "Code"]}>
-			<Tab value="Preview">
-				<PreviewFrame>{preview}</PreviewFrame>
-			</Tab>
-			<Tab value="Code">{children}</Tab>
-		</Tabs>
+		<div className="relative">
+			<Tabs items={["Preview", "Code"]}>
+				<Tab value="Preview">
+					<PreviewFrame>{preview}</PreviewFrame>
+				</Tab>
+				<Tab value="Code">{children}</Tab>
+			</Tabs>
+			{playground && (
+				<Link
+					href={`/playground?example=${encodeURIComponent(playground)}`}
+					className="not-prose absolute end-3 top-2 inline-flex h-7 items-center rounded-md border bg-fd-background px-2.5 text-xs font-medium text-fd-muted-foreground no-underline transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
+				>
+					Open in Playground
+				</Link>
+			)}
+		</div>
 	);
 }

@@ -3,6 +3,9 @@ title: Getting started
 description: Set up a now-sdk app and render your first component.
 ---
 
+import GettingStarted from "@/generated/examples/site/GettingStarted.example";
+import { NowFormFixturePreview } from "@/components/fixture-previews";
+
 <Callout type="warn">
   The packages aren't published to npm yet. The install commands below show
   what they will look like at release.
@@ -10,7 +13,7 @@ description: Set up a now-sdk app and render your first component.
 
 ## Prerequisites
 
-- Node.js 20.18 or later.
+- Node.js 22.22 or later.
 - A ServiceNow instance to deploy to. A personal developer instance works.
 - The ServiceNow SDK, `@servicenow/sdk`.
 
@@ -54,18 +57,18 @@ your app doesn't have it yet.
 Import a component and use it. Styles load automatically with the import, so
 there is no stylesheet to add.
 
-```tsx
-import { Button } from "@servicenow/nui-react/Button";
+<ComponentPreview preview={<GettingStarted />} playground="GettingStarted">
 
-export default function App() {
-	return <Button onClick={() => console.log("saved")}>Save</Button>;
-}
-```
+<include>../../../examples/GettingStarted.example.tsx</include>
+
+</ComponentPreview>
 
 ## 4. Render a record form
 
 `NowForm` loads a record's schema and data from the instance it runs on, and
 saves on submit.
+
+<ComponentPreview preview={<NowFormFixturePreview />}>
 
 ```tsx
 import { NowForm } from "@servicenow/nui-react";
@@ -74,3 +77,5 @@ export default function UserForm({ sysId }: { sysId: string }) {
 	return <NowForm table="sys_user" sysId={sysId} />;
 }
 ```
+
+</ComponentPreview>

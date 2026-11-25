@@ -1,17 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useResetAfter } from "@/lib/use-reset-after";
 
 const command = "npm install @servicenow/nui-react";
 
 export function InstallCommand() {
-	const [copied, setCopied] = useState(false);
-
-	useEffect(() => {
-		if (!copied) return;
-		const timer = setTimeout(() => setCopied(false), 2000);
-		return () => clearTimeout(timer);
-	}, [copied]);
+	const [copied, setCopied] = useResetAfter(2000);
 
 	async function copy() {
 		await navigator.clipboard.writeText(command);

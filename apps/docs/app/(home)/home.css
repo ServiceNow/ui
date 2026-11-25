@@ -3,7 +3,7 @@
 
 .nui-home {
 	width: 100%;
-	max-width: 76rem;
+	max-width: 90rem;
 	margin-inline: auto;
 	padding: 3rem 1rem 5rem;
 }
@@ -119,13 +119,35 @@
 }
 
 .nui-home-agent {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 0.5rem 0.75rem;
+	max-width: 36rem;
 	margin-top: 1.75rem;
 	font-size: 0.9375rem;
 	color: var(--ds-text-secondary);
+}
+
+.nui-home-agent > p {
+	margin: 0 0 0.5rem;
+}
+
+.nui-home-agent-row {
+	display: flex;
+	flex-wrap: wrap;
+	height: auto;
+}
+
+.nui-home-agent-row > code {
+	flex-basis: 100%;
+	padding-block: 0.75rem;
+	border-bottom: 1px solid var(--ds-border-subtle);
+	line-height: 1.6;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.nui-home-agent-row > button {
+	height: 2.5rem;
+	margin-left: auto;
+	border-radius: 0 0 var(--ds-radius-md) 0;
 }
 
 .nui-home-stage {
@@ -362,7 +384,7 @@
 
 @media (min-width: 40rem) {
 	.nui-home {
-		padding: 4.5rem 2rem 6rem;
+		padding: 3rem 1.5rem 4rem;
 	}
 
 	.nui-home-stage {
@@ -398,7 +420,7 @@
 		grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
 		align-items: center;
 		gap: 4rem;
-		margin-top: 8rem;
+		margin-top: 5rem;
 	}
 
 	.nui-home-row[data-flip] {
@@ -407,6 +429,12 @@
 
 	.nui-home-row[data-flip] > .nui-home-row-text {
 		order: 2;
+	}
+}
+
+@media (min-width: 80rem) {
+	.nui-home-hero {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
 	}
 }
 
