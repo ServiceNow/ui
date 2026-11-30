@@ -147,8 +147,9 @@ A click selects on `mousedown`, not `click`.
 
 ## Mounting behavior
 
-`TabsContent` unmounts an inactive panel, and Radix removes its `<div>` from the DOM.
-Its state resets when the user returns. To keep an in-progress form or a
+`TabsContent` unmounts an inactive panel's children. The empty
+`<div role="tabpanel" hidden>` stays in the DOM. The children's state resets when
+the user returns. To keep an in-progress form or a
 scroll position, set `forceMount` and hide the inactive panel yourself:
 
 ```tsx
@@ -175,8 +176,8 @@ Set `loop={false}` on `TabsList` to stop wrapping.
 
 - Keep trigger labels short and distinct. Assistive technology reads them as a
   set: "Details", "Notes", "Related" works, but "More information" twice does not.
-- Radix unmounts inactive panels, so find-in-page and assistive technology
-  can't reach them. Don't put required content only in a non-default tab.
+- Radix unmounts the children of inactive panels. Find-in-page and assistive
+  technology can't reach them. Don't put required content only in a non-default tab.
 - A disabled tab gets the `disabled` attribute and `data-disabled`, and arrow keys skip it. If a tab is
   empty rather than forbidden, keep it enabled and explain the emptiness in its panel.
 

@@ -112,7 +112,7 @@ Accepts every prop of `ContextMenuRadioGroupProps` (from `@radix-ui/react-contex
 
 ### `ContextMenuContent`
 
-The menu surface, portaled to `<body>`. Radix fixes its placement to `side="right"`, `sideOffset={2}` and `align="start"` at the pointer, so passing those props has no effect.
+The menu surface, portaled to `<body>`. Radix fixes its placement to `side="right"`, `sideOffset={2}` and `align="start"` at the pointer. Its props type omits all three, so TypeScript rejects them.
 
 Accepts every prop of `ContextMenuContentProps` (from `@radix-ui/react-context-menu`).
 
@@ -153,7 +153,7 @@ Accepts every prop of `ContextMenuSubContentProps` (from `@radix-ui/react-contex
 Notes:
 
 - `ContextMenuContent` and `ContextMenuSubContent` render the portal for you.
-- Radix fixes the placement of `ContextMenuContent` to `side="right"`, `sideOffset={2}` and `align="start"` at the pointer. Passing `side`, `sideOffset` or `align` has no effect.
+- Radix fixes the placement of `ContextMenuContent` to `side="right"`, `sideOffset={2}` and `align="start"` at the pointer. `ContextMenuContentProps` omits `side`, `sideOffset` and `align`, so TypeScript rejects them. From plain JavaScript, Radix overrides them.
 - `ContextMenuItem` takes `shortcut` (a right-aligned hint in a `ds-menu-item__shortcut` span) and `variant`. `variant="negative"` sets `data-variant="negative"`.
 - `ContextMenuTrigger` also takes `disabled`. When `true`, right-click and long press do nothing and the browser's own menu shows.
 

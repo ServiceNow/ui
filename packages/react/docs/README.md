@@ -95,19 +95,26 @@ Every page shows the import it needs. The paths follow one scheme:
 `@servicenow/nui-react/unstyled` is the unstyled barrel. `NowInstanceProvider` and
 `useInstanceOptions` have no subpath of their own; import them from a barrel.
 
-Each entry is bundled on its own, so React contexts are not shared across entries.
-Two groups of exports talk through context:
+The build bundles each entry on its own. Entries don't share React contexts.
+Three groups of exports talk through context:
 
 - `NowInstanceProvider`, and the `NowForm`, `NowList`, and hooks under it.
-- `NowForm`, and the `FieldWrapper`, `Input`, `Select`, `Textarea`, and `Typeahead`
-  inside a custom widget.
+- `NowForm`, and the `FieldWrapper`, `Input`, `ReadOnlyValue`, `Select`, `Textarea`,
+  and `Typeahead` inside a custom widget.
+- `NowForm` or `NowFormProvider`, and the `NowFormActions`, `FormMessages`,
+  `useFormActions`, and `useFormDirty` that read its state.
 
 If you mix entries within a group, the consumer doesn't see the provider. A
 `NowForm` from `@servicenow/nui-react/NowForm` ignores a `NowInstanceProvider`
 from `@servicenow/nui-react`. Import every member of a group from the root barrel,
-`@servicenow/nui-react`. It is the complete barrel. `@servicenow/nui-react/unstyled`
+`@servicenow/nui-react`.
+
+`@servicenow/nui-react` is the complete barrel. `@servicenow/nui-react/unstyled`
 lacks `useGlideActions`, `useGlideDelete`, `UnknownFieldError`, `displayStringOf`,
-`isDisplayMode`, `isEditable`, and `resolveInstanceUrl`.
+`isDisplayMode`, `isEditable`, and `resolveInstanceUrl`. It also lacks the
+`InstanceConfig`, `InstanceOptions`, `InstanceRequest`, `SnHttpClient`, and
+`NowListColumnsChangeEvent` types, and the option and result types of
+`useGlideActions` and `useGlideDelete`.
 
 The styled barrel imports every component's CSS, whichever
 components you use. A component's subpath imports only its own CSS.

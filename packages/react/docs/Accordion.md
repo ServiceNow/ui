@@ -172,6 +172,6 @@ Arrow keys follow `orientation`. With `orientation="horizontal"`, use
 
 You supply the trigger text. Make it meaningful on its own: "Work notes", not "More".
 
-Radix unmounts closed panels: it removes the `AccordionContent` element after its
-close animation. Assistive technology and in-page find cannot reach that content,
-so don't collapse anything the user must not miss.
+Radix unmounts the children of a closed panel after its close animation. The empty
+`<div role="region">` stays in the DOM with `hidden`. Assistive technology and in-page
+find cannot reach that content. Don't collapse anything the user must not miss.

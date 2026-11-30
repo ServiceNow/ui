@@ -1,6 +1,8 @@
-import { FieldWrapper } from "@servicenow/ui-react/FieldWrapper";
-import { useReferenceLookup } from "@servicenow/ui-react/hooks/useReferenceLookup";
-import { Typeahead } from "@servicenow/ui-react/Typeahead";
+import {
+	FieldWrapper,
+	Typeahead,
+	useReferenceLookup,
+} from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
 
 /**

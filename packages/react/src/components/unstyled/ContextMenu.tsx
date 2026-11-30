@@ -15,8 +15,8 @@ export const ContextMenuRadioGroup = RadixContext.RadioGroup;
 
 /**
  * The menu surface, portaled to `<body>`. Radix fixes its placement to
- * `side="right"`, `sideOffset={2}` and `align="start"` at the pointer, so
- * passing those props has no effect.
+ * `side="right"`, `sideOffset={2}` and `align="start"` at the pointer. Its
+ * props type omits all three, so TypeScript rejects them.
  */
 export const ContextMenuContent = React.forwardRef<
 	HTMLDivElement,

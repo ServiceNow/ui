@@ -1,12 +1,12 @@
-import { FieldWrapper } from "@servicenow/ui-react/FieldWrapper";
-import { useDependentChoices } from "@servicenow/ui-react/hooks/useDependentChoices";
 import {
+	FieldWrapper,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/ui-react/Select";
+	useDependentChoices,
+} from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
 
 /**
