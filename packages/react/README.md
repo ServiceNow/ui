@@ -60,11 +60,17 @@ Prefer these subpath imports in apps that care about bundle size. The package en
 (`@servicenow/nui-react`) is a single module that pulls in every component and all of
 their CSS, whichever ones you use.
 
-Each entry point carries its own copy of the instance configuration. If you use
-`NowInstanceProvider`, import it and the `NowForm`, `NowList` and hooks under it from the
-same entry, the package entry. A `NowList` imported from
-`@servicenow/nui-react/NowList` under a provider from `@servicenow/nui-react` ignores
-the provider and uses the same-origin defaults.
+Each entry point carries its own copy of the React contexts that connect components.
+Import a provider and everything that reads it from the same entry: the package entry,
+or `@servicenow/nui-react/unstyled`.
+
+- `NowInstanceProvider` and the `NowForm`, `NowList` and hooks under it. A `NowList`
+  imported from `@servicenow/nui-react/NowList` under a provider from
+  `@servicenow/nui-react` ignores the provider and uses the same-origin defaults.
+- `NowForm` and the `FieldWrapper`, `Input`, `Select`, `Textarea`, `Typeahead` or
+  `useFieldA11y` a custom widget uses. Imported from their own subpaths, they lose the
+  field's wiring: the label has no `for`, and the control has no `id`,
+  `aria-describedby` or `aria-invalid`.
 
 Every component also has an unstyled twin, for apps that bring their own CSS:
 

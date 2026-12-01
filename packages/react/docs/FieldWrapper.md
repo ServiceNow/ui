@@ -3,8 +3,11 @@
 The standard label-and-layout wrapper every form widget renders inside.
 
 ```ts
-import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
+import { FieldWrapper } from "@servicenow/nui-react";
 ```
+
+Import it from the same entry as the `NowForm` it renders under, so the label stays
+wired to the field (see [Import paths](../README.md#import-paths)).
 
 ## When to use
 
@@ -22,10 +25,12 @@ exists inside a widget.
 <!-- The below code snippet is automatically added from ../examples/FieldWrapper.example.tsx -->
 ```tsx
 import { isReadOnly } from "@servicenow/nui-core";
-import type { ReactWidget } from "@servicenow/nui-react";
-import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
-import { Input } from "@servicenow/nui-react/Input";
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import {
+	FieldWrapper,
+	Input,
+	NowForm,
+	type ReactWidget,
+} from "@servicenow/nui-react";
 
 // A custom widget for `type: "string"` fields marked `ui:widget: "sysid"`.
 // `FieldWrapper` supplies the label (wired to the control via `id`/`htmlFor`),

@@ -19,10 +19,13 @@ Pass custom widgets to `<NowForm>` through `widgetMap`:
 <!-- The below code snippet is automatically added from ../examples/widgets.example.tsx -->
 ```tsx
 import { optionsOf } from "@servicenow/nui-core";
-import type { ReactWidget } from "@servicenow/nui-react";
-import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
-import { NowForm } from "@servicenow/nui-react/NowForm";
-import { ToggleGroup, ToggleGroupItem } from "@servicenow/nui-react/Toggle";
+import {
+	FieldWrapper,
+	NowForm,
+	type ReactWidget,
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@servicenow/nui-react";
 
 // Render choice fields marked `ui:widget: "segmented"` as a toggle group
 // instead of a select.
