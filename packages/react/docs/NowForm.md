@@ -8,7 +8,7 @@ The root element is a `<form>`.
 import { NowForm } from "@servicenow/ui-react/NowForm";
 ```
 
-A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowForm` together from `@servicenow/ui-react`. See [import paths](./README.md#import-paths).
+A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowForm` together from `@servicenow/ui-react`. See [import paths](./ImportPaths.md).
 
 ## When to use
 

@@ -129,7 +129,7 @@ The fetch re-runs when `table`, `sysId`, `view`, `query`, `encodedRecord`, `enab
 provider's instance changes. All option values are primitives, so an inline options object
 doesn't refire the fetch.
 
-A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./README.md#import-paths).
+A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
 
 Pass `encodedRecord` (the serialized record state, from `form.meta.encodedRecord`) to evaluate
 conditions against that state. Without it, the hook sends an empty `encoded_record`. The hook

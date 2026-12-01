@@ -1,17 +1,14 @@
----
-title: Localization
-description: What's already in the user's language, what you can rename, and what's English-only today.
----
+# Localization
 
-<Callout type="warn" title="No translation support yet">
-  The library has no way to pass in translated strings. This page covers what
-  works today and what doesn't.
-</Callout>
+What's already in the user's language, what you can rename, and what's English-only today.
+
+> [!WARNING]
+> The library has no way to pass in translated strings. This page covers what works today and what doesn't.
 
 ## What comes from the instance
 
-In table mode, [NowForm](/docs/react/components/now-form) and
-[NowList](/docs/react/components/now-list) read field labels, choice labels and
+In table mode, [NowForm](./NowForm.md) and
+[NowList](./NowList.md) read field labels, choice labels, and
 reference display values from the instance. The instance serves them in the
 signed-in user's language, so that text needs no work from you.
 
@@ -21,11 +18,11 @@ Any text you pass in is yours to translate:
 
 - **Form actions.** Every action takes a `label`, and a confirm dialog takes a
   title and its own button labels. See
-  [NowFormActions](/docs/react/components/now-form/now-form-actions).
+  [NowFormActions](./NowFormActions.md).
 - **Field labels.** `<NowField label>` overrides one field, and the `ui` schema
   sets labels in schema mode. See
-  [NowField](/docs/react/components/now-form/now-field).
-- **Everything in base components.** Button text, dialog titles, menu items and
+  [NowField](./NowField.md).
+- **Everything in base components.** Button text, dialog titles, menu items, and
   tooltips are your `children` and props.
 
 ```tsx

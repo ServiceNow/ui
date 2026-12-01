@@ -141,7 +141,7 @@ A change to `sysId`, `value` or `onClear` alone doesn't refetch. A change to
 `table`, `field` or the instance re-runs the check. The hook fetches only if
 the controlling value differs from the last one it saw.
 
-The hook follows the nearest [NowInstanceProvider](./NowInstanceProvider.md). A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./README.md#import-paths).
+The hook follows the nearest [NowInstanceProvider](./NowInstanceProvider.md). A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
 
 ## Stale responses
 

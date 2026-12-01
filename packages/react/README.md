@@ -23,7 +23,8 @@ import { NowForm } from "@servicenow/ui-react";
 
 Styles come with the component. A component's subpath (`@servicenow/ui-react/Button`)
 imports that component's CSS as a side effect. The package entry imports every
-component's CSS.
+component's CSS. See [Styling](./docs/Styling.md) for the unstyled entries, the design tokens,
+and overrides.
 
 Every module except `@servicenow/ui-react/cx` is marked `"use client"`, so the
 components can be rendered from React Server Components (for example, a Next.js App

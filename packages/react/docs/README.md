@@ -1,8 +1,15 @@
 # `@servicenow/ui-react` docs
 
-One page per component, hook, and utility. Each page has a worked example that is
-typechecked against the source. It also has a props table generated from the source's
-JSDoc, and notes on when to use something else.
+One page per component, hook, and utility, plus guides that apply to all of them. Each
+component page has a worked example that is typechecked against the source. It also has
+a props table generated from the source's JSDoc, and notes on when to use something else.
+
+## Guides
+
+- [Import paths](./ImportPaths.md): which entry each export comes from, and which exports must share one.
+- [Styling](./Styling.md): styled and unstyled entries, design tokens, dark mode and density, and overriding styles.
+- [Localization](./Localization.md): what comes in the user's language, what you can rename, and what's English-only.
+- [Accessibility](./Accessibility.md): what the components handle for keyboard and screen-reader users, and what your app owns.
 
 ## Schema-driven components
 
@@ -78,133 +85,6 @@ the same requests.
 
 - [Widgets](./widgets.md): decide which component renders a schema field.
 - [cx](./cx.md): join class names.
-
-## Import paths
-
-Every page shows the import it needs. The paths follow one scheme:
-
-| What | Path | Example |
-| --- | --- | --- |
-| A styled component | `@servicenow/ui-react/<Component>` | `@servicenow/ui-react/Button` |
-| The same component, unstyled | `@servicenow/ui-react/unstyled/<Component>` | `@servicenow/ui-react/unstyled/Button` |
-| A data hook | `@servicenow/ui-react/hooks/<hook>` | `@servicenow/ui-react/hooks/useGlideForm` |
-| A utility | `@servicenow/ui-react/<utility>` | `@servicenow/ui-react/cx`, `@servicenow/ui-react/icons` |
-| Anything, from the barrel | `@servicenow/ui-react` | `NowInstanceProvider`, `useInstanceOptions`, the `ReactWidget` type |
-| The design tokens only | `@servicenow/ui-react/tokens.css` | |
-
-`@servicenow/ui-react/unstyled` is the unstyled barrel. `NowInstanceProvider` and
-`useInstanceOptions` have no subpath of their own; import them from a barrel.
-
-The build bundles each entry on its own. Entries don't share React contexts.
-Three groups of exports talk through context:
-
-- `NowInstanceProvider`, and the `NowForm`, `NowList`, and hooks under it.
-- `NowForm`, and the `FieldWrapper`, `Input`, `ReadOnlyValue`, `Select`, `Textarea`,
-  `Typeahead`, and `useFieldA11y` inside a custom widget.
-- `NowForm` or `NowFormProvider`, and the `NowFormActions`, `FormMessages`,
-  `useFormActions`, and `useFormDirty` that read its state.
-
-If you mix entries within a group, the consumer doesn't see the provider. A
-`NowForm` from `@servicenow/ui-react/NowForm` ignores a `NowInstanceProvider`
-from `@servicenow/ui-react`. Import every member of a group from the root barrel,
-`@servicenow/ui-react`.
-
-`@servicenow/ui-react` is the complete barrel. `@servicenow/ui-react/unstyled`
-lacks `useGlideActions`, `useGlideDelete`, `UnknownFieldError`, `displayStringOf`,
-`isDisplayMode`, `isEditable`, and `resolveInstanceUrl`. It also lacks the
-`InstanceConfig`, `InstanceOptions`, `InstanceRequest`, `SnHttpClient`, and
-`NowListColumnsChangeEvent` types, and the option and result types of
-`useGlideActions` and `useGlideDelete`.
-
-The styled barrel imports every component's CSS, whichever
-components you use. A component's subpath imports only its own CSS.
-
-## Styled and unstyled
-
-Every component is importable two ways:
-
-```ts
-import { Button } from "@servicenow/ui-react/Button"; // with CSS
-import { Button } from "@servicenow/ui-react/unstyled/Button"; // without
-```
-
-The styled entry imports the component's CSS as a side effect. The unstyled entry is
-the same component with no CSS at all, for apps that bring their own. Class names and
-DOM are identical in both. The pages here use the styled paths.
-
-## Design tokens
-
-Every styled component loads `tokens.css`. It defines the `--ds-*` custom properties
-once for the page. The groups are color (`--ds-color-*`, `--ds-bg-*`, `--ds-text-*`, `--ds-border-*`),
-spacing (`--ds-space-*`), radius, font, shadow, z-index, motion (`--ds-duration-*`,
-`--ds-easing-*`), and the focus ring.
-
-The values are the Horizon 2.0 defaults. They are fixed: `tokens.css` doesn't read the
-host's theme variables (`--now-*`). To change a value, set the `--ds-*` property
-yourself.
-
-You can use the tokens in your own CSS too. A page that uses no styled component can
-import them directly:
-
-```ts
-import "@servicenow/ui-react/tokens.css";
-```
-
-## Theme, density, and motion
-
-Light is the default. Two HTML attributes switch the subtree they are set on:
-
-| Attribute | Effect |
-| --- | --- |
-| `data-theme="dark"` | Dark color values, and `color-scheme: dark`. |
-| `data-density="comfy"` | Spacing unit 6px instead of 4px (`--ds-space-1` is `0.375rem`). |
-| `data-density="cozy"` | Spacing unit 2px (`--ds-space-1` is `0.125rem`). |
-
-Density scales spacing only. Control heights stay fixed. Under
-`prefers-reduced-motion: reduce`, every `--ds-duration-*` token drops to `1ms`.
-
-```html
-<html data-theme="dark" data-density="cozy">
-```
-
-## Overriding styles
-
-All library CSS is in the `ui` cascade layer. CSS outside any layer beats layered CSS
-whatever its specificity. So a single class in your own stylesheet overrides a
-component, with no chained `.ds-*` selectors and no `!important`:
-
-```css
-.toolbar-action:hover { background: var(--ds-color-accent-1); }
-```
-
-The same works for a variant the library doesn't have. A success message, for
-example, is a `neutral` message (announced as a status) restyled with a class:
-
-```tsx
-<NotificationMessage level="neutral" className="msg-positive">Saved</NotificationMessage>
-```
-
-```css
-.msg-positive {
-	background: var(--ds-color-positive-1);
-}
-
-.msg-positive .ds-notification__text,
-.msg-positive .ds-notification__icon {
-	color: var(--ds-color-positive-9);
-}
-```
-
-The layer has two consequences:
-
-- Your global resets win too. An unlayered `* { margin: 0; padding: 0 }` or
-  `button { all: unset }` strips the components' spacing and borders. Scope resets
-  to your own markup, or put them in a layer.
-- If your app uses layers itself (Tailwind does), the layer declared last wins.
-  Declare `base` (resets) before `ui`, so resets don't strip the library's styles.
-  Declare `components` and `utilities` after `ui`, so your overrides still win.
-  Declare the order once, at the top of your first stylesheet:
-  `@layer base, ui, components, utilities;`.
 
 ## Regenerating
 

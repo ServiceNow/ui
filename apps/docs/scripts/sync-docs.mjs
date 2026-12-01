@@ -1,11 +1,12 @@
 /**
  * Turns packages/<framework>/docs into the latest major's pages at
- * /docs/<framework>/components/<page>, plus their sidebar meta.json files.
+ * /docs/<framework>/components/<page> and, for guides, /docs/<framework>/<page>,
+ * plus their sidebar meta.json files.
  * Older majors under content/docs/v<major>/ are frozen and left alone. Example
  * blocks become live Preview / Code pairs, and MDX-breaking autodocs comments
  * are dropped. The examples of the site's own pages, in examples/, are copied too.
  *
- * Output (gitignored): content/docs/<framework>/components/,
+ * Output (gitignored): content/docs/<framework>/components/ and (guides)/,
  * generated/examples/ (site/ for the site's own), generated/versions.json (the latest major per
  * framework, for the version select), and generated/playground-examples.json
  * (the source of each live example, for "Open in Playground").
@@ -26,7 +27,8 @@ import { fileURLToPath } from "node:url";
  *
  * `platform` pages get their own sidebar folder (with `related` and `hooks`);
  * every other page goes under Base Components. A hook must be listed under a
- * platform component.
+ * platform component. `guides` are pages about the whole library, listed in
+ * sidebar order after Getting started.
  *
  * `standIns` covers examples that need an instance: a name renders that export
  * of components/fixture-previews.tsx, `null` shows only the code.
@@ -58,6 +60,7 @@ const FRAMEWORKS = {
 			{ page: "NowInstanceProvider", hooks: ["useInstanceOptions"] },
 		],
 		utilities: ["cx"],
+		guides: ["ImportPaths", "Styling", "Localization", "Accessibility"],
 		standIns: {
 			NowForm: "NowFormFixturePreview",
 			NowList: "NowListFixturePreview",
@@ -85,6 +88,8 @@ const FRAMEWORKS = {
 /** The sidebar sections, as Fumadocs group folders: shown, but not in URLs. */
 const PLATFORM = "(platform)";
 const BASE = "(base)";
+const GUIDES = "(guides)";
+const COMPONENTS = "components";
 
 const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const generatedRoot = resolve(appDir, "generated/examples");
@@ -108,6 +113,8 @@ const slug = (name) =>
 const EXAMPLE_BLOCK =
 	/<!-- MARKDOWN-AUTO-DOCS:START \(CODE:src=\.\.\/examples\/([\w.]+)\.example\.tsx\) -->[\s\S]*?(```tsx\n[\s\S]*?\n```)[\s\S]*?<!-- MARKDOWN-AUTO-DOCS:END -->/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
+/** `> [!NOTE]` and `> [!WARNING]`, which become Fumadocs callouts. */
+const GITHUB_ALERT = /^> \[!(NOTE|WARNING)\]\n((?:>.*\n?)+)/gm;
 const RELATIVE_LINK = /\[([^\]]+)\]\(\.\/([\w.]+)\.md(#[^)]*)?\)/g;
 
 /**
@@ -136,15 +143,15 @@ const versionOf = (framework) =>
 	`v${JSON.parse(readFileSync(resolve(pkgDir(framework), "package.json"), "utf8")).version.split(".")[0]}`;
 
 /**
- * Where each page goes, by name: its file under components/ (no extension)
- * and its URL. Throws on a name in the config that has no doc, and on a hook
+ * Where each page goes, by name: its file under content/docs/<framework>/
+ * (no extension) and its URL. Throws on a name in the config that has no doc, and on a hook
  * no platform component claims.
  */
-function placePages(framework, names, baseUrl) {
-	const { platform, utilities = [] } = FRAMEWORKS[framework];
+function placePages(framework, names) {
+	const { platform, utilities = [], guides = [] } = FRAMEWORKS[framework];
 	const files = new Map();
 	for (const group of platform) {
-		const dir = `${PLATFORM}/${slug(group.page)}`;
+		const dir = `${COMPONENTS}/${PLATFORM}/${slug(group.page)}`;
 		files.set(group.page, `${dir}/index`);
 		for (const name of group.related ?? [])
 			files.set(name, `${dir}/${slug(name)}`);
@@ -152,7 +159,8 @@ function placePages(framework, names, baseUrl) {
 			files.set(name, `${dir}/hooks/${slug(name)}`);
 	}
 	for (const name of utilities)
-		files.set(name, `${BASE}/utilities/${slug(name)}`);
+		files.set(name, `${COMPONENTS}/${BASE}/utilities/${slug(name)}`);
+	for (const name of guides) files.set(name, `${GUIDES}/${slug(name)}`);
 	for (const name of files.keys())
 		if (!names.includes(name))
 			throw new Error(`FRAMEWORKS.${framework}: no doc named "${name}"`);
@@ -162,11 +170,11 @@ function placePages(framework, names, baseUrl) {
 			throw new Error(
 				`FRAMEWORKS.${framework}: list hook "${name}" under a platform component`,
 			);
-		files.set(name, `${BASE}/${slug(name)}`);
+		files.set(name, `${COMPONENTS}/${BASE}/${slug(name)}`);
 	}
 	// Group folders, `(name)`, don't appear in URLs.
 	const urlOf = (file) =>
-		`${baseUrl}/${file.replace(/\([^/]+\)\//g, "").replace(/\/?index$/, "")}`;
+		`/docs/${framework}/${file.replace(/\([^/]+\)\//g, "").replace(/\/?index$/, "")}`;
 	return new Map(
 		[...files].map(([name, file]) => [name, { file, url: urlOf(file) }]),
 	);
@@ -225,7 +233,12 @@ function convert(framework, name, places, contentDir) {
 	body = body.replace(RELATIVE_LINK, (_, text, target, hash = "") =>
 		places.has(target) ? `[${text}](${places.get(target).url}${hash})` : text,
 	);
-	body = escapeProse(body).replace(/@@PREVIEW_(\d+)@@/g, (_, i) => previews[i]);
+	body = escapeProse(body)
+		.replace(/@@PREVIEW_(\d+)@@/g, (_, i) => previews[i])
+		.replace(GITHUB_ALERT, (_, kind, text) => {
+			const type = kind === "WARNING" ? "warn" : "info";
+			return `<Callout type="${type}">\n${text.replace(/^> ?/gm, "")}</Callout>\n`;
+		});
 
 	const imports = [...examples]
 		.map(
@@ -268,9 +281,9 @@ function convert(framework, name, places, contentDir) {
 	return title;
 }
 
-/** Writes the sidebar: a meta.json for components/ and each folder in it. */
+/** Writes the sidebar: a meta.json for components/, (guides)/, and each folder in them. */
 function writeMeta(framework, titles, contentDir) {
-	const { platform, utilities = [] } = FRAMEWORKS[framework];
+	const { platform, utilities = [], guides = [] } = FRAMEWORKS[framework];
 	const byTitle = (a, b) =>
 		titles.get(a).localeCompare(titles.get(b), "en", { sensitivity: "base" });
 	const sorted = (names) => [...names].sort(byTitle).map(slug);
@@ -282,9 +295,9 @@ function writeMeta(framework, titles, contentDir) {
 		);
 	};
 
-	const claimed = new Set(utilities);
+	const claimed = new Set([...utilities, ...guides]);
 	for (const group of platform) {
-		const dir = `${PLATFORM}/${slug(group.page)}`;
+		const dir = `${COMPONENTS}/${PLATFORM}/${slug(group.page)}`;
 		const hooks = group.hooks ?? [];
 		const related = group.related ?? [];
 		for (const name of [group.page, ...related, ...hooks]) claimed.add(name);
@@ -297,23 +310,24 @@ function writeMeta(framework, titles, contentDir) {
 			write(`${dir}/hooks`, { title: "Hooks", pages: sorted(hooks) });
 	}
 	if (utilities.length)
-		write(`${BASE}/utilities`, {
+		write(`${COMPONENTS}/${BASE}/utilities`, {
 			title: "Utilities",
 			pages: sorted(utilities),
 		});
 
 	const base = [...titles.keys()].filter((name) => !claimed.has(name));
-	write(PLATFORM, {
+	write(`${COMPONENTS}/${PLATFORM}`, {
 		title: "Platform Components",
 		defaultOpen: true,
 		pages: platform.map((group) => slug(group.page)),
 	});
-	write(BASE, {
+	write(`${COMPONENTS}/${BASE}`, {
 		title: "Base Components",
 		defaultOpen: true,
 		pages: [...sorted(base), ...(utilities.length ? ["utilities"] : [])],
 	});
-	write(".", { title: "Components", pages: [PLATFORM, BASE] });
+	write(COMPONENTS, { title: "Components", pages: [PLATFORM, BASE] });
+	write(GUIDES, { pages: guides.map(slug) });
 }
 
 /** Example name → source, for "Open in Playground". */
@@ -322,14 +336,14 @@ const playgroundExamples = {};
 rmSync(generatedRoot, { recursive: true, force: true });
 const latest = {};
 for (const framework of Object.keys(FRAMEWORKS)) {
-	const contentDir = resolve(appDir, "content/docs", framework, "components");
+	const contentDir = resolve(appDir, "content/docs", framework);
 	// Clear old output, so a deleted doc doesn't leave its page behind.
-	rmSync(contentDir, { recursive: true, force: true });
-	mkdirSync(contentDir, { recursive: true });
+	for (const dir of [COMPONENTS, GUIDES])
+		rmSync(resolve(contentDir, dir), { recursive: true, force: true });
 	mkdirSync(resolve(generatedRoot, framework), { recursive: true });
 
 	const names = listPages(framework);
-	const places = placePages(framework, names, `/docs/${framework}/components`);
+	const places = placePages(framework, names);
 	const titles = new Map(
 		names.map((name) => [name, convert(framework, name, places, contentDir)]),
 	);
