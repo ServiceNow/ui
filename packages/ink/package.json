@@ -1,6 +1,7 @@
 {
 	"name": "@servicenow/ui-ink",
 	"version": "0.0.2",
+	"private": true,
 	"description": "Ink (terminal) components for schema-driven ServiceNow table forms.",
 	"license": "MIT",
 	"repository": {
@@ -44,8 +45,5 @@
 	"peerDependencies": {
 		"ink": ">=5",
 		"react": ">=18"
-	},
-	"publishConfig": {
-		"access": "public"
 	}
 }

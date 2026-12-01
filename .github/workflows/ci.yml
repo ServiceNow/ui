@@ -65,7 +65,7 @@ jobs:
         run: pnpm run ci
 
   # Continuous preview releases via https://pkg.pr.new (requires the pkg.pr.new GitHub App).
-  # Publishes every package under packages/* for each push/PR once build and test pass;
+  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push/PR once build and test pass;
   # workspace: deps are rewritten to the matching preview URLs, and a comment with install
   # commands is posted on PRs.
   preview:

@@ -614,7 +614,7 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 | `@servicenow/ui-react` | Styled React adapter — `<NowForm>`, `<NowField>`, all UI primitives, built-in widgets. CSS injected as side effects. | All React consumers who want default styles. |
 | `@servicenow/ui-react/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
 | `@servicenow/ui-sdk` | `widgetKindOf`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
-| `@servicenow/ui-ink` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. | Terminal/CLI consumers. |
+| `@servicenow/ui-ink` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. Private for now: not published to npm. | Terminal/CLI consumers. |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't
 depend on it directly unless you're writing a new adapter.

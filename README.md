@@ -10,7 +10,7 @@ adapter, and the adapter-neutral core.
 | Package | Description |
 |---|---|
 | `@servicenow/ui-react` | React adapter — `<NowForm>`, `<NowField>`, `<NowList>`, built-in widgets, Radix UI primitives |
-| `@servicenow/ui-ink` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
+| `@servicenow/ui-ink` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink). Not published to npm yet. |
 | `@servicenow/ui-sdk` | Adapter-neutral primitives — widget resolution, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
 
 ## Use

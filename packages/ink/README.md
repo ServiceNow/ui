@@ -5,6 +5,10 @@ forms and lists, built on [`@servicenow/ui-sdk`](../sdk/README.md).
 
 ## Install
 
+This package isn't published to npm yet (it's `private` for now). Use it from this repository's
+workspace, as [`examples/user-profile-cli`](../../examples/user-profile-cli/) does. Once it's
+published, install it with:
+
 ```bash
 npm install @servicenow/ui-ink ink react
 ```
