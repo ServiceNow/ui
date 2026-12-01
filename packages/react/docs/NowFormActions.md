@@ -84,8 +84,8 @@ Per-action label/variant override. See `actionOverrides`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `label` | `string` | No | - | Label at this render site. The busy label still replaces it while the action runs. |
-| `variant` | `ButtonVariant` | No | - | Button variant at this render site. |
+| `label` | `string` | No | - | Label at this render site. |
+| `variant` | `ButtonVariant` | No | - | Variant at this render site. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## How the bar finds its form
@@ -127,7 +127,6 @@ If you keep the footer (no `hideActions`) and add an external bar, both render. 
 		<NowFormActions />
 	</header>
 	<main>
-		{/* The footer bar renders too, since hideActions isn't set. */}
 		<NowForm table="incident" sysId={sysId} />
 	</main>
 </NowFormProvider>
@@ -141,7 +140,7 @@ Each bar also mounts its own `actionbar` message placement. With two bars, every
 <!-- The below content is automatically added from ./generated/formActions.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `FormMode` | `'create' \| 'edit' \| 'readonly' \| 'display'` | The form's mode. `"create"`/`"edit"` render editable fields. `"readonly"` renders every field read-only (not `disabled`); select and radio fields show their label as text. `"display"` flattens every field to plain label/value text with no actions at all. |
+| `FormMode` | `'create' \| 'edit' \| 'readonly' \| 'display'` | The form's mode. `"create"`/`"edit"` render editable fields, `"readonly"` read-only ones, and `"display"` label/value text with no actions. |
 
 ### `FormAction`
 
@@ -182,7 +181,7 @@ Live form state handed to every action predicate and handler — what a `custom`
 | `table` | `string` | No | - | Glide table, in table mode only. |
 | `sysId` | `string` | No | - | Record sys_id, in table mode only. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record (table mode). No-op in schema mode. |
-| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Cleared automatically the next time any custom action, platform action or the built-in Cancel runs (they share the `"ui-action"` tag; the built-in Delete doesn't clear them), and replaced by any submit attempt. The automatic negative banner an uncaught throw from `onClick` shows follows the same rules. If you call this to present your own error, don't also rethrow, or the automatic banner shows alongside it. |
+| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Any custom action, platform action or Cancel clears these messages. Any submit replaces them. If you report your own error here, don't also rethrow, or the automatic banner shows too. |
 
 ### `FormActionMessage`
 

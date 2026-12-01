@@ -28,20 +28,15 @@ import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideFormState = {
 	/**
-	 * The loaded record. `null` until the first load resolves, after a failed
-	 * first load, and again whenever `table`, `sysId` or an option changes.
+	 * The loaded record. `null` until the first load succeeds, and again while a
+	 * new `table`, `sysId` or option loads.
 	 */
 	form: LoadGlideFormResult | null;
-	/**
-	 * The last load or reload failure, as a message string. Cleared when a new
-	 * load starts and when a reload succeeds.
-	 */
+	/** The last load or reload failure's message. */
 	error: string | null;
 	/**
-	 * Re-fetch the record (e.g. after a save) and replace `form` in place. The
-	 * current `form` stays visible while it refreshes, so server-recalculated
-	 * fields appear without blanking the screen. Never rejects: a failure sets
-	 * `error` and keeps the previous `form`.
+	 * Re-fetch the record and replace `form` in place. The current `form` stays
+	 * visible meanwhile. Never rejects: a failure sets `error`.
 	 */
 	reload: () => Promise<void>;
 };

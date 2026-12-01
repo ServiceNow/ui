@@ -96,12 +96,9 @@ export type FormActionContext = {
 	 * own outcome (a confirmation, a warning, a custom error) instead of
 	 * building separate UI for it.
 	 *
-	 * Cleared automatically the next time any custom action, platform action
-	 * or the built-in Cancel runs (they share the `"ui-action"` tag; the
-	 * built-in Delete doesn't clear them), and replaced by any submit attempt.
-	 * The automatic negative banner an uncaught throw from `onClick` shows
-	 * follows the same rules. If you call this to present your own error,
-	 * don't also rethrow, or the automatic banner shows alongside it.
+	 * Any custom action, platform action or Cancel clears these messages. Any
+	 * submit replaces them. If you report your own error here, don't also
+	 * rethrow, or the automatic banner shows too.
 	 */
 	addMessages: (messages: FormActionMessage[]) => void;
 };
@@ -116,10 +113,8 @@ export type FormActionMessage = {
 };
 
 /**
- * The form's mode. `"create"`/`"edit"` render editable fields.
- * `"readonly"` renders every field read-only (not `disabled`); select and
- * radio fields show their label as text. `"display"` flattens every field to plain label/value
- * text with no actions at all.
+ * The form's mode. `"create"`/`"edit"` render editable fields, `"readonly"`
+ * read-only ones, and `"display"` label/value text with no actions.
  */
 export type FormMode = "create" | "edit" | "readonly" | "display";
 

@@ -46,8 +46,6 @@ const schema: JSONSchema7 = {
 
 export default function Example() {
 	const [data, setData] = useState<Record<string, unknown>>({});
-	// `"-1"` (or "") means "new record", so `submit` inserts and resolves with
-	// the new sys_id. An existing sys_id updates in place.
 	const [sysId, setSysId] = useState("-1");
 	const { submit, status } = useGlideSubmit("incident", sysId);
 
@@ -60,14 +58,10 @@ export default function Example() {
 				submit: {
 					label: status === "saving" ? "Saving…" : "Save",
 					onSubmit: async (event) => {
-						// A rejected save rethrows here; NowForm catches it and shows
-						// the user-safe message as its submit error.
 						const result = await submit(event.data);
-						// The row was written, but a rule replaced some values.
 						if (result.status === "partial") {
 							event.setFieldErrors(result.fieldErrors);
 						}
-						// After an insert, switch to the new sys_id so later saves update.
 						if (result.sysId) setSysId(result.sysId);
 					},
 				},
@@ -84,7 +78,7 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/useGlideSubmit.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `SubmitStatus` | `'idle' \| 'saving' \| 'error'` | `"saving"` while a request is in flight, `"error"` after a rejected save until the next `submit`, `"idle"` otherwise. |
+| `SubmitStatus` | `'idle' \| 'saving' \| 'error'` | `"error"` lasts until the next `submit`. |
 
 ### `SubmitResult`
 
@@ -96,14 +90,14 @@ Result of a save.
 | `status` | `'success' \| 'partial'` | Yes | - | `'partial'` when the server didn't keep every submitted value. |
 | `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into a form's inline errors. |
 | `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
-| `serverValues` | `Record<string, string>` | Yes | - | Raw stored values for the fields whose stored value differs from what was submitted. Empty when the server kept everything. |
+| `serverValues` | `Record<string, string>` | Yes | - | Stored values for the fields the server changed. |
 | `serverMessages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said, via `gs.addInfoMessage`. Not a failure signal: a rule may narrate a save it allowed. |
 
 ### `UseGlideSubmitResult`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - | Insert (`sysId` is `""` or `"-1"`) or update the record with `data`. Rejects with a `GlideWriteFailure` after setting `error`: an `Error` whose `.glideError` is the normalized `GlideWriteError` and whose `.cause` is the original error. Identity changes only when `table`, `sysId` or the provider's instance changes. |
+| `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - | Insert (`sysId` is `""` or `"-1"`) or update the record. Rejects after setting `error`. |
 | `status` | `SubmitStatus` | Yes | - |  |
 | `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
 <!-- MARKDOWN-AUTO-DOCS:END -->

@@ -21,17 +21,15 @@ import type { ReactNode } from "react";
 
 /**
  * Argument passed to a field-level {@link NowFieldProps.validate}.
- * Calling `preventDefault()` makes this validator's result authoritative for
- * THIS field: it discards every built-in error (mandatory, JSON-Schema,
- * data-type). With `preventDefault()` and no returned message, the field is
- * valid.
+ * Calling `preventDefault()` discards the field's built-in errors, so only
+ * this validator's result counts.
  */
 export type FieldValidateEvent = {
 	/** Current value of this field. */
 	value: unknown;
 	/** All current form values (for cross-field checks). */
 	data: Record<string, unknown>;
-	/** Discard the built-in rules' errors for this field, keeping only this validator's (none, if it returns nothing). */
+	/** Discard this field's built-in errors. */
 	preventDefault: () => void;
 };
 
@@ -69,19 +67,14 @@ export type NowFieldProps = {
 	 */
 	uiOptions?: UIOptions;
 	/**
-	 * Custom render. When provided, the function replaces the field's widget,
-	 * also in display mode. The other props still apply: they're merged into
-	 * the `ctx.ui` it receives (and `readOnly`/`disabled` skip validation),
-	 * `validate` still runs, and the form still renders the field's error list
-	 * below the returned output. The output gets no label unless you wrap it
-	 * in `FieldWrapper`.
+	 * Replaces the field's widget, also in display mode. The other props still
+	 * merge into `ctx.ui`, and the form still renders the field's errors.
+	 * Wrap the output in `FieldWrapper` to get a label.
 	 */
 	render?: (ctx: WidgetContext) => ReactNode;
 	/**
-	 * Custom validation for this field, run on submit only, after the
-	 * built-in rules. Never runs for a read-only, disabled, or display-mode
-	 * field (including a form-level `mode="readonly"`/`"display"`). See
-	 * {@link FieldValidateHandler}.
+	 * Runs on submit, after the built-in rules. The form skips it for
+	 * read-only, disabled and display-mode fields. See {@link FieldValidateHandler}.
 	 */
 	validate?: FieldValidateHandler;
 };

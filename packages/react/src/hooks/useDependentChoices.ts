@@ -28,17 +28,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseDependentChoicesOptions = {
-	/** The choice field's JSON Schema: source of the static options and of the controlling field's name. */
+	/** The choice field's JSON Schema: static options and the controlling field. */
 	schema: JSONSchema7;
 	/** This field's name. */
 	field: string;
-	/** This field's current value, checked against a refreshed list. An empty string is never cleared. */
+	/** This field's current value, checked against each refreshed list. */
 	value: string;
 	/** Parent record table. When absent (schema mode), the hook is inert. */
 	table?: string;
-	/** Parent record sys_id, sent with the refresh request. A change doesn't trigger a refetch. */
+	/** Parent record sys_id, sent with the refresh request. */
 	sysId?: string;
-	/** Live form values. Only the controlling field's entry is read, coerced with `String()` (`undefined`/`null` become `""`). */
+	/** Live form values. The hook reads only the controlling field. */
 	formData?: Record<string, unknown>;
 	/**
 	 * Clear this field's value. Called when the controlling field changes and
@@ -48,9 +48,8 @@ export type UseDependentChoicesOptions = {
 	/**
 	 * Report the effective option list back to the form (`ctx.setOptions`), so
 	 * validation checks the live, re-fetched set for a dependent field instead
-	 * of the schema's load-time static one. Called after mount and whenever the
-	 * options or this callback's identity change. Never called for a
-	 * non-dependent field.
+	 * of the schema's load-time static one. Never called for a non-dependent
+	 * field.
 	 */
 	onOptionsChange?: (options: Option[]) => void;
 };
@@ -58,7 +57,7 @@ export type UseDependentChoicesOptions = {
 export type UseDependentChoicesResult = {
 	/** Effective options: the refreshed list when dependent, else the schema's. */
 	options: Option[];
-	/** True while a dependent refresh is in flight. Always `false` for a non-dependent field or in schema mode. */
+	/** True while a dependent refresh is in flight. */
 	loading: boolean;
 };
 

@@ -28,8 +28,6 @@ import { NowForm } from "@servicenow/ui-react/NowForm";
 
 export default function Example() {
 	return (
-		// `selective` — render exactly these fields, in this order, and nothing
-		// else from the schema.
 		<NowForm table="incident" sysId="a9e9c33d" selective>
 			<NowField name="number" readOnly />
 
@@ -39,10 +37,8 @@ export default function Example() {
 				placeholder="One line, no punctuation"
 			/>
 
-			{/* Force a widget the schema wouldn't have picked. */}
 			<NowField name="description" widget="textarea" rows={6} />
 
-			{/* Field-level validation, run at submit alongside the built-in rules. */}
 			<NowField
 				name="assigned_to"
 				validate={({ value, data }) =>
@@ -52,8 +48,6 @@ export default function Example() {
 				}
 			/>
 
-			{/* `render` replaces the widget. The marker's other props still feed
-			    `ctx.ui`, and the form still renders the field's errors below. */}
 			<NowField
 				name="priority"
 				render={(ctx) => (
@@ -83,8 +77,8 @@ export default function Example() {
 | `disabled` | `boolean` | No | - | Disable the field. |
 | `rows` | `number` | No | - | Hint for textarea row count. |
 | `uiOptions` | `UIOptions` | No | - | Escape hatch for less-common UI Schema keys (`'ui:options'` etc.). Merged into the resolved UI options ABOVE the schema-derived defaults but BELOW the typed props above. |
-| `render` | `(ctx: WidgetContext) => React.ReactNode` | No | - | Custom render. When provided, the function replaces the field's widget, also in display mode. The other props still apply: they're merged into the `ctx.ui` it receives (and `readOnly`/`disabled` skip validation), `validate` still runs, and the form still renders the field's error list below the returned output. The output gets no label unless you wrap it in `FieldWrapper`. |
-| `validate` | `FieldValidateHandler` | No | - | Custom validation for this field, run on submit only, after the built-in rules. Never runs for a read-only, disabled, or display-mode field (including a form-level `mode="readonly"`/`"display"`). See `FieldValidateHandler`. |
+| `render` | `(ctx: WidgetContext) => React.ReactNode` | No | - | Replaces the field's widget, also in display mode. The other props still merge into `ctx.ui`, and the form still renders the field's errors. Wrap the output in `FieldWrapper` to get a label. |
+| `validate` | `FieldValidateHandler` | No | - | Runs on submit, after the built-in rules. The form skips it for read-only, disabled and display-mode fields. See `FieldValidateHandler`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `readOnly={false}` and `disabled={false}` are explicit values, not "unset". A form-level `mode="readonly"` only fills `ui:readonly` when the field leaves it undefined, so `<NowField readOnly={false}>` keeps that one field editable. This does not unlock a platform read-only field; see [Caveats](#caveats).
@@ -99,13 +93,13 @@ export default function Example() {
 
 ### `FieldValidateEvent`
 
-Argument passed to a field-level `validate`. Calling `preventDefault()` makes this validator's result authoritative for THIS field: it discards every built-in error (mandatory, JSON-Schema, data-type). With `preventDefault()` and no returned message, the field is valid.
+Argument passed to a field-level `validate`. Calling `preventDefault()` discards the field's built-in errors, so only this validator's result counts.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `value` | `unknown` | Yes | - | Current value of this field. |
 | `data` | `Record<string, unknown>` | Yes | - | All current form values (for cross-field checks). |
-| `preventDefault` | `() => void` | Yes | - | Discard the built-in rules' errors for this field, keeping only this validator's (none, if it returns nothing). |
+| `preventDefault` | `() => void` | Yes | - | Discard this field's built-in errors. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## How the form reads markers
@@ -134,12 +128,12 @@ The form's `selective` prop decides what the markers mean:
 | `true` | Only fields that have a marker. | Marker order | Ignored |
 
 ```tsx
-{/* Override mode: the platform layout renders, with one field changed. */}
+{/* Override mode */}
 <NowForm table="incident" sysId={sysId}>
 	<NowField name="description" widget="textarea" rows={6} />
 </NowForm>
 
-{/* Selective mode: exactly these fields, in this order. */}
+{/* Selective mode */}
 <NowForm table="incident" sysId={sysId} selective>
 	<NowField name="number" readOnly />
 	<NowField name="short_description" />
@@ -222,7 +216,7 @@ Editing a field clears that field's errors. Nothing re-runs `validate` until the
 `render` output does not include a label. Wrap it in [`FieldWrapper`](./FieldWrapper.md) to keep the form's label, required marker, and hint tooltip:
 
 ```tsx
-import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
+import { FieldWrapper } from "@servicenow/nui-react";
 
 <NowField
 	name="priority"

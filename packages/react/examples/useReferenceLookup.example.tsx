@@ -6,12 +6,6 @@ import {
 import type { WidgetContext } from "@servicenow/ui-sdk";
 import { useState } from "react";
 
-/**
- * A reference-field widget. The hook debounces the query, ignores responses
- * from superseded requests, and evaluates the field's reference qualifier
- * against the form's unsaved edits, so a "Department" lookup narrows to the
- * company picked a moment ago, without saving first.
- */
 export default function Example({
 	ctx,
 	table,
@@ -31,11 +25,14 @@ export default function Example({
 		formData,
 	});
 
-	// `ctx.displayValue` isn't refreshed on a pick, so track the label locally.
+	// `ctx.displayValue` doesn't change on a pick, so keep the label here.
+	const value = String(ctx.value ?? "");
 	const [picked, setPicked] = useState({
-		value: String(ctx.value ?? ""),
+		value,
 		label: ctx.displayValue ?? "",
 	});
+	if (picked.value !== value)
+		setPicked({ value, label: ctx.displayValue || value });
 
 	return (
 		<FieldWrapper ctx={ctx}>

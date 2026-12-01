@@ -42,12 +42,6 @@ import {
 import type { WidgetContext } from "@servicenow/ui-sdk";
 import { useState } from "react";
 
-/**
- * A reference-field widget. The hook debounces the query, ignores responses
- * from superseded requests, and evaluates the field's reference qualifier
- * against the form's unsaved edits, so a "Department" lookup narrows to the
- * company picked a moment ago, without saving first.
- */
 export default function Example({
 	ctx,
 	table,
@@ -67,11 +61,14 @@ export default function Example({
 		formData,
 	});
 
-	// `ctx.displayValue` isn't refreshed on a pick, so track the label locally.
+	// `ctx.displayValue` doesn't change on a pick, so keep the label here.
+	const value = String(ctx.value ?? "");
 	const [picked, setPicked] = useState({
-		value: String(ctx.value ?? ""),
+		value,
 		label: ctx.displayValue ?? "",
 	});
+	if (picked.value !== value)
+		setPicked({ value, label: ctx.displayValue || value });
 
 	return (
 		<FieldWrapper ctx={ctx}>
@@ -108,8 +105,8 @@ export default function Example({
 | `table` | `string` | No | - | Parent record table. When absent, the hook is inert. |
 | `field` | `string` | Yes | - | Reference field name on that table. |
 | `sysId` | `string` | No | - | Parent record sys_id, for reference-qualifier context. |
-| `schema` | `JSONSchema7` | Yes | - | The reference field's JSON Schema. Its `x-snc-reference` extension supplies the display column and any pre-applied query. A new object identity triggers a refetch. |
-| `formData` | `Record<string, unknown>` | No | - | The form's live field values. Sent to the server as `serializedChanges` so the field's reference qualifier is evaluated against unsaved edits. For example, a department lookup reflects a company picked moments ago, without saving the record first. Compared by serialized value, so a new object with the same values doesn't refetch. |
+| `schema` | `JSONSchema7` | Yes | - | The reference field's JSON Schema. Memoize it: a new object refetches. |
+| `formData` | `Record<string, unknown>` | No | - | The form's live values, so the reference qualifier sees unsaved edits. Compared by value, so a new object with the same values doesn't refetch. |
 | `debounceMs` | `number` | No | - | Debounce window in ms. Defaults to 250. |
 | `limit` | `number` | No | - | Max rows to fetch. When unset, the server request uses 25. |
 
@@ -117,11 +114,11 @@ export default function Example({
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `search` | `string` | Yes | - | The current query text, untrimmed. Starts as `""`. |
-| `setSearch` | `(value: string) => void` | Yes | - | Set the query. A blank (whitespace-only) value clears `options` without a request. |
-| `options` | `ReferenceOption[]` | Yes | - | Matches from the latest settled request. `[]` while idle, after an error, or once the query is blank (a request already in flight can still refill it). |
-| `loading` | `boolean` | Yes | - | True from a non-blank `setSearch` (debounce window included) until the latest request settles. |
-| `error` | `string \| null` | Yes | - | The latest request's error message, or `null`. Cleared by a successful request or a blank query. |
+| `search` | `string` | Yes | - | The current query text. |
+| `setSearch` | `(value: string) => void` | Yes | - | Set the query. A blank value clears `options` without a request. |
+| `options` | `ReferenceOption[]` | Yes | - | Matches from the latest settled request. |
+| `loading` | `boolean` | Yes | - | True from a non-blank `setSearch` until the latest request settles. |
+| `error` | `string \| null` | Yes | - | The latest request's error message, or `null`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `options` is `ReferenceOption[]`: `{ value, label, fields }`. `value` is the

@@ -7,12 +7,8 @@ export default function Example({
 	encodedRecord,
 }: {
 	sysId: string;
-	/** From the loaded form layout's `meta.encodedRecord`. */
 	encodedRecord: string;
 }) {
-	// The platform's condition- and ACL-filtered action set for this record.
-	// Conditions evaluate against `encodedRecord`; a new value (e.g. after the
-	// form reloads) refetches the set.
 	const { actions, loading, error } = useGlideActions("incident", sysId, {
 		encodedRecord,
 	});

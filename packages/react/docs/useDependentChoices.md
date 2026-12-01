@@ -40,14 +40,9 @@ import {
 } from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
 
-// Radix Select throws on an empty item value, so "-- None --" uses a sentinel.
+// Radix Select throws on an empty item value.
 const NONE = "__none__";
 
-/**
- * A choice widget that stays in sync with its controlling field: pick a new
- * `category` and this `subcategory` re-fetches the filtered list, clearing
- * itself if the current value is no longer valid.
- */
 export default function Example({
 	ctx,
 	table,
@@ -69,7 +64,6 @@ export default function Example({
 		sysId,
 		formData,
 		onClear: () => ctx.setValue(""),
-		// Report the live list so validation checks it, not the load-time one.
 		onOptionsChange: ctx.setOptions,
 	});
 
@@ -84,7 +78,6 @@ export default function Example({
 					<SelectValue placeholder={loading ? "Loading…" : "Choose one"} />
 				</SelectTrigger>
 				<SelectContent>
-					{/* Offer a way to clear only when the field isn't required. */}
 					{!ctx.required && <SelectItem value={NONE}>-- None --</SelectItem>}
 					{options
 						.filter((option) => option.value !== "")
@@ -109,21 +102,21 @@ export default function Example({
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `schema` | `JSONSchema7` | Yes | - | The choice field's JSON Schema: source of the static options and of the controlling field's name. |
+| `schema` | `JSONSchema7` | Yes | - | The choice field's JSON Schema: static options and the controlling field. |
 | `field` | `string` | Yes | - | This field's name. |
-| `value` | `string` | Yes | - | This field's current value, checked against a refreshed list. An empty string is never cleared. |
+| `value` | `string` | Yes | - | This field's current value, checked against each refreshed list. |
 | `table` | `string` | No | - | Parent record table. When absent (schema mode), the hook is inert. |
-| `sysId` | `string` | No | - | Parent record sys_id, sent with the refresh request. A change doesn't trigger a refetch. |
-| `formData` | `Record<string, unknown>` | No | - | Live form values. Only the controlling field's entry is read, coerced with `String()` (`undefined`/`null` become `""`). |
+| `sysId` | `string` | No | - | Parent record sys_id, sent with the refresh request. |
+| `formData` | `Record<string, unknown>` | No | - | Live form values. The hook reads only the controlling field. |
 | `onClear` | `() => void` | No | - | Clear this field's value. Called when the controlling field changes and the current value is no longer one of the refreshed options. |
-| `onOptionsChange` | `(options: Option[]) => void` | No | - | Report the effective option list back to the form (`ctx.setOptions`), so validation checks the live, re-fetched set for a dependent field instead of the schema's load-time static one. Called after mount and whenever the options or this callback's identity change. Never called for a non-dependent field. |
+| `onOptionsChange` | `(options: Option[]) => void` | No | - | Report the effective option list back to the form (`ctx.setOptions`), so validation checks the live, re-fetched set for a dependent field instead of the schema's load-time static one. Never called for a non-dependent field. |
 
 ### `UseDependentChoicesResult`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `options` | `Option[]` | Yes | - | Effective options: the refreshed list when dependent, else the schema's. |
-| `loading` | `boolean` | Yes | - | True while a dependent refresh is in flight. Always `false` for a non-dependent field or in schema mode. |
+| `loading` | `boolean` | Yes | - | True while a dependent refresh is in flight. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## What it does

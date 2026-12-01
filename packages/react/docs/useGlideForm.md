@@ -29,11 +29,11 @@ when you need to step in between the fetch and the render.
 <!-- The below code snippet is automatically added from ../examples/useGlideForm.example.tsx -->
 ```tsx
 import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
+import { useGlideSubmit } from "@servicenow/ui-react/hooks/useGlideSubmit";
 import { NowForm } from "@servicenow/ui-react/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 
-/** Drop every field except the ones we want on this screen. */
 function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 	if (!schema?.properties) return undefined;
 	const properties = Object.fromEntries(
@@ -43,11 +43,10 @@ function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 }
 
 export default function Example({ sysId }: { sysId: string }) {
-	// Load the record yourself when you need to transform the schema before the
-	// form sees it. `form` is null until the fetch resolves.
 	const { form, error, reload } = useGlideForm("incident", sysId, {
 		view: "default",
 	});
+	const { submit } = useGlideSubmit("incident", sysId);
 
 	const schema = useMemo(
 		() =>
@@ -60,13 +59,16 @@ export default function Example({ sysId }: { sysId: string }) {
 
 	return (
 		<NowForm
+			// NowForm reads `defaultData` only on mount.
+			key={form?.meta.modCount}
 			schema={schema}
 			ui={form?.ui}
 			defaultData={form?.data}
 			displayValues={form?.displayValues}
 			actions={{
 				submit: {
-					onSubmit: async () => {
+					onSubmit: async (event) => {
+						await submit(event.data);
 						await reload();
 					},
 				},
@@ -85,9 +87,9 @@ export default function Example({ sysId }: { sysId: string }) {
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load resolves, after a failed first load, and again whenever `table`, `sysId` or an option changes. |
-| `error` | `string \| null` | Yes | - | The last load or reload failure, as a message string. Cleared when a new load starts and when a reload succeeds. |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record (e.g. after a save) and replace `form` in place. The current `form` stays visible while it refreshes, so server-recalculated fields appear without blanking the screen. Never rejects: a failure sets `error` and keeps the previous `form`. |
+| `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
+| `error` | `string \| null` | Yes | - | The last load or reload failure's message. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `form` is a `LoadGlideFormResult` from `@servicenow/nui-core`:
@@ -154,14 +156,14 @@ For a new record, pass `"-1"`. NowForm does the same. It normalizes a missing or
 to `"-1"` before it loads.
 
 `null` behaves differently. It sends `""` to the layout query and `"-1"` to the UI Actions
-query. Prefer `"-1"` so your form sends what NowForm sends. What the layout returns for `null`
-versus `"-1"` is unverified.
+query. Prefer `"-1"` so your form sends what NowForm sends.
 
 ## Reloading
 
 `reload()` re-fetches with the current arguments and replaces `form` in place. The current
 `form` stays visible while it refreshes. Call `reload()` after a save so server-recalculated
-fields appear.
+fields appear. NowForm reads `defaultData` only on mount, so key it on `form.meta.modCount` to
+show the reloaded values.
 
 `reload()` resolves to `void` and never rejects. Read `error` to detect a failure.
 

@@ -69,8 +69,7 @@ export default function Example({
 										await remove();
 										onDeleted();
 									} catch {
-										// `remove` rethrows after setting `error`, which renders
-										// below. Catching stops `onDeleted` and an unhandled rejection.
+										// `error` already holds the failure.
 									}
 								}}
 							>
@@ -80,8 +79,6 @@ export default function Example({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-			{/* `error` is a GlideWriteError; `.message` is the user-safe reason —
-			    a rule blocking the delete reads as such, not as a raw 403. */}
 			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);
@@ -95,13 +92,13 @@ export default function Example({
 <!-- The below content is automatically added from ./generated/useGlideDelete.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `DeleteStatus` | `'idle' \| 'deleting' \| 'error'` | `"deleting"` while a request is in flight, `"error"` after a rejected delete until the next `remove`, `"idle"` otherwise. |
+| `DeleteStatus` | `'idle' \| 'deleting' \| 'error'` | `"error"` lasts until the next `remove`. |
 
 ### `UseGlideDeleteResult`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `remove` | `() => Promise<ValidationFormMessage[]>` | Yes | - | Delete the record. Resolves with what the rules that ran said, `[]` when they said nothing. Rejects with a `GlideWriteFailure` after setting `error`: an `Error` whose `.glideError` is the normalized `GlideWriteError` and whose `.cause` is the original error. |
+| `remove` | `() => Promise<ValidationFormMessage[]>` | Yes | - | Delete the record. Resolves with what the rules that ran said, `[]` when they said nothing. Rejects after setting `error`. |
 | `status` | `DeleteStatus` | Yes | - |  |
 | `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
@@ -130,7 +127,7 @@ try {
 	await remove();
 	navigate("/incidents");
 } catch {
-	// `error` already holds the failure; catching stops the navigation.
+	// `error` already holds the failure.
 }
 ```
 

@@ -4,8 +4,6 @@ import { NowForm } from "@servicenow/ui-react/NowForm";
 
 export default function Example() {
 	return (
-		// `selective` — render exactly these fields, in this order, and nothing
-		// else from the schema.
 		<NowForm table="incident" sysId="a9e9c33d" selective>
 			<NowField name="number" readOnly />
 
@@ -15,10 +13,8 @@ export default function Example() {
 				placeholder="One line, no punctuation"
 			/>
 
-			{/* Force a widget the schema wouldn't have picked. */}
 			<NowField name="description" widget="textarea" rows={6} />
 
-			{/* Field-level validation, run at submit alongside the built-in rules. */}
 			<NowField
 				name="assigned_to"
 				validate={({ value, data }) =>
@@ -28,8 +24,6 @@ export default function Example() {
 				}
 			/>
 
-			{/* `render` replaces the widget. The marker's other props still feed
-			    `ctx.ui`, and the form still renders the field's errors below. */}
 			<NowField
 				name="priority"
 				render={(ctx) => (

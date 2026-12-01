@@ -43,8 +43,7 @@ export default function Example({
 										await remove();
 										onDeleted();
 									} catch {
-										// `remove` rethrows after setting `error`, which renders
-										// below. Catching stops `onDeleted` and an unhandled rejection.
+										// `error` already holds the failure.
 									}
 								}}
 							>
@@ -54,8 +53,6 @@ export default function Example({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-			{/* `error` is a GlideWriteError; `.message` is the user-safe reason —
-			    a rule blocking the delete reads as such, not as a raw 403. */}
 			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);

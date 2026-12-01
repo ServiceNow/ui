@@ -227,7 +227,7 @@ The buckets, placements and options, as configured through `<NowForm messageOpti
 | `MessageBucket` | `'load' \| 'action' \| 'session'` | Which kind of message it is. Selects the options and the default placement. |
 | `MessagePlacement` | `'top' \| 'bottom' \| 'actionbar' \| 'toast' \| 'hidden'` | Where a message renders. `'hidden'` means no renderer receives it. |
 | `MessageLevel` | `'neutral' \| 'caution' \| 'negative'` | Severity. `negative` renders `role="alert"`; `caution` and `neutral` render `role="status"`. |
-| `MessageOperation` | `'load' \| 'validate' \| 'save' \| 'delete' \| 'ui-action'` | What produced a message. Not used to pick a placement: it's the handle `onMessage` matches on. Absent on `session` messages and on `onSubmit`'s `setFormMessages` output. |
+| `MessageOperation` | `'load' \| 'validate' \| 'save' \| 'delete' \| 'ui-action'` | What produced a message. Not used to pick a placement: it's the handle `onMessage` matches on. |
 
 ### `MessageInput`
 

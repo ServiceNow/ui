@@ -76,10 +76,10 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/FieldWrapper.props.generated.md -->
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `ctx` | `WidgetContext` | Yes | - | The widget's context. Supplies the label, hint, required state, `data-field` name and extra HTML attributes. |
-| `modifier` | `string` | No | - | Layout variant. Adds the class `ds-form__field--{modifier}` to the wrapper. |
-| `showLabel` | `boolean` | No | `true` | Render the label element. Pass `false` for a widget that renders its own label (boolean, radio). |
-| `labelTag` | `'label' \| 'legend'` | No | `"label"` | The label element. `"legend"` renders a `<legend>` (no `htmlFor`) inside the wrapper `<div>`, so it is never a `<fieldset>`'s first child. For a real control group, render your own `<fieldset>` and `<legend>`, as the built-in radio widget does. |
+| `ctx` | `WidgetContext` | Yes | - | Supplies the label, hint and required state. |
+| `modifier` | `string` | No | - | Adds the class `ds-form__field--{modifier}`. |
+| `showLabel` | `boolean` | No | `true` | When the widget renders its own label, pass `false`. |
+| `labelTag` | `'label' \| 'legend'` | No | `"label"` | `"legend"` renders a `<legend>` with no `htmlFor`. |
 | `children` | `React.ReactNode` | Yes | - | The field's control. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

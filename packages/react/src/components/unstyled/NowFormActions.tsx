@@ -26,9 +26,9 @@ export { type FormActionsValue, useFormActions } from "./FormActionsContext";
 
 /** Per-action label/variant override. See {@link NowFormActionsProps.actionOverrides}. */
 export type FormActionOverride = {
-	/** Label at this render site. The busy label still replaces it while the action runs. */
+	/** Label at this render site. */
 	label?: string;
-	/** Button variant at this render site. */
+	/** Variant at this render site. */
 	variant?: ButtonVariant;
 };
 

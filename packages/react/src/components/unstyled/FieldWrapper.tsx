@@ -78,23 +78,17 @@ export function withHintTooltip(
 }
 
 export type FieldWrapperProps = {
-	/** The widget's context. Supplies the label, hint, required state, `data-field` name and extra HTML attributes. */
+	/** Supplies the label, hint and required state. */
 	ctx: WidgetContext;
-	/** Layout variant. Adds the class `ds-form__field--{modifier}` to the wrapper. */
+	/** Adds the class `ds-form__field--{modifier}`. */
 	modifier?: string;
 	/**
-	 * Render the label element. Pass `false` for a widget that renders its own
-	 * label (boolean, radio).
-	 *
+	 * When the widget renders its own label, pass `false`.
 	 * @default true
 	 */
 	showLabel?: boolean;
 	/**
-	 * The label element. `"legend"` renders a `<legend>` (no `htmlFor`) inside
-	 * the wrapper `<div>`, so it is never a `<fieldset>`'s first child. For a
-	 * real control group, render your own `<fieldset>` and `<legend>`, as the
-	 * built-in radio widget does.
-	 *
+	 * `"legend"` renders a `<legend>` with no `htmlFor`.
 	 * @default "label"
 	 */
 	labelTag?: "label" | "legend";

@@ -27,8 +27,7 @@ export type MessageLevel = "neutral" | "caution" | "negative";
 
 /**
  * What produced a message. Not used to pick a placement: it's the handle
- * {@link FormMessageOptions.onMessage} matches on. Absent on `session`
- * messages and on `onSubmit`'s `setFormMessages` output.
+ * {@link FormMessageOptions.onMessage} matches on.
  */
 export type MessageOperation =
 	| "load"

@@ -1,9 +1,9 @@
 import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
+import { useGlideSubmit } from "@servicenow/ui-react/hooks/useGlideSubmit";
 import { NowForm } from "@servicenow/ui-react/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 
-/** Drop every field except the ones we want on this screen. */
 function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 	if (!schema?.properties) return undefined;
 	const properties = Object.fromEntries(
@@ -13,11 +13,10 @@ function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 }
 
 export default function Example({ sysId }: { sysId: string }) {
-	// Load the record yourself when you need to transform the schema before the
-	// form sees it. `form` is null until the fetch resolves.
 	const { form, error, reload } = useGlideForm("incident", sysId, {
 		view: "default",
 	});
+	const { submit } = useGlideSubmit("incident", sysId);
 
 	const schema = useMemo(
 		() =>
@@ -30,13 +29,16 @@ export default function Example({ sysId }: { sysId: string }) {
 
 	return (
 		<NowForm
+			// NowForm reads `defaultData` only on mount.
+			key={form?.meta.modCount}
 			schema={schema}
 			ui={form?.ui}
 			defaultData={form?.data}
 			displayValues={form?.displayValues}
 			actions={{
 				submit: {
-					onSubmit: async () => {
+					onSubmit: async (event) => {
+						await submit(event.data);
 						await reload();
 					},
 				},

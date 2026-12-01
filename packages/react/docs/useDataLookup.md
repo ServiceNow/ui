@@ -35,11 +35,6 @@ import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
 import { NowForm } from "@servicenow/ui-react/NowForm";
 import { useRef, useState } from "react";
 
-/**
- * Mirrors the platform's data-lookup behavior in a hand-rolled form: editing
- * `impact` or `urgency` asks the server to recompute `priority`. The hook
- * follows cascades itself, one definition request at a time.
- */
 export default function Example({ sysId }: { sysId: string }) {
 	const { form } = useGlideForm("incident", sysId);
 	if (!form) return <p>Loading…</p>;
@@ -53,12 +48,10 @@ function IncidentForm({
 	form: LoadGlideFormResult;
 	sysId: string;
 }) {
-	// Seed from the loaded record so the form starts with its stored values.
 	const [data, setData] = useState(form.data);
 	const [displayValues, setDisplayValues] = useState(form.displayValues);
 
-	// Numbers each edit so an older recompute can't overwrite a newer one.
-	const latest = useRef(0);
+	const latestLookup = useRef(0);
 
 	const { recompute } = useDataLookup({
 		table: "incident",
@@ -75,15 +68,15 @@ function IncidentForm({
 			displayValues={displayValues}
 			onChange={async (next, change) => {
 				setData(next);
-				const requestId = ++latest.current;
-				// Every field the lookups returned, or null when the edited
-				// field drives no lookup. `displayValues` still holds the edited
-				// field's old label, so send its new value in its place.
+				if (!form.dataLookupFields.some((f) => f.field === change.field))
+					return;
+				const lookupId = ++latestLookup.current;
+				// `displayValues` still has the edited field's old label.
 				const updates = await recompute(change.field, next, {
 					...displayValues,
 					[change.field]: String(change.value ?? ""),
 				});
-				if (!updates || requestId !== latest.current) return;
+				if (!updates || lookupId !== latestLookup.current) return;
 				setData((current) => ({ ...current, ...updates.values }));
 				setDisplayValues((current) => ({
 					...current,
@@ -105,7 +98,7 @@ function IncidentForm({
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `table` | `string` | No | - | Table being edited. When absent (schema mode), the hook is inert. |
-| `sysId` | `string` | No | - | Record sys_id. Omit it (or pass `""`) for a new record; the request then sends `-1`. |
+| `sysId` | `string` | No | - | Record sys_id. Omit it for a new record. |
 | `fields` | `DataLookupField[]` | No | - | Data-lookup field map from the loaded form (`LoadGlideFormResult`). |
 | `encodedRecord` | `string` | No | - | The record's encoded state (form layout `encodedRecord`). |
 
@@ -122,7 +115,7 @@ Fields a recompute changed: new raw values and their resolved labels.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `recompute` | `(changedField: string, data: Record<string, unknown>, displayValues?: Record<string, string>) => Promise<DataLookupUpdates \| null>` | Yes | - | Recompute derived fields after `changedField` changed. Pass the form's values after the change as `data` and `displayValues`. Resolves to every field the lookups returned, or `null` when `changedField` drives no lookup, the hook is inert, or no lookup returned a field. Never rejects: a failed definition request is skipped. |
+| `recompute` | `(changedField: string, data: Record<string, unknown>, displayValues?: Record<string, string>) => Promise<DataLookupUpdates \| null>` | Yes | - | Recompute derived fields after `changedField` changed. Pass the form's values after the change. Resolves to `null` when no lookup returns a field. Never rejects: the hook skips a failed request. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## How a recompute goes
@@ -176,8 +169,9 @@ If `table` is absent (schema mode, a form with no Glide table behind it),
 
 - `recompute` has no stale-response handling. If the user edits two trigger
   fields quickly, the two calls can resolve out of order, and the older result
-  can overwrite the newer one. If that matters, number your calls and apply only
-  the latest result.
+  can overwrite the newer one. If that matters, number each call for a field in
+  `fields` and apply only the latest result. Don't number edits to other fields:
+  their `null` result would supersede a valid one.
 - A failed definition request is skipped silently. The derived field keeps its
   previous value, and nothing reports the failure. If you need to surface it,
   call `runDataLookup` from `@servicenow/nui-core` yourself.

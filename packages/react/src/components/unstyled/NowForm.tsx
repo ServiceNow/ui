@@ -211,32 +211,19 @@ export type NowFormActionsConfig = {
 	delete?: NowFormDeleteAction;
 	cancel?: NowFormCancelAction;
 	/**
-	 * Custom actions, rendered after Delete and before Cancel and Save. In
-	 * table mode they follow the record's platform UI Actions (Resolve, etc.)
-	 * instead of replacing them. Not covered by `onSuccess`/`onError`.
+	 * Custom actions, rendered after the platform UI Actions and before Cancel
+	 * and Save. `onSuccess` and `onError` don't fire for them.
 	 */
 	custom?: FormAction[];
 	/**
-	 * Called after a submit or a delete resolves without throwing.
-	 * `event.operation` says which. Also fires when `submit.onSubmit` or
-	 * `delete.onDelete` called `preventDefault()`, and in schema mode, where
-	 * there's no default write. Never fires when built-in validation blocks
-	 * the submit.
-	 *
-	 * Call `event.preventDefault()` to suppress the form's own follow-up
-	 * messages: the "Saved, but the server replaced what you entered for: …"
-	 * caution banner and any business-rule messages. A throw from this
-	 * callback is logged with `console.error` and doesn't turn the success
-	 * into a failure.
+	 * Called after a submit or a delete succeeds, including after `onSubmit`
+	 * or `onDelete` calls `preventDefault()`. `event.operation` says which.
+	 * Call `event.preventDefault()` to hide the form's follow-up messages.
 	 */
 	onSuccess?: (event: FormResultEvent) => void;
 	/**
-	 * Called after a submit or a delete throws: either the intercept
-	 * (`submit.onSubmit`/`delete.onDelete`) or the auto-wired default
-	 * save/delete. `event.operation` says which; `event.error` is the
-	 * normalized failure. Call `event.preventDefault()` to suppress the
-	 * form's own `negative` banner. A throw from this callback is logged with
-	 * `console.error`.
+	 * Called after a submit or a delete throws. `event.operation` says which.
+	 * Call `event.preventDefault()` to hide the form's `negative` banner.
 	 */
 	onError?: (event: FormErrorEvent) => void;
 	/**
@@ -259,13 +246,8 @@ export type NowFormSubmitAction = {
 	/** @default "primary" */
 	variant?: ButtonVariant;
 	/**
-	 * Omit to keep the default: Save renders whenever a save is wired
-	 * (`onSubmit` here, or the auto-wired default save in table mode).
-	 * `true` removes the button from every bar, including an external
-	 * `<NowFormActions>`. The form still submits through your own submit
-	 * button bound with `form={formId}` (from `useFormActions()`) or
-	 * `requestSubmit()`. Without any submit button, Enter follows the
-	 * browser's implicit-submission rules.
+	 * `true` removes Save from every bar, including an external
+	 * `<NowFormActions>`. A button with `form={formId}` still submits.
 	 */
 	hideAction?: boolean;
 	/**
@@ -301,11 +283,8 @@ export type NowFormSubmitAction = {
  * }}
  * ```
  *
- * - Throwing from the handler skips the default save, fires `onError`, and
- *   shows the error's message as a `negative` banner (also readable as
- *   `submitError` from `useFormActions()`).
- * - `preventDefault()` doesn't mark the submit as failed: the form still
- *   resets dirty state and fires `onSuccess({ operation: "submit" })`.
+ * - Throwing skips the default save and fires `onError`.
+ * - `preventDefault()` still counts as success: `onSuccess` fires.
  * - `preventDefault()` is idempotent.
  * - In schema mode there's no default save, so `preventDefault` is a no-op.
  */
@@ -400,13 +379,9 @@ export type NowFormCancelAction = {
 	label?: string;
 	/** @default "secondary" */
 	variant?: ButtonVariant;
-	/** `true` hides Cancel even when `onCancel` is set. `false` behaves like omitting it. */
+	/** `true` hides Cancel even when `onCancel` is set. */
 	hideAction?: boolean;
-	/**
-	 * Called with no arguments when the user presses Cancel. Cancel renders
-	 * only when this is set. The form doesn't reset values or check dirty
-	 * state first.
-	 */
+	/** Cancel renders only when this is set. The form doesn't reset values. */
 	onCancel?: () => void;
 };
 
@@ -440,7 +415,7 @@ export type NowFormCommonProps = {
 	 * @default false
 	 */
 	selective?: boolean;
-	/** Extra class on the `<form>` element, added after `ds-form`. */
+	/** Extra class on the `<form>` element. */
 	className?: string;
 	/**
 	 * Everything about the footer actions — see {@link NowFormActionsConfig}.
@@ -448,17 +423,9 @@ export type NowFormCommonProps = {
 	actions?: NowFormActionsConfig;
 	/**
 	 * The form's mode:
-	 *   - `"create"` / `"edit"`: editable. `"create"` hides Delete and
-	 *     labels Save "Create". In table mode, omit `mode` and the form
-	 *     derives `"create"` or `"edit"` from `sysId`.
-	 *   - `"readonly"`: every field renders read-only, not `disabled`. Text
-	 *     inputs keep their chrome with native `readOnly`, a checkbox gets
-	 *     `aria-readonly`, and select and radio fields show the chosen label
-	 *     as text. A per-field `ui:readonly` / `<NowField readOnly>` wins.
-	 *     Save and Delete are always hidden; Cancel, custom and platform
-	 *     actions stay.
-	 *   - `"display"`: every field renders as flat label/value text and the
-	 *     form has no actions at all. A per-field `ui:displaymode` wins.
+	 *   - `"create"` / `"edit"`: editable. `"create"` hides Delete.
+	 *   - `"readonly"`: read-only fields. Save and Delete are hidden.
+	 *   - `"display"`: label/value text and no actions.
 	 *
 	 * @default "edit" (table mode: derived from `sysId`)
 	 */
@@ -471,11 +438,8 @@ export type NowFormCommonProps = {
 	messageOptions?: FormMessageOptions;
 	/**
 	 * Keep a message's text (load/session/action) exactly as the server/rule
-	 * sent it, including any `<b>`/`<a>`-style markup. When `true`, every bucket
-	 * that doesn't set `messageOptions.*.stripMarkup` itself gets
-	 * `stripMarkup: false`. When `false`, each bucket keeps its own default:
-	 * `load` and `session` strip markup, `action` doesn't. A per-bucket
-	 * `stripMarkup` always wins over this prop.
+	 * sent it, including any `<b>`/`<a>`-style markup. A per-bucket
+	 * `messageOptions.*.stripMarkup` wins over this prop.
 	 *
 	 * This form always renders message text as plain, auto-escaped React
 	 * children — never as HTML — so turning this on can't execute a script by
@@ -501,9 +465,8 @@ export type NowFormCommonProps = {
 	 */
 	widgetMap?: Record<string, ReactWidget>;
 	/**
-	 * `<NowField>` markers. Only direct-child markers are read (arrays are
-	 * flattened, fragments are not). Any other children, including a
-	 * `<NowFormActions>`, are not rendered.
+	 * `<NowField>` markers. The form reads direct children only, not markers
+	 * inside fragments, and renders no other children.
 	 */
 	children?: ReactNode;
 };
@@ -522,10 +485,8 @@ export type NowFormTableProps = NowFormCommonProps & {
 	 */
 	sysId?: string;
 	/**
-	 * Called after a new record is inserted, with its sys_id. Only fires in
-	 * create mode. The form doesn't reload or switch to edit mode after an
-	 * insert, so update `sysId` (or navigate) here: otherwise the next Save
-	 * inserts another record.
+	 * Called with the new sys_id after an insert. The form stays in create
+	 * mode, so update `sysId` here or the next Save inserts again.
 	 */
 	onCreated?: (sysId: string) => void;
 	/**
@@ -560,21 +521,18 @@ export type NowFormSchemaProps = NowFormCommonProps & {
 	sysId?: never;
 	/** JSON Schema describing the fields to render. */
 	schema: JSONSchema7;
-	/** UI Schema layered on top: per-field options in `ui.fields` (widget, label, read-only, …) and an optional section layout. */
+	/** UI Schema layered on top: per-field options and an optional section layout. */
 	ui?: UISchema;
-	/**
-	 * Controlled values. Pass `onChange` too: without it the form ignores
-	 * edits. The value at first render is the dirty-check baseline.
-	 */
+	/** Controlled values. Pass `onChange` too, or the form ignores edits. */
 	data?: Record<string, unknown>;
-	/** Uncontrolled initial values, read once on mount. Also the dirty-check baseline. */
+	/** Uncontrolled initial values, read once on mount. */
 	defaultData?: Record<string, unknown>;
 	/** Fires on every field edit with the next data and the field that changed. */
 	onChange?: (
 		data: Record<string, unknown>,
 		change: { field: string; value: unknown },
 	) => void;
-	/** Display values (human-readable labels) for reference fields, keyed by field name. */
+	/** Labels for reference fields, keyed by field name. */
 	displayValues?: Record<string, string>;
 };
 
@@ -990,10 +948,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const deleteLabel = deleteConfig?.label ?? "Delete";
 	const cancelLabel = cancelConfig?.label ?? "Cancel";
 
-	// `readonly`/`display` fold the old separate `readOnly`/`displayMode` props
-	// into `mode`: `readonly` renders every field read-only, `display`
-	// flattens every field to plain label/value text. Both still let a
-	// per-field `ui:readonly`/`ui:displaymode` (or `<NowField>` override) win.
 	const formReadOnly = mode === "readonly";
 	const formDisplayMode: "edit" | "display" =
 		mode === "display" ? "display" : "edit";

@@ -40,12 +40,8 @@ export default function Example({
 	encodedRecord,
 }: {
 	sysId: string;
-	/** From the loaded form layout's `meta.encodedRecord`. */
 	encodedRecord: string;
 }) {
-	// The platform's condition- and ACL-filtered action set for this record.
-	// Conditions evaluate against `encodedRecord`; a new value (e.g. after the
-	// form reloads) refetches the set.
 	const { actions, loading, error } = useGlideActions("incident", sysId, {
 		encodedRecord,
 	});
@@ -81,16 +77,16 @@ export default function Example({
 | `view` | `string` | No | - | Form view whose action set + ACLs apply. |
 | `query` | `string` | No | - | Encoded query, for new-record condition evaluation. |
 | `encodedRecord` | `string` | No | - | The record's encoded state (from the form layout's `encodedRecord`). |
-| `enabled` | `boolean` | No | - | Skip fetching when false, and set `actions` to `null`. Defaults to true. |
+| `enabled` | `boolean` | No | - | `false` skips fetching. Defaults to true. |
 
 ### `UseGlideActionsState`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` before the first response, after a failed first fetch, and while `enabled` is false. Kept during a refetch. |
-| `loading` | `boolean` | Yes | - | True while a fetch is in flight. `false` on the very first render. |
-| `error` | `string \| null` | Yes | - | The last fetch failure, as a message string. Cleared when a fetch starts. |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch with the current arguments. Never rejects: a failure sets `error`. When `enabled` is false it sets `actions` to `null` instead. |
+| `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` until the first successful response and while `enabled` is false. Kept during a refetch. |
+| `loading` | `boolean` | Yes | - | True while a fetch is in flight. |
+| `error` | `string \| null` | Yes | - | The last fetch failure's message. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `actions` is a `FormActionsResult`, `{ buttons, links, contextMenu }`. Each bucket is an array of
@@ -127,7 +123,7 @@ with `error === null` as "not loaded yet". `error` is the thrown `Error`'s `mess
 failure sets `error`. When `enabled` is `false`, `reload()` sets `actions` to `null` and sends no
 request.
 
-## Conditions re-evaluate as the record changes
+## Conditions re-evaluate as `encodedRecord` changes
 
 The fetch re-runs when `table`, `sysId`, `view`, `query`, `encodedRecord`, `enabled` or the
 provider's instance changes. All option values are primitives, so an inline options object
@@ -136,8 +132,9 @@ doesn't refire the fetch.
 A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./README.md#import-paths).
 
 Pass `encodedRecord` (the serialized record state, from `form.meta.encodedRecord`) to evaluate
-conditions against that state. Without it, the hook sends an empty `encoded_record`, so the
-instance never sees the user's unsaved edits.
+conditions against that state. Without it, the hook sends an empty `encoded_record`. The hook
+sends no field values, so conditions never see unsaved edits. They re-evaluate when a reload
+brings a new `encodedRecord`.
 A new `encodedRecord` value refetches, and the previous `actions` stay visible meanwhile.
 
 ## Running an action
@@ -161,7 +158,7 @@ await executeFormAction({
 	encodedRecord,
 	instance,
 });
-await reload(); // conditions may have changed
+await reload();
 ```
 
 ## Filtering out the save verbs
