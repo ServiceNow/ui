@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -371,6 +371,79 @@ describe("Typeahead", () => {
 			expect(input).toHaveAttribute("id");
 			expect(input).not.toHaveAttribute("aria-describedby");
 			expect(input).not.toHaveAttribute("aria-invalid");
+		});
+	});
+
+	describe("when options change", () => {
+		it("keeps the highlight on the same option when it moves", async () => {
+			const props = { onSearch: vi.fn(), onSelect: vi.fn() };
+			const { rerender } = render(<Typeahead options={OPTIONS} {...props} />);
+			await userEvent.click(screen.getByRole("combobox"));
+			await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+			rerender(<Typeahead options={[OPTIONS[0], OPTIONS[2]]} {...props} />);
+			expect(screen.getByRole("option", { name: "Cherry" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			await userEvent.keyboard("{Enter}");
+			expect(props.onSelect).toHaveBeenCalledWith(OPTIONS[2]);
+		});
+
+		it("clears the highlight when its option is gone", async () => {
+			const props = { onSearch: vi.fn(), onSelect: vi.fn() };
+			const { rerender } = render(<Typeahead options={OPTIONS} {...props} />);
+			await userEvent.click(screen.getByRole("combobox"));
+			await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+			rerender(
+				<Typeahead
+					options={[
+						{ value: "kiwi", label: "Kiwi" },
+						{ value: "lime", label: "Lime" },
+					]}
+					{...props}
+				/>,
+			);
+			for (const option of screen.getAllByRole("option")) {
+				expect(option).toHaveAttribute("aria-selected", "false");
+			}
+			await userEvent.keyboard("{Enter}");
+			expect(props.onSelect).not.toHaveBeenCalled();
+		});
+
+		it("re-measures the row cap when the list resizes", async () => {
+			let resized = () => {};
+			vi.stubGlobal(
+				"ResizeObserver",
+				class {
+					constructor(callback: () => void) {
+						resized = callback;
+					}
+					observe() {}
+					disconnect() {}
+				},
+			);
+			const rect = vi
+				.spyOn(Element.prototype, "getBoundingClientRect")
+				.mockImplementation(function (this: Element) {
+					const height = this.classList.contains("ds-typeahead__option")
+						? 20
+						: 0;
+					return { height, top: 0, bottom: 0, left: 0, width: 0 } as DOMRect;
+				});
+			const props = {
+				onSearch: vi.fn(),
+				onSelect: vi.fn(),
+				maxVisibleOptions: 2,
+			};
+			const { rerender } = render(
+				<Typeahead options={[]} loading {...props} />,
+			);
+			await userEvent.click(screen.getByRole("combobox"));
+			rerender(<Typeahead options={OPTIONS} {...props} />);
+			act(() => resized());
+			expect(screen.getByRole("listbox")).toHaveStyle({ maxHeight: "40px" });
+			rect.mockRestore();
+			vi.unstubAllGlobals();
 		});
 	});
 });

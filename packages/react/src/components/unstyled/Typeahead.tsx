@@ -89,9 +89,8 @@ export interface TypeaheadProps<T extends TypeaheadOption = TypeaheadOption> {
 	/** Custom option row content. Defaults to `option.label`. */
 	renderOption?: (option: T) => React.ReactNode;
 	/**
-	 * Max option rows shown before the list scrolls. Measured when the panel
-	 * opens and on scroll or resize. With no option rows at open time there is
-	 * no row cap, and options that arrive later do not re-measure.
+	 * Max option rows shown before the list scrolls. The cap uses the measured
+	 * height of the first option row.
 	 * @default 10
 	 */
 	maxVisibleOptions?: number;
@@ -144,7 +143,8 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	// the selection's label.
 	const [dirty, setDirty] = React.useState(false);
 	const [search, setSearch] = React.useState("");
-	const [active, setActive] = React.useState(-1);
+	const [activeValue, setActiveValue] = React.useState<string | null>(null);
+	const active = options.findIndex((o) => o.value === activeValue);
 
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const controlRef = React.useRef<HTMLDivElement>(null);
@@ -225,18 +225,18 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		});
 	}, [maxVisibleOptions]);
 
-	// Re-measure while open, and whenever the content (and thus the panel's
-	// height) changes or the page scrolls/resizes. `true` = capture, to catch
-	// scrolls on nested containers too.
 	React.useLayoutEffect(() => {
 		if (!open) {
 			setAnchor(null);
 			return;
 		}
 		measure();
+		const observer = new ResizeObserver(measure);
+		if (listRef.current) observer.observe(listRef.current);
 		window.addEventListener("scroll", measure, true);
 		window.addEventListener("resize", measure);
 		return () => {
+			observer.disconnect();
 			window.removeEventListener("scroll", measure, true);
 			window.removeEventListener("resize", measure);
 		};
@@ -278,9 +278,6 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		};
 	}, [open]);
 
-	// Reset the highlight whenever the option set changes.
-	React.useEffect(() => setActive(-1), []);
-
 	// Keep the highlighted row in view.
 	React.useEffect(() => {
 		if (active < 0) return;
@@ -306,7 +303,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		setOpen(false);
 		setDirty(false);
 		setSearch("");
-		setActive(-1);
+		setActiveValue(null);
 	};
 
 	const clear = () => {
@@ -321,11 +318,13 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 			case "ArrowDown":
 				e.preventDefault();
 				if (!open) setOpen(true);
-				setActive((i) => Math.min(i + 1, options.length - 1));
+				setActiveValue(
+					options[Math.min(active + 1, options.length - 1)]?.value ?? null,
+				);
 				break;
 			case "ArrowUp":
 				e.preventDefault();
-				setActive((i) => Math.max(i - 1, 0));
+				setActiveValue(options[Math.max(active - 1, 0)]?.value ?? null);
 				break;
 			case "Enter":
 				if (open && active >= 0 && options[active]) {
@@ -376,7 +375,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 					e.preventDefault();
 					choose(option);
 				}}
-				onMouseEnter={() => setActive(i)}
+				onMouseEnter={() => setActiveValue(option.value)}
 			>
 				<span className="ds-select-item__indicator">
 					{option.value === selectedValue ? (
