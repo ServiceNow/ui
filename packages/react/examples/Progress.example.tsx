@@ -1,4 +1,4 @@
-import { Progress } from "@servicenow/nui-react/Progress";
+import { Progress } from "@servicenow/ui-react/Progress";
 
 export default function Example() {
 	return (

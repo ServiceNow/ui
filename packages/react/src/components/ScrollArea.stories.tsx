@@ -38,7 +38,7 @@ makeLiveEditStory(Vertical, {
 	availableImports,
 	code: `
 import React from "react";
-import { ScrollArea } from "@servicenow/nui-react";
+import { ScrollArea } from "@servicenow/ui-react";
 
 const tags = Array.from({ length: 40 }, (_, i) => \`Tag \${i + 1}\`);
 
@@ -90,7 +90,7 @@ makeLiveEditStory(Horizontal, {
 	availableImports,
 	code: `
 import React from "react";
-import { ScrollArea } from "@servicenow/nui-react";
+import { ScrollArea } from "@servicenow/ui-react";
 
 const tags = Array.from({ length: 15 }, (_, i) => \`Tag \${i + 1}\`);
 
@@ -143,7 +143,7 @@ makeLiveEditStory(CustomViewportClass, {
 	availableImports,
 	code: `
 import React from "react";
-import { ScrollArea } from "@servicenow/nui-react";
+import { ScrollArea } from "@servicenow/ui-react";
 
 const tags = Array.from({ length: 10 }, (_, i) => \`Tag \${i + 1}\`);
 

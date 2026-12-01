@@ -26,7 +26,7 @@
 	"dependencies": {
 		"react": "catalog:",
 		"react-dom": "catalog:",
-		"@servicenow/nui-react": "workspace:*",
-		"@servicenow/nui-core": "workspace:*"
+		"@servicenow/ui-react": "workspace:*",
+		"@servicenow/ui-sdk": "workspace:*"
 	}
 }

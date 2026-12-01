@@ -61,7 +61,7 @@ import {
   CardBody,
   CardFooter,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -104,7 +104,7 @@ makeLiveEditStory(Raised, {
 	availableImports,
 	code: `
 import React from "react";
-import { Card, CardHeader, CardTitle, CardSubtitle, CardBody } from "@servicenow/nui-react";
+import { Card, CardHeader, CardTitle, CardSubtitle, CardBody } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -153,7 +153,7 @@ makeLiveEditStory(Interactive, {
 	availableImports,
 	code: `
 import React from "react";
-import { Card, CardHeader, CardTitle, CardSubtitle, CardBody } from "@servicenow/nui-react";
+import { Card, CardHeader, CardTitle, CardSubtitle, CardBody } from "@servicenow/ui-react";
 
 export default function Story() {
   const open = () => alert("Opened");
@@ -200,7 +200,7 @@ makeLiveEditStory(TitleOnly, {
 	availableImports,
 	code: `
 import React from "react";
-import { Card, CardHeader, CardTitle, CardBody } from "@servicenow/nui-react";
+import { Card, CardHeader, CardTitle, CardBody } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -233,7 +233,7 @@ makeLiveEditStory(Minimal, {
 	availableImports,
 	code: `
 import React from "react";
-import { Card, CardBody } from "@servicenow/nui-react";
+import { Card, CardBody } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

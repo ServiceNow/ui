@@ -1,10 +1,10 @@
-import { isReadOnly } from "@servicenow/nui-core";
 import {
 	FieldWrapper,
 	Input,
 	NowForm,
 	type ReactWidget,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
+import { isReadOnly } from "@servicenow/ui-sdk";
 
 // A custom widget for `type: "string"` fields marked `ui:widget: "sysid"`.
 // `FieldWrapper` supplies the label (wired to the control via `id`/`htmlFor`),

@@ -1,9 +1,9 @@
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	ExclamationTriangleIcon,
 	MagnifyingGlassIcon,
 	PlusIcon,
-} from "@servicenow/nui-react/icons";
+} from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (

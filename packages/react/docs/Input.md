@@ -4,7 +4,7 @@ A single-line text field, plus the `Field` wrapper that gives it a label, hint,
 and error.
 
 ```ts
-import { Field, Input } from "@servicenow/nui-react/Input";
+import { Field, Input } from "@servicenow/ui-react/Input";
 ```
 
 ## When to use
@@ -23,8 +23,8 @@ for custom widgets.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Input.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Input.example.tsx -->
 ```tsx
-import { Field, Input } from "@servicenow/nui-react/Input";
-import { MagnifyingGlassIcon } from "@servicenow/nui-react/icons";
+import { Field, Input } from "@servicenow/ui-react/Input";
+import { MagnifyingGlassIcon } from "@servicenow/ui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

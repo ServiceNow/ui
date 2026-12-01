@@ -21,7 +21,7 @@ const processCss: Plugin = {
 	setup(build) {
 		const distDir = resolve("dist");
 		const processor = postcss([
-			wrapInLayer({ name: "nui", dir: resolve("src") }),
+			wrapInLayer({ name: "ui", dir: resolve("src") }),
 		]);
 		const processed = new Set<string>();
 
@@ -139,7 +139,7 @@ const shared = {
 		"react",
 		"react-dom",
 		"react/jsx-runtime",
-		"@servicenow/nui-core",
+		"@servicenow/ui-sdk",
 
 		// All Radix primitive packages stay external so consumers resolve a
 		// single copy from their own node_modules (avoids duplicate React

@@ -1,4 +1,4 @@
-import type { ListRecord, NowListCellContext } from "@servicenow/nui-react";
+import type { ListRecord, NowListCellContext } from "@servicenow/ui-react";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -8,10 +8,10 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@servicenow/nui-react/AlertDialog";
-import { Button } from "@servicenow/nui-react/Button";
-import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
-import { NowList } from "@servicenow/nui-react/NowList";
+} from "@servicenow/ui-react/AlertDialog";
+import { Button } from "@servicenow/ui-react/Button";
+import { useGlideDelete } from "@servicenow/ui-react/hooks/useGlideDelete";
+import { NowList } from "@servicenow/ui-react/NowList";
 
 function RowActions({
 	record,

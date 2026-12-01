@@ -3,7 +3,7 @@
 A toggle that takes effect immediately.
 
 ```ts
-import { Switch } from "@servicenow/nui-react/Switch";
+import { Switch } from "@servicenow/ui-react/Switch";
 ```
 
 ## When to use
@@ -23,7 +23,7 @@ For a two-state *button* in a toolbar (bold, italic), use
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Switch.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Switch.example.tsx -->
 ```tsx
-import { Switch } from "@servicenow/nui-react/Switch";
+import { Switch } from "@servicenow/ui-react/Switch";
 import { useState } from "react";
 
 export default function Example() {

@@ -1,4 +1,4 @@
-import type { WidgetContext } from "@servicenow/nui-core";
+import type { WidgetContext } from "@servicenow/ui-sdk";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";

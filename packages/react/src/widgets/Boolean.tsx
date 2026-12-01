@@ -4,7 +4,7 @@ import {
 	isInvalid,
 	isReadOnly,
 	labelOf,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { Checkbox } from "../components/unstyled/Checkbox";
 import {
 	extraHtmlAttrs,

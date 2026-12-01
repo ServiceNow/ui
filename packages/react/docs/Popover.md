@@ -9,7 +9,7 @@ import {
 	PopoverClose,
 	PopoverContent,
 	PopoverTrigger,
-} from "@servicenow/nui-react/Popover";
+} from "@servicenow/ui-react/Popover";
 ```
 
 ## When to use
@@ -27,15 +27,15 @@ for anything the user has to click.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Popover.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Popover.example.tsx -->
 ```tsx
-import { Button } from "@servicenow/nui-react/Button";
-import { Field, Input } from "@servicenow/nui-react/Input";
-import { MixerHorizontalIcon } from "@servicenow/nui-react/icons";
+import { Button } from "@servicenow/ui-react/Button";
+import { Field, Input } from "@servicenow/ui-react/Input";
+import { MixerHorizontalIcon } from "@servicenow/ui-react/icons";
 import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
 	PopoverTrigger,
-} from "@servicenow/nui-react/Popover";
+} from "@servicenow/ui-react/Popover";
 
 export default function Example() {
 	return (

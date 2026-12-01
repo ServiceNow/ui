@@ -1,6 +1,6 @@
-import { Button } from "@servicenow/nui-react/Button";
-import { useGlideActions } from "@servicenow/nui-react/hooks/useGlideActions";
-import { formActionStyleToVariant } from "@servicenow/nui-react/NowForm";
+import { Button } from "@servicenow/ui-react/Button";
+import { useGlideActions } from "@servicenow/ui-react/hooks/useGlideActions";
+import { formActionStyleToVariant } from "@servicenow/ui-react/NowForm";
 
 export default function Example({
 	sysId,

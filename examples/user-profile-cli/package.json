@@ -1,7 +1,7 @@
 {
 	"name": "user-profile-cli",
 	"version": "0.0.1",
-	"description": "Terminal demo of @servicenow/nui-ink for sys_user.",
+	"description": "Terminal demo of @servicenow/ui-ink for sys_user.",
 	"license": "MIT",
 	"private": true,
 	"type": "module",
@@ -19,8 +19,8 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@servicenow/nui-core": "workspace:*",
-		"@servicenow/nui-ink": "workspace:*",
+		"@servicenow/ui-sdk": "workspace:*",
+		"@servicenow/ui-ink": "workspace:*",
 		"@servicenow/sdk-cli": "catalog:",
 		"ink": "catalog:",
 		"react": "catalog:"

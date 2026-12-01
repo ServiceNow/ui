@@ -1,5 +1,5 @@
-import { Button } from "@servicenow/nui-react/Button";
-import { PlusIcon, TrashIcon } from "@servicenow/nui-react/icons";
+import { Button } from "@servicenow/ui-react/Button";
+import { PlusIcon, TrashIcon } from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (

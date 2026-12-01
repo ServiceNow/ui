@@ -59,7 +59,7 @@ import {
   NavigationMenuContent,
   NavigationMenuLink,
   NavigationMenuViewport,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -129,7 +129,7 @@ import {
   NavigationMenuContent,
   NavigationMenuLink,
   NavigationMenuViewport,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -208,7 +208,7 @@ import {
   NavigationMenuTrigger,
   NavigationMenuContent,
   NavigationMenuLink,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 // No <NavigationMenuViewport /> — each Content panel positions itself
 // below its own trigger instead of sharing one animated panel.

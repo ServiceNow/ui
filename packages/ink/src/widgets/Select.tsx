@@ -1,4 +1,4 @@
-import { type Option, optionsOf } from "@servicenow/nui-core";
+import { type Option, optionsOf } from "@servicenow/ui-sdk";
 import { Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/FieldWrapper";

@@ -11,7 +11,7 @@
  *   4. JSON Schema defaults
  */
 
-import type { UIOptions, WidgetContext } from "@servicenow/nui-core";
+import type { UIOptions, WidgetContext } from "@servicenow/ui-sdk";
 import type { ReactNode } from "react";
 
 export type NowFieldRenderContext = WidgetContext & {

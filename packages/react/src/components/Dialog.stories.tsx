@@ -68,7 +68,7 @@ import {
   DialogFooter,
   DialogClose,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -138,7 +138,7 @@ import {
   DialogFooter,
   DialogClose,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -204,7 +204,7 @@ import {
   DialogFooter,
   DialogClose,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -284,7 +284,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 const TERMS = Array.from(
   { length: 12 },
@@ -370,7 +370,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 const ACTIVITY = ["Assigned to Network", "Priority raised to 2", "Work note added"];
 

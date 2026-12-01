@@ -68,7 +68,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { Typeahead } from "@servicenow/nui-react";
+import { Typeahead } from "@servicenow/ui-react";
 
 const FRUITS = [
   { value: "apple", label: "Apple" },
@@ -137,7 +137,7 @@ makeLiveEditStory(WithClearButton, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { Typeahead } from "@servicenow/nui-react";
+import { Typeahead } from "@servicenow/ui-react";
 
 const FRUITS = [
   { value: "apple", label: "Apple" },
@@ -186,7 +186,7 @@ makeLiveEditStory(Loading, {
 	availableImports,
 	code: `
 import React from "react";
-import { Typeahead } from "@servicenow/nui-react";
+import { Typeahead } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -220,7 +220,7 @@ makeLiveEditStory(ErrorState, {
 	availableImports,
 	code: `
 import React from "react";
-import { Typeahead } from "@servicenow/nui-react";
+import { Typeahead } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -252,7 +252,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Typeahead } from "@servicenow/nui-react";
+import { Typeahead } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -315,7 +315,7 @@ makeLiveEditStory(Sizes, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { Typeahead } from "@servicenow/nui-react";
+import { Typeahead } from "@servicenow/ui-react";
 
 const FRUITS = [
   { value: "apple", label: "Apple" },

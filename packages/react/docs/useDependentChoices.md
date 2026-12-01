@@ -3,7 +3,7 @@
 Keeps a dependent choice field's options in sync with its controlling field.
 
 ```ts
-import { useDependentChoices } from "@servicenow/nui-react/hooks/useDependentChoices";
+import { useDependentChoices } from "@servicenow/ui-react/hooks/useDependentChoices";
 ```
 
 ```ts
@@ -25,16 +25,16 @@ you're rendering a choice field yourself.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useDependentChoices.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useDependentChoices.example.tsx -->
 ```tsx
-import type { WidgetContext } from "@servicenow/nui-core";
-import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
-import { useDependentChoices } from "@servicenow/nui-react/hooks/useDependentChoices";
+import { FieldWrapper } from "@servicenow/ui-react/FieldWrapper";
+import { useDependentChoices } from "@servicenow/ui-react/hooks/useDependentChoices";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/nui-react/Select";
+} from "@servicenow/ui-react/Select";
+import type { WidgetContext } from "@servicenow/ui-sdk";
 
 /**
  * A choice widget that stays in sync with its controlling field — pick a new

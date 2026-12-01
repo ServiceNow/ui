@@ -14,7 +14,7 @@
  * `availableImports["mod"]`, not real module resolution. The demo file
  * imports components from "../index" (relative — real usage must reach live
  * `src`, not the published package's built `dist`), but the displayed code
- * rewrites that to the public "@servicenow/nui-react" specifier
+ * rewrites that to the public "@servicenow/ui-react" specifier
  * purely so readers see code they could actually paste into their own app;
  * `availableImports` is keyed to match that rewritten specifier. See
  * live-edit-imports.ts for the shared `baseAvailableImports()` every demo
@@ -52,6 +52,6 @@ makeLiveEditStory(Dashboard, {
 	},
 	code: dashboardExampleSource.replace(
 		'from "../index"',
-		'from "@servicenow/nui-react"',
+		'from "@servicenow/ui-react"',
 	),
 });

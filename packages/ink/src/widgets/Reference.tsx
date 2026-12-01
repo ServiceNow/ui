@@ -16,7 +16,7 @@ import {
 	getReferenceSelection,
 	getReferenceTarget,
 	type ReferenceOption,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { Box, Text, useInput, useStdin } from "ink";
 import TextInput from "ink-text-input";
 import type { JSONSchema7 } from "json-schema";

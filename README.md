@@ -9,14 +9,14 @@ adapter, and the adapter-neutral core.
 
 | Package | Description |
 |---|---|
-| `@servicenow/nui-react` | React adapter — `<NowForm>`, `<NowField>`, `<NowList>`, built-in widgets, Radix UI primitives |
-| `@servicenow/nui-ink` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
-| `@servicenow/nui-core` | Adapter-neutral primitives — widget resolution, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
+| `@servicenow/ui-react` | React adapter — `<NowForm>`, `<NowField>`, `<NowList>`, built-in widgets, Radix UI primitives |
+| `@servicenow/ui-ink` | Terminal adapter — same API as the React package, rendered with [Ink](https://github.com/vadimdemedes/ink) |
+| `@servicenow/ui-sdk` | Adapter-neutral primitives — widget resolution, schema walkers, Glide loaders. Consumed by the adapters above; use directly only when authoring a new adapter |
 
 ## Use
 
 ```ts
-import { NowForm, NowField } from '@servicenow/nui-react'
+import { NowForm, NowField } from '@servicenow/ui-react'
 ```
 
 Styles inject automatically on import. For bundler-based consumers (Vite /
@@ -24,7 +24,7 @@ webpack) you can also import the emitted stylesheet — but skip this in
 `now-sdk` apps where the SDK's asset pipeline rejects out-of-directory CSS:
 
 ```ts
-import '@servicenow/nui-react/style.css' // optional — not for now-sdk apps
+import '@servicenow/ui-react/style.css' // optional — not for now-sdk apps
 ```
 
 ### Glide-backed (table mode)
@@ -106,7 +106,7 @@ Skip table mode and supply schema + data directly. Submit wiring is yours.
 record list automatically; in schema mode you drive it.
 
 ```tsx
-import { NowList } from '@servicenow/nui-react'
+import { NowList } from '@servicenow/ui-react'
 
 <NowList table="incident" columns={['number', 'short_description', 'state']} />
 ```
@@ -117,7 +117,7 @@ For cases where you need to transform the schema before render or chain your
 own logic around submit, use the exported hooks:
 
 ```tsx
-import { useGlideForm, useGlideSubmit } from '@servicenow/nui-react'
+import { useGlideForm, useGlideSubmit } from '@servicenow/ui-react'
 
 const { form, error, reload } = useGlideForm('sys_user', sysId)
 // form?.schema — JSONSchema7
@@ -133,7 +133,7 @@ const { submit, status, error: submitError } = useGlideSubmit('sys_user', sysId)
 For manual Glide wiring without React (Vue / Angular / vanilla):
 
 ```ts
-import { loadGlideForm, saveRecord } from '@servicenow/nui-core'
+import { loadGlideForm, saveRecord } from '@servicenow/ui-sdk'
 // saveRecord throws a GlideWriteFailure when a rule or an ACL rejects the write,
 // and reports status: 'partial' when the server stored something else.
 // updateRecord / insertRecord / deleteRecord remain for a bare write.
@@ -143,7 +143,7 @@ import {
     formLayoutToUiSchema,
     recordValuesToData,
     recordValuesToDisplayValues,
-} from '@servicenow/nui-core'
+} from '@servicenow/ui-sdk'
 ```
 
 ### Hosting outside the instance
@@ -155,7 +155,7 @@ authenticate it. Hosted anywhere else — a standalone SPA, a dev server, a Node
 CLI, another product's shell — pass instance options:
 
 ```tsx
-import { NowForm, NowInstanceProvider } from '@servicenow/nui-react'
+import { NowForm, NowInstanceProvider } from '@servicenow/ui-react'
 
 const instanceOptions = {
     baseUrl: 'https://dev12345.service-now.com',
@@ -181,7 +181,7 @@ To show data from more than one instance, wrap a subtree in
 `<NowInstanceProvider>` — components inside it read the nearest provider:
 
 ```tsx
-import { NowInstanceProvider, NowList } from '@servicenow/nui-react'
+import { NowInstanceProvider, NowList } from '@servicenow/ui-react'
 
 <NowList table="incident" />                    {/* built-in defaults (same origin) */}
 
@@ -203,19 +203,19 @@ needs to reach the same instance as the components around it.
 
 ## Terminal (Ink)
 
-`@servicenow/nui-ink` exposes the same `<NowForm>`, `<NowField>`,
+`@servicenow/ui-ink` exposes the same `<NowForm>`, `<NowField>`,
 `<NowList>`, and Glide hooks as the React package, rendered for the terminal.
 See [`examples/user-profile-cli`](./examples/user-profile-cli/) for a runnable
 demo that lists records, drills into a row, and saves edits back to the instance.
 
 ```ts
-import { NowForm, NowField } from '@servicenow/nui-ink'
+import { NowForm, NowField } from '@servicenow/ui-ink'
 ```
 
 ## Examples
 
 For an interactive playground, run Storybook instead:
-`pnpm --filter @servicenow/nui-react storybook`. It includes a
+`pnpm --filter @servicenow/ui-react storybook`. It includes a
 live code editor and (in dev mode) a proxy to a real ServiceNow instance.
 
 | App | What it shows |
@@ -223,7 +223,7 @@ live code editor and (in dev mode) a proxy to a real ServiceNow instance.
 | [`list-form-app`](./examples/list-form-app/) | `<NowList>` + `<NowForm>` side-by-side in a now-sdk app |
 | [`incident-manager-app`](./examples/incident-manager-app/) | Incident workflow using table mode forms |
 | [`user-profile-app`](./examples/user-profile-app/) | User profile editor in a now-sdk app |
-| [`user-profile-cli`](./examples/user-profile-cli/) | Terminal CLI using `@servicenow/nui-ink` |
+| [`user-profile-cli`](./examples/user-profile-cli/) | Terminal CLI using `@servicenow/ui-ink` |
 
 ## Development
 

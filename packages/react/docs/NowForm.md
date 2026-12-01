@@ -3,7 +3,7 @@
 A form built from a JSON Schema — or, in table mode, from a ServiceNow table.
 
 ```ts
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import { NowForm } from "@servicenow/ui-react/NowForm";
 ```
 
 ## When to use
@@ -23,8 +23,8 @@ be passed.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowForm.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/NowForm.example.tsx -->
 ```tsx
-import { NowField } from "@servicenow/nui-react/NowField";
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import { NowField } from "@servicenow/ui-react/NowField";
+import { NowForm } from "@servicenow/ui-react/NowForm";
 
 export default function Example() {
 	return (

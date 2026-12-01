@@ -1,7 +1,7 @@
 /**
- * `@servicenow/nui-core` — adapter-neutral primitives.
+ * `@servicenow/ui-sdk` — adapter-neutral primitives.
  *
- * Most consumers want `@servicenow/nui-react` (the React adapter).
+ * Most consumers want `@servicenow/ui-react` (the React adapter).
  * This package exists for:
  *   - authors of new adapters (Vue / Angular / Solid / vanilla)
  *   - integrations that need the schema walkers or widget resolution without

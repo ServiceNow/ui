@@ -59,12 +59,12 @@ function listInteractionTestStories(dir: string): string[] {
 
 const typePackages = [
 	{
-		name: "@servicenow/nui-react",
+		name: "@servicenow/ui-react",
 		dir: resolve(import.meta.dirname, "../dist"),
 	},
 	{
-		name: "@servicenow/nui-core",
-		dir: resolve(import.meta.dirname, "../../core/dist"),
+		name: "@servicenow/ui-sdk",
+		dir: resolve(import.meta.dirname, "../../sdk/dist"),
 	},
 ];
 
@@ -133,7 +133,7 @@ const config: StorybookConfig = {
 			postcss: {
 				plugins: [
 					wrapInLayer({
-						name: "nui",
+						name: "ui",
 						dir: resolve(import.meta.dirname, "../src"),
 					}),
 				],

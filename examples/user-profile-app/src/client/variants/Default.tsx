@@ -1,4 +1,4 @@
-import { NowForm } from "@servicenow/nui-react";
+import { NowForm } from "@servicenow/ui-react";
 
 /**
  * Variant 1 — table mode.

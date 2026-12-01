@@ -12,7 +12,7 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@servicenow/nui-react/AlertDialog";
+} from "@servicenow/ui-react/AlertDialog";
 ```
 
 ## When to use
@@ -43,8 +43,8 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@servicenow/nui-react/AlertDialog";
-import { Button } from "@servicenow/nui-react/Button";
+} from "@servicenow/ui-react/AlertDialog";
+import { Button } from "@servicenow/ui-react/Button";
 
 export default function Example() {
 	return (

@@ -2,7 +2,7 @@ import {
 	NowForm,
 	NowFormActions,
 	NowFormProvider,
-} from "@servicenow/nui-react/NowForm";
+} from "@servicenow/ui-react/NowForm";
 
 export default function Example() {
 	return (

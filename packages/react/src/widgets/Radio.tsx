@@ -4,7 +4,7 @@ import {
 	isInvalid,
 	isReadOnly,
 	labelOf,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { useContext } from "react";
 import {
 	extraHtmlAttrs,

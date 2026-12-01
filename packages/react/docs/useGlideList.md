@@ -3,7 +3,7 @@
 Loads a page of records from a Glide table.
 
 ```ts
-import { useGlideList } from "@servicenow/nui-react/hooks/useGlideList";
+import { useGlideList } from "@servicenow/ui-react/hooks/useGlideList";
 ```
 
 ```ts
@@ -27,7 +27,7 @@ not that UI.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useGlideList.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useGlideList.example.tsx -->
 ```tsx
-import { useGlideList } from "@servicenow/nui-react/hooks/useGlideList";
+import { useGlideList } from "@servicenow/ui-react/hooks/useGlideList";
 import { useState } from "react";
 
 const PAGE_SIZE = 20;

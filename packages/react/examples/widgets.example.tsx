@@ -1,11 +1,11 @@
-import { optionsOf } from "@servicenow/nui-core";
 import {
 	FieldWrapper,
 	NowForm,
 	type ReactWidget,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
+import { optionsOf } from "@servicenow/ui-sdk";
 
 // Render choice fields marked `ui:widget: "segmented"` as a toggle group
 // instead of a select.

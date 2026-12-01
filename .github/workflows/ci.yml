@@ -125,7 +125,7 @@ jobs:
         run: pnpm -r --filter './packages/*' build:ci
 
       - name: Install Playwright Chromium
-        run: pnpm --filter @servicenow/nui-react exec playwright install --with-deps chromium
+        run: pnpm --filter @servicenow/ui-react exec playwright install --with-deps chromium
 
       - name: Test
         run: pnpm run ci:test

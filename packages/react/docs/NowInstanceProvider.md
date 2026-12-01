@@ -3,7 +3,7 @@
 Configure which ServiceNow instance a subtree of components talks to.
 
 ```ts
-import { NowInstanceProvider } from "@servicenow/nui-react";
+import { NowInstanceProvider } from "@servicenow/ui-react";
 ```
 
 ## When to use
@@ -21,7 +21,7 @@ use token authentication, or supply a custom HTTP client.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowInstanceProvider.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/NowInstanceProvider.example.tsx -->
 ```tsx
-import { NowInstanceProvider, NowList } from "@servicenow/nui-react";
+import { NowInstanceProvider, NowList } from "@servicenow/ui-react";
 
 export default function Example() {
 	// Example instance configuration for a different ServiceNow instance
@@ -91,7 +91,7 @@ _`NowInstanceProvider` exports no additional types._
 
 ## Instance options
 
-The `instance` prop accepts an `InstanceOptions` object from `@servicenow/nui-core`.
+The `instance` prop accepts an `InstanceOptions` object from `@servicenow/ui-sdk`.
 Every field is optional:
 
 | Field | Type | Description |

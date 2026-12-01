@@ -22,7 +22,7 @@
  * isn't reported as dirty.
  */
 
-import { canonicalDateTime } from "@servicenow/nui-core";
+import { canonicalDateTime } from "@servicenow/ui-sdk";
 import { useMemo } from "react";
 
 export type DirtyCheckResult = {

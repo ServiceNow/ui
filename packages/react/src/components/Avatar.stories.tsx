@@ -23,7 +23,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Avatar } from "@servicenow/nui-react";
+import { Avatar } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Avatar fallback="JD" />;
@@ -43,7 +43,7 @@ makeLiveEditStory(WithImage, {
 	availableImports,
 	code: `
 import React from "react";
-import { Avatar } from "@servicenow/nui-react";
+import { Avatar } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -65,7 +65,7 @@ makeLiveEditStory(BrokenImage, {
 	availableImports,
 	code: `
 import React from "react";
-import { Avatar } from "@servicenow/nui-react";
+import { Avatar } from "@servicenow/ui-react";
 
 // When the image fails to load, the fallback content is shown instead
 // (after a short delay so a fast-loading image doesn't flash the fallback).
@@ -91,7 +91,7 @@ makeLiveEditStory(Sizes, {
 	availableImports,
 	code: `
 import React from "react";
-import { Avatar } from "@servicenow/nui-react";
+import { Avatar } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

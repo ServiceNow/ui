@@ -28,7 +28,7 @@ import {
 	type ListRecord,
 	type LoadGlideListOptions,
 	loadGlideList,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { useCallback, useEffect, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 

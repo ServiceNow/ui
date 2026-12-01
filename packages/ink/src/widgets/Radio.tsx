@@ -1,4 +1,4 @@
-import { hintOf, labelOf, type Option, optionsOf } from "@servicenow/nui-core";
+import { hintOf, labelOf, type Option, optionsOf } from "@servicenow/ui-sdk";
 import { Box, Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { fieldMarker } from "../components/FieldWrapper";

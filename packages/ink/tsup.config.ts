@@ -11,6 +11,6 @@ export default defineConfig({
 		"react/jsx-runtime",
 		"ink",
 		"ink-text-input",
-		"@servicenow/nui-core",
+		"@servicenow/ui-sdk",
 	],
 });

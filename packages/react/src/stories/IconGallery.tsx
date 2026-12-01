@@ -16,7 +16,7 @@ const ICON_SIZES = [16, 20, 24, 32, 48, 64] as const;
 const DEFAULT_SIZE_INDEX = 1; // 20px
 
 const importLine = (name: string) =>
-	`import { ${name} } from "@servicenow/nui-react/icons";`;
+	`import { ${name} } from "@servicenow/ui-react/icons";`;
 
 /** Searchable grid of every icon; a click copies its import line. */
 export function IconGallery() {

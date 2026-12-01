@@ -18,14 +18,14 @@
  * `require` throws `TypeError: Failed to resolve module specifier "…"`. That
  * is what a reader hits pasting a docs example into the editor, because the
  * files in `examples/` import deep entry points the way a consumer would —
- * `@servicenow/nui-react/Accordion`,
- * `@servicenow/nui-react/hooks/useGlideForm` — not the barrel. Those
+ * `@servicenow/ui-react/Accordion`,
+ * `@servicenow/ui-react/hooks/useGlideForm` — not the barrel. Those
  * keys are globbed off `src` below rather than listed, keyed the same way
  * `examples/tsconfig.json` maps them, so adding an entry point doesn't mean
  * remembering to edit this file too.
  */
 import * as RadixIcons from "@radix-ui/react-icons";
-import * as CoreComponents from "@servicenow/nui-core";
+import * as CoreComponents from "@servicenow/ui-sdk";
 import React, { useState } from "react";
 import * as ReactComponents from "../index";
 import * as cx from "../lib/cx";
@@ -51,7 +51,7 @@ const hookModules = import.meta.glob(
 /**
  * Re-keys globbed modules by the public specifier they're published under —
  * e.g. `../components/unstyled/Accordion.tsx` with a `../components/` prefix
- * becomes `@servicenow/nui-react/unstyled/Accordion`.
+ * becomes `@servicenow/ui-react/unstyled/Accordion`.
  */
 function bySpecifier(
 	modules: Record<string, unknown>,
@@ -59,7 +59,7 @@ function bySpecifier(
 ): ModuleMap {
 	return Object.fromEntries(
 		Object.entries(modules).map(([path, module]) => [
-			`@servicenow/nui-react/${path.slice(prefix.length).replace(/\.tsx?$/, "")}`,
+			`@servicenow/ui-react/${path.slice(prefix.length).replace(/\.tsx?$/, "")}`,
 			module as Record<string, unknown>,
 		]),
 	);
@@ -68,9 +68,9 @@ function bySpecifier(
 const subpathImports: ModuleMap = {
 	...bySpecifier(componentModules, "../components/"),
 	...bySpecifier(hookModules, "../"),
-	"@servicenow/nui-react/cx": { ...cx },
-	"@servicenow/nui-react/icons": { ...RadixIcons },
-	"@servicenow/nui-react/unstyled": { ...Unstyled },
+	"@servicenow/ui-react/cx": { ...cx },
+	"@servicenow/ui-react/icons": { ...RadixIcons },
+	"@servicenow/ui-react/unstyled": { ...Unstyled },
 };
 
 export function baseAvailableImports(): ModuleMap {
@@ -82,9 +82,9 @@ export function baseAvailableImports(): ModuleMap {
 		// `.createElement` etc. need to exist at the top level, not just
 		// nested under `default`.
 		react: { ...React, __esModule: true, default: React, useState },
-		"@servicenow/nui-react": { ...ReactComponents },
-		"@servicenow/nui-core": { ...CoreComponents },
-		// The examples import icons via `@servicenow/nui-react/icons` (above);
+		"@servicenow/ui-react": { ...ReactComponents },
+		"@servicenow/ui-sdk": { ...CoreComponents },
+		// The examples import icons via `@servicenow/ui-react/icons` (above);
 		// this keeps code that imports the underlying package directly working.
 		// The whole set, for the reason above — a missing key is a silent
 		// `undefined`, and pasted code can reach for any icon.

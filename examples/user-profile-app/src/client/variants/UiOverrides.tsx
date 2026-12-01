@@ -1,4 +1,4 @@
-import { NowField, NowForm } from "@servicenow/nui-react";
+import { NowField, NowForm } from "@servicenow/ui-react";
 
 /**
  * Variant 3 — table mode with per-field overrides.

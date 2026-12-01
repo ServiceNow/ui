@@ -35,7 +35,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react";
+import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -64,7 +64,7 @@ makeLiveEditStory(Horizontal, {
 	availableImports,
 	code: `
 import React from "react";
-import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react";
+import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -93,7 +93,7 @@ makeLiveEditStory(WithDisabledItem, {
 	availableImports,
 	code: `
 import React from "react";
-import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react";
+import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -122,7 +122,7 @@ makeLiveEditStory(DisabledGroup, {
 	availableImports,
 	code: `
 import React from "react";
-import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react";
+import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

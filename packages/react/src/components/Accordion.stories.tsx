@@ -59,7 +59,7 @@ import {
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -129,7 +129,7 @@ import {
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (

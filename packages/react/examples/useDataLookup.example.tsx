@@ -1,6 +1,6 @@
-import { useDataLookup } from "@servicenow/nui-react/hooks/useDataLookup";
-import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import { useDataLookup } from "@servicenow/ui-react/hooks/useDataLookup";
+import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
+import { NowForm } from "@servicenow/ui-react/NowForm";
 import { useState } from "react";
 
 /**

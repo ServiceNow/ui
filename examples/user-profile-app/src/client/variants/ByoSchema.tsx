@@ -1,4 +1,4 @@
-import { NowForm, type UISchema } from "@servicenow/nui-react";
+import { NowForm, type UISchema } from "@servicenow/ui-react";
 import { useState } from "react";
 
 /**

@@ -7,7 +7,7 @@ import {
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-} from "@servicenow/nui-react/HoverCard";
+} from "@servicenow/ui-react/HoverCard";
 ```
 
 ## When to use
@@ -27,12 +27,12 @@ the pointer leaves, which makes them hostile to buttons and inputs.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/HoverCard.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/HoverCard.example.tsx -->
 ```tsx
-import { Avatar } from "@servicenow/nui-react/Avatar";
+import { Avatar } from "@servicenow/ui-react/Avatar";
 import {
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-} from "@servicenow/nui-react/HoverCard";
+} from "@servicenow/ui-react/HoverCard";
 
 export default function Example() {
 	return (

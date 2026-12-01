@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * `toGlideWriteError` is the real implementation — the normalization it does is
  * part of what these tests assert.
  */
-vi.mock("@servicenow/nui-core", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
+vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/ui-sdk")>();
 	return { ...actual, saveRecord: vi.fn() };
 });
 
@@ -17,7 +17,7 @@ import {
 	GlideWriteFailure,
 	type SaveRecordResult,
 	saveRecord,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { useGlideSubmit } from "./useGlideSubmit";
 
 /** A clean save with nothing for the server to report. */

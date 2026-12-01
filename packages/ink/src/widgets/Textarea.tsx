@@ -1,4 +1,4 @@
-import { placeholderOf } from "@servicenow/nui-core";
+import { placeholderOf } from "@servicenow/ui-sdk";
 import { Box } from "ink";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";

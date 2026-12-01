@@ -1,14 +1,14 @@
-# `@servicenow/nui-core`
+# `@servicenow/ui-sdk`
 
-Adapter-neutral primitives for `@servicenow/nui`: JSON Schema widget resolution, schema helpers,
+Adapter-neutral primitives for `@servicenow/ui`: JSON Schema widget resolution, schema helpers,
 validation, and ServiceNow instance requests. The framework bindings
-[`@servicenow/nui-react`](../react/README.md) and [`@servicenow/nui-ink`](../ink/README.md) are built
+[`@servicenow/ui-react`](../react/README.md) and [`@servicenow/ui-ink`](../ink/README.md) are built
 on it.
 
 ## Install
 
 ```bash
-npm install @servicenow/nui-core
+npm install @servicenow/ui-sdk
 ```
 
 Most apps don't install this directly. Install it alongside a binding when you need to customize field

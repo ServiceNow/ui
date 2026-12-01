@@ -1,4 +1,3 @@
-import { saveRecord } from "@servicenow/nui-core";
 import {
 	Dialog,
 	DialogContent,
@@ -7,7 +6,8 @@ import {
 	NowForm,
 	type NowFormSubmitEvent,
 	useGlideForm,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
+import { saveRecord } from "@servicenow/ui-sdk";
 import { createIncident } from "../services/incidentApi";
 
 /**

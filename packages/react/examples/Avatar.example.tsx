@@ -1,5 +1,5 @@
-import { Avatar } from "@servicenow/nui-react/Avatar";
-import { PersonIcon } from "@servicenow/nui-react/icons";
+import { Avatar } from "@servicenow/ui-react/Avatar";
+import { PersonIcon } from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (

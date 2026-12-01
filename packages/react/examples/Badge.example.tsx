@@ -1,4 +1,4 @@
-import { Badge } from "@servicenow/nui-react/Badge";
+import { Badge } from "@servicenow/ui-react/Badge";
 
 export default function Example() {
 	return (

@@ -2,8 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/nui-core", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
+vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/ui-sdk")>();
 	return { ...actual, fetchChoiceData: vi.fn() };
 });
 
@@ -96,7 +96,7 @@ import {
 	fetchChoiceData,
 	type Option,
 	type WidgetContext,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { FormContext, type FormContextValue } from "../components/FormContext";
 import { selectWidget } from "./Select";
 

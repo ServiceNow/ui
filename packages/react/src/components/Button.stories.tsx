@@ -26,7 +26,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Button>Click me</Button>;
@@ -42,7 +42,7 @@ makeLiveEditStory(Secondary, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Button variant="secondary">Secondary</Button>;
@@ -58,7 +58,7 @@ makeLiveEditStory(Negative, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Button variant="negative">Delete</Button>;
@@ -74,7 +74,7 @@ makeLiveEditStory(Small, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Button size="sm">Small button</Button>;
@@ -90,7 +90,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Button disabled>Can't click me</Button>;
@@ -111,7 +111,7 @@ makeLiveEditStory(WithIcons, {
 	code: `
 import React from "react";
 import { ChevronRightIcon, PlusIcon } from "@radix-ui/react-icons";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -142,7 +142,7 @@ makeLiveEditStory(Sizes, {
 	availableImports,
 	code: `
 import React from "react";
-import { Button } from "@servicenow/nui-react";
+import { Button } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

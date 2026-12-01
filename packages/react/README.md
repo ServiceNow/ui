@@ -1,4 +1,4 @@
-# `@servicenow/nui-react`
+# `@servicenow/ui-react`
 
 React components for schema-driven ServiceNow table forms — plus the design-system
 primitives they're built from.
@@ -6,7 +6,7 @@ primitives they're built from.
 ## Install
 
 ```bash
-npm install @servicenow/nui-react
+npm install @servicenow/ui-react
 ```
 
 Requires React 19.
@@ -16,7 +16,7 @@ Requires React 19.
 The shortest path: the form fetches the schema and the record, and saves on submit.
 
 ```tsx
-import { NowForm } from "@servicenow/nui-react";
+import { NowForm } from "@servicenow/ui-react";
 
 <NowForm table="incident" sysId={sysId} />;
 ```
@@ -24,10 +24,10 @@ import { NowForm } from "@servicenow/nui-react";
 Styles come with the component. Importing from the package entry (or from a
 component's subpath) pulls in that component's CSS as a side effect.
 
-Every module except `@servicenow/nui-react/cx` is marked `"use client"`, so the
+Every module except `@servicenow/ui-react/cx` is marked `"use client"`, so the
 components can be rendered from React Server Components (for example, a Next.js App
 Router page). Server code that calls a schema helper such as `labelOf` should import it
-from `@servicenow/nui-core`, not from this package.
+from `@servicenow/ui-sdk`, not from this package.
 
 A `NowForm` with `NowField` children must be created inside a client component. Created
 directly in a server component, the form doesn't recognize its `NowField` children: a
@@ -52,21 +52,21 @@ has a page of its own — see the [index](./docs/README.md).
 Components are individually importable, so you only pay for what you render:
 
 ```ts
-import { Button } from "@servicenow/nui-react/Button";
-import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
+import { Button } from "@servicenow/ui-react/Button";
+import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
 ```
 
 Prefer these subpath imports in apps that care about bundle size. The package entry
-(`@servicenow/nui-react`) is a single module that pulls in every component and all of
+(`@servicenow/ui-react`) is a single module that pulls in every component and all of
 their CSS, whichever ones you use.
 
 Each entry point carries its own copy of the React contexts that connect components.
 Import a provider and everything that reads it from the same entry: the package entry,
-or `@servicenow/nui-react/unstyled`.
+or `@servicenow/ui-react/unstyled`.
 
 - `NowInstanceProvider` and the `NowForm`, `NowList` and hooks under it. A `NowList`
-  imported from `@servicenow/nui-react/NowList` under a provider from
-  `@servicenow/nui-react` ignores the provider and uses the same-origin defaults.
+  imported from `@servicenow/ui-react/NowList` under a provider from
+  `@servicenow/ui-react` ignores the provider and uses the same-origin defaults.
 - `NowForm` and the `FieldWrapper`, `Input`, `Select`, `Textarea`, `Typeahead` or
   `useFieldA11y` a custom widget uses. Imported from their own subpaths, they lose the
   field's wiring: the label has no `for`, and the control has no `id`,
@@ -75,7 +75,7 @@ or `@servicenow/nui-react/unstyled`.
 Every component also has an unstyled twin, for apps that bring their own CSS:
 
 ```ts
-import { Button } from "@servicenow/nui-react/unstyled/Button";
+import { Button } from "@servicenow/ui-react/unstyled/Button";
 ```
 
 ## Contributing to the docs

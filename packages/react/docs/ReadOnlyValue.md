@@ -3,7 +3,7 @@
 A resolved field value shown in the shape of an input, but not editable.
 
 ```ts
-import { ReadOnlyValue } from "@servicenow/nui-react/ReadOnlyValue";
+import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
 ```
 
 ## When to use
@@ -24,8 +24,8 @@ the input chrome entirely, which reads better than a screen full of grey boxes.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/ReadOnlyValue.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/ReadOnlyValue.example.tsx -->
 ```tsx
-import { Field } from "@servicenow/nui-react/Input";
-import { ReadOnlyValue } from "@servicenow/nui-react/ReadOnlyValue";
+import { Field } from "@servicenow/ui-react/Input";
+import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
 
 export default function Example() {
 	return (

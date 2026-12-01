@@ -30,7 +30,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Slider defaultValue={[50]} />;
@@ -50,7 +50,7 @@ makeLiveEditStory(Range, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 // One thumb is rendered per value in the array, so two values make a range.
 export default function Story() {
@@ -71,7 +71,7 @@ makeLiveEditStory(Labelled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 // \`label\` renders above the track and names the thumb. Without a name the
 // thumb falls back to "Value 1", which says nothing about what the value means.
@@ -98,7 +98,7 @@ makeLiveEditStory(LabelledRange, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 // One name can't tell two thumbs apart: \`label\` names the range as a whole,
 // and thumbLabels names each end.
@@ -126,7 +126,7 @@ makeLiveEditStory(Stepped, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Slider defaultValue={[5]} min={0} max={10} step={1} />;
@@ -146,7 +146,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Slider defaultValue={[30]} disabled />;
@@ -166,7 +166,7 @@ makeLiveEditStory(Vertical, {
 	availableImports,
 	code: `
 import React from "react";
-import { Slider } from "@servicenow/nui-react";
+import { Slider } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Slider defaultValue={[40]} orientation="vertical" />;

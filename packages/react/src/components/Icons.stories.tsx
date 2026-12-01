@@ -3,7 +3,7 @@ import { IconGallery } from "../stories/IconGallery";
 
 /**
  * The icon set the components use themselves, re-exported from
- * `@servicenow/nui-react/icons`. Search by name, then click an icon to copy
+ * `@servicenow/ui-react/icons`. Search by name, then click an icon to copy
  * its import line.
  *
  * A single story rather than an MDX page, so the toolbar (theme, density,

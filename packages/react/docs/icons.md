@@ -3,7 +3,7 @@
 The icon set the components use themselves, re-exported.
 
 ```ts
-import { PlusIcon } from "@servicenow/nui-react/icons";
+import { PlusIcon } from "@servicenow/ui-react/icons";
 ```
 
 ## When to use
@@ -20,12 +20,12 @@ while your package manager happens to hoist it.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/icons.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/icons.example.tsx -->
 ```tsx
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	ExclamationTriangleIcon,
 	MagnifyingGlassIcon,
 	PlusIcon,
-} from "@servicenow/nui-react/icons";
+} from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (

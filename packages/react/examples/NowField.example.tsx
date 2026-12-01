@@ -1,6 +1,6 @@
-import { Badge } from "@servicenow/nui-react/Badge";
-import { NowField } from "@servicenow/nui-react/NowField";
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import { Badge } from "@servicenow/ui-react/Badge";
+import { NowField } from "@servicenow/ui-react/NowField";
+import { NowForm } from "@servicenow/ui-react/NowForm";
 
 export default function Example() {
 	return (

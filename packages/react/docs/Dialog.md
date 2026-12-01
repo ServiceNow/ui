@@ -11,7 +11,7 @@ import {
 	DialogFooter,
 	DialogTitle,
 	DialogTrigger,
-} from "@servicenow/nui-react/Dialog";
+} from "@servicenow/ui-react/Dialog";
 ```
 
 ## When to use
@@ -35,7 +35,7 @@ route is kinder than a modal.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Dialog.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Dialog.example.tsx -->
 ```tsx
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Dialog,
 	DialogClose,
@@ -44,8 +44,8 @@ import {
 	DialogFooter,
 	DialogTitle,
 	DialogTrigger,
-} from "@servicenow/nui-react/Dialog";
-import { Field, Input } from "@servicenow/nui-react/Input";
+} from "@servicenow/ui-react/Dialog";
+import { Field, Input } from "@servicenow/ui-react/Input";
 
 export default function Example() {
 	return (

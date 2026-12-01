@@ -1,4 +1,4 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
+import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";

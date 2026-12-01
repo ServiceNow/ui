@@ -101,7 +101,7 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 import React from "react";
 import { useMeasuredHeightVar } from "./use-measured-height-var";
 
@@ -161,10 +161,10 @@ export function Showcase() {
 		<TooltipProvider delayDuration={150}>
 			<main className="showcase">
 				<header className="showcase__header">
-					<p className="showcase__eyebrow">@servicenow/nui-react</p>
+					<p className="showcase__eyebrow">@servicenow/ui-react</p>
 					<h1 className="showcase__title">Component showcase</h1>
 					<p className="showcase__subtitle">
-						Every primitive exported by <code>@servicenow/nui-react</code>,
+						Every primitive exported by <code>@servicenow/ui-react</code>,
 						styled with the <code>--ds-*</code> design tokens delivered by your
 						instance theme.
 					</p>

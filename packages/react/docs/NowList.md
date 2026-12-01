@@ -3,7 +3,7 @@
 A record list styled like the ServiceNow Workspace list.
 
 ```ts
-import { NowList } from "@servicenow/nui-react/NowList";
+import { NowList } from "@servicenow/ui-react/NowList";
 ```
 
 ## When to use
@@ -22,8 +22,8 @@ be passed. This mirrors [NowForm](./NowForm.md)'s two modes.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowList.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/NowList.example.tsx -->
 ```tsx
-import { Badge } from "@servicenow/nui-react/Badge";
-import { NowList } from "@servicenow/nui-react/NowList";
+import { Badge } from "@servicenow/ui-react/Badge";
+import { NowList } from "@servicenow/ui-react/NowList";
 
 export default function Example() {
 	return (
@@ -111,7 +111,7 @@ Also accepts every prop of `NowListCommonProps`.
 | `onError` | `(event: ListErrorEvent) => void` | No | - | Called when a load fails, with the raw failure for logging or your own messaging. The list shows its own banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. With no handler attached, the failure is logged to the console so it isn't lost. |
 | `paginated` | `boolean` | No | `true` | Show the pager footer + page through results. |
 | `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. |
-| `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). By default NowList persists the selection (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself — `columns` then stays in control, so apply the new selection there if you want it to render. `fetchAvailableColumns` from `@servicenow/nui-core` fetches the same field list, for building a custom picker. |
+| `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). By default NowList persists the selection (`saveListColumns` — PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself — `columns` then stays in control, so apply the new selection there if you want it to render. `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the same field list, for building a custom picker. |
 
 ### `NowListDataProps`
 
@@ -246,7 +246,7 @@ All four exist in both modes; the difference is only where the work happens.
 
 Table mode only. The toolbar's gear icon opens "Edit columns", an
 Available/Selected transfer list — every field on the table (fetched via
-`fetchAvailableColumns` from `@servicenow/nui-core`) on the left, the
+`fetchAvailableColumns` from `@servicenow/ui-sdk`) on the left, the
 columns currently shown on the right. The search box above filters both lists
 at once, with a clear button once it has text. Click (Ctrl/Cmd- or
 Shift-click for multiple) an item and use the `>`/`<` buttons to move it
@@ -308,7 +308,7 @@ with its page, sort and filters intact.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/NowListRowActions.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/NowListRowActions.example.tsx -->
 ```tsx
-import type { ListRecord, NowListCellContext } from "@servicenow/nui-react";
+import type { ListRecord, NowListCellContext } from "@servicenow/ui-react";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -318,10 +318,10 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@servicenow/nui-react/AlertDialog";
-import { Button } from "@servicenow/nui-react/Button";
-import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
-import { NowList } from "@servicenow/nui-react/NowList";
+} from "@servicenow/ui-react/AlertDialog";
+import { Button } from "@servicenow/ui-react/Button";
+import { useGlideDelete } from "@servicenow/ui-react/hooks/useGlideDelete";
+import { NowList } from "@servicenow/ui-react/NowList";
 
 function RowActions({
 	record,

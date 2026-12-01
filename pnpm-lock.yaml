@@ -134,7 +134,7 @@ importers:
       '@radix-ui/react-icons':
         specifier: 'catalog:'
         version: 1.3.2(react@19.2.7)
-      '@servicenow/nui-react':
+      '@servicenow/ui-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -162,12 +162,12 @@ importers:
 
   examples/incident-manager-app:
     dependencies:
-      '@servicenow/nui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/nui-react':
+      '@servicenow/ui-react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@servicenow/ui-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       react:
         specifier: 'catalog:'
         version: 19.2.7
@@ -193,12 +193,12 @@ importers:
 
   examples/list-form-app:
     dependencies:
-      '@servicenow/nui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/nui-react':
+      '@servicenow/ui-react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@servicenow/ui-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       react:
         specifier: 'catalog:'
         version: 19.2.7
@@ -227,7 +227,7 @@ importers:
 
   examples/user-profile-app:
     dependencies:
-      '@servicenow/nui-react':
+      '@servicenow/ui-react':
         specifier: workspace:*
         version: link:../../packages/react
       react:
@@ -255,15 +255,15 @@ importers:
 
   examples/user-profile-cli:
     dependencies:
-      '@servicenow/nui-core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@servicenow/nui-ink':
-        specifier: workspace:*
-        version: link:../../packages/ink
       '@servicenow/sdk-cli':
         specifier: 'catalog:'
         version: 4.14.2(@types/node@20.19.41)(ajv-formats-draft2019@1.6.1(ajv@8.20.0))(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)
+      '@servicenow/ui-ink':
+        specifier: workspace:*
+        version: link:../../packages/ink
+      '@servicenow/ui-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       ink:
         specifier: 'catalog:'
         version: 7.0.5(@types/react@19.2.17)(react@19.2.7)
@@ -284,48 +284,11 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
-  packages/core:
-    dependencies:
-      '@types/json-schema':
-        specifier: 'catalog:'
-        version: 7.0.15
-      sn-http-request:
-        specifier: 'catalog:'
-        version: 24.0.3
-      string-strip-html:
-        specifier: 'catalog:'
-        version: 13.6.1
-    devDependencies:
-      '@vitest/coverage-istanbul':
-        specifier: 4.1.9
-        version: 4.1.9(vitest@4.1.9)
-      jsdom:
-        specifier: 29.1.1
-        version: 29.1.1
-      markdown-autodocs:
-        specifier: 'catalog:'
-        version: 1.0.133(encoding@0.1.13)
-      tsup:
-        specifier: 'catalog:'
-        version: 8.5.1(@swc/core@1.15.43)(postcss@8.5.15)(tsx@4.23.9)(typescript@6.0.3)(yaml@2.9.0)
-      tsx:
-        specifier: 'catalog:'
-        version: 4.23.9
-      typedoc:
-        specifier: 'catalog:'
-        version: 0.28.20(typescript@6.0.3)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vitest:
-        specifier: 4.1.9
-        version: 4.1.9(@types/node@20.19.41)(@vitest/browser-playwright@4.1.9)(@vitest/coverage-istanbul@4.1.9)(@vitest/coverage-v8@4.1.9)(jsdom@29.1.1)(vite@8.1.0(@types/node@20.19.41)(esbuild@0.28.1)(sass@1.101.0)(tsx@4.23.9)(yaml@2.9.0))
-
   packages/ink:
     dependencies:
-      '@servicenow/nui-core':
+      '@servicenow/ui-sdk':
         specifier: workspace:^
-        version: link:../core
+        version: link:../sdk
       '@types/json-schema':
         specifier: 'catalog:'
         version: 7.0.15
@@ -414,9 +377,9 @@ importers:
       '@radix-ui/react-tooltip':
         specifier: 1.2.9
         version: 1.2.9(@types/react-dom@19.2.3(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@servicenow/nui-core':
+      '@servicenow/ui-sdk':
         specifier: workspace:^
-        version: link:../core
+        version: link:../sdk
       '@types/json-schema':
         specifier: 'catalog:'
         version: 7.0.15
@@ -495,6 +458,43 @@ importers:
         version: 8.1.0(@types/node@20.19.41)(esbuild@0.28.1)(sass@1.101.0)(tsx@4.23.9)(yaml@2.9.0)
       vitest:
         specifier: 'catalog:'
+        version: 4.1.9(@types/node@20.19.41)(@vitest/browser-playwright@4.1.9)(@vitest/coverage-istanbul@4.1.9)(@vitest/coverage-v8@4.1.9)(jsdom@29.1.1)(vite@8.1.0(@types/node@20.19.41)(esbuild@0.28.1)(sass@1.101.0)(tsx@4.23.9)(yaml@2.9.0))
+
+  packages/sdk:
+    dependencies:
+      '@types/json-schema':
+        specifier: 'catalog:'
+        version: 7.0.15
+      sn-http-request:
+        specifier: 'catalog:'
+        version: 24.0.3
+      string-strip-html:
+        specifier: 'catalog:'
+        version: 13.6.1
+    devDependencies:
+      '@vitest/coverage-istanbul':
+        specifier: 4.1.9
+        version: 4.1.9(vitest@4.1.9)
+      jsdom:
+        specifier: 29.1.1
+        version: 29.1.1
+      markdown-autodocs:
+        specifier: 'catalog:'
+        version: 1.0.133(encoding@0.1.13)
+      tsup:
+        specifier: 'catalog:'
+        version: 8.5.1(@swc/core@1.15.43)(postcss@8.5.15)(tsx@4.23.9)(typescript@6.0.3)(yaml@2.9.0)
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.9
+      typedoc:
+        specifier: 'catalog:'
+        version: 0.28.20(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 4.1.9
         version: 4.1.9(@types/node@20.19.41)(@vitest/browser-playwright@4.1.9)(@vitest/coverage-istanbul@4.1.9)(@vitest/coverage-v8@4.1.9)(jsdom@29.1.1)(vite@8.1.0(@types/node@20.19.41)(esbuild@0.28.1)(sass@1.101.0)(tsx@4.23.9)(yaml@2.9.0))
 
 packages:

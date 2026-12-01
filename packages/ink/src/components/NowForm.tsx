@@ -28,8 +28,8 @@
  * navigation. Other keys are left alone for a host app to use.
  */
 
-import type { UIOptions } from "@servicenow/nui-core";
-import { optionsOf, type UISchema, walkSchema } from "@servicenow/nui-core";
+import type { UIOptions } from "@servicenow/ui-sdk";
+import { optionsOf, type UISchema, walkSchema } from "@servicenow/ui-sdk";
 import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import {

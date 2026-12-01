@@ -3,17 +3,17 @@
 	"compilerOptions": {
 		"jsx": "react-jsx",
 		// The examples are what consumers write, so they resolve
-		// `@servicenow/nui-react/*` — mapped here onto `src` so they
+		// `@servicenow/ui-react/*` — mapped here onto `src` so they
 		// typecheck against the working tree instead of the last build. The map
 		// mirrors the entry points in `tsup.config.ts`; longest prefix wins.
 		"paths": {
-			"@servicenow/nui-react": ["../src/index.ts"],
-			"@servicenow/nui-react/unstyled": ["../src/unstyled.ts"],
-			"@servicenow/nui-react/unstyled/*": ["../src/components/unstyled/*"],
-			"@servicenow/nui-react/hooks/*": ["../src/hooks/*"],
-			"@servicenow/nui-react/cx": ["../src/lib/cx.ts"],
-			"@servicenow/nui-react/icons": ["../src/icons.ts"],
-			"@servicenow/nui-react/*": ["../src/components/*"]
+			"@servicenow/ui-react": ["../src/index.ts"],
+			"@servicenow/ui-react/unstyled": ["../src/unstyled.ts"],
+			"@servicenow/ui-react/unstyled/*": ["../src/components/unstyled/*"],
+			"@servicenow/ui-react/hooks/*": ["../src/hooks/*"],
+			"@servicenow/ui-react/cx": ["../src/lib/cx.ts"],
+			"@servicenow/ui-react/icons": ["../src/icons.ts"],
+			"@servicenow/ui-react/*": ["../src/components/*"]
 		}
 	},
 	"include": ["**/*.tsx", "../src/css.d.ts"]

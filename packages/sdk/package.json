@@ -1,14 +1,14 @@
 {
-	"name": "@servicenow/nui-core",
+	"name": "@servicenow/ui-sdk",
 	"version": "0.0.2",
-	"description": "Adapter-neutral primitives for @servicenow/nui — JSON Schema widget resolution, helpers, and walker.",
+	"description": "Adapter-neutral primitives for @servicenow/ui — JSON Schema widget resolution, helpers, and walker.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/ServiceNow/ui.git",
-		"directory": "packages/core"
+		"directory": "packages/sdk"
 	},
-	"homepage": "https://github.com/ServiceNow/ui/tree/master/packages/core#readme",
+	"homepage": "https://github.com/ServiceNow/ui/tree/master/packages/sdk#readme",
 	"bugs": {
 		"url": "https://github.com/ServiceNow/ui/issues"
 	},

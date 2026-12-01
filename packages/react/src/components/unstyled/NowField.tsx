@@ -13,7 +13,7 @@
  *   4. JSON Schema defaults
  */
 
-import type { UIOptions, WidgetContext } from "@servicenow/nui-core";
+import type { UIOptions, WidgetContext } from "@servicenow/ui-sdk";
 import type { ReactNode } from "react";
 
 /**
@@ -83,4 +83,4 @@ export function NowField(_props: NowFieldProps): ReactNode {
 
 // Each dist entry bundles its own NowField copy, so NowForm matches on this
 // registered symbol rather than on function identity.
-Object.assign(NowField, { [Symbol.for("nui-react.NowField")]: true });
+Object.assign(NowField, { [Symbol.for("ui-react.NowField")]: true });

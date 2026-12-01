@@ -8,7 +8,7 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/nui-react/Tooltip";
+} from "@servicenow/ui-react/Tooltip";
 ```
 
 ## When to use
@@ -26,14 +26,14 @@ can't be interacted with — so nothing essential belongs in one. Use a
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Tooltip.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Tooltip.example.tsx -->
 ```tsx
-import { Button } from "@servicenow/nui-react/Button";
-import { InfoCircledIcon } from "@servicenow/nui-react/icons";
+import { Button } from "@servicenow/ui-react/Button";
+import { InfoCircledIcon } from "@servicenow/ui-react/icons";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/nui-react/Tooltip";
+} from "@servicenow/ui-react/Tooltip";
 
 export default function Example() {
 	return (

@@ -3,7 +3,7 @@
 A draggable track for picking a number, or a range.
 
 ```ts
-import { Slider } from "@servicenow/nui-react/Slider";
+import { Slider } from "@servicenow/ui-react/Slider";
 ```
 
 ## When to use
@@ -20,7 +20,7 @@ be usable is usually the wrong control.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Slider.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Slider.example.tsx -->
 ```tsx
-import { Slider } from "@servicenow/nui-react/Slider";
+import { Slider } from "@servicenow/ui-react/Slider";
 import { useState } from "react";
 
 export default function Example() {

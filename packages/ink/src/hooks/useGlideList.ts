@@ -32,7 +32,7 @@ import {
 	type ListRecord,
 	type LoadGlideListOptions,
 	loadGlideList,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { useEffect, useState } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 

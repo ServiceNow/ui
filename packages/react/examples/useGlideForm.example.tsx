@@ -1,5 +1,5 @@
-import { useGlideForm } from "@servicenow/nui-react/hooks/useGlideForm";
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
+import { NowForm } from "@servicenow/ui-react/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 

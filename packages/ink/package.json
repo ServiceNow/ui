@@ -1,5 +1,5 @@
 {
-	"name": "@servicenow/nui-ink",
+	"name": "@servicenow/ui-ink",
 	"version": "0.0.2",
 	"description": "Ink (terminal) components for schema-driven ServiceNow table forms.",
 	"license": "MIT",
@@ -33,7 +33,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@servicenow/nui-core": "workspace:^",
+		"@servicenow/ui-sdk": "workspace:^",
 		"@types/json-schema": "catalog:",
 		"ink-text-input": "6.0.0"
 	},
