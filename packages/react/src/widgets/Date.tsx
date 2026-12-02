@@ -1,4 +1,4 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/nui-core";
+import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";

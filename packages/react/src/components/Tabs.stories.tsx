@@ -44,7 +44,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -95,7 +95,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -142,7 +142,7 @@ makeLiveEditStory(Sizes, {
 	availableImports,
 	code: `
 import React from "react";
-import { Tabs, TabsList, TabsTrigger } from "@servicenow/nui-react";
+import { Tabs, TabsList, TabsTrigger } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

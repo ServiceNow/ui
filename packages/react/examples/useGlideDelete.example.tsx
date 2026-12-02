@@ -7,9 +7,9 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 	AlertDialogTrigger,
-} from "@servicenow/nui-react/AlertDialog";
-import { Button } from "@servicenow/nui-react/Button";
-import { useGlideDelete } from "@servicenow/nui-react/hooks/useGlideDelete";
+} from "@servicenow/ui-react/AlertDialog";
+import { Button } from "@servicenow/ui-react/Button";
+import { useGlideDelete } from "@servicenow/ui-react/hooks/useGlideDelete";
 
 export default function Example({
 	sysId,

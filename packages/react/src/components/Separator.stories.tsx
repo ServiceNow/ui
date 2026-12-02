@@ -29,7 +29,7 @@ makeLiveEditStory(Horizontal, {
 	availableImports,
 	code: `
 import React from "react";
-import { Separator } from "@servicenow/nui-react";
+import { Separator } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -59,7 +59,7 @@ makeLiveEditStory(Vertical, {
 	availableImports,
 	code: `
 import React from "react";
-import { Separator } from "@servicenow/nui-react";
+import { Separator } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -91,7 +91,7 @@ makeLiveEditStory(Decorative, {
 	availableImports,
 	code: `
 import React from "react";
-import { Separator } from "@servicenow/nui-react";
+import { Separator } from "@servicenow/ui-react";
 
 // decorative removes the separator from the accessibility tree — use it when
 // the surrounding markup already conveys the grouping.

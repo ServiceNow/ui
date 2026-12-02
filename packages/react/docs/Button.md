@@ -3,7 +3,7 @@
 A clickable action, with variants for how much weight it should carry.
 
 ```ts
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 ```
 
 ## When to use
@@ -20,8 +20,8 @@ and screen-reader users, who expect Enter on a link and Space on a button.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Button.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Button.example.tsx -->
 ```tsx
-import { Button } from "@servicenow/nui-react/Button";
-import { PlusIcon, TrashIcon } from "@servicenow/nui-react/icons";
+import { Button } from "@servicenow/ui-react/Button";
+import { PlusIcon, TrashIcon } from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (

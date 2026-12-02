@@ -11,13 +11,8 @@
  * control) rather than inline subtext, matching the platform form.
  */
 
-import type { UIOptions, WidgetContext } from "@servicenow/nui-core";
-import {
-	hintOf,
-	isDisplayMode,
-	isEditable,
-	labelOf,
-} from "@servicenow/nui-core";
+import type { UIOptions, WidgetContext } from "@servicenow/ui-sdk";
+import { hintOf, isDisplayMode, isEditable, labelOf } from "@servicenow/ui-sdk";
 import {
 	type CSSProperties,
 	createContext,

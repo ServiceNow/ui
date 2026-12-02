@@ -1,4 +1,4 @@
-# `@servicenow/nui-react` docs
+# `@servicenow/ui-react` docs
 
 One page per component, hook, and utility. Each has a worked example that is
 typechecked against the source, a props table generated from it, and notes on when
@@ -84,8 +84,8 @@ things yourself.
 Every component is importable two ways:
 
 ```ts
-import { Button } from "@servicenow/nui-react/Button"; // with CSS
-import { Button } from "@servicenow/nui-react/unstyled/Button"; // without
+import { Button } from "@servicenow/ui-react/Button"; // with CSS
+import { Button } from "@servicenow/ui-react/unstyled/Button"; // without
 ```
 
 The styled entry adds a CSS side-effect import; the unstyled one is the same
@@ -101,12 +101,12 @@ the Horizon 2.0 light theme and don't read the host's theme variables; set a
 that uses no styled component can import them directly:
 
 ```ts
-import "@servicenow/nui-react/tokens.css";
+import "@servicenow/ui-react/tokens.css";
 ```
 
 ## Overriding styles
 
-All library CSS is in the `nui` cascade layer, and CSS outside any layer beats
+All library CSS is in the `ui` cascade layer, and CSS outside any layer beats
 layered CSS whatever its specificity. So a single class in your own stylesheet
 overrides a component — no chained `.ds-*` selectors or `!important`:
 
@@ -135,10 +135,10 @@ Two consequences of the layer:
   `button { all: unset }` strips the components' spacing and borders. Scope
   resets to your own markup, or put them in a layer.
 - If your app uses layers itself (e.g. Tailwind), the layer declared last wins.
-  Declare `base` (resets) before `nui` so resets don't strip the library's
+  Declare `base` (resets) before `ui` so resets don't strip the library's
   styles, and leave `components` and `utilities` after it so your overrides
   still win. Declare the order once, at the top of your first stylesheet:
-  `@layer base, nui, components, utilities;`.
+  `@layer base, ui, components, utilities;`.
 
 ## Regenerating
 

@@ -1,4 +1,4 @@
-import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react/RadioGroup";
+import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react/RadioGroup";
 import { useState } from "react";
 
 export default function Example() {

@@ -6,7 +6,7 @@ UiPage({
 	$id: Now.ID["component-showcase-page"],
 	endpoint: "x_snc_nsu_show_now.do",
 	description:
-		"Showcase of every @servicenow/nui-react primitive on a single page.",
+		"Showcase of every @servicenow/ui-react primitive on a single page.",
 	category: "general",
 	html: showcasePage,
 	direct: true,

@@ -22,7 +22,7 @@ import {
 	type LoadGlideFormOptions,
 	type LoadGlideFormResult,
 	loadGlideForm,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 

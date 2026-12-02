@@ -1,5 +1,5 @@
-import { NowField } from "@servicenow/nui-react/NowField";
-import { NowForm } from "@servicenow/nui-react/NowForm";
+import { NowField } from "@servicenow/ui-react/NowField";
+import { NowForm } from "@servicenow/ui-react/NowForm";
 
 export default function Example() {
 	return (

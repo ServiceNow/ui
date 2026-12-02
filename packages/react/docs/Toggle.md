@@ -7,7 +7,7 @@ import {
 	Toggle,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/nui-react/Toggle";
+} from "@servicenow/ui-react/Toggle";
 ```
 
 ## When to use
@@ -34,12 +34,12 @@ import {
 	FontBoldIcon,
 	FontItalicIcon,
 	ListBulletIcon,
-} from "@servicenow/nui-react/icons";
+} from "@servicenow/ui-react/icons";
 import {
 	Toggle,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/nui-react/Toggle";
+} from "@servicenow/ui-react/Toggle";
 import { useState } from "react";
 
 export default function Example() {

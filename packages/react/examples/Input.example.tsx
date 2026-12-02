@@ -1,5 +1,5 @@
-import { Field, Input } from "@servicenow/nui-react/Input";
-import { MagnifyingGlassIcon } from "@servicenow/nui-react/icons";
+import { Field, Input } from "@servicenow/ui-react/Input";
+import { MagnifyingGlassIcon } from "@servicenow/ui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

@@ -83,7 +83,7 @@ import {
 	type ListRecord,
 	recordMatchesFilters,
 	saveListColumns,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
 import { cx } from "../../lib/cx";
@@ -345,7 +345,7 @@ export type NowListTableProps = NowListCommonProps & {
 	 * persistence yourself — `columns` then stays in control, so apply the new
 	 * selection there if you want it to render.
 	 *
-	 * `fetchAvailableColumns` from `@servicenow/nui-core` fetches the
+	 * `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the
 	 * same field list, for building a custom picker.
 	 */
 	onColumnsChange?: (
@@ -540,7 +540,7 @@ function GlideBackedList(props: NowListTableProps) {
 		if (reportedError.current === error) return;
 		reportedError.current = error;
 		if (!onError) {
-			console.error(`[nui-react] NowList failed to load ${table}: ${error}`);
+			console.error(`[ui-react] NowList failed to load ${table}: ${error}`);
 			return;
 		}
 		let suppressed = false;

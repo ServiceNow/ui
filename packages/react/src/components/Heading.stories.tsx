@@ -23,7 +23,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Heading } from "@servicenow/nui-react";
+import { Heading } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Heading>Page title</Heading>;
@@ -48,7 +48,7 @@ makeLiveEditStory(AllLevels, {
 	availableImports,
 	code: `
 import React from "react";
-import { Heading } from "@servicenow/nui-react";
+import { Heading } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

@@ -3,8 +3,8 @@
  * `WidgetKind` to the component that renders it.
  */
 
-import type { UIOptions, WidgetKind } from "@servicenow/nui-core";
-import { widgetKindOf } from "@servicenow/nui-core";
+import type { UIOptions, WidgetKind } from "@servicenow/ui-sdk";
+import { widgetKindOf } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
 import type { ReactWidget } from "../widget-types";
 import { booleanWidget } from "./Boolean";

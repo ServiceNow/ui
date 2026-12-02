@@ -18,11 +18,14 @@ Pass custom widgets to `<NowForm>` through `widgetMap`:
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/widgets.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/widgets.example.tsx -->
 ```tsx
-import { optionsOf } from "@servicenow/nui-core";
-import type { ReactWidget } from "@servicenow/nui-react";
-import { FieldWrapper } from "@servicenow/nui-react/FieldWrapper";
-import { NowForm } from "@servicenow/nui-react/NowForm";
-import { ToggleGroup, ToggleGroupItem } from "@servicenow/nui-react/Toggle";
+import {
+	FieldWrapper,
+	NowForm,
+	type ReactWidget,
+	ToggleGroup,
+	ToggleGroupItem,
+} from "@servicenow/ui-react";
+import { optionsOf } from "@servicenow/ui-sdk";
 
 // Render choice fields marked `ui:widget: "segmented"` as a toggle group
 // instead of a select.
@@ -115,6 +118,6 @@ const myText: ReactWidget = (ctx) => (
 
 `WidgetContext` gives you `name`, `schema`, `ui`, `value`, `setValue`,
 `displayValue`, `required`, `errors`, and `setOptions`. The helpers in
-`@servicenow/nui-core` — `labelOf`, `hintOf`, `optionsOf`, `isReadOnly`,
+`@servicenow/ui-sdk` — `labelOf`, `hintOf`, `optionsOf`, `isReadOnly`,
 `isDisabled`, `isDisplayMode`, `placeholderOf` — read the schema and UI options so
 you don't have to know their precedence rules.

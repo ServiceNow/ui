@@ -81,13 +81,13 @@ describe("built CSS wiring", () => {
 
 	it.each(
 		files.filter((f) => f.endsWith(".css")),
-	)("%s has no rules outside @layer nui", (file) => {
+	)("%s has no rules outside @layer ui", (file) => {
 		const outside = postcss
 			.parse(read(file))
 			.nodes.filter(
 				(n) =>
 					n.type !== "comment" &&
-					!(n.type === "atrule" && n.name === "layer" && n.params === "nui"),
+					!(n.type === "atrule" && n.name === "layer" && n.params === "ui"),
 			)
 			.map((n) => n.toString().slice(0, 60));
 		expect(outside).toEqual([]);

@@ -1,16 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/nui-core", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@servicenow/nui-core")>();
+vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/ui-sdk")>();
 	return {
 		...actual,
 		loadGlideList: vi.fn(),
 	};
 });
 
-import type { ListRecord } from "@servicenow/nui-core";
-import { loadGlideList } from "@servicenow/nui-core";
+import type { ListRecord } from "@servicenow/ui-sdk";
+import { loadGlideList } from "@servicenow/ui-sdk";
 import { useGlideList } from "./useGlideList";
 
 function makeRecord(sysId: string): ListRecord {

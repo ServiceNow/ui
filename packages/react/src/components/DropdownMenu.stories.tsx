@@ -67,7 +67,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -133,7 +133,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSeparator,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -204,7 +204,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   Button,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (

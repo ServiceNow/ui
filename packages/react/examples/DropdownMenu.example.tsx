@@ -1,4 +1,4 @@
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -9,8 +9,8 @@ import {
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "@servicenow/nui-react/DropdownMenu";
-import { DotsHorizontalIcon } from "@servicenow/nui-react/icons";
+} from "@servicenow/ui-react/DropdownMenu";
+import { DotsHorizontalIcon } from "@servicenow/ui-react/icons";
 import { useState } from "react";
 
 export default function Example() {

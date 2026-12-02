@@ -56,7 +56,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -111,7 +111,7 @@ import {
   SelectLabel,
   SelectItem,
   SelectSeparator,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -165,7 +165,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -212,7 +212,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -267,7 +267,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 
 export default function Story() {
   return (

@@ -25,7 +25,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { Input } from "@servicenow/nui-react";
+import { Input } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Input placeholder="Type here..." />;
@@ -41,7 +41,7 @@ makeLiveEditStory(Disabled, {
 	availableImports,
 	code: `
 import React from "react";
-import { Input } from "@servicenow/nui-react";
+import { Input } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Input placeholder="Can't touch this" disabled />;
@@ -57,7 +57,7 @@ makeLiveEditStory(Invalid, {
 	availableImports,
 	code: `
 import React from "react";
-import { Input } from "@servicenow/nui-react";
+import { Input } from "@servicenow/ui-react";
 
 export default function Story() {
   return <Input defaultValue="not-an-email" invalid />;
@@ -77,7 +77,7 @@ makeLiveEditStory(WithIcons, {
 	availableImports,
 	code: `
 import React from "react";
-import { Input } from "@servicenow/nui-react";
+import { Input } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -102,7 +102,7 @@ makeLiveEditStory(Sizes, {
 	availableImports,
 	code: `
 import React from "react";
-import { Input } from "@servicenow/nui-react";
+import { Input } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

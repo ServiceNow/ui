@@ -1,5 +1,5 @@
-import type { ListRecord } from "@servicenow/nui-core";
-import { NowList } from "@servicenow/nui-ink";
+import { NowList } from "@servicenow/ui-ink";
+import type { ListRecord } from "@servicenow/ui-sdk";
 import { Box, Text } from "ink";
 import type { Connection } from "../connect";
 

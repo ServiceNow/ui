@@ -1,4 +1,4 @@
-import { NowInstanceProvider, NowList } from "@servicenow/nui-react";
+import { NowInstanceProvider, NowList } from "@servicenow/ui-react";
 
 export default function Example() {
 	// Example instance configuration for a different ServiceNow instance

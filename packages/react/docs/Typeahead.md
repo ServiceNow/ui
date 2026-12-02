@@ -6,7 +6,7 @@ A single-select combobox: type to search, pick from an async list.
 import {
 	Typeahead,
 	type TypeaheadOption,
-} from "@servicenow/nui-react/Typeahead";
+} from "@servicenow/ui-react/Typeahead";
 ```
 
 ## When to use
@@ -34,11 +34,11 @@ a value that's actually a list — don't wire it up until multi-select lands.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Typeahead.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Typeahead.example.tsx -->
 ```tsx
-import { Field } from "@servicenow/nui-react/Input";
+import { Field } from "@servicenow/ui-react/Input";
 import {
 	Typeahead,
 	type TypeaheadOption,
-} from "@servicenow/nui-react/Typeahead";
+} from "@servicenow/ui-react/Typeahead";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type User = TypeaheadOption & { department: string };

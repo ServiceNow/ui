@@ -1,5 +1,5 @@
-import { Badge } from "@servicenow/nui-react/Badge";
-import { NowList } from "@servicenow/nui-react/NowList";
+import { Badge } from "@servicenow/ui-react/Badge";
+import { NowList } from "@servicenow/ui-react/NowList";
 
 export default function Example() {
 	return (

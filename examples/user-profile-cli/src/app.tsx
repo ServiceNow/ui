@@ -1,4 +1,4 @@
-import { InstanceProvider } from "@servicenow/nui-ink";
+import { InstanceProvider } from "@servicenow/ui-ink";
 import { Box, Text, useApp, useInput, useStdin } from "ink";
 import { useState } from "react";
 import type { Connection } from "./connect";
@@ -56,9 +56,9 @@ export default function App({
 
 	return (
 		<Box flexDirection="column">
-			<Text bold>User profile — @servicenow/nui (Ink)</Text>
+			<Text bold>User profile — @servicenow/ui (Ink)</Text>
 			<Text dimColor>
-				Powered by &lt;NowList&gt; + &lt;NowForm&gt; from @servicenow/nui-ink
+				Powered by &lt;NowList&gt; + &lt;NowForm&gt; from @servicenow/ui-ink
 			</Text>
 			{connection ? (
 				<Text color="green">● connected: {connection.meta.alias}</Text>

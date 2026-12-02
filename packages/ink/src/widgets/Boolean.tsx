@@ -1,4 +1,4 @@
-import { hintOf, labelOf } from "@servicenow/nui-core";
+import { hintOf, labelOf } from "@servicenow/ui-sdk";
 import { Box, Text } from "ink";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";

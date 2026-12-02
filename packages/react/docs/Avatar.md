@@ -3,7 +3,7 @@
 A person's picture, with initials or an icon as the fallback.
 
 ```ts
-import { Avatar } from "@servicenow/nui-react/Avatar";
+import { Avatar } from "@servicenow/ui-react/Avatar";
 ```
 
 ## When to use
@@ -19,8 +19,8 @@ identifies nobody.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Avatar.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Avatar.example.tsx -->
 ```tsx
-import { Avatar } from "@servicenow/nui-react/Avatar";
-import { PersonIcon } from "@servicenow/nui-react/icons";
+import { Avatar } from "@servicenow/ui-react/Avatar";
+import { PersonIcon } from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (

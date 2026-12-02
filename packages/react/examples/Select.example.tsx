@@ -1,4 +1,4 @@
-import { Field } from "@servicenow/nui-react/Input";
+import { Field } from "@servicenow/ui-react/Input";
 import {
 	Select,
 	SelectContent,
@@ -8,7 +8,7 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/nui-react/Select";
+} from "@servicenow/ui-react/Select";
 import { useState } from "react";
 
 export default function Example() {

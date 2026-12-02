@@ -1,5 +1,5 @@
-import { Field } from "@servicenow/nui-react/Input";
-import { ReadOnlyValue } from "@servicenow/nui-react/ReadOnlyValue";
+import { Field } from "@servicenow/ui-react/Input";
+import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
 
 export default function Example() {
 	return (

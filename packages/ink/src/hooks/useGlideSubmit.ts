@@ -5,7 +5,7 @@
  * adapter's hook.
  */
 
-import { updateRecord } from "@servicenow/nui-core";
+import { updateRecord } from "@servicenow/ui-sdk";
 import { useCallback, useState } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 

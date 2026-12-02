@@ -8,7 +8,7 @@ somewhere for the dismissal to go.
 import {
 	NotificationMessage,
 	NotificationStack,
-} from "@servicenow/nui-react/NotificationMessage";
+} from "@servicenow/ui-react/NotificationMessage";
 ```
 
 ## When to use
@@ -35,7 +35,7 @@ only need them directly for surfaces outside a form.
 import {
 	NotificationMessage,
 	NotificationStack,
-} from "@servicenow/nui-react/NotificationMessage";
+} from "@servicenow/ui-react/NotificationMessage";
 import { useState } from "react";
 
 type Note = {

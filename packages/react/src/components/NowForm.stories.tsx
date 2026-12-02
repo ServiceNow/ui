@@ -97,7 +97,7 @@ const liveSnippet = `
 // or once you connect via the "Connect to a live instance" banner above.
 
 import React from "react";
-import { NowForm } from "@servicenow/nui-react";
+import { NowForm } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -110,7 +110,7 @@ const schemaSnippet = `
 // Schema mode (BYO) — supply schema + data directly, no live instance required.
 
 import React, { useState } from "react";
-import { NowForm } from "@servicenow/nui-react";
+import { NowForm } from "@servicenow/ui-react";
 import { schema, ui, initialData } from "story:preset";
 
 export default function Story() {
@@ -197,7 +197,7 @@ const selectiveLiveSnippet = `
 // or once you connect via the "Connect to a live instance" banner above.
 
 import React from "react";
-import { NowForm, NowField } from "@servicenow/nui-react";
+import { NowForm, NowField } from "@servicenow/ui-react";
 
 export default function Story() {
   return (
@@ -217,7 +217,7 @@ const selectiveSchemaSnippet = `
 // Schema mode (BYO) — supply schema + data directly, no live instance required.
 
 import React, { useState } from "react";
-import { NowForm, NowField } from "@servicenow/nui-react";
+import { NowForm, NowField } from "@servicenow/ui-react";
 import { schema, ui, initialData } from "story:preset";
 
 export default function Story() {
@@ -571,11 +571,11 @@ makeLiveEditStory(Advanced, {
 ${
 	useLiveProxy
 		? `import React from "react";
-import { Card, CardBody, CardHeader, CardFooter, CardTitle, NowForm, NowField, NowFormActions, NowFormProvider, Switch, Input } from "@servicenow/nui-react";
-import type { NowFormSubmitEvent } from "@servicenow/nui-react";`
+import { Card, CardBody, CardHeader, CardFooter, CardTitle, NowForm, NowField, NowFormActions, NowFormProvider, Switch, Input } from "@servicenow/ui-react";
+import type { NowFormSubmitEvent } from "@servicenow/ui-react";`
 		: `import React, { useState } from "react";
-import { Card, CardBody, CardHeader, CardFooter,CardTitle, NowForm, NowField, NowFormActions, NowFormProvider, Switch, Input } from "@servicenow/nui-react";
-import type { NowFormSubmitEvent } from "@servicenow/nui-react";
+import { Card, CardBody, CardHeader, CardFooter,CardTitle, NowForm, NowField, NowFormActions, NowFormProvider, Switch, Input } from "@servicenow/ui-react";
+import type { NowFormSubmitEvent } from "@servicenow/ui-react";
 import { schema, ui, initialData } from "story:preset";`
 }
 
@@ -821,7 +821,7 @@ makeLiveEditStory(BYOSchema, {
 	availableImports,
 	code: `
 import React, { useState } from "react";
-import { NowForm } from "@servicenow/nui-react";
+import { NowForm } from "@servicenow/ui-react";
 
 const schema = {
   type: "object",

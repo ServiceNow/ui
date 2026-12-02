@@ -1,7 +1,7 @@
 /**
  * Entry component for the showcase UI page. The Showcase itself lives in
  * ./Showcase.tsx and renders every primitive exported by
- * `@servicenow/nui-react`.
+ * `@servicenow/ui-react`.
  */
 
 import { Showcase } from "./Showcase";

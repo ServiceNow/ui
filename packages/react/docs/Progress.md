@@ -3,7 +3,7 @@
 A horizontal bar showing how far along something is.
 
 ```ts
-import { Progress } from "@servicenow/nui-react/Progress";
+import { Progress } from "@servicenow/ui-react/Progress";
 ```
 
 ## When to use
@@ -17,7 +17,7 @@ import { Progress } from "@servicenow/nui-react/Progress";
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Progress.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Progress.example.tsx -->
 ```tsx
-import { Progress } from "@servicenow/nui-react/Progress";
+import { Progress } from "@servicenow/ui-react/Progress";
 
 export default function Example() {
 	return (

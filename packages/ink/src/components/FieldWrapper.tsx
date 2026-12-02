@@ -10,8 +10,8 @@
  * `showLabel={false}`.
  */
 
-import type { WidgetContext } from "@servicenow/nui-core";
-import { hintOf, labelOf } from "@servicenow/nui-core";
+import type { WidgetContext } from "@servicenow/ui-sdk";
+import { hintOf, labelOf } from "@servicenow/ui-sdk";
 import { Box, Text } from "ink";
 import type { ReactNode } from "react";
 

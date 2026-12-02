@@ -1,9 +1,9 @@
-import { Avatar } from "@servicenow/nui-react/Avatar";
+import { Avatar } from "@servicenow/ui-react/Avatar";
 import {
 	HoverCard,
 	HoverCardContent,
 	HoverCardTrigger,
-} from "@servicenow/nui-react/HoverCard";
+} from "@servicenow/ui-react/HoverCard";
 
 export default function Example() {
 	return (

@@ -1,4 +1,4 @@
-import { Heading } from "@servicenow/nui-react/Heading";
+import { Heading } from "@servicenow/ui-react/Heading";
 
 export default function Example() {
 	return (

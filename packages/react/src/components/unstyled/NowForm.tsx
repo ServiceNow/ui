@@ -25,7 +25,7 @@
  */
 
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
-import type { FormActionRecord, UIOptions } from "@servicenow/nui-core";
+import type { FormActionRecord, UIOptions } from "@servicenow/ui-sdk";
 import {
 	createValidationEngine,
 	customFieldRule,
@@ -46,7 +46,7 @@ import {
 	type ValidationResult,
 	walkSchema,
 	withOptions,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
 import {
 	Children,
@@ -2052,7 +2052,7 @@ function labelForField(fields: FieldSpec[], name: string): string {
 
 /** Matches any bundled copy of NowField; see the marker in NowField.tsx. */
 function isNowField(type: unknown): boolean {
-	return typeof type === "function" && Symbol.for("nui-react.NowField") in type;
+	return typeof type === "function" && Symbol.for("ui-react.NowField") in type;
 }
 
 function extractOverrides(children: ReactNode): {

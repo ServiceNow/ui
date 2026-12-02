@@ -4,7 +4,7 @@ A page or section title, rendered as the correct `<h1>`-`<h6>` tag for its
 place in the document outline.
 
 ```ts
-import { Heading } from "@servicenow/nui-react/Heading";
+import { Heading } from "@servicenow/ui-react/Heading";
 ```
 
 ## When to use
@@ -22,7 +22,7 @@ whatever it sits in.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Heading.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Heading.example.tsx -->
 ```tsx
-import { Heading } from "@servicenow/nui-react/Heading";
+import { Heading } from "@servicenow/ui-react/Heading";
 
 export default function Example() {
 	return (

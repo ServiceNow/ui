@@ -1,5 +1,5 @@
-import { Badge } from "@servicenow/nui-react/Badge";
-import { Button } from "@servicenow/nui-react/Button";
+import { Badge } from "@servicenow/ui-react/Badge";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Card,
 	CardBody,
@@ -7,7 +7,7 @@ import {
 	CardHeader,
 	CardSubtitle,
 	CardTitle,
-} from "@servicenow/nui-react/Card";
+} from "@servicenow/ui-react/Card";
 
 export default function Example() {
 	return (

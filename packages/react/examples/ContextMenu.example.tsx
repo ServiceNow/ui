@@ -9,7 +9,7 @@ import {
 	ContextMenuSubContent,
 	ContextMenuSubTrigger,
 	ContextMenuTrigger,
-} from "@servicenow/nui-react/ContextMenu";
+} from "@servicenow/ui-react/ContextMenu";
 
 export default function Example() {
 	return (

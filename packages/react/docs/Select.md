@@ -12,7 +12,7 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/nui-react/Select";
+} from "@servicenow/ui-react/Select";
 ```
 
 ## When to use
@@ -30,7 +30,7 @@ unusable. For a menu of *actions* rather than a value, use
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Select.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Select.example.tsx -->
 ```tsx
-import { Field } from "@servicenow/nui-react/Input";
+import { Field } from "@servicenow/ui-react/Input";
 import {
 	Select,
 	SelectContent,
@@ -40,7 +40,7 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/nui-react/Select";
+} from "@servicenow/ui-react/Select";
 import { useState } from "react";
 
 export default function Example() {

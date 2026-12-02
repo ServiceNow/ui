@@ -2,7 +2,7 @@
 	"name": "list-form-app",
 	"version": "0.0.1",
 	"description": "now-sdk app: browse any table with <NowList>, pick a row to edit it in <NowForm>, navigate back to the list.",
-	"license": "UNLICENSED",
+	"license": "MIT",
 	"private": true,
 	"type": "module",
 	"packageManager": "pnpm@9.0.0",
@@ -24,8 +24,8 @@
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"react-router-dom": "catalog:",
-		"@servicenow/nui-core": "workspace:*",
-		"@servicenow/nui-react": "workspace:*"
+		"@servicenow/ui-sdk": "workspace:*",
+		"@servicenow/ui-react": "workspace:*"
 	},
 	"devDependencies": {
 		"@servicenow/sdk": "catalog:",

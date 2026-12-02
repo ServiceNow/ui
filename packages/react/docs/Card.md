@@ -10,7 +10,7 @@ import {
 	CardHeader,
 	CardSubtitle,
 	CardTitle,
-} from "@servicenow/nui-react/Card";
+} from "@servicenow/ui-react/Card";
 ```
 
 ## When to use
@@ -27,8 +27,8 @@ content within one card.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/Card.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/Card.example.tsx -->
 ```tsx
-import { Badge } from "@servicenow/nui-react/Badge";
-import { Button } from "@servicenow/nui-react/Button";
+import { Badge } from "@servicenow/ui-react/Badge";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Card,
 	CardBody,
@@ -36,7 +36,7 @@ import {
 	CardHeader,
 	CardSubtitle,
 	CardTitle,
-} from "@servicenow/nui-react/Card";
+} from "@servicenow/ui-react/Card";
 
 export default function Example() {
 	return (

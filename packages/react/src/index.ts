@@ -1,5 +1,5 @@
 /**
- * Public API of `@servicenow/nui-react`.
+ * Public API of `@servicenow/ui-react`.
  */
 
 /* ─── shared core re-exports for convenience ─── */
@@ -20,7 +20,7 @@ export type {
 	UIOptions,
 	UISchema,
 	WidgetContext,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 export {
 	displayStringOf,
 	hasOptions,
@@ -34,7 +34,7 @@ export {
 	placeholderOf,
 	resolveInstanceUrl,
 	type SnHttpClient,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 export * from "./components/Accordion";
 export * from "./components/AlertDialog";
 export * from "./components/Avatar";

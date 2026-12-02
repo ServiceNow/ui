@@ -30,7 +30,7 @@ makeLiveEditStory(Default, {
 	availableImports,
 	code: `
 import React from "react";
-import { ReadOnlyValue } from "@servicenow/nui-react";
+import { ReadOnlyValue } from "@servicenow/ui-react";
 
 export default function Story() {
   return <ReadOnlyValue value="In Progress" name="state" />;
@@ -53,7 +53,7 @@ makeLiveEditStory(Empty, {
 	availableImports,
 	code: `
 import React from "react";
-import { ReadOnlyValue } from "@servicenow/nui-react";
+import { ReadOnlyValue } from "@servicenow/ui-react";
 
 export default function Story() {
   return <ReadOnlyValue value="" name="assigned_to" />;
@@ -76,7 +76,7 @@ makeLiveEditStory(ReferenceDisplayValue, {
 	availableImports,
 	code: `
 import React from "react";
-import { ReadOnlyValue } from "@servicenow/nui-react";
+import { ReadOnlyValue } from "@servicenow/ui-react";
 
 export default function Story() {
   return <ReadOnlyValue value="Beth Anglin" name="assigned_to" />;
@@ -100,7 +100,7 @@ makeLiveEditStory(CustomClassName, {
 	availableImports,
 	code: `
 import React from "react";
-import { ReadOnlyValue } from "@servicenow/nui-react";
+import { ReadOnlyValue } from "@servicenow/ui-react";
 
 export default function Story() {
   return (

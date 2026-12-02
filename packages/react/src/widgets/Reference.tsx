@@ -17,7 +17,7 @@ import {
 	isReadOnly,
 	placeholderOf,
 	type ReferenceOption,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 import { useEffect, useState } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { useFormContext } from "../components/unstyled/FormContext";

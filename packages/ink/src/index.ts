@@ -1,5 +1,5 @@
 /**
- * Public API of `@servicenow/nui-ink`.
+ * Public API of `@servicenow/ui-ink`.
  */
 
 export type {
@@ -10,7 +10,7 @@ export type {
 	UIOptions,
 	UISchema,
 	WidgetContext,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 /* ─── shared core re-exports for convenience ─── */
 export {
 	hasOptions,
@@ -22,7 +22,7 @@ export {
 	placeholderOf,
 	resolveInstanceUrl,
 	type SnHttpClient,
-} from "@servicenow/nui-core";
+} from "@servicenow/ui-sdk";
 export {
 	FieldWrapper,
 	type FieldWrapperProps,

@@ -8,7 +8,7 @@
  * that placement so the service knows what exists.
  */
 
-import { STRIP_MARKUP_DEFAULT, stripMessageHtml } from "@servicenow/nui-core";
+import { STRIP_MARKUP_DEFAULT, stripMessageHtml } from "@servicenow/ui-sdk";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /** Which kind of message it is. Selects the options and the default placement. */

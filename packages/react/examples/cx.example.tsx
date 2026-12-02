@@ -1,4 +1,4 @@
-import { cx } from "@servicenow/nui-react/cx";
+import { cx } from "@servicenow/ui-react/cx";
 
 type RowProps = {
 	selected?: boolean;

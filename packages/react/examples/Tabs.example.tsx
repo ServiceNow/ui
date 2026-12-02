@@ -3,7 +3,7 @@ import {
 	TabsContent,
 	TabsList,
 	TabsTrigger,
-} from "@servicenow/nui-react/Tabs";
+} from "@servicenow/ui-react/Tabs";
 
 export default function Example() {
 	return (

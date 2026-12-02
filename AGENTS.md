@@ -1,4 +1,4 @@
-# Agent guide — `@servicenow/nui`
+# Agent guide — `@servicenow/ui`
 
 React components for schema-driven ServiceNow forms. Customize by editing
 the JSON Schema, layering UI hints, or writing markup overrides — three
@@ -170,7 +170,7 @@ two mutually-exclusive modes.
 | `defaultLimit` | `number` | no | Initial page size. Defaults to `50`. |
 | `paginated` | `boolean` | no | Show the pager footer. Defaults to `true`. |
 | `pageSizeOptions` | `number[]` | no | "Records per page" options. Defaults to `[10, 20, 50, 100]`. |
-| `onColumnsChange` | `(columns, event) => void \| Promise<void>` | no | Fired when the user saves the "Edit columns" dialog (list actions menu, table mode only). By default NowList persists the selection itself (`saveListColumns` → PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of `columns`, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence — `columns` then stays in control, so apply the new selection there. To build a custom picker instead of this dialog, call `fetchAvailableColumns` from `@servicenow/nui-core` directly. |
+| `onColumnsChange` | `(columns, event) => void \| Promise<void>` | no | Fired when the user saves the "Edit columns" dialog (list actions menu, table mode only). By default NowList persists the selection itself (`saveListColumns` → PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of `columns`, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence — `columns` then stays in control, so apply the new selection there. To build a custom picker instead of this dialog, call `fetchAvailableColumns` from `@servicenow/ui-sdk` directly. |
 
 **Data mode** — BYO rows (already fetched / in memory). No Glide call.
 
@@ -373,7 +373,7 @@ In **table mode** the form does all of this for you. For more control, the
 two hooks are exported from the React package:
 
 ```tsx
-import { useGlideForm, useGlideSubmit } from '@servicenow/nui-react'
+import { useGlideForm, useGlideSubmit } from '@servicenow/ui-react'
 
 const { form, error, reload } = useGlideForm('incident', sysId)
 // form.schema, form.ui, form.data, form.displayValues, form.meta, ...
@@ -387,7 +387,7 @@ const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
 For loaders without React (Vue/Angular adapters, raw scripts):
 
 ```ts
-import { loadGlideForm, saveRecord } from '@servicenow/nui-core'
+import { loadGlideForm, saveRecord } from '@servicenow/ui-sdk'
 ```
 
 `saveRecord` is the write helper to reach for: it throws a `GlideWriteFailure`
@@ -395,13 +395,13 @@ when a rule or an ACL rejects the write, and reports `status: 'partial'` when th
 server stored something other than what it was sent. `insertRecord` /
 `updateRecord` / `deleteRecord` remain for a bare write with no reconciliation.
 
-Lower-level primitives also exported from `@servicenow/nui-core`:
+Lower-level primitives also exported from `@servicenow/ui-sdk`:
 `fetchFormLayout`, `fetchFormData`, `formLayoutToJsonSchema`, `formLayoutToUiSchema`,
 `recordValuesToData`, `recordValuesToDisplayValues`.
 
 ## Where requests go (base path + auth)
 
-Every endpoint in `core/src/glide/api.ts` is written as an instance-relative
+Every endpoint in `sdk/src/glide/api.ts` is written as an instance-relative
 path and issued through one internal helper, `instanceRequest`. That helper
 resolves the path against the base URL and attaches auth headers from the
 passed instance options, so **a new endpoint gets both for free — call
@@ -412,7 +412,7 @@ the page's own origin, and `sn-http-request` authenticates them with the session
 cookie and `window.g_ck`. Hosted anywhere else, pass instance options:
 
 ```ts
-import { loadGlideForm } from '@servicenow/nui-core'
+import { loadGlideForm } from '@servicenow/ui-sdk'
 
 const form = await loadGlideForm('sys_user', sysId, {
   instance: {
@@ -487,7 +487,7 @@ the record as loaded (table mode) or as last successfully submitted (schema
 mode) — and publishes it via its own hook, separate from the action bar:
 
 ```tsx
-import { useFormDirty } from '@servicenow/nui-react'
+import { useFormDirty } from '@servicenow/ui-react'
 
 function CancelButton() {
     const { isDirty, dirtyFields } = useFormDirty() ?? {}
@@ -559,13 +559,13 @@ Each field renders the first match of:
 | `type` of `number` \| `integer` / `string` | number / string |
 | anything else | fallback |
 
-The order lives in `widgetKindOf` (`@servicenow/nui-core`); each adapter maps the
+The order lives in `widgetKindOf` (`@servicenow/ui-sdk`); each adapter maps the
 returned kind to its own component.
 
 ### Add a custom widget
 
 ```tsx
-import { FieldWrapper, NowForm, type ReactWidget } from '@servicenow/nui-react'
+import { FieldWrapper, NowForm, type ReactWidget } from '@servicenow/ui-react'
 
 const rating: ReactWidget = (ctx) => (
     <FieldWrapper ctx={ctx}>
@@ -588,7 +588,7 @@ const rating: ReactWidget = (ctx) => (
 
 `FieldWrapper` generates the field's `id`/label association and its hint text, but a
 bare `<input>` like the one above still needs `id`/`aria-describedby`/`aria-invalid`
-wired by hand — `useFieldA11y()` (also from `@servicenow/nui-react`) returns
+wired by hand — `useFieldA11y()` (also from `@servicenow/ui-react`) returns
 that field's `{ id, describedBy, invalid }`, or `null` outside a field. `Input`,
 `Textarea`, `Select`, and `Typeahead` already consume it themselves, so a custom
 widget built from one of those needs no extra wiring at all.
@@ -611,10 +611,10 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 
 | Package / entry | What it is | When to depend on it |
 |---|---|---|
-| `@servicenow/nui-react` | Styled React adapter — `<NowForm>`, `<NowField>`, all UI primitives, built-in widgets. CSS injected as side effects. | All React consumers who want default styles. |
-| `@servicenow/nui-react/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
-| `@servicenow/nui-core` | `widgetKindOf`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
-| `@servicenow/nui-ink` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. | Terminal/CLI consumers. |
+| `@servicenow/ui-react` | Styled React adapter — `<NowForm>`, `<NowField>`, all UI primitives, built-in widgets. CSS injected as side effects. | All React consumers who want default styles. |
+| `@servicenow/ui-react/unstyled` | Same components, zero CSS. Consumers bring their own styles. | BYO design system. |
+| `@servicenow/ui-sdk` | `widgetKindOf`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
+| `@servicenow/ui-ink` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. Private for now: not published to npm. | Terminal/CLI consumers. |
 
 `core` is a transitive dependency of `react` and `glide` — you usually don't
 depend on it directly unless you're writing a new adapter.
@@ -622,7 +622,7 @@ depend on it directly unless you're writing a new adapter.
 Lockstep means one version, set in one place: `pnpm version:set <version>` from
 the repo root rewrites all three `package.json` files together. Bumping a single
 package's version by hand is what drifts them apart. Nothing needs re-pinning
-afterwards — the cross-package dependencies are all `workspace:*`.
+afterwards — the cross-package dependencies are all `workspace:^`.
 
 ## Styled vs. unstyled components
 
@@ -631,8 +631,8 @@ variants, sharing the same React code but differing in CSS:
 
 | Variant | Import path | CSS |
 |---|---|---|
-| **Styled** | `@servicenow/nui-react` or `@servicenow/nui-react/Button` | Each component imports its own `.css` file as a side effect. Tokens use `--ds-*` custom properties. |
-| **Unstyled** | `@servicenow/nui-react/unstyled` or `@servicenow/nui-react/unstyled/Button` | No CSS imports. Consumers supply all styles. |
+| **Styled** | `@servicenow/ui-react` or `@servicenow/ui-react/Button` | Each component imports its own `.css` file as a side effect. Tokens use `--ds-*` custom properties. |
+| **Unstyled** | `@servicenow/ui-react/unstyled` or `@servicenow/ui-react/unstyled/Button` | No CSS imports. Consumers supply all styles. |
 
 ### File layout
 
@@ -683,7 +683,7 @@ Checklist when creating a new UI primitive:
 
 ### Styling conventions
 
-All classes use the `ds-` prefix. All library CSS is in `@layer nui` (added at
+All classes use the `ds-` prefix. All library CSS is in `@layer ui` (added at
 build time by `packages/react/scripts/css-layer.mts`), so unlayered consumer
 CSS overrides it with a single class. See "Overriding styles" in
 `packages/react/docs/README.md`.
@@ -717,7 +717,7 @@ stylesheet for multi-column layouts.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Form renders unstyled | Using unstyled entry point without custom styles, or styled package not built. | Import from `@servicenow/nui-react` (styled) or supply your own CSS. |
+| Form renders unstyled | Using unstyled entry point without custom styles, or styled package not built. | Import from `@servicenow/ui-react` (styled) or supply your own CSS. |
 | `<NowField>` ignored | Not a direct child of `<NowForm>`. | Move it up — only top-level children are scanned. |
 | Edits don't show up | Controlled but no `onChange`. | Either add `onChange`, or switch to `defaultData`. |
 | Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideForm`. |

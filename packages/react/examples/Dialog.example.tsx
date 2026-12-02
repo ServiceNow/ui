@@ -1,4 +1,4 @@
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Dialog,
 	DialogClose,
@@ -7,8 +7,8 @@ import {
 	DialogFooter,
 	DialogTitle,
 	DialogTrigger,
-} from "@servicenow/nui-react/Dialog";
-import { Field, Input } from "@servicenow/nui-react/Input";
+} from "@servicenow/ui-react/Dialog";
+import { Field, Input } from "@servicenow/ui-react/Input";
 
 export default function Example() {
 	return (

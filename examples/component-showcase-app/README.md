@@ -1,14 +1,14 @@
 # `component-showcase-app`
 
 A now-sdk app that renders every primitive exported by
-[`@servicenow/nui-react`](../../packages/react/) on a single UI page —
+[`@servicenow/ui-react`](../../packages/react/) on a single UI page —
 buttons, inputs, selection controls, overlays, menus, navigation, and more.
 
 It's a faithful port of the `radix-ui` prototype's `Showcase`, with the only
 change being where the components come from: instead of importing the
 hand-rolled primitives locally, the client imports them from the published
 package and pulls in its stylesheet at
-`@servicenow/nui-react/style.css`.
+`@servicenow/ui-react/style.css`.
 
 The client `Showcase.tsx` holds the demo; `app.tsx` just renders it. The
 showcase markup uses plain layout classes (`.showcase`, `.section`, `.row`,
