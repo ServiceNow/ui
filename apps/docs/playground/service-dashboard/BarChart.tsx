@@ -3,7 +3,7 @@ import {
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 import type { Day } from "./data";
 
 /** Paired bars per day, drawn with CSS. Hover or focus a day for its numbers. */

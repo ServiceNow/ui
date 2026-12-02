@@ -1,10 +1,10 @@
-import { isEditable, optionsOf } from "@servicenow/nui-core";
 import {
 	FieldWrapper,
 	type ReactWidget,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
+import { isEditable, optionsOf } from "@servicenow/ui-sdk";
 
 /** Renders a choice field as a row of toggle buttons instead of a select.
  * Fields opt in with `"ui:widget": "segmented"`. */

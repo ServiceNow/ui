@@ -2,9 +2,9 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 
-/* The library's CSS is in `@layer nui`. Declaring it last keeps Tailwind's
+/* The library's CSS is in `@layer ui`. Declaring it last keeps Tailwind's
    preflight from resetting the previewed components. */
-@layer theme, base, components, utilities, nui;
+@layer theme, base, components, utilities, ui;
 
 /* Fumadocs' colors point at the library's Horizon tokens, so the site and
    its previews share one palette. */
@@ -48,7 +48,7 @@
 }
 
 /* Preflight gives buttons the default cursor and Fumadocs doesn't set one.
-   In `base`, so any cursor the `nui` layer sets still wins. */
+   In `base`, so any cursor the `ui` layer sets still wins. */
 @layer base {
 	button:not(:disabled),
 	[role="button"]:not([aria-disabled="true"]) {

@@ -3,7 +3,7 @@ import {
 	NowForm,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 import { useState } from "react";
 import { SegmentedWidget } from "./SegmentedWidget";
 import { incidentSchema, incidentUi, priorityOf, RESOLVED } from "./schema";

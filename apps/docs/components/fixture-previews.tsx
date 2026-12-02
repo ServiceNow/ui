@@ -6,8 +6,8 @@
  * (packages/react/.storybook/static-examples.tsx). scripts/sync-docs.mjs maps
  * examples to them through `standIns`.
  */
-import { NowForm } from "@servicenow/nui-react/NowForm";
-import { NowList } from "@servicenow/nui-react/NowList";
+import { NowForm } from "@servicenow/ui-react/NowForm";
+import { NowList } from "@servicenow/ui-react/NowList";
 import { useState } from "react";
 import {
 	listColumns,

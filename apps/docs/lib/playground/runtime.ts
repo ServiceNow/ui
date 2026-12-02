@@ -149,7 +149,7 @@ export function build(
 		const external = externals(specifier);
 		if (external === undefined) {
 			throw new PlaygroundError(
-				`"${specifier}" isn't available here. The playground can import react, react-dom, @servicenow/nui-react and @servicenow/nui-core.`,
+				`"${specifier}" isn't available here. The playground can import react, react-dom, @servicenow/ui-react and @servicenow/ui-sdk.`,
 				from,
 			);
 		}

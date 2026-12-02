@@ -1,4 +1,4 @@
-import type { NowFormSchemaProps } from "@servicenow/nui-react";
+import type { NowFormSchemaProps } from "@servicenow/ui-react";
 
 export type Asset = {
 	id: string;

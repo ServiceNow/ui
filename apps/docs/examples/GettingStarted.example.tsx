@@ -1,14 +1,14 @@
-import { Button } from "@servicenow/nui-react/Button";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Card,
 	CardBody,
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "@servicenow/nui-react/Card";
-import { Field } from "@servicenow/nui-react/Input";
-import { NotificationMessage } from "@servicenow/nui-react/NotificationMessage";
-import { Textarea } from "@servicenow/nui-react/Textarea";
+} from "@servicenow/ui-react/Card";
+import { Field } from "@servicenow/ui-react/Input";
+import { NotificationMessage } from "@servicenow/ui-react/NotificationMessage";
+import { Textarea } from "@servicenow/ui-react/Textarea";
 import { useState } from "react";
 
 type Note = { id: number; text: string; time: string };

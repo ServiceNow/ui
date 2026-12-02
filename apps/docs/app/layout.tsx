@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { withBasePath } from "@/lib/base-path";
 import "./global.css";
 // After global.css, which declares the layer order.
-import "@servicenow/nui-react/tokens.css";
+import "@servicenow/ui-react/tokens.css";
 
 export default function Layout({ children }: { children: ReactNode }) {
 	return (

@@ -6,14 +6,14 @@ Every page shows the import it needs. The paths follow one scheme:
 
 | What | Path | Example |
 | --- | --- | --- |
-| A styled component | `@servicenow/nui-react/<Component>` | `@servicenow/nui-react/Button` |
-| The same component, unstyled | `@servicenow/nui-react/unstyled/<Component>` | `@servicenow/nui-react/unstyled/Button` |
-| A data hook | `@servicenow/nui-react/hooks/<hook>` | `@servicenow/nui-react/hooks/useGlideForm` |
-| A utility | `@servicenow/nui-react/<utility>` | `@servicenow/nui-react/cx`, `@servicenow/nui-react/icons` |
-| Anything, from the barrel | `@servicenow/nui-react` | `NowInstanceProvider`, `useInstanceOptions`, the `ReactWidget` type |
-| The design tokens only | `@servicenow/nui-react/tokens.css` | |
+| A styled component | `@servicenow/ui-react/<Component>` | `@servicenow/ui-react/Button` |
+| The same component, unstyled | `@servicenow/ui-react/unstyled/<Component>` | `@servicenow/ui-react/unstyled/Button` |
+| A data hook | `@servicenow/ui-react/hooks/<hook>` | `@servicenow/ui-react/hooks/useGlideForm` |
+| A utility | `@servicenow/ui-react/<utility>` | `@servicenow/ui-react/cx`, `@servicenow/ui-react/icons` |
+| Anything, from the barrel | `@servicenow/ui-react` | `NowInstanceProvider`, `useInstanceOptions`, the `ReactWidget` type |
+| The design tokens only | `@servicenow/ui-react/tokens.css` | |
 
-`@servicenow/nui-react/unstyled` is the unstyled barrel. `NowInstanceProvider` and
+`@servicenow/ui-react/unstyled` is the unstyled barrel. `NowInstanceProvider` and
 `useInstanceOptions` have no subpath of their own; import them from a barrel.
 
 The build bundles each entry on its own. Entries don't share React contexts.
@@ -26,11 +26,11 @@ Three groups of exports talk through context:
   `useFormActions`, and `useFormDirty` that read its state.
 
 If you mix entries within a group, the consumer doesn't see the provider. A
-`NowForm` from `@servicenow/nui-react/NowForm` ignores a `NowInstanceProvider`
-from `@servicenow/nui-react`. Import every member of a group from the root barrel,
-`@servicenow/nui-react`.
+`NowForm` from `@servicenow/ui-react/NowForm` ignores a `NowInstanceProvider`
+from `@servicenow/ui-react`. Import every member of a group from the root barrel,
+`@servicenow/ui-react`.
 
-`@servicenow/nui-react` is the complete barrel. `@servicenow/nui-react/unstyled`
+`@servicenow/ui-react` is the complete barrel. `@servicenow/ui-react/unstyled`
 lacks `useGlideActions`, `useGlideDelete`, `UnknownFieldError`, `displayStringOf`,
 `isDisplayMode`, `isEditable`, and `resolveInstanceUrl`. It also lacks the
 `InstanceConfig`, `InstanceOptions`, `InstanceRequest`, `SnHttpClient`, and

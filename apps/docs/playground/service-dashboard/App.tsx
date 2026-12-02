@@ -12,7 +12,7 @@ import {
 	TabsTrigger,
 	ToggleGroup,
 	ToggleGroupItem,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 import { useState } from "react";
 import { BarChart } from "./BarChart";
 import { load, type Range } from "./data";

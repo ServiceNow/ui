@@ -1,7 +1,7 @@
 "use client";
 
-import { Badge } from "@servicenow/nui-react/Badge";
-import { Button } from "@servicenow/nui-react/Button";
+import { Badge } from "@servicenow/ui-react/Badge";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Card,
 	CardBody,
@@ -9,13 +9,13 @@ import {
 	CardHeader,
 	CardSubtitle,
 	CardTitle,
-} from "@servicenow/nui-react/Card";
-import { Field, Input } from "@servicenow/nui-react/Input";
-import { NowList } from "@servicenow/nui-react/NowList";
-import { RadioGroup, RadioGroupItem } from "@servicenow/nui-react/RadioGroup";
-import { Switch } from "@servicenow/nui-react/Switch";
-import { Button as UnstyledButton } from "@servicenow/nui-react/unstyled/Button";
-import { Switch as UnstyledSwitch } from "@servicenow/nui-react/unstyled/Switch";
+} from "@servicenow/ui-react/Card";
+import { Field, Input } from "@servicenow/ui-react/Input";
+import { NowList } from "@servicenow/ui-react/NowList";
+import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react/RadioGroup";
+import { Switch } from "@servicenow/ui-react/Switch";
+import { Button as UnstyledButton } from "@servicenow/ui-react/unstyled/Button";
+import { Switch as UnstyledSwitch } from "@servicenow/ui-react/unstyled/Switch";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { basePath } from "@/lib/base-path";
@@ -308,7 +308,7 @@ export function AgentPrompt() {
 
 	useEffect(() => setOrigin(window.location.origin), []);
 
-	const prompt = `Read ${origin}${basePath}/llms.txt before you write code with @servicenow/nui-react. It links every docs page as Markdown. Open the page for each component you use and follow its examples.`;
+	const prompt = `Read ${origin}${basePath}/llms.txt before you write code with @servicenow/ui-react. It links every docs page as Markdown. Open the page for each component you use and follow its examples.`;
 
 	return (
 		<div className="nui-home-agent">

@@ -1,4 +1,4 @@
-import type { ListRecord } from "@servicenow/nui-react";
+import type { ListRecord } from "@servicenow/ui-react";
 
 const summaries = [
 	"Email is down",

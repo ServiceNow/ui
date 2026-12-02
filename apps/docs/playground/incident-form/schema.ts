@@ -1,4 +1,4 @@
-import type { NowFormSchemaProps, UISchema } from "@servicenow/nui-react";
+import type { NowFormSchemaProps, UISchema } from "@servicenow/ui-react";
 
 type Schema = NowFormSchemaProps["schema"];
 

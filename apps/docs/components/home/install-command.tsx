@@ -2,7 +2,7 @@
 
 import { useResetAfter } from "@/lib/use-reset-after";
 
-const command = "npm install @servicenow/nui-react";
+const command = "npm install @servicenow/ui-react";
 
 export function InstallCommand() {
 	const [copied, setCopied] = useResetAfter(2000);

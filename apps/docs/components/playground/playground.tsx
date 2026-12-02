@@ -53,7 +53,7 @@ const ENTRY = "App.tsx";
 const STORAGE_KEY = "nui-playground-templates";
 
 const BLANK: Files = {
-	[ENTRY]: `import { Button, Card, CardBody } from "@servicenow/nui-react";
+	[ENTRY]: `import { Button, Card, CardBody } from "@servicenow/ui-react";
 import { useState } from "react";
 
 export default function App() {

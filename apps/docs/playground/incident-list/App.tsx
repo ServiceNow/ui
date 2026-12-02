@@ -16,8 +16,8 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/nui-react";
-import { MagnifyingGlassIcon } from "@servicenow/nui-react/icons";
+} from "@servicenow/ui-react";
+import { MagnifyingGlassIcon } from "@servicenow/ui-react/icons";
 import { useMemo, useState } from "react";
 import { columns } from "./columns";
 import { records } from "./data";

@@ -1,5 +1,5 @@
-import { Badge, Card, CardBody } from "@servicenow/nui-react";
-import { ArrowDownIcon, ArrowUpIcon } from "@servicenow/nui-react/icons";
+import { Badge, Card, CardBody } from "@servicenow/ui-react";
+import { ArrowDownIcon, ArrowUpIcon } from "@servicenow/ui-react/icons";
 import type { Kpi } from "./data";
 
 export function KpiCard({ kpi }: { kpi: Kpi }) {

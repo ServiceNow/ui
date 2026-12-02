@@ -1,7 +1,7 @@
 "use client";
 
-import { Badge, type BadgeTone } from "@servicenow/nui-react/Badge";
-import { Button } from "@servicenow/nui-react/Button";
+import { Badge, type BadgeTone } from "@servicenow/ui-react/Badge";
+import { Button } from "@servicenow/ui-react/Button";
 import {
 	Card,
 	CardBody,
@@ -9,16 +9,16 @@ import {
 	CardHeader,
 	CardSubtitle,
 	CardTitle,
-} from "@servicenow/nui-react/Card";
-import { Checkbox } from "@servicenow/nui-react/Checkbox";
-import { Field, Input } from "@servicenow/nui-react/Input";
+} from "@servicenow/ui-react/Card";
+import { Checkbox } from "@servicenow/ui-react/Checkbox";
+import { Field, Input } from "@servicenow/ui-react/Input";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/nui-react/Select";
+} from "@servicenow/ui-react/Select";
 import { type FormEvent, useState } from "react";
 import { useResetAfter } from "@/lib/use-reset-after";
 

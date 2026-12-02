@@ -44,7 +44,7 @@ jobs:
           SB_BASE: /react/
 
       - name: Build docs
-        run: pnpm --filter @servicenow/nui-docs build
+        run: pnpm --filter @servicenow/ui-docs build
 
       - name: Assemble site
         run: |

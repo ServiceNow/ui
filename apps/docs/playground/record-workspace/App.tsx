@@ -5,7 +5,7 @@ import {
 	NotificationMessage,
 	NowForm,
 	NowList,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 import { useMemo, useState } from "react";
 import {
 	type Asset,

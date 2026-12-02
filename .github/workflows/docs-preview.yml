@@ -41,7 +41,7 @@ jobs:
         run: pnpm -r --filter './packages/*' build:ci
 
       - name: Build docs
-        run: pnpm --filter @servicenow/nui-docs build
+        run: pnpm --filter @servicenow/ui-docs build
         env:
           DOCS_BASE_PATH: /pr-preview/pr-${{ github.event.pull_request.number }}
 

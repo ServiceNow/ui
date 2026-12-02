@@ -16,7 +16,7 @@ import {
 	DialogTrigger,
 	Field,
 	Textarea,
-} from "@servicenow/nui-react";
+} from "@servicenow/ui-react";
 import { useState } from "react";
 
 export default function App() {

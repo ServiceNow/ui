@@ -8,8 +8,8 @@ components' CSS.
 Every component has two entries:
 
 ```ts
-import { Button } from "@servicenow/nui-react/Button"; // with CSS
-import { Button } from "@servicenow/nui-react/unstyled/Button"; // without
+import { Button } from "@servicenow/ui-react/Button"; // with CSS
+import { Button } from "@servicenow/ui-react/unstyled/Button"; // without
 ```
 
 The styled entry imports the component's CSS and the design tokens as a side effect.
@@ -46,7 +46,7 @@ Use the tokens in your own CSS too, so your markup matches the components. A pag
 uses no styled component can import them directly:
 
 ```ts
-import "@servicenow/nui-react/tokens.css";
+import "@servicenow/ui-react/tokens.css";
 ```
 
 ## Dark mode and density
@@ -74,7 +74,7 @@ Under `prefers-reduced-motion: reduce`, every `--ds-duration-*` token drops to `
 
 ## Overriding styles
 
-All library CSS sits in a cascade layer named `nui`. CSS outside any layer beats
+All library CSS sits in a cascade layer named `ui`. CSS outside any layer beats
 layered CSS whatever its specificity. So one class in your own stylesheet overrides a
 component, with no chained `.ds-*` selectors and no `!important`:
 
@@ -106,17 +106,17 @@ is a `neutral` message (announced as a status) restyled with a class:
 
 ## With Tailwind or other cascade layers
 
-The `nui` layer has two consequences:
+The `ui` layer has two consequences:
 
 - **Your global resets win too.** An unlayered `* { margin: 0; padding: 0 }` or
   `button { all: unset }` strips the components' spacing and borders. Scope resets to
   your own markup, or put them in a layer.
 - **Layer order decides.** If your app uses layers (Tailwind does), the layer declared
-  last wins. Declare `base` before `nui`, so resets keep the components' styles.
-  Declare `components` and `utilities` after `nui`, so your overrides still win.
+  last wins. Declare `base` before `ui`, so resets keep the components' styles.
+  Declare `components` and `utilities` after `ui`, so your overrides still win.
 
 Declare the order once, at the top of your first stylesheet:
 
 ```css
-@layer base, nui, components, utilities;
+@layer base, ui, components, utilities;
 ```

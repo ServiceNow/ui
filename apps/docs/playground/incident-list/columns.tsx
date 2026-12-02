@@ -1,4 +1,4 @@
-import { Avatar, Badge, type NowListColumn } from "@servicenow/nui-react";
+import { Avatar, Badge, type NowListColumn } from "@servicenow/ui-react";
 
 const priorityTone = {
 	"1": "negative",
