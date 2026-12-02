@@ -6,7 +6,7 @@ NowForm picks a widget for a field and how to add or replace one with `widgetMap
 It also covers the contract a widget must follow.
 
 ```ts
-import type { ReactWidget } from "@servicenow/nui-react";
+import type { ReactWidget } from "@servicenow/ui-react";
 ```
 
 ## When to use
@@ -106,7 +106,7 @@ Tie-breaking rules for steps 3 and 4:
 
 ## Built-in widgets
 
-`widgetKindOf` from `@servicenow/nui-core` picks the built-in kind in this order:
+`widgetKindOf` from `@servicenow/ui-sdk` picks the built-in kind in this order:
 
 | Order | Schema / UI | Kind |
 | --- | --- | --- |
@@ -209,4 +209,4 @@ re-exports all of them except `isInvalid`.
   context. A widget that imports `Input` or `FieldWrapper` from a subpath entry,
   used in a `NowForm` from another entry, loses its label wiring and hint id.
   Import the form and its widgets' building blocks from one entry, such as
-  `@servicenow/nui-react`.
+  `@servicenow/ui-react`.

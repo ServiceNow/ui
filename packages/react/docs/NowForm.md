@@ -8,7 +8,7 @@ The root element is a `<form>`.
 import { NowForm } from "@servicenow/ui-react/NowForm";
 ```
 
-A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowForm` together from `@servicenow/nui-react`. See [import paths](./README.md#import-paths).
+A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowForm` together from `@servicenow/ui-react`. See [import paths](./README.md#import-paths).
 
 ## When to use
 
@@ -505,7 +505,7 @@ Values that a table's data lookups recompute (for example, incident priority fro
 To guard router navigation, read `useFormDirty()` under a `NowFormProvider`. It returns `{ isDirty, dirtyFields }` for the nearest form, or `null` when none is mounted:
 
 ```tsx
-import { NowForm, NowFormProvider, useFormDirty } from "@servicenow/nui-react/NowForm";
+import { NowForm, NowFormProvider, useFormDirty } from "@servicenow/ui-react/NowForm";
 
 function BackButton() {
 	const dirty = useFormDirty();
@@ -527,9 +527,9 @@ function BackButton() {
 </NowFormProvider>;
 ```
 
-Import `useFormDirty` and `NowFormProvider` from `@servicenow/nui-react/NowForm`, the same entry as `NowForm`. The form and its readers share a React context only within one entry.
+Import `useFormDirty` and `NowFormProvider` from `@servicenow/ui-react/NowForm`, the same entry as `NowForm`. The form and its readers share a React context only within one entry.
 
-For forms built without `NowForm`, `@servicenow/nui-react` also exports the underlying hooks:
+For forms built without `NowForm`, `@servicenow/ui-react` also exports the underlying hooks:
 
 - `useDirtyCheck(baseline, current)` returns `{ isDirty, dirtyFields }` by comparing two value objects key by key.
 - `useBeforeUnload(active)` adds the browser's unload prompt while `active` is `true`.

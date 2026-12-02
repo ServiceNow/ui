@@ -1,7 +1,7 @@
 # useGlideForm
 
 Loads the JSON Schema, UI layout and field values of one record for a `(table, sysId)` pair.
-It calls `loadGlideForm` from `@servicenow/nui-core`, which sends a GraphQL request to the instance.
+It calls `loadGlideForm` from `@servicenow/ui-sdk`, which sends a GraphQL request to the instance.
 
 ```ts
 import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
@@ -92,7 +92,7 @@ export default function Example({ sysId }: { sysId: string }) {
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-`form` is a `LoadGlideFormResult` from `@servicenow/nui-core`:
+`form` is a `LoadGlideFormResult` from `@servicenow/ui-sdk`:
 
 | Field | What it holds |
 | --- | --- |

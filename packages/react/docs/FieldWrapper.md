@@ -168,7 +168,7 @@ can't name a `<fieldset>`.
 
 ## Also exported
 
-These come from `@servicenow/nui-react/FieldWrapper`. Of these, the root entry
+These come from `@servicenow/ui-react/FieldWrapper`. Of these, the root entry
 re-exports only `useFieldA11y`, plus the `FieldA11y` type.
 
 | Export | Signature | Use |
@@ -199,8 +199,8 @@ re-exports only `useFieldA11y`, plus the `FieldA11y` type.
 ## Caveats
 
 - In the published build, each subpath entry bundles its own copy of
-  `FieldA11yContext`. `FieldWrapper` from `@servicenow/nui-react/FieldWrapper`,
-  rendered in a `NowForm` from `@servicenow/nui-react/NowForm`, reads `null`: the
+  `FieldA11yContext`. `FieldWrapper` from `@servicenow/ui-react/FieldWrapper`,
+  rendered in a `NowForm` from `@servicenow/ui-react/NowForm`, reads `null`: the
   label gets no `for` and the hint span doesn't render. The same applies to
   `Input` and the other controls. Import `NowForm`, `FieldWrapper` and the controls
-  from one entry, such as `@servicenow/nui-react`.
+  from one entry, such as `@servicenow/ui-react`.

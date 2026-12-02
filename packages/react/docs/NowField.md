@@ -216,7 +216,7 @@ Editing a field clears that field's errors. Nothing re-runs `validate` until the
 `render` output does not include a label. Wrap it in [`FieldWrapper`](./FieldWrapper.md) to keep the form's label, required marker, and hint tooltip:
 
 ```tsx
-import { FieldWrapper } from "@servicenow/nui-react";
+import { FieldWrapper } from "@servicenow/ui-react";
 
 <NowField
 	name="priority"

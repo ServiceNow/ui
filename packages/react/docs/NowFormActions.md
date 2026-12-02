@@ -12,7 +12,7 @@ import {
 } from "@servicenow/ui-react/NowForm";
 ```
 
-Import all three from `@servicenow/nui-react/NowForm`, the form's own entry. Each entry bundles its own React contexts. A bar imported from another entry gets a second context and never binds to the form.
+Import all three from `@servicenow/ui-react/NowForm`, the form's own entry. Each entry bundles its own React contexts. A bar imported from another entry gets a second context and never binds to the form.
 
 ## When to use
 
@@ -242,8 +242,8 @@ If you call `ctx.addMessages` to report your own error, don't also rethrow. Both
 | `formId` | `string` | The `<form id>`. Set `form={formId}` on a submit button outside the `<form>`. |
 
 ```tsx
-import { Button } from "@servicenow/nui-react/Button";
-import { FormMessages, useFormActions } from "@servicenow/nui-react/NowForm";
+import { Button } from "@servicenow/ui-react/Button";
+import { FormMessages, useFormActions } from "@servicenow/ui-react/NowForm";
 
 function SaveOnly() {
 	const state = useFormActions();

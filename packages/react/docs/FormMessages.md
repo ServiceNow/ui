@@ -6,7 +6,7 @@
 import { FormMessages } from "@servicenow/ui-react/NowForm";
 ```
 
-Import `FormMessages` from `@servicenow/nui-react/NowForm`, the form's own entry. It reads a React context that entry creates. A copy from another entry never binds.
+Import `FormMessages` from `@servicenow/ui-react/NowForm`, the form's own entry. It reads a React context that entry creates. A copy from another entry never binds.
 
 ## When to use
 

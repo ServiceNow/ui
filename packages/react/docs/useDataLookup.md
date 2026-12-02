@@ -174,4 +174,4 @@ If `table` is absent (schema mode, a form with no Glide table behind it),
   their `null` result would supersede a valid one.
 - A failed definition request is skipped silently. The derived field keeps its
   previous value, and nothing reports the failure. If you need to surface it,
-  call `runDataLookup` from `@servicenow/nui-core` yourself.
+  call `runDataLookup` from `@servicenow/ui-sdk` yourself.

@@ -3,7 +3,7 @@
 Loads the UI Actions that the platform form shows for a record.
 
 UI Actions are server-defined buttons and menu items, such as Resolve, filtered by their
-conditions and access controls. `useGlideActions` calls `fetchFormActions` from `@servicenow/nui-core`.
+conditions and access controls. `useGlideActions` calls `fetchFormActions` from `@servicenow/ui-sdk`.
 
 ```ts
 import { useGlideActions } from "@servicenow/ui-react/hooks/useGlideActions";
@@ -140,13 +140,13 @@ A new `encodedRecord` value refetches, and the previous `actions` stay visible m
 ## Running an action
 
 `useGlideActions` only lists actions. To run a server action, call `executeFormAction` from
-`@servicenow/nui-core`. It sends `POST /api/now/ui/ui_action/{id}` with the serialized form
+`@servicenow/ui-sdk`. It sends `POST /api/now/ui/ui_action/{id}` with the serialized form
 values. Pass the provider's instance yourself, because core functions don't read React context.
 Import `useInstanceOptions` and `useGlideActions` from the root barrel, so both see the provider:
 
 ```ts
-import { executeFormAction, serializeFormFields } from "@servicenow/nui-core";
-import { useGlideActions, useInstanceOptions } from "@servicenow/nui-react";
+import { useGlideActions, useInstanceOptions } from "@servicenow/ui-react";
+import { executeFormAction, serializeFormFields } from "@servicenow/ui-sdk";
 
 const instance = useInstanceOptions();
 /* … */

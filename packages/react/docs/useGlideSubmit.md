@@ -138,7 +138,7 @@ numerically (`"1.50"` equals `1.5`), and date/time strings compare after normali
 
 | Option | Type | Purpose |
 | --- | --- | --- |
-| `ignoreFields` | `string[]` | Fields left out of the comparison. Journal fields (`work_notes`, `comments`) need this: the write succeeds but the column reads back empty. Build the list with `isJournalInternalType(prop["x-snc-internal-type"])` from `@servicenow/nui-core`. |
+| `ignoreFields` | `string[]` | Fields left out of the comparison. Journal fields (`work_notes`, `comments`) need this: the write succeeds but the column reads back empty. Build the list with `isJournalInternalType(prop["x-snc-internal-type"])` from `@servicenow/ui-sdk`. |
 | `baseline` | `Record<string, unknown>` | The record as loaded. Without it, a value the server derives (such as `priority` from `impact` and `urgency`) reports as discarded input. |
 
 `submit` reads `options` at call time, so a fresh object on every render keeps `submit`
