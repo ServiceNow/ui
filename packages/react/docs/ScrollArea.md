@@ -52,6 +52,12 @@ Also accepts every prop of the Radix `ScrollArea.Root` primitive (from `@radix-u
 | --- | --- | --- | --- | --- |
 | `viewportClassName` | `string` | No | - | Extra class on the inner scrolling viewport, not the outer root. |
 | `style` | `React.CSSProperties` | No | - | Styles on the root. Give it a bounded `height`/`maxHeight`. Without one, nothing scrolls. |
+| `dir` | `Direction` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `type` | `"auto" \| "always" \| "scroll" \| "hover"` | No | - |  |
+| `scrollHideDelay` | `number` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

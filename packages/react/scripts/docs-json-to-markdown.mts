@@ -39,6 +39,7 @@ import {
 	renderTypesSection,
 	summaryOf,
 } from "../../../scripts/docs-markdown-lib.mts";
+import { radixPropsOf, radixPropsRows } from "./radix-props.mts";
 
 const OWN_PACKAGE = "@servicenow/ui-react";
 const TYPEDOC_DIR = "./docs/typedoc";
@@ -261,7 +262,11 @@ function inlineParamProps(component: Node | undefined): {
 }
 
 /** The prop documentation for one component (or one standalone props type). */
-function describeProps(propsType: Node | undefined, component?: Node): string {
+function describeProps(
+	propsType: Node | undefined,
+	component?: Node,
+	moduleName?: string,
+): string {
 	const blocks: string[] = [];
 
 	const summary = summaryOf(propsType) || summaryOf(component);
@@ -300,8 +305,34 @@ function describeProps(propsType: Node | undefined, component?: Node): string {
 
 	if (bases.length > 0) blocks.push(basesNote(bases, members.length > 0));
 
-	if (members.length > 0) blocks.push(membersTable(members, "Prop"));
-	else if (bases.length === 0 && !union) blocks.push("_No props._\n");
+	// The note above only names the Radix primitive; spell out what it brings,
+	// in the same table as our own props (ours first).
+	const radix =
+		component &&
+		moduleName &&
+		bases.some((b) => b.pkg?.startsWith("@radix-ui/"))
+			? radixPropsOf(
+					moduleName,
+					component.name,
+					new Set(members.map((m) => m.name)),
+				)
+			: { props: [], forwardsDomAttributes: false };
+
+	if (members.length > 0) {
+		blocks.push(
+			membersTable(members, "Prop") + radixPropsRows(radix.props, false),
+		);
+	} else if (radix.props.length > 0) {
+		blocks.push(radixPropsRows(radix.props, true));
+	} else if (bases.length === 0 && !union) {
+		blocks.push("_No props._\n");
+	}
+
+	if (radix.props.length > 0 && radix.forwardsDomAttributes) {
+		blocks.push(
+			"Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.\n",
+		);
+	}
 
 	return blocks.join("\n");
 }
@@ -331,7 +362,7 @@ function renderProps(module: Node, moduleName: string): string {
 		if (propsType) claimed.add(propsType.name);
 		sections.push({
 			heading: component.name,
-			body: describeProps(propsType, component),
+			body: describeProps(propsType, component, moduleName),
 		});
 	}
 

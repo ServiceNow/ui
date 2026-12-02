@@ -77,17 +77,44 @@ export default function Example() {
 
 Accepts every prop of `PopoverProps` (from `@radix-ui/react-popover`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+| `modal` | `boolean` | No | - |  |
+
 ### `PopoverTrigger`
 
 Accepts every prop of `PopoverTriggerProps` (from `@radix-ui/react-popover`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `PopoverClose`
 
 Accepts every prop of `PopoverCloseProps` (from `@radix-ui/react-popover`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `PopoverAnchor`
 
 Accepts every prop of `PopoverAnchorProps` (from `@radix-ui/react-popover`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `virtualRef` | `RefObject<Measurable>` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `PopoverContent`
 
@@ -96,6 +123,27 @@ Also accepts every prop of the Radix `Popover.Content` primitive (from `@radix-u
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - | Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented. |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - | Event handler called when the focus moves outside of the `DismissableLayer`. Can be prevented. |
+| `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - | Event handler called when an interaction happens outside the `DismissableLayer`. Specifically, when a `pointerdown` event happens outside or focus moves outside of it. Can be prevented. |
+| `onOpenAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on open. Can be prevented. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on close. Can be prevented. |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | No | - |  |
+| `sideOffset` | `number` | No | - |  |
+| `align` | `"center" \| "start" \| "end"` | No | - |  |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `PopoverHeader`
 

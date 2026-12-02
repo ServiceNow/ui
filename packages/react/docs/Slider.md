@@ -62,6 +62,23 @@ Also accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/re
 | --- | --- | --- | --- | --- |
 | `thumbLabels` | `string[]` | No | - | Accessible name per thumb, index-aligned with `value`/`defaultValue`. Name both ends of a range with this (`["Minimum age", "Maximum age"]`). |
 | `label` | `React.ReactNode` | No | - | Visible label rendered above the slider. A single thumb takes its accessible name from it (an explicit `aria-label` / `aria-labelledby` still wins); a range is grouped under it, and each thumb keeps its own name from `thumbLabels`. Omit to render the bare slider. |
+| `form` | `string` | No | - |  |
+| `defaultValue` | `number[]` | No | - |  |
+| `dir` | `Direction` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `number[]` | No | - |  |
+| `onValueChange` | `(value: number[]) => void` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `orientation` | `"horizontal" \| "vertical"` | No | - |  |
+| `name` | `string` | No | - |  |
+| `max` | `number` | No | - |  |
+| `min` | `number` | No | - |  |
+| `inverted` | `boolean` | No | - |  |
+| `step` | `number` | No | - |  |
+| `minStepsBetweenThumbs` | `number` | No | - |  |
+| `onValueCommit` | `(value: number[]) => void` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

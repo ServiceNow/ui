@@ -47,6 +47,13 @@ Also accepts every prop of the Radix `Switch.Root` primitive (from `@radix-ui/re
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `React.ReactNode` | No | - | Text rendered in a `<label>` wired to the switch, so clicking it toggles. Omit to render the bare switch and supply your own label. |
+| `defaultChecked` | `boolean` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `checked` | `boolean` | No | - |  |
+| `required` | `boolean` | No | - |  |
+| `onCheckedChange` | `(checked: boolean) => void` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

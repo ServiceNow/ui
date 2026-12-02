@@ -98,13 +98,42 @@ export default function Example() {
 
 Accepts every prop of `SelectProps` (from `@radix-ui/react-select`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+| `dir` | `Direction` | No | - |  |
+| `name` | `string` | No | - |  |
+| `autoComplete` | `string` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `required` | `boolean` | No | - |  |
+| `form` | `string` | No | - |  |
+| `value` | `string` | No | - |  |
+| `defaultValue` | `string` | No | - |  |
+| `onValueChange` | `(value: string) => void` | No | - |  |
+
 ### `SelectGroup`
 
 Accepts every prop of `SelectGroupProps` (from `@radix-ui/react-select`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `SelectValue`
 
 Accepts every prop of `SelectValueProps` (from `@radix-ui/react-select`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `placeholder` | `ReactNode` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectTrigger`
 
@@ -115,6 +144,9 @@ Also accepts every prop of the Radix `Select.Trigger` primitive (from `@radix-ui
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `size` | `InputSize` | No | `"md"` | Height/padding scale, matching `Input`'s. |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectContent`
 
@@ -122,11 +154,42 @@ The open listbox, portaled to `<body>`. Defaults `position` to `"popper"` and `s
 
 Accepts every prop of the Radix `Select.Content` primitive (from `@radix-ui/react-select`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - | Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on close. Can be prevented. |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | No | - |  |
+| `sideOffset` | `number` | No | - |  |
+| `align` | `"center" \| "start" \| "end"` | No | - |  |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+| `position` | `"item-aligned" \| "popper"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `SelectItem`
 
 One selectable row. `value` is what the Select reports; `children` is the label shown both in the list and, once chosen, in the trigger.
 
 Accepts every prop of the Radix `Select.Item` primitive (from `@radix-ui/react-select`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectLabel`
 
@@ -134,9 +197,21 @@ A non-selectable heading for a `SelectGroup` of items.
 
 Accepts every prop of the Radix `Select.Label` primitive (from `@radix-ui/react-select`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `SelectSeparator`
 
 Accepts every prop of `SelectSeparatorProps` (from `@radix-ui/react-select`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

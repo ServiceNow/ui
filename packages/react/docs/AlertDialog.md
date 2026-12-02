@@ -80,17 +80,42 @@ export default function Example() {
 
 Accepts every prop of `AlertDialogProps` (from `@radix-ui/react-alert-dialog`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+
 ### `AlertDialogTrigger`
 
 Accepts every prop of `AlertDialogTriggerProps` (from `@radix-ui/react-alert-dialog`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `AlertDialogAction`
 
 Accepts every prop of `AlertDialogActionProps` (from `@radix-ui/react-alert-dialog`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `AlertDialogCancel`
 
 Accepts every prop of `AlertDialogCancelProps` (from `@radix-ui/react-alert-dialog`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `AlertDialogContent`
 
@@ -98,13 +123,36 @@ The dialog panel, portaled over a modal overlay. Unlike `DialogContent` it has n
 
 Accepts every prop of the Radix `AlertDialog.Content` primitive (from `@radix-ui/react-alert-dialog`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - | Event handler called when the focus moves outside of the `DismissableLayer`. Can be prevented. |
+| `onOpenAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on open. Can be prevented. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on close. Can be prevented. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `AlertDialogTitle`
 
 Accepts every prop of `AlertDialogTitleProps` (from `@radix-ui/react-alert-dialog`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `AlertDialogDescription`
 
 Accepts every prop of `AlertDialogDescriptionProps` (from `@radix-ui/react-alert-dialog`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `AlertDialogHeader`
 

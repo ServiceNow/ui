@@ -60,6 +60,21 @@ The group wrapper. Owns the selected `value` and the arrow-key roving focus shar
 
 Accepts every prop of the Radix `Radio.Root` primitive (from `@radix-ui/react-radio-group`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `defaultValue` | `string` | No | - |  |
+| `dir` | `Direction` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | No | - |  |
+| `onValueChange` | `(value: string) => void` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `orientation` | `"horizontal" \| "vertical"` | No | - |  |
+| `name` | `string` | No | - |  |
+| `loop` | `boolean` | No | - |  |
+| `required` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `RadioGroupItem`
 
 Also accepts every prop of the Radix `Radio.Item` primitive (from `@radix-ui/react-radio-group`).
@@ -67,6 +82,12 @@ Also accepts every prop of the Radix `Radio.Item` primitive (from `@radix-ui/rea
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `React.ReactNode` | No | - | Text rendered in a `<label>` wired to the radio, so clicking it selects. Omit to render the bare radio and supply your own label. |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - |  |
+| `checked` | `boolean` | No | - |  |
+| `required` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

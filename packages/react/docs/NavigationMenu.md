@@ -86,29 +86,87 @@ export default function Example() {
 
 Accepts every prop of `NavigationMenuProps` (from `@radix-ui/react-navigation-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `defaultValue` | `string` | No | - |  |
+| `dir` | `Direction` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | No | - |  |
+| `onValueChange` | `(value: string) => void` | No | - |  |
+| `orientation` | `Orientation` | No | - |  |
+| `delayDuration` | `number` | No | - | The duration from when the pointer enters the trigger until the tooltip gets opened. |
+| `skipDelayDuration` | `number` | No | - | How much time a user has to enter another trigger without incurring a delay again. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `NavigationMenuList`
 
 Accepts every prop of `NavigationMenuListProps` (from `@radix-ui/react-navigation-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `NavigationMenuItem`
 
 Accepts every prop of `NavigationMenuItemProps` (from `@radix-ui/react-navigation-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `NavigationMenuTrigger`
 
 Accepts every prop of `NavigationMenuTriggerProps` (from `@radix-ui/react-navigation-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `NavigationMenuLink`
 
 Accepts every prop of `NavigationMenuLinkProps` (from `@radix-ui/react-navigation-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `active` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `NavigationMenuContent`
 
 Accepts every prop of `NavigationMenuContentProps` (from `@radix-ui/react-navigation-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - | Event handler called when the a `pointerdown` event happens outside of the `DismissableLayer`. Can be prevented. |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - | Event handler called when the focus moves outside of the `DismissableLayer`. Can be prevented. |
+| `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - | Event handler called when an interaction happens outside the `DismissableLayer`. Specifically, when a `pointerdown` event happens outside or focus moves outside of it. Can be prevented. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `NavigationMenuViewport`
 
 Accepts every prop of `NavigationMenuViewportProps` (from `@radix-ui/react-navigation-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

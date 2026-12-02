@@ -94,27 +94,84 @@ export default function Example() {
 
 Accepts every prop of `ContextMenuProps` (from `@radix-ui/react-context-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+| `dir` | `Direction` | No | - |  |
+| `modal` | `boolean` | No | - |  |
+
 ### `ContextMenuTrigger`
 
 Accepts every prop of `ContextMenuTriggerProps` (from `@radix-ui/react-context-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `disabled` | `boolean` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuGroup`
 
 Accepts every prop of `ContextMenuGroupProps` (from `@radix-ui/react-context-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `ContextMenuSub`
 
 Accepts every prop of `ContextMenuSubProps` (from `@radix-ui/react-context-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+
 ### `ContextMenuRadioGroup`
 
 Accepts every prop of `ContextMenuRadioGroupProps` (from `@radix-ui/react-context-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | No | - |  |
+| `onValueChange` | `(value: string) => void` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuContent`
 
 The menu surface, portaled to `<body>`. Radix fixes its placement to `side="right"`, `sideOffset={2}` and `align="start"` at the pointer. Its props type omits all three, so TypeScript rejects them.
 
 Accepts every prop of `ContextMenuContentProps` (from `@radix-ui/react-context-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - |  |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - |  |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - |  |
+| `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - |  |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on close. Can be prevented. |
+| `loop` | `boolean` | No | - | Whether keyboard navigation should loop around |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuItem`
 
@@ -124,30 +181,99 @@ Also accepts every prop of the Radix `Context.Item` primitive (from `@radix-ui/r
 | --- | --- | --- | --- | --- |
 | `shortcut` | `React.ReactNode` | No | - | Keyboard hint shown right-aligned in the row (e.g. `⌘C`). Display only. Binding the key is up to you. |
 | `variant` | `'negative' \| 'bare'` | No | `"bare"` | `"negative"` styles the row as destructive. |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuCheckboxItem`
 
 Accepts every prop of `ContextMenuCheckboxItemProps` (from `@radix-ui/react-context-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `checked` | `CheckedState` | No | - |  |
+| `onCheckedChange` | `(checked: boolean) => void` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `ContextMenuRadioItem`
 
 Accepts every prop of `ContextMenuRadioItemProps` (from `@radix-ui/react-context-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuLabel`
 
 Accepts every prop of `ContextMenuLabelProps` (from `@radix-ui/react-context-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `ContextMenuSeparator`
 
 Accepts every prop of `ContextMenuSeparatorProps` (from `@radix-ui/react-context-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuSubTrigger`
 
 Accepts every prop of `ContextMenuSubTriggerProps` (from `@radix-ui/react-context-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `ContextMenuSubContent`
 
 Accepts every prop of `ContextMenuSubContentProps` (from `@radix-ui/react-context-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - |  |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - |  |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - |  |
+| `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - |  |
+| `loop` | `boolean` | No | - | Whether keyboard navigation should loop around |
+| `sideOffset` | `number` | No | - |  |
+| `align` | `AlignSubContent` | No | - | Controls the direction the subcontent appears from its anchor menu item Default: start |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 Notes:
