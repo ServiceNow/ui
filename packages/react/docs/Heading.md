@@ -72,7 +72,7 @@ The default sizes are responsive and use weight 400.
 | `6` | `<h6>` | 0.875rem | 1rem | 1.125rem |
 
 Choose `level` for document structure, then override the size with a class. The
-library CSS is in the `nui` cascade layer, so a plain unlayered class wins:
+library CSS is in the `ui` cascade layer, so a plain unlayered class wins:
 
 ```tsx
 <Heading level={2} className="page-title">Settings</Heading>

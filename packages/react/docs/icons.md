@@ -10,7 +10,7 @@ import { PlusIcon } from "@servicenow/ui-react/icons";
 
 - For an icon in a [Button](./Button.md) (`startIcon`, `endIcon`, or the child of an `iconOnly` button), a menu item, or beside text.
 
-Import icons from `@servicenow/nui-react/icons`, not from `@radix-ui/react-icons`. That package is a dependency of this one, not of your app. A direct import works only while your package manager hoists it.
+Import icons from `@servicenow/ui-react/icons`, not from `@radix-ui/react-icons`. That package is a dependency of this one, not of your app. A direct import works only while your package manager hoists it.
 
 ## Basic usage
 

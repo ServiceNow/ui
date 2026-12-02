@@ -176,7 +176,7 @@ Typeahead renders one of four bodies in the panel, in this priority order:
 
 `loading` wins over `error`. Clear `error` when you start a new request, or it shows as soon as `loading` ends.
 
-`@servicenow/nui-react` ships [`useReferenceLookup`](./useReferenceLookup.md) for Glide reference fields. It debounces, drops stale responses, and evaluates reference qualifiers, so you don't write the code above by hand:
+`@servicenow/ui-react` ships [`useReferenceLookup`](./useReferenceLookup.md) for Glide reference fields. It debounces, drops stale responses, and evaluates reference qualifiers, so you don't write the code above by hand:
 
 ```tsx
 const { setSearch, options, loading, error } = useReferenceLookup({

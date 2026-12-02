@@ -21,7 +21,7 @@ import { NowForm } from "@servicenow/ui-react";
 <NowForm table="incident" sysId={sysId} />;
 ```
 
-Styles come with the component. A component's subpath (`@servicenow/nui-react/Button`)
+Styles come with the component. A component's subpath (`@servicenow/ui-react/Button`)
 imports that component's CSS as a side effect. The package entry imports every
 component's CSS.
 
@@ -79,10 +79,6 @@ Every component also has an unstyled twin, for apps that bring their own CSS:
 ```ts
 import { Button } from "@servicenow/ui-react/unstyled/Button";
 ```
-
-Each entry is bundled on its own, so React context isn't shared across entries. Import
-`NowInstanceProvider` and the components and hooks under it from one barrel
-(`@servicenow/nui-react`). See [Import paths](./docs/README.md#import-paths).
 
 ## Contributing to the docs
 
