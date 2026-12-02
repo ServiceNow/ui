@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PreviewFrame } from "./preview-frame";
 
+const TABS = ["Preview", "Code"];
+
 /**
  * Preview / Code tabs. `children` is the source as a fenced code block.
  * `playground` names an example that can open in the playground.
@@ -10,15 +12,17 @@ import { PreviewFrame } from "./preview-frame";
 export function ComponentPreview({
 	preview,
 	playground,
+	defaultTab = "Preview",
 	children,
 }: {
 	preview: ReactNode;
 	playground?: string;
+	defaultTab?: "Preview" | "Code";
 	children: ReactNode;
 }) {
 	return (
 		<div className="relative">
-			<Tabs items={["Preview", "Code"]}>
+			<Tabs items={TABS} defaultIndex={TABS.indexOf(defaultTab)}>
 				<Tab value="Preview">
 					<PreviewFrame>{preview}</PreviewFrame>
 				</Tab>

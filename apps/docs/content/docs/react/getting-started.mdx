@@ -4,7 +4,6 @@ description: Set up a now-sdk app and render your first component.
 ---
 
 import GettingStarted from "@/generated/examples/site/GettingStarted.example";
-import { NowFormFixturePreview } from "@/components/fixture-previews";
 
 <Callout type="warn">
   The packages aren't published to npm yet. The install commands below show
@@ -52,30 +51,37 @@ code, the part that renders in the browser.
 React 19 (`react` and `react-dom`) is a peer dependency. Install it too if
 your app doesn't have it yet.
 
-## 3. Render a component
+## 3. Build a small screen
 
-Import a component and use it. Styles load automatically with the import, so
+Import each component from its own entry. Styles load with the import, so
 there is no stylesheet to add.
 
-<ComponentPreview preview={<GettingStarted />} playground="GettingStarted">
+<ComponentPreview preview={<GettingStarted />} playground="GettingStarted" defaultTab="Code">
 
 <include>../../../examples/GettingStarted.example.tsx</include>
 
 </ComponentPreview>
 
-## 4. Render a record form
+## 4. Work with records
 
-`NowForm` loads a record's schema and data from the instance it runs on, and
-saves on submit.
+For record forms and lists, use the platform components. In table mode, they
+load a table's fields and records from the instance your app runs on, so you
+don't define them yourself.
 
-<ComponentPreview preview={<NowFormFixturePreview />}>
-
-```tsx
-import { NowForm } from "@servicenow/nui-react";
-
-export default function UserForm({ sysId }: { sysId: string }) {
-	return <NowForm table="sys_user" sysId={sysId} />;
-}
-```
-
-</ComponentPreview>
+<Cards>
+  <Card
+    title="NowForm"
+    href="/docs/react/components/now-form"
+    description="Loads a record, renders a form from its table's fields, and saves it."
+  />
+  <Card
+    title="NowList"
+    href="/docs/react/components/now-list"
+    description="Lists a table's records, with a toolbar, column filters, and a pager."
+  />
+  <Card
+    title="NowInstanceProvider"
+    href="/docs/react/components/now-instance-provider"
+    description="Connects to a different instance or uses token auth."
+  />
+</Cards>
