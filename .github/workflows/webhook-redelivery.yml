@@ -40,22 +40,54 @@ jobs:
         shell: python3 -u {0}
         run: |
           # Python, not gh --jq: delivery IDs exceed 2^53 and jq rounds them.
-          import json, os, subprocess, sys, time
+          import json, os, re, subprocess, sys, time
+          from datetime import datetime
 
           repo, sha, ref = os.environ["REPO"], os.environ["SHA"], os.environ["REF"]
           deadline = time.time() + 8 * 60  # well inside timeout-minutes, so a give-up ends as a failure
 
-          def api(path, method="GET"):
+          # The Actions event is the same push payload the webhook carries. ref + before + after tell apart different
+          # updates of a tag (and handle annotated tags, whose "after" is the tag object, not github.sha);
+          # repository.pushed_at tells apart a tag that was deleted and pushed again at the same commit.
+          with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+              event = json.load(f)
+          def push_key(p):
+              return p.get("ref"), p.get("before"), p.get("after"), (p.get("repository") or {}).get("pushed_at")
+          this_push = push_key(event)
+          # A delivery for this push can't be older than the push; allow some clock skew.
+          oldest = event["repository"]["pushed_at"] - 60
+          MAX_PAGES = 5
+
+          def gh(args):
               # Retry transient GitHub API errors (the API itself occasionally returns a 502).
               for attempt in range(1, 6):
-                  out = subprocess.run(["gh", "api", "-X", method, path], capture_output=True, text=True)
+                  out = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
                   if out.returncode == 0:
-                      return json.loads(out.stdout) if out.stdout.strip() else None
+                      return out.stdout
                   err = out.stderr.strip()
                   if not any(s in err for s in ("HTTP 5", "timeout", "connection")) or attempt == 5:
-                      sys.exit(f"::error::gh api {method} {path} failed: {err}")
-                  print(f"gh api {method} {path}: {err[:120]}; retrying")
+                      sys.exit(f"::error::gh api {' '.join(args)} failed: {err}")
+                  print(f"gh api {' '.join(args)}: {err[:120]}; retrying")
                   time.sleep(5 * attempt)
+
+          def api(path, method="GET"):
+              out = gh(["-X", method, path])
+              return json.loads(out) if out.strip() else None
+
+          def deliveries():
+              # Deliveries newest first, following the cursor pagination (Link header) for up to MAX_PAGES pages.
+              cursor = None
+              for _ in range(MAX_PAGES):
+                  out = gh(["-i", f"{base}/deliveries?per_page=100" + (f"&cursor={cursor}" if cursor else "")])
+                  head, body = re.split(r"\r?\n\r?\n", out, maxsplit=1)
+                  yield from json.loads(body)
+                  m = re.search(r'<[^>]*[?&]cursor=([^&>]+)[^>]*>;\s*rel="next"', head)
+                  if not m:
+                      return
+                  cursor = m.group(1)
+
+          def delivered_at(d):
+              return datetime.fromisoformat(d["delivered_at"].replace("Z", "+00:00")).timestamp()
 
           hooks = [h for h in api(f"repos/{repo}/hooks")
                    if "/generic-webhook-trigger/invoke" in h["config"].get("url", "")]
@@ -74,32 +106,40 @@ jobs:
               except ValueError:
                   return False
 
-          guid, checked, attempts = None, set(), 0
+          guid, last_id, checked, attempts = None, None, set(), 0
           while time.time() < deadline:
-              deliveries = api(f"{base}/deliveries?per_page=100")
               if guid is None:
                   # Find the delivery whose payload is this push.
-                  for d in deliveries:
+                  for d in deliveries():
+                      if delivered_at(d) < oldest:
+                          break
                       if d["event"] == "push" and d["guid"] not in checked:
                           checked.add(d["guid"])
-                          p = api(f"{base}/deliveries/{d['id']}")["request"]["payload"]
-                          # Match the ref, not the sha: github.sha is the commit, but the payload's "after" is the
-                          # tag object if the tag is annotated. Deletions are skipped; deliveries are listed newest
-                          # first, so this finds the latest push of the tag.
-                          if p.get("ref") == ref and not p.get("deleted"):
-                              guid = d["guid"]
+                          if push_key(api(f"{base}/deliveries/{d['id']}")["request"]["payload"]) == this_push:
+                              guid, last_id = d["guid"], d["id"]
                               print(f"delivery {guid} is this push")
                               break
               if guid:
-                  mine = sorted((d for d in deliveries if d["guid"] == guid), key=lambda d: d["delivered_at"])
+                  # Collect every attempt of this delivery, down to the original one.
+                  mine = []
+                  for d in deliveries():
+                      if d["guid"] == guid:
+                          mine.append(d)
+                          if not d["redelivery"]:
+                              break
+                      elif delivered_at(d) < oldest:
+                          break
+                  mine.sort(key=lambda d: d["delivered_at"])
                   for d in mine:
                       print(f"  {d['delivered_at']} {d['status_code']} {'redelivery' if d['redelivery'] else 'original'}")
                   if any(triggered(d) for d in mine):
                       print(f"Jenkins was triggered after {attempts} redelivery attempt(s)")
                       sys.exit(0)
+                  if mine:
+                      last_id = mine[-1]["id"]
                   attempts += 1
                   print(f"redelivery attempt {attempts}")
-                  api(f"{base}/deliveries/{mine[-1]['id']}/attempts", "POST")
+                  api(f"{base}/deliveries/{last_id}/attempts", "POST")
                   # The deliveries list shows a redelivery's result only 30 to 40 s later; checking sooner caused
                   # redundant redeliveries (and builds).
                   time.sleep(45)
