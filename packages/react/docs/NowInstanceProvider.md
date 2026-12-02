@@ -156,12 +156,12 @@ effect on the next request.
 - If `instance` has no `baseUrl` key, every request throws a `TypeError`. The
   provider passes `baseUrl: undefined` through, and URL resolution calls
   `.replace` on it. Set `baseUrl: ""` for the page's own origin.
-- In the published build, each subpath entry (`@servicenow/nui-react/NowForm`,
-  `@servicenow/nui-react/hooks/useGlideList`, …) bundles its own copy of the
-  provider's context. A provider imported from `@servicenow/nui-react` doesn't
+- In the published build, each subpath entry (`@servicenow/ui-react/NowForm`,
+  `@servicenow/ui-react/hooks/useGlideList`, …) bundles its own copy of the
+  provider's context. A provider imported from `@servicenow/ui-react` doesn't
   reach a component or hook imported from a subpath entry. Import the provider and
-  every component and hook that must see it from one barrel: `@servicenow/nui-react`,
-  or `@servicenow/nui-react/unstyled` for unstyled components.
+  every component and hook that must see it from one barrel: `@servicenow/ui-react`,
+  or `@servicenow/ui-react/unstyled` for unstyled components.
 - The default transport is one shared client, created on the first request that
   has no `httpClient`. Its built-in `X-UserToken` comes from that first request's
   `getUserToken`, or from `window.g_ck`, and every later default-transport

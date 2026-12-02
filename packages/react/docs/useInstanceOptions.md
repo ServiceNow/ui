@@ -2,7 +2,7 @@
 
 Returns the instance configuration from the nearest
 [`NowInstanceProvider`](./NowInstanceProvider.md), or `undefined` without one.
-Pass the result as `instance` to a `@servicenow/nui-core` call so your own
+Pass the result as `instance` to a `@servicenow/ui-sdk` call so your own
 requests go where the surrounding components' requests go.
 
 ```ts
@@ -149,8 +149,8 @@ and the effect re-runs only for a real instance change.
 ## Caveats
 
 - In the published build, each subpath entry bundles its own copy of the
-  provider's context. `useInstanceOptions` from `@servicenow/nui-react` reads only
-  a provider imported from `@servicenow/nui-react`. Import both from the same
+  provider's context. `useInstanceOptions` from `@servicenow/ui-react` reads only
+  a provider imported from `@servicenow/ui-react`. Import both from the same
   entry.
 
 ## Related

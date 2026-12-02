@@ -1,7 +1,7 @@
 # useGlideList
 
 Loads one page of records from a Glide table, plus the list layout's columns and the table label.
-It calls `loadGlideList` from `@servicenow/nui-core`, which sends one GraphQL request to the
+It calls `loadGlideList` from `@servicenow/ui-sdk`, which sends one GraphQL request to the
 instance's `GlideListLayout` backend.
 
 ```ts

@@ -9,9 +9,9 @@ It renders a `<table>` inside a `div.ds-list` root.
 import { NowList } from "@servicenow/ui-react/NowList";
 ```
 
-The unstyled entry is `@servicenow/nui-react/unstyled/NowList`.
+The unstyled entry is `@servicenow/ui-react/unstyled/NowList`.
 
-A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowList` together from one barrel: `@servicenow/nui-react`, or `@servicenow/nui-react/unstyled` for unstyled components. See [import paths](./README.md#import-paths).
+A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowList` together from one barrel: `@servicenow/ui-react`, or `@servicenow/ui-react/unstyled` for unstyled components. See [import paths](./README.md#import-paths).
 
 ## When to use
 
@@ -76,7 +76,7 @@ export default function Example() {
 Data mode takes rows in the `ListRecord` shape:
 
 ```tsx
-import type { ListRecord } from "@servicenow/nui-react";
+import type { ListRecord } from "@servicenow/ui-react";
 
 const records: ListRecord[] = [
 	{
@@ -386,7 +386,7 @@ Table mode only. The toolbar's "Edit columns" button opens a dialog with two
 listboxes.
 
 "Available" lists every field on the table (from
-`fetchAvailableColumns` in `@servicenow/nui-core`). "Selected" lists the columns
+`fetchAvailableColumns` in `@servicenow/ui-sdk`). "Selected" lists the columns
 shown now. A "Find a column" box filters both lists by label or field name.
 
 | Action | Mouse | Keyboard (listbox focused) |
@@ -430,7 +430,7 @@ To persist the selection yourself, call `preventDefault()` and feed the result
 back into `columns`. With `preventDefault()`, `columns` stays in control:
 
 ```tsx
-import type { NowListColumn } from "@servicenow/nui-react";
+import type { NowListColumn } from "@servicenow/ui-react";
 
 const [columns, setColumns] = React.useState<NowListColumn[]>(initialColumns);
 
@@ -582,7 +582,7 @@ export default function Example() {
 
 On a load failure NowList calls `onError` once per distinct error string. Call
 `event.preventDefault()` to hide the banner; the caption stays. Without
-`onError`, NowList logs `[nui-react] NowList failed to load {table}: {error}`
+`onError`, NowList logs `[ui-react] NowList failed to load {table}: {error}`
 with `console.error`. The raw error never renders.
 
 The list recovers when a prop that feeds the request changes, such as `query`.
