@@ -51,10 +51,11 @@ export function resolveRelative(
 		else if (part !== "." && part !== "") segments.push(part);
 	}
 	const base = segments.join("/");
+	const dir = base ? `${base}/` : "";
 	const candidates = [
 		base,
 		...RESOLVE_EXTENSIONS.map((ext) => base + ext),
-		...RESOLVE_EXTENSIONS.map((ext) => `${base}/index${ext}`),
+		...RESOLVE_EXTENSIONS.map((ext) => `${dir}index${ext}`),
 	];
 	return candidates.find((path) => Object.hasOwn(files, path));
 }
