@@ -3,7 +3,7 @@ import { DocsHeader } from "@/components/docs-header";
 import { VersionSelect } from "@/components/version-select";
 import { baseOptions, navLinks } from "@/lib/layout.shared";
 import { source } from "@/lib/source";
-import { getVersions, isVersion } from "@/lib/versions";
+import { getVersions } from "@/lib/versions";
 
 export default function Layout({ children }: LayoutProps<"/docs">) {
 	const base = baseOptions();
@@ -27,24 +27,20 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
 			slots={{ header: DocsHeader }}
 			// Hook for the section and active-page styles in global.css.
 			sidebar={{ className: "nui-sidebar" }}
-			// Every framework folder, older majors included, is a sidebar root. List each
-			// framework once, as its latest major; an older one shows only while you're in it.
-			tabs={{
-				transform: (tab) => {
-					const major = tab.url.split("/")[2];
-					return isVersion(major)
-						? {
-								...tab,
-								title: (
-									<>
-										{tab.title} {major}.x
-									</>
-								),
-								unlisted: true,
-							}
-						: tab;
-				},
-			}}
+			// The framework switcher is hidden while React is the only framework. Once
+			// there are others, delete `tabs={false}`, uncomment the config below, and
+			// restore the `isVersion` import. Every framework folder, older majors
+			// included, is a sidebar root; it lists each framework once, as its latest
+			// major, and shows an older one only while you're in it.
+			tabs={false}
+			// tabs={{
+			// 	transform: (tab) => {
+			// 		const major = tab.url.split("/")[2];
+			// 		return isVersion(major)
+			// 			? { ...tab, title: <>{tab.title} {major}.x</>, unlisted: true }
+			// 			: tab;
+			// 	},
+			// }}
 		>
 			{children}
 		</DocsLayout>
