@@ -75,7 +75,7 @@ Accepts every prop of `TabsProps` (from `@radix-ui/react-tabs`).
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `defaultValue` | `string` | No | - | The value of the tab to select by default, if uncontrolled |
-| `dir` | `Direction` | No | - | The direction of navigation between toolbar items. |
+| `dir` | `"ltr" \| "rtl"` | No | - | The direction of navigation between toolbar items. |
 | `asChild` | `boolean` | No | - |  |
 | `value` | `string` | No | - | The value for the selected tab, if controlled |
 | `onValueChange` | `(value: string) => void` | No | - | A function called when a new tab is selected |

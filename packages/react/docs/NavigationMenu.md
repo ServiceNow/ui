@@ -89,11 +89,11 @@ Accepts every prop of `NavigationMenuProps` (from `@radix-ui/react-navigation-me
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `defaultValue` | `string` | No | - |  |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
 | `value` | `string` | No | - |  |
 | `onValueChange` | `(value: string) => void` | No | - |  |
-| `orientation` | `Orientation` | No | - |  |
+| `orientation` | `"horizontal" \| "vertical"` | No | - |  |
 | `delayDuration` | `number` | No | - | The duration from when the pointer enters the trigger until the tooltip gets opened. |
 | `skipDelayDuration` | `number` | No | - | How much time a user has to enter another trigger without incurring a delay again. |
 

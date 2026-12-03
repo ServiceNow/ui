@@ -119,7 +119,7 @@ Also accepts every prop of the Radix `Tooltip.Content` primitive (from `@radix-u
 | `alignOffset` | `number` | No | - |  |
 | `arrowPadding` | `number` | No | - |  |
 | `avoidCollisions` | `boolean` | No | - |  |
-| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
 | `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
 | `sticky` | `"partial" \| "always"` | No | - |  |
 | `hideWhenDetached` | `boolean` | No | - |  |

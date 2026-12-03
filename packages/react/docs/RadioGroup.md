@@ -63,9 +63,9 @@ Accepts every prop of the Radix `Radio.Root` primitive (from `@radix-ui/react-ra
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `defaultValue` | `string` | No | - |  |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
-| `value` | `string` | No | - |  |
+| `value` | `string \| null` | No | - |  |
 | `onValueChange` | `(value: string) => void` | No | - |  |
 | `disabled` | `boolean` | No | - |  |
 | `orientation` | `"horizontal" \| "vertical"` | No | - |  |

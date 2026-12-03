@@ -102,7 +102,7 @@ Accepts every prop of the Radix `ToggleGroup.Root` primitive (from `@radix-ui/re
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `defaultValue` | `string \| string[]` | No | - | The value of the item that is pressed when initially rendered. Use `defaultValue` if you do not need to control the state of a toggle group. |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
 | `type` | `"single" \| "multiple"` | Yes | - |  |
 | `value` | `string \| string[]` | No | - | The controlled stateful value of the item that is pressed. |

@@ -50,7 +50,7 @@ Also accepts every prop of the Radix `Progress.Root` primitive (from `@radix-ui/
 | --- | --- | --- | --- | --- |
 | `tone` | `ProgressTone` | No | `"accent"` | Semantic color of the fill. |
 | `asChild` | `boolean` | No | - |  |
-| `value` | `number` | No | - |  |
+| `value` | `number \| null` | No | - |  |
 | `max` | `number` | No | - |  |
 | `getValueLabel` | `(value: number, max: number) => string` | No | - |  |
 

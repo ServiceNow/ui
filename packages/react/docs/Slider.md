@@ -64,7 +64,7 @@ Also accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/re
 | `label` | `React.ReactNode` | No | - | Visible label rendered above the slider. A single thumb takes its accessible name from it (an explicit `aria-label` / `aria-labelledby` still wins); a range is grouped under it, and each thumb keeps its own name from `thumbLabels`. Omit to render the bare slider. |
 | `form` | `string` | No | - |  |
 | `defaultValue` | `number[]` | No | - |  |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
 | `value` | `number[]` | No | - |  |
 | `onValueChange` | `(value: number[]) => void` | No | - |  |

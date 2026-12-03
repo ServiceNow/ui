@@ -101,7 +101,7 @@ Accepts every prop of `DropdownMenuProps` (from `@radix-ui/react-dropdown-menu`)
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `children` | `ReactNode` | No | - |  |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `open` | `boolean` | No | - |  |
 | `defaultOpen` | `boolean` | No | - |  |
 | `onOpenChange` | `(open: boolean) => void` | No | - |  |
@@ -172,7 +172,7 @@ Accepts every prop of the Radix `Dropdown.Content` primitive (from `@radix-ui/re
 | `alignOffset` | `number` | No | - |  |
 | `arrowPadding` | `number` | No | - |  |
 | `avoidCollisions` | `boolean` | No | - |  |
-| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
 | `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
 | `sticky` | `"partial" \| "always"` | No | - |  |
 | `hideWhenDetached` | `boolean` | No | - |  |
@@ -206,7 +206,7 @@ Accepts every prop of the Radix `Dropdown.CheckboxItem` primitive (from `@radix-
 | `onSelect` | `(event: Event) => void` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
 | `disabled` | `boolean` | No | - |  |
-| `checked` | `CheckedState` | No | - |  |
+| `checked` | `boolean \| "indeterminate"` | No | - |  |
 | `onCheckedChange` | `(checked: boolean) => void` | No | - |  |
 | `textValue` | `string` | No | - |  |
 
@@ -274,11 +274,11 @@ Accepts every prop of `DropdownMenuSubContentProps` (from `@radix-ui/react-dropd
 | `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - |  |
 | `loop` | `boolean` | No | - | Whether keyboard navigation should loop around |
 | `sideOffset` | `number` | No | - |  |
-| `align` | `AlignSubContent` | No | - | Controls the direction the subcontent appears from its anchor menu item Default: start |
+| `align` | `"start" \| "end"` | No | - | Controls the direction the subcontent appears from its anchor menu item Default: start |
 | `alignOffset` | `number` | No | - |  |
 | `arrowPadding` | `number` | No | - |  |
 | `avoidCollisions` | `boolean` | No | - |  |
-| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
 | `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
 | `sticky` | `"partial" \| "always"` | No | - |  |
 | `hideWhenDetached` | `boolean` | No | - |  |

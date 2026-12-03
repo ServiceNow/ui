@@ -53,7 +53,14 @@ function load(): { program: ts.Program; checker: ts.TypeChecker } {
 	const roots = readdirSync(SRC_DIR)
 		.filter((f) => /\.tsx?$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f))
 		.map((f) => join(SRC_DIR, f));
-	program = ts.createProgram(roots, config.options);
+	// The repo builds with `strict: false`, under which the checker erases
+	// `null` from every union — Progress's `value: number | null` would print
+	// as `number`. This program only reads types, so turning the check on here
+	// changes nothing but what the tables show.
+	program = ts.createProgram(roots, {
+		...config.options,
+		strictNullChecks: true,
+	});
 	checker = program.getTypeChecker();
 	return { program, checker };
 }
@@ -72,6 +79,155 @@ function cell(text: string): string {
 		.trim();
 }
 
+const VALUE_FLAGS =
+	ts.TypeFlags.StringLiteral |
+	ts.TypeFlags.NumberLiteral |
+	ts.TypeFlags.BooleanLiteral |
+	ts.TypeFlags.String |
+	ts.TypeFlags.Number |
+	ts.TypeFlags.Boolean |
+	ts.TypeFlags.Null;
+
+/** A built-in DOM/ES type (`Element`, `HTMLElement`, …), declared in TS's lib files. */
+function isLibType(t: ts.Type): boolean {
+	return (t.getSymbol()?.declarations ?? []).some((d) =>
+		/[\\/]typescript[\\/]lib[\\/]lib\.[^\\/]+\.d\.ts$/.test(
+			d.getSourceFile().fileName,
+		),
+	);
+}
+
+/**
+ * A Radix-owned alias that is only a list of values or built-in types
+ * (`Direction` = `"ltr" | "rtl"`, `Boundary` = `Element | null`), spelled out. Those names aren't exported by us or
+ * documented anywhere on our pages, so the name alone tells a reader nothing.
+ * Anything richer (event types, object shapes) keeps its name — expanding it
+ * would bury the cell.
+ */
+function radixValueAlias(
+	t: ts.Type,
+	c: ts.TypeChecker,
+): { name: string; expansion: string } | undefined {
+	const alias = t.aliasSymbol;
+	if (!alias || !(alias.declarations ?? []).some(radixPackageOf)) return;
+	const members = (t.isUnion() ? t.types : [t]).filter(
+		(m) => !(m.flags & ts.TypeFlags.Undefined),
+	);
+	if (members.length === 0) return;
+	if (!members.every((m) => m.flags & VALUE_FLAGS || isLibType(m))) return;
+	return { name: alias.name, expansion: unionText(members, c) };
+}
+
+/**
+ * `A | B | …`, printing a `true | false` pair as `boolean` and `null` last
+ * (TypeScript sorts it first, which reads oddly in a table).
+ */
+function unionText(members: readonly ts.Type[], c: ts.TypeChecker): string {
+	const parts: string[] = [];
+	const ordered = [
+		...members.filter((m) => !(m.flags & ts.TypeFlags.Null)),
+		...members.filter((m) => m.flags & ts.TypeFlags.Null),
+	];
+	const texts = ordered.map((m) =>
+		c.typeToString(m, undefined, ts.TypeFormatFlags.NoTruncation),
+	);
+	// Only a full `true | false` pair is `boolean`; a lone `true` (Radix's
+	// `forceMount?: true`) stays `true`.
+	const isBoolean = texts.includes("true") && texts.includes("false");
+	for (const text of texts) {
+		if (isBoolean && (text === "true" || text === "false")) {
+			if (!parts.includes("boolean")) parts.push("boolean");
+			continue;
+		}
+		parts.push(text);
+	}
+	return parts.join(" | ");
+}
+
+/** Every Radix value alias reachable from `t` (unions, function params/returns). */
+function collectValueAliases(
+	t: ts.Type,
+	c: ts.TypeChecker,
+	found: Map<string, string>,
+	depth = 0,
+): void {
+	if (depth > 4) return;
+	const alias = radixValueAlias(t, c);
+	if (alias) found.set(alias.name, alias.expansion);
+	if (t.isUnion()) {
+		for (const m of t.types) collectValueAliases(m, c, found, depth + 1);
+	}
+	if (c.isArrayType(t)) {
+		for (const el of c.getTypeArguments(t as ts.TypeReference)) {
+			collectValueAliases(el, c, found, depth + 1);
+		}
+	}
+	for (const sig of t.getCallSignatures()) {
+		for (const p of sig.parameters) {
+			const decl = p.valueDeclaration;
+			if (decl) {
+				collectValueAliases(
+					c.getTypeOfSymbolAtLocation(p, decl),
+					c,
+					found,
+					depth + 1,
+				);
+			}
+		}
+		collectValueAliases(sig.getReturnType(), c, found, depth + 1);
+	}
+}
+
+/**
+ * The type column, from the property's declared type rather than its
+ * resolved one: the resolved type of an optional prop carries an extra
+ * `| undefined` (the Required column already says that), and stripping it
+ * from a flattened union loses alias names like `ReactNode`. Only
+ * `undefined` is dropped — `null` stays, since Progress's
+ * `value: number | null` means "indeterminate".
+ */
+function typeText(
+	symbol: ts.Symbol,
+	resolved: ts.Type,
+	c: ts.TypeChecker,
+): string {
+	const print = (t: ts.Type) =>
+		c.typeToString(t, undefined, ts.TypeFormatFlags.NoTruncation);
+
+	// Props that come through `Omit`/`Pick` are mapped symbols with no
+	// `valueDeclaration`; their original declaration is still in `declarations`.
+	const decl = symbol.valueDeclaration ?? symbol.declarations?.[0];
+	const node =
+		decl &&
+		(ts.isPropertySignature(decl) || ts.isPropertyDeclaration(decl)) &&
+		decl.type;
+	const type = node ? c.getTypeFromTypeNode(node) : resolved;
+
+	let text: string;
+	const valueAlias = radixValueAlias(type, c);
+	if (valueAlias) text = valueAlias.expansion;
+	else if (type.aliasSymbol || !type.isUnion()) text = print(type);
+	else {
+		const members = type.types.filter(
+			(m) => !(m.flags & ts.TypeFlags.Undefined),
+		);
+		text =
+			members.length === type.types.length
+				? print(type)
+				: unionText(members, c);
+	}
+
+	// Aliases nested deeper (`(checked: CheckedState) => void`, `Boundary[]`).
+	const aliases = new Map<string, string>();
+	collectValueAliases(type, c, aliases);
+	for (const [name, expansion] of aliases) {
+		text = text.replace(new RegExp(`\\b${name}\\b(\\[\\])?`, "g"), (_, arr) =>
+			arr ? `(${expansion})[]` : expansion,
+		);
+	}
+	return text;
+}
+
 function describe(
 	symbol: ts.Symbol,
 	location: ts.Node,
@@ -79,18 +235,13 @@ function describe(
 ): Omit<RadixProp, "pkg"> {
 	const type = c.getTypeOfSymbolAtLocation(symbol, location);
 	const optional = (symbol.flags & ts.SymbolFlags.Optional) !== 0;
-	// Optional props carry `| undefined` under strictNullChecks; the Required
-	// column already says that.
-	const shown = optional ? c.getNonNullableType(type) : type;
 	const defaultTag = symbol.getJsDocTags(c).find((t) => t.name === "default");
 	const defaultText = defaultTag?.text
 		? ts.displayPartsToString(defaultTag.text)
 		: "";
 	return {
 		name: symbol.name,
-		type: cell(
-			c.typeToString(shown, undefined, ts.TypeFormatFlags.NoTruncation),
-		),
+		type: cell(typeText(symbol, type, c)),
 		optional,
 		defaultValue: defaultText ? `\`${cell(defaultText)}\`` : "-",
 		description: cell(

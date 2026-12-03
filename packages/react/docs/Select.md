@@ -104,7 +104,7 @@ Accepts every prop of `SelectProps` (from `@radix-ui/react-select`).
 | `open` | `boolean` | No | - |  |
 | `defaultOpen` | `boolean` | No | - |  |
 | `onOpenChange` | `(open: boolean) => void` | No | - |  |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `name` | `string` | No | - |  |
 | `autoComplete` | `string` | No | - |  |
 | `disabled` | `boolean` | No | - |  |
@@ -167,7 +167,7 @@ Accepts every prop of the Radix `Select.Content` primitive (from `@radix-ui/reac
 | `alignOffset` | `number` | No | - |  |
 | `arrowPadding` | `number` | No | - |  |
 | `avoidCollisions` | `boolean` | No | - |  |
-| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
 | `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
 | `sticky` | `"partial" \| "always"` | No | - |  |
 | `hideWhenDetached` | `boolean` | No | - |  |

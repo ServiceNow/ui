@@ -99,7 +99,7 @@ Accepts every prop of `ContextMenuProps` (from `@radix-ui/react-context-menu`).
 | `children` | `ReactNode` | No | - |  |
 | `open` | `boolean` | No | - |  |
 | `onOpenChange` | `(open: boolean) => void` | No | - |  |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `modal` | `boolean` | No | - |  |
 
 ### `ContextMenuTrigger`
@@ -165,7 +165,7 @@ Accepts every prop of `ContextMenuContentProps` (from `@radix-ui/react-context-m
 | `alignOffset` | `number` | No | - |  |
 | `arrowPadding` | `number` | No | - |  |
 | `avoidCollisions` | `boolean` | No | - |  |
-| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
 | `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
 | `sticky` | `"partial" \| "always"` | No | - |  |
 | `hideWhenDetached` | `boolean` | No | - |  |
@@ -197,7 +197,7 @@ Accepts every prop of `ContextMenuCheckboxItemProps` (from `@radix-ui/react-cont
 | `onSelect` | `(event: Event) => void` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
 | `disabled` | `boolean` | No | - |  |
-| `checked` | `CheckedState` | No | - |  |
+| `checked` | `boolean \| "indeterminate"` | No | - |  |
 | `onCheckedChange` | `(checked: boolean) => void` | No | - |  |
 | `textValue` | `string` | No | - |  |
 
@@ -263,11 +263,11 @@ Accepts every prop of `ContextMenuSubContentProps` (from `@radix-ui/react-contex
 | `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - |  |
 | `loop` | `boolean` | No | - | Whether keyboard navigation should loop around |
 | `sideOffset` | `number` | No | - |  |
-| `align` | `AlignSubContent` | No | - | Controls the direction the subcontent appears from its anchor menu item Default: start |
+| `align` | `"start" \| "end"` | No | - | Controls the direction the subcontent appears from its anchor menu item Default: start |
 | `alignOffset` | `number` | No | - |  |
 | `arrowPadding` | `number` | No | - |  |
 | `avoidCollisions` | `boolean` | No | - |  |
-| `collisionBoundary` | `Element \| Element[]` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
 | `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
 | `sticky` | `"partial" \| "always"` | No | - |  |
 | `hideWhenDetached` | `boolean` | No | - |  |

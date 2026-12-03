@@ -74,7 +74,7 @@ Accepts every prop of `AccordionSingleProps` and `AccordionMultipleProps` (from 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `defaultValue` | `string \| string[]` | No | - | The value of the item whose content is expanded when the accordion is initially rendered. Use `defaultValue` if you do not need to control the state of an accordion. |
-| `dir` | `Direction` | No | - | The language read direction. |
+| `dir` | `"ltr" \| "rtl"` | No | - | The language read direction. |
 | `asChild` | `boolean` | No | - |  |
 | `type` | `"single" \| "multiple"` | Yes | - |  |
 | `value` | `string \| string[]` | No | - | The controlled stateful value of the accordion item whose content is expanded. |

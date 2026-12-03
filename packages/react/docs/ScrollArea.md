@@ -52,7 +52,7 @@ Also accepts every prop of the Radix `ScrollArea.Root` primitive (from `@radix-u
 | --- | --- | --- | --- | --- |
 | `viewportClassName` | `string` | No | - | Extra class on the inner scrolling viewport, not the outer root. |
 | `style` | `React.CSSProperties` | No | - | Styles on the root. Give it a bounded `height`/`maxHeight`. Without one, nothing scrolls. |
-| `dir` | `Direction` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
 | `asChild` | `boolean` | No | - |  |
 | `type` | `"auto" \| "always" \| "scroll" \| "hover"` | No | - |  |
 | `scrollHideDelay` | `number` | No | - |  |
