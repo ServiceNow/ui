@@ -356,6 +356,9 @@
 	--ds-text-primary: #e8e7e5;
 	--ds-text-secondary: #acaba9;
 	--ds-text-tertiary: #8e8d8b;
+	/* Set explicitly so the bridged light value (host actionable text) never
+	   lands on the fixed dark primary. */
+	--ds-text-inverse: #ffffff;
 	--ds-text-accent: #5095ff;
 	--ds-text-positive: #009159;
 	--ds-text-negative: #f22e2b;
