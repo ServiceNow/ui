@@ -1476,7 +1476,8 @@ function ListView({
 
 	// The filter row's visibility is a pure UI toggle (the filter values persist
 	// regardless). Shown by default; the "Show/Hide filters" toolbar button
-	// toggles it.
+	// toggles it. The row stays mounted so CSS can animate it open/closed;
+	// while hidden it's `inert` and `aria-hidden`, so it's unreachable.
 	const appliedFilterCount = activeFilterCount(filters);
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
 	// Each onFilterChange call updates state functionally, so calling it in a
@@ -1524,9 +1525,13 @@ function ListView({
 	// Grouped layout adds a leading gutter column (the group toggles + the
 	// expand/collapse-all header control live there), so rows gain a leading cell.
 	const grouped = groups != null;
-	// The filter row's leading cell hosts "Clear filters", so it's only needed
-	// while that row is showing.
-	const hasGutter = grouped || (filtersEnabled && filtersVisible);
+	// The filter row's leading cell hosts "Clear filters". The gutter stays
+	// mounted while filters are enabled (the filter row does too, for its
+	// show/hide animation); when the row is hidden and nothing else needs the
+	// gutter, `data-gutter-collapsed` animates its width to zero instead of
+	// dropping the column, which would shift every column at once.
+	const hasGutter = grouped || filtersEnabled;
+	const gutterCollapsed = !grouped && filtersEnabled && !filtersVisible;
 
 	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
 	const groupKeys = groups ? groups.map((g) => g.key) : [];
@@ -1669,6 +1674,7 @@ function ListView({
 					<table
 						className="ds-list__table"
 						aria-labelledby={caption ? captionId : undefined}
+						data-gutter-collapsed={gutterCollapsed ? "" : undefined}
 					>
 						{hasHeader ? (
 							<thead className="ds-list__head">
@@ -1759,17 +1765,26 @@ function ListView({
 										);
 									})}
 								</tr>
-								{filtersEnabled && filtersVisible ? (
-									<tr className="ds-list__filter-row">
+								{filtersEnabled ? (
+									<tr
+										className="ds-list__filter-row"
+										data-state={filtersVisible ? "open" : "closed"}
+										aria-hidden={filtersVisible ? undefined : true}
+										inert={!filtersVisible}
+									>
 										<th className="ds-list__gutter-th ds-list__filter-gutter">
-											{appliedFilterCount > 0 ? (
-												<ListActionButton
-													label="Clear all filters"
-													icon={<TrashIcon />}
-													className="ds-list__filter-remove"
-													onClick={clearAllFilters}
-												/>
-											) : null}
+											<div className="ds-list__filter-collapse">
+												<div className="ds-list__filter-collapse-inner">
+													{appliedFilterCount > 0 ? (
+														<ListActionButton
+															label="Clear all filters"
+															icon={<TrashIcon />}
+															className="ds-list__filter-remove"
+															onClick={clearAllFilters}
+														/>
+													) : null}
+												</div>
+											</div>
 										</th>
 										{cols.map((col, i) => (
 											<th
@@ -1777,19 +1792,23 @@ function ListView({
 												className="ds-list__filter-cell"
 												data-align={col.align}
 											>
-												{canFilter(col) ? (
-													<ColumnFilter
-														label={columnLabelText(col)}
-														filter={filters?.[col.field]}
-														debounceMs={filterDebounceMs}
-														onChange={(filter) =>
-															onFilterChange?.(col.field, filter)
-														}
-														choiceOptions={
-															choiceOptionsByField[col.field] ?? null
-														}
-													/>
-												) : null}
+												<div className="ds-list__filter-collapse">
+													<div className="ds-list__filter-collapse-inner">
+														{canFilter(col) ? (
+															<ColumnFilter
+																label={columnLabelText(col)}
+																filter={filters?.[col.field]}
+																debounceMs={filterDebounceMs}
+																onChange={(filter) =>
+																	onFilterChange?.(col.field, filter)
+																}
+																choiceOptions={
+																	choiceOptionsByField[col.field] ?? null
+																}
+															/>
+														) : null}
+													</div>
+												</div>
 											</th>
 										))}
 									</tr>

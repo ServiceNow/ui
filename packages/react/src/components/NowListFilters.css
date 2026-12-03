@@ -72,6 +72,88 @@
 	border-bottom: 1px solid var(--ds-border-subtle);
 }
 
+/* Show/hide animation. The row stays mounted (inert while closed); each cell
+   collapses its vertical padding and border, and its content collapses via a
+   0fr/1fr grid track so the height animates without measuring. */
+.ds-list__filter-row > th {
+	transition:
+		padding-top var(--ds-duration-normal) var(--ds-easing-standard),
+		padding-bottom var(--ds-duration-normal) var(--ds-easing-standard),
+		border-bottom-width var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-list__filter-row[data-state="closed"] > th {
+	padding-top: 0;
+	padding-bottom: 0;
+	border-bottom-width: 0;
+}
+
+.ds-list__filter-collapse {
+	display: grid;
+	grid-template-rows: 1fr;
+	transition:
+		grid-template-rows var(--ds-duration-normal) var(--ds-easing-standard),
+		opacity var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-list__filter-row[data-state="closed"] .ds-list__filter-collapse {
+	grid-template-rows: 0fr;
+	opacity: 0;
+}
+
+/* Clips the content vertically while collapsing. `clip` (not `hidden`) on the
+   y axis only: it doesn't create a scroll container, so the controls keep
+   their min-content width and wide tables still scroll horizontally. The
+   padding/negative-margin pair leaves room so focus rings aren't clipped. */
+.ds-list__filter-collapse-inner {
+	min-height: 0;
+	overflow-x: visible;
+	overflow-y: clip;
+	padding-block: var(--ds-space-1);
+	margin-block: calc(-1 * var(--ds-space-1));
+}
+
+/* The leading gutter stays mounted while filters are enabled. When it only
+   exists for the filter row's "Clear all filters" button and the row is hidden,
+   the table gets `data-gutter-collapsed`: the gutter cells drop their inline
+   padding and the (fixed-width) button narrows to zero, so the column narrows
+   smoothly instead of the other columns jumping sideways. A 0fr/1fr column
+   track doesn't work here: inside an auto-sized table cell it resolves to the
+   item's minimum width and clips the button even while open. */
+.ds-list__table .ds-list__gutter-th,
+.ds-list__table .ds-list__gutter-cell {
+	transition:
+		padding-left var(--ds-duration-normal) var(--ds-easing-standard),
+		padding-right var(--ds-duration-normal) var(--ds-easing-standard),
+		padding-top var(--ds-duration-normal) var(--ds-easing-standard),
+		padding-bottom var(--ds-duration-normal) var(--ds-easing-standard),
+		border-bottom-width var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-list__table[data-gutter-collapsed] .ds-list__gutter-th,
+.ds-list__table[data-gutter-collapsed] .ds-list__gutter-cell {
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.ds-list__filter-gutter .ds-list__filter-remove {
+	transition: width var(--ds-duration-normal) var(--ds-easing-standard);
+}
+
+.ds-list__table[data-gutter-collapsed]
+	.ds-list__filter-gutter
+	.ds-list__filter-remove {
+	width: 0;
+}
+
+/* Clip both axes here so the narrowing button's icon doesn't spill out; the
+   inline padding/margin pair keeps its focus ring visible while open. */
+.ds-list__filter-gutter .ds-list__filter-collapse-inner {
+	overflow: clip;
+	padding-inline: var(--ds-space-1);
+	margin-inline: calc(-1 * var(--ds-space-1));
+}
+
 /* One column's filter control: operator picker stacked over the value row.
    Choice columns (see `useChoiceFilterOptions`) drop the operator row —
    `justify-content: flex-end` keeps their value control bottom-aligned with
