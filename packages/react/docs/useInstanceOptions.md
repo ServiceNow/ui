@@ -1,20 +1,26 @@
 # useInstanceOptions
 
-Read the instance configuration from the nearest `NowInstanceProvider`.
+Returns the instance configuration from the nearest
+[`NowInstanceProvider`](./NowInstanceProvider.md), or `undefined` without one.
+Pass the result as `instance` to a `@servicenow/ui-sdk` call so your own
+requests go where the surrounding components' requests go.
 
 ```ts
 import { useInstanceOptions } from "@servicenow/ui-react";
 ```
 
+```ts
+function useInstanceOptions(): InstanceOptions | undefined;
+```
+
 ## When to use
 
-- To inspect the current instance configuration in a custom component.
-- To conditionally render based on which instance is active.
-- To log or debug instance settings.
+- In a custom hook or component that calls a core API directly (`loadGlideList`,
+  `runDataLookup`, …), to target the same instance as the subtree.
+- To branch on which instance is active, for example by its `baseUrl`.
 
-Most components and hooks don't need this — they already read from the provider
-automatically. Use this hook when you're building something that needs to behave
-differently depending on the instance configuration.
+The package's components and data hooks already call `useInstanceOptions`, so
+they need nothing extra when imported from the same barrel as the provider.
 
 ## Basic usage
 
@@ -22,7 +28,7 @@ differently depending on the instance configuration.
 <!-- The below code snippet is automatically added from ../examples/useInstanceOptions.example.tsx -->
 ```tsx
 import { NowInstanceProvider, useInstanceOptions } from "@servicenow/ui-react";
-import { fetchRecordList } from "@servicenow/ui-sdk";
+import { loadGlideList } from "@servicenow/ui-sdk";
 import { useEffect, useState } from "react";
 
 /**
@@ -39,16 +45,16 @@ function useIncidentCount() {
 		setCount(null);
 		setError(null);
 
-		// Pass the instance from the provider to the core API call
-		fetchRecordList({
-			table: "incident",
+		loadGlideList("incident", {
 			query: "active=true",
 			fields: ["sys_id"],
 			limit: 1,
 			instance,
 		})
 			.then((result) => {
-				if (!cancelled) setCount(result.total);
+				if (cancelled) return;
+				if (result.total === undefined) setError("No count returned.");
+				else setCount(result.total);
 			})
 			.catch((e: unknown) => {
 				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -110,20 +116,44 @@ export default function Example() {
 
 ## Return value
 
-Returns `InstanceOptions | undefined`:
+| Situation | Returns |
+| --- | --- |
+| No `NowInstanceProvider` above the caller | `undefined`. Core calls then use their defaults: same origin, `window.g_ck`. |
+| Inside one or more providers | The nearest provider's configuration. Outer providers contribute nothing. |
 
-- `undefined` when no `NowInstanceProvider` is present (components use built-in defaults).
-- An `InstanceOptions` object when inside a provider.
+Passing `undefined` as `instance` to a core call is valid, so you don't need to
+branch on it.
 
-The returned value is **referentially stable** — it doesn't change identity on every
-render. Safe to use in dependency arrays.
+## What the object contains
 
-## Instance options shape
+The hook returns the provider's memoized copy of its `instance` prop, not the prop
+object itself:
 
-See [NowInstanceProvider](./NowInstanceProvider.md#instance-options) for the full
-`InstanceOptions` type definition.
+- `baseUrl` is always a key, even when the prop left it out (its value is then
+  `undefined`).
+- `withCredentials` and `httpClient` are present only when the prop set them.
+- `getAuthHeaders` and `getUserToken` are present only when the prop set them.
+  They are wrapper functions that call the latest prop's hooks, so they never
+  equal the functions you passed in.
+
+See [NowInstanceProvider](./NowInstanceProvider.md#instance-options) for each
+field's behavior.
+
+## Identity and dependency lists
+
+The returned object keeps its identity across re-renders. It changes only when
+`baseUrl` or `withCredentials` changes value, `httpClient` changes identity, or an
+auth hook is added or removed. Put it in a dependency list, as the example does,
+and the effect re-runs only for a real instance change.
+
+## Caveats
+
+- In the published build, each subpath entry bundles its own copy of the
+  provider's context. `useInstanceOptions` from `@servicenow/ui-react` reads only
+  a provider imported from `@servicenow/ui-react`. Import both from the same
+  entry.
 
 ## Related
 
-- [NowInstanceProvider](./NowInstanceProvider.md) — The provider that supplies the config.
-- All hooks (`useGlideForm`, `useGlideList`, etc.) call this internally.
+- [NowInstanceProvider](./NowInstanceProvider.md): the provider that supplies the
+  configuration.
