@@ -361,8 +361,10 @@ export type NowFormDeleteAction = {
 	/**
 	 * Delete intercept. Receives `{ data, preventDefault }`. In table mode
 	 * the auto-wired Glide delete runs after this resolves unless you call
-	 * `preventDefault()`. Use the intercept to confirm-with-your-own-modal,
-	 * run a soft delete, or replace the default entirely.
+	 * `preventDefault()`. Runs only after the user confirms the built-in
+	 * "Delete this record" dialog, so don't open a confirmation of your own
+	 * here (that would confirm twice). Use the intercept to run a soft
+	 * delete or replace the default entirely.
 	 */
 	onDelete?: (event: DeleteEvent) => void | Promise<void>;
 };
@@ -371,8 +373,10 @@ export type NowFormDeleteAction = {
  * Argument passed to a consumer's `actions.delete.onDelete`. Mirrors
  * {@link NowFormSubmitEvent}: the form's default delete (Glide delete in
  * table mode) runs AFTER your handler resolves, UNLESS you call
- * `preventDefault()`. Use the intercept to confirm-with-your-own-modal, run
- * a soft delete, or replace the default entirely.
+ * `preventDefault()`. Your handler runs only after the user confirms the
+ * built-in "Delete this record" dialog, so don't open a confirmation of your
+ * own here (that would confirm twice). Use the intercept to run a soft
+ * delete or replace the default entirely.
  */
 export type DeleteEvent = {
 	/** Current form values at the moment the user clicked Delete. */
@@ -481,7 +485,10 @@ export type NowFormCommonProps = {
 	 * with no match use the built-in widgets. `<NowField render>` still wins.
 	 */
 	widgetMap?: Record<string, ReactWidget>;
-	/** `<NowField>` markers, plus any other content to render in the form. */
+	/**
+	 * `<NowField>` markers. Only direct-child markers are read; any other
+	 * children (including a `<NowFormActions>`) are not rendered.
+	 */
 	children?: ReactNode;
 };
 
@@ -1193,10 +1200,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	//   2. if defaultSave exists and preventDefault wasn't called, run it
 	//
 	// Render a Save button whenever either a consumer onSubmit or a
-	// defaultSave is wired. Not gated on mode: "readonly" only disables field
-	// input chrome, not the ability to submit (e.g. a field-level ACL read
-	// restriction shouldn't also block whatever Save does server-side) —
-	// "display" is the mode that drops the whole footer (see resolvedActions).
+	// defaultSave is wired — except in "readonly", which always drops Save and
+	// Delete (keeping Cancel and extra actions), and "display", which drops the
+	// whole footer (see resolvedActions).
 	const hasSubmit = !!onSubmit || !!defaultSave;
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<GlideWriteError | null>(null);
@@ -1499,8 +1505,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// form's own message UI (see FormActionContext.addMessages) instead of
 	// building separate UI for it. Tagged the same "ui-action" operation as
 	// the automatic failure banner below, so `executeAction`'s
-	// `removeMessages` clears both together at the start of the action's next
-	// run.
+	// `removeMessages` clears both together at the start of the next run of
+	// any custom or platform action (they all share that tag), and a submit
+	// attempt replaces the whole action bucket.
 	const publishActionMessages = useCallback(
 		(messages: FormActionMessage[]) => {
 			addMessages(

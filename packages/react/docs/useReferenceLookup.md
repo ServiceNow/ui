@@ -15,8 +15,9 @@ function useReferenceLookup(
 ## When to use
 
 - To power a [Typeahead](./Typeahead.md) over a reference field.
-- Any time you'd otherwise hand-roll debouncing, request cancellation, and
-  reference-qualifier handling.
+- Any time you'd otherwise hand-roll debouncing, stale-response handling, and
+  reference-qualifier handling. (In-flight requests aren't cancelled; responses from
+  superseded requests are ignored.)
 
 The package's built-in reference widget uses this, so a schema-driven form already
 has it. Reach for the hook when you're writing a custom widget or a picker outside a

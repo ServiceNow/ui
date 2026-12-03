@@ -7,10 +7,13 @@
  * In default mode  → these layer overrides on top of the schema's fields.
  *
  * Precedence (highest wins) for a single field:
- *   1. `render` prop (if set, everything else except `name` is ignored)
+ *   1. `render` prop (if set, it replaces the widget; see `render` below)
  *   2. Markup attrs (widget, label, description, placeholder, readOnly, …)
- *   3. UI Schema `ui.fields[name]`
- *   4. JSON Schema defaults
+ *   3. `uiOptions` prop
+ *   4. UI Schema `ui.fields[name]`
+ *   5. JSON Schema defaults
+ *
+ * A duplicate `name` keeps the first marker and logs a warning.
  */
 
 import type { UIOptions, WidgetContext } from "@servicenow/ui-sdk";
@@ -65,13 +68,17 @@ export type NowFieldProps = {
 	 */
 	uiOptions?: UIOptions;
 	/**
-	 * Custom render. When provided, everything except `name` is ignored and
-	 * the function fully owns the field's UI.
+	 * Custom render. When provided, the function replaces the field's widget.
+	 * The other props still apply: they're merged into the `ctx.ui` it
+	 * receives (and affect validation — e.g. `readOnly` skips it), `validate`
+	 * still runs, and the form still renders the field's error list below
+	 * the returned output.
 	 */
 	render?: (ctx: WidgetContext) => ReactNode;
 	/**
-	 * Custom validation for this field, run on submit. See
-	 * {@link FieldValidateHandler}.
+	 * Custom validation for this field, run on submit. Never runs for a
+	 * read-only, disabled, or display-mode field (including a form-level
+	 * `mode="readonly"`/`"display"`). See {@link FieldValidateHandler}.
 	 */
 	validate?: FieldValidateHandler;
 };

@@ -25,9 +25,10 @@
  *       // ...
  *     }
  *
- * Not needed at all for a bar/reader rendered *inside* <NowForm> (its
- * own footer, or a component in its `children`) — it provides all three
- * contexts to its own descendants regardless of whether this wraps it.
+ * Not needed for the form's own built-in footer, which reads the form's
+ * contexts directly. Any other bar/reader needs this provider: <NowForm>
+ * renders only <NowField> markers from its `children`, so there's no way to
+ * place your own component inside the form.
  */
 
 import type { ReactNode } from "react";

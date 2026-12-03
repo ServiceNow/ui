@@ -147,7 +147,7 @@ Live form state handed to every action predicate and handler — what a `custom`
 | `table` | `string` | No | - | Glide table, in table mode only. |
 | `sysId` | `string` | No | - | Record sys_id, in table mode only. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record (table mode). No-op in schema mode. |
-| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Cleared automatically the next time this action runs, same as the automatic negative banner an uncaught throw from `onClick` shows — so if you call this to present your own error, don't also rethrow, or the automatic banner will show alongside it. |
+| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Cleared automatically the next time any custom or platform action runs (they share one tag), and replaced by any submit attempt — same as the automatic negative banner an uncaught throw from `onClick` shows — so if you call this to present your own error, don't also rethrow, or the automatic banner will show alongside it. |
 
 ### `FormActionMessage`
 
@@ -181,7 +181,7 @@ actions={{
 }}
 ```
 
-It renders through the same message service as everything else (default placement: the action bar), and is cleared automatically the next time this action runs — same lifecycle as the automatic failure banner. If you call it to present your *own* error text, don't also rethrow — otherwise both show.
+It renders through the same message service as everything else (default placement: the action bar), and is cleared automatically the next time *any* custom or platform action runs (they share one `"ui-action"` tag), and replaced by any submit attempt — same lifecycle as the automatic failure banner. If you call it to present your *own* error text, don't also rethrow — otherwise both show.
 
 ## Why the provider exists
 
@@ -189,7 +189,7 @@ A header is a sibling or an ancestor of the form, so it can't read the form's de
 
 `NowFormProvider` solves both. Wrap the region; the form registers its live action state into the nearest provider, and any `NowFormActions` under that provider renders the nearest form's actions. Every instance shares one run state, so pressing a button in one bar disables the others and shows the same errors.
 
-An in-form bar needs no provider at all — the form provides the context to its own descendants.
+The form's built-in footer is the only bar that needs no provider. `<NowForm>` renders only `<NowField>` markers from its `children`, so a `<NowFormActions>` placed there never shows — any extra bar goes outside the form, under a `NowFormProvider`.
 
 ## Building your own bar
 
@@ -222,7 +222,7 @@ For just a label or variant tweak on a specific render site — "Save" → "Publ
 />
 ```
 
-It keys by the action's `name` (`"save"`, `"delete"`, `"cancel"`, or a platform action's `"platform:<id>"`) and only touches what you pass — every other action, and everything else about the one you override, renders unchanged. A busy label ("Saving…"/"Working…") still wins while the action is running.
+It keys by the action's `name` (`"save"`, `"delete"`, `"cancel"`, a platform action's `"platform:<id>"`, or a custom action's own `name`) and only touches what you pass — every other action, and everything else about the one you override, renders unchanged. A busy label ("Saving…"/"Working…") still wins while the action is running.
 
 ## Accessibility
 

@@ -11,9 +11,9 @@
  *     const updates = await recompute("impact", nextData, displayValues)
  *     if (updates) { applyValues(updates.values); applyLabels(updates.displayValues) }
  *
- * `recompute` returns the fields that changed (value + displayValue), or null
- * when the changed field drives no lookup. Cascades are followed server-side
- * round by round: if a recomputed field itself drives a lookup, it's run too.
+ * `recompute` returns every field any lookup returned (value + displayValue),
+ * or null when none returned anything. Cascades are followed client-side: if a
+ * recomputed field itself drives a lookup, that definition is queued and run too.
  */
 
 import {

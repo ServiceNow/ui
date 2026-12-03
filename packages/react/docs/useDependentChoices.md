@@ -130,7 +130,7 @@ schema's static one otherwise.
 Report the live list back to the form with `ctx.setOptions`:
 
 ```ts
-onOptionsChange: ctx.setOptions;
+onOptionsChange: ctx.setOptions,
 ```
 
 Without it, validation checks the schema's load-time options and rejects a value

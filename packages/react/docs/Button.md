@@ -91,9 +91,10 @@ inside a form won't submit it unless you ask for that explicitly:
 
 ## Icons
 
-`startIcon` and `endIcon` sit either side of the label and are wrapped in
-a decorative span, so they're skipped by assistive technology — the label
-carries the meaning.
+`startIcon` and `endIcon` sit either side of the label in a plain span that
+isn't hidden from assistive technology, so an icon is announced unless the icon
+itself is hidden. The label carries the meaning, so pass `aria-hidden` on
+decorative icon elements.
 
 `iconOnly` drops the label entirely, which means nothing announces the button
 unless you name it:

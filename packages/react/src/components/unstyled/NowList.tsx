@@ -366,8 +366,8 @@ export type ListErrorEvent = {
 };
 
 /**
- * Data-mode props: the consumer supplies the rows and owns fetching. Sorting,
- * filtering, and grouping are applied client-side.
+ * Data-mode props: the consumer supplies the rows and owns fetching, sorting,
+ * and paging. Filtering and grouping are applied client-side.
  */
 export type NowListDataProps = NowListCommonProps & {
 	/** Pre-fetched rows in {@link ListRecord} shape. */

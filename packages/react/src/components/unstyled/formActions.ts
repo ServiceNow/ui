@@ -96,7 +96,8 @@ export type FormActionContext = {
 	 * own outcome (a confirmation, a warning, a custom error) instead of
 	 * building separate UI for it.
 	 *
-	 * Cleared automatically the next time this action runs, same as the
+	 * Cleared automatically the next time any custom or platform action runs
+	 * (they share one tag), and replaced by any submit attempt — same as the
 	 * automatic negative banner an uncaught throw from `onClick` shows — so
 	 * if you call this to present your own error, don't also rethrow, or
 	 * the automatic banner will show alongside it.

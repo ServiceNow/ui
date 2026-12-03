@@ -86,8 +86,10 @@ export type FormMessageOptions = {
 	};
 	session?: BucketOptions;
 	/**
-	 * Fired once per message as it is published — not per render. Veto with
-	 * `preventDefault()`, retarget with `setDisplay()`.
+	 * Fired as each message is published — not per render. It runs inside a
+	 * state updater, so StrictMode in development can call it twice; keep it
+	 * free of side effects. Veto with `preventDefault()`, retarget with
+	 * `setDisplay()`.
 	 */
 	onMessage?: (event: FormMessageEvent) => void;
 };
@@ -129,8 +131,9 @@ const NO_DISMISSALS: ReadonlySet<number> = new Set();
  * Store `inputs` under `bucket`. `"set"` drops whatever the bucket held first;
  * `"add"` appends to it.
  *
- * `onMessage` runs here rather than at render time, so it fires once per
- * message and sees the text as it will be rendered.
+ * `onMessage` runs here rather than at render time, so it fires per published
+ * message (not per render) and sees the text as it will be rendered. Callers
+ * invoke this inside a state updater, which StrictMode may double-invoke.
  */
 export function publish(
 	state: MessagesState,

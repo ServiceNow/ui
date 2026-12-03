@@ -100,7 +100,7 @@ Props accepted in both modes.
 | `messageOptions` | `FormMessageOptions` | No | - | Where this form's messages render, and how each kind is treated — see `FormMessageOptions`. `onMessage` there is also the hook for observing, suppressing or retargeting any single message. |
 | `allowDangerousMarkup` | `boolean` | No | `false` | Keep a message's text (load/session/action) exactly as the server/rule sent it — including any `<b>`/`<a>`-style markup — instead of the default plain-text stripping. A per-bucket `messageOptions.*.stripMarkup` always wins over this. Off (`false`) by default, matching every bucket's existing default. This form always renders message text as plain, auto-escaped React children — never as HTML — so turning this on can't execute a script by itself. It's for keeping the literal markup characters visible (e.g. surfacing a rule's own formatting hints) or for a consumer that reads `message.text` back out via `onMessage`/`messageOptions` and renders it somewhere else. **If that downstream use ever interprets the text as HTML** (e.g. `dangerouslySetInnerHTML`, or piping it into another renderer that does), sanitize it first (e.g. with DOMPurify) — its source can be influenced by user-entered data. Logs a console reminder when enabled. |
 | `widgetMap` | `Record<string, ReactWidget>` | No | - | Map a widget name, `format`, or `type` to a widget component for this `<NowForm>` — the way to plug in custom widgets or replace a built-in one. A field with a `ui:widget` (or `<NowField widget>`) looks up that name only; any other field looks up its `format`, then its `type` (e.g. `{ rating: MyRating, boolean: MyToggle, date: MyDatePicker }`). Fields with no match use the built-in widgets. `<NowField render>` still wins. |
-| `children` | `React.ReactNode` | No | - | `<NowField>` markers, plus any other content to render in the form. |
+| `children` | `React.ReactNode` | No | - | `<NowField>` markers. Only direct-child markers are read; any other children (including a `<NowFormActions>`) are not rendered. |
 
 ### `NowFormTableProps`
 
@@ -191,11 +191,11 @@ Configuration for the built-in Delete action — see `delete`.
 | `label` | `string` | No | `"Delete"` |  |
 | `variant` | `ButtonVariant` | No | - |  |
 | `hideAction` | `boolean` | No | - | Explicit override for whether this action renders. - Omit (`undefined`) to keep the default: shown when a delete is wired (`onDelete` and/or the auto-wired default delete in table mode), automatically hidden in create mode (there's no record yet). - `false` forces it to show even in create mode. - `true` always suppresses it, unconditionally. |
-| `onDelete` | `(event: DeleteEvent) => void \| Promise<void>` | No | - | Delete intercept. Receives `{ data, preventDefault }`. In table mode the auto-wired Glide delete runs after this resolves unless you call `preventDefault()`. Use the intercept to confirm-with-your-own-modal, run a soft delete, or replace the default entirely. |
+| `onDelete` | `(event: DeleteEvent) => void \| Promise<void>` | No | - | Delete intercept. Receives `{ data, preventDefault }`. In table mode the auto-wired Glide delete runs after this resolves unless you call `preventDefault()`. Runs only after the user confirms the built-in "Delete this record" dialog, so don't open a confirmation of your own here (that would confirm twice). Use the intercept to run a soft delete or replace the default entirely. |
 
 ### `DeleteEvent`
 
-Argument passed to a consumer's `actions.delete.onDelete`. Mirrors `NowFormSubmitEvent`: the form's default delete (Glide delete in table mode) runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Use the intercept to confirm-with-your-own-modal, run a soft delete, or replace the default entirely.
+Argument passed to a consumer's `actions.delete.onDelete`. Mirrors `NowFormSubmitEvent`: the form's default delete (Glide delete in table mode) runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Your handler runs only after the user confirms the built-in "Delete this record" dialog, so don't open a confirmation of your own here (that would confirm twice). Use the intercept to run a soft delete or replace the default entirely.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -281,6 +281,13 @@ actions={{
 }}
 ```
 
+`preventDefault()` only skips the default save — it doesn't mark the submit as
+failed. Once your handler resolves, the form still treats the attempt as a
+success: it marks every field clean (resetting dirty state) and fires
+`onSuccess({ operation: "submit" })`, even when you set field errors and
+prevented the save as above. If `onSuccess` navigates away, check for that case
+yourself.
+
 Worth knowing:
 
 - Async handlers are awaited before the default runs, so the default never races
@@ -290,7 +297,7 @@ Worth knowing:
 - `preventDefault()` is idempotent.
 - In schema mode there's no default save, so `preventDefault()` is a no-op.
 - Save renders whenever a save is wired (`onSubmit` and/or the auto-wired
-  default). Set `hideAction: true` to suppress the button while keeping native
+  default), except in `mode="readonly"` or `"display"`. Set `hideAction: true` to suppress the button while keeping native
   form submission (e.g. pressing Enter) working.
 
 `NowFormSubmitEvent` also carries `validateField`, `validateForm`, `setFieldErrors`, and
@@ -300,7 +307,13 @@ reimplementing the engine. See the Types section above.
 ## Delete
 
 `actions.delete.onDelete` mirrors `onSubmit`: the default Glide delete runs
-after your handler unless you prevent it. Delete renders when a delete is
+after your handler unless you prevent it.
+
+Pressing Delete always opens a built-in confirmation dialog first — titled
+"Delete this record", with a fixed "This permanently deletes the record. This
+can't be undone." body and a confirm button that uses `delete.label`.
+`onDelete` runs only after the user confirms, so don't open a confirmation of
+your own from it. Delete renders when a delete is
 wired *and* the record exists — auto-hidden in create mode, since there's
 nothing to delete yet.
 
@@ -336,7 +349,8 @@ actions={{
 ```
 
 Each entry is a [`FormAction`](./NowFormActions.md#formaction) — `name`,
-`label`, `variant`, `confirm`, `hidden`, `disabled`, `onClick` — and `onClick`
+`label`, `title` (tooltip), `variant`, `submit`, `confirm`, `hidden`,
+`disabled`, `onClick` — and `onClick`
 receives a [`FormActionContext`](./NowFormActions.md#formactioncontext)
 (`data`, `mode`, `table`, `sysId`, `reload`, `addMessages`). Its `onClick` is
 the whole operation — there's no default that runs after it — so reporting
@@ -377,9 +391,11 @@ generalized to both operations and to failures too:
   banner for the outcome (a caution for a save the server partly rewrote, a
   negative banner for a failure, whatever a delete rule said) — call it to
   take over presenting that yourself instead of showing both.
-- A validation failure (the built-in mandatory/JSON-Schema/data-type checks)
+- A built-in validation failure (the mandatory/JSON-Schema/data-type checks)
   never reaches either — nothing was actually attempted server-side, and
-  that's already surfaced through the usual inline field errors.
+  that's already surfaced through the usual inline field errors. A
+  `preventDefault()` from your own `onSubmit` is different: it still fires
+  `onSuccess` (see [Submit](#submit)).
 
 ## Fields and overrides
 
@@ -396,6 +412,36 @@ themselves — the form reads their props and layers them over what the schema s
 With `selective`, the markers become the whole field list, in markup order.
 Without it, they're overrides on top of the platform layout.
 
+Only direct-child `<NowField>` markers are read. Any other children — including
+a `<NowFormActions>` — are not rendered at all; to put a second action bar next
+to the form, place it outside the form under a
+[`NowFormProvider`](./NowFormActions.md#why-the-provider-exists).
+
+## Loading (table mode)
+
+Until the schema and record arrive, a table-mode form renders a "Loading…"
+notification and no `<form>`. If the load fails it renders a negative
+notification reading "Error loading {table}: {error}" instead. Either way
+there's no form yet, so `useFormActions()` returns `null` meanwhile.
+
+## Dirty tracking
+
+The form tracks which fields differ from the record as loaded (table mode) or
+as last successfully submitted (schema mode), and installs a `beforeunload`
+prompt while anything is dirty, so closing or reloading the tab asks first.
+In-app router navigation isn't guarded; gate that yourself with
+`useFormDirty()`, which returns `{ isDirty, dirtyFields }` for the nearest form
+(or `null` when none is bound) under a
+[`NowFormProvider`](./NowFormActions.md#why-the-provider-exists).
+
+For forms driven from outside `<NowForm>`, the same pieces are exported from
+`@servicenow/ui-react`:
+
+- `useDirtyCheck(baseline, current)` returns `{ isDirty, dirtyFields }` by
+  comparing two value objects per key.
+- `useBeforeUnload(active: boolean)` installs the browser's unload prompt while
+  `active` is true.
+
 ## Mode: create, edit, readonly, display
 
 One prop drives all four states — `"readonly"` and `"display"` used to be
@@ -403,8 +449,9 @@ separate `readOnly`/`displayMode` props; they're folded into `mode` now:
 
 - `mode="readonly"` keeps the input chrome but blocks editing (every field's
   input renders disabled). A per-field `ui:readonly` (or `<NowField
-  readOnly>`) still wins, so individual fields can opt back in. Save, Delete,
-  and Cancel stay available if wired.
+  readOnly>`) still wins, so individual fields can opt back in. Save and
+  Delete are always hidden, whatever `hideAction` says; Cancel and any extra
+  actions (custom and platform) stay available if wired.
 - `mode="display"` drops the chrome entirely and renders flat label/value
   text instead — the better choice for a pure record-view screen. It also
   removes every form action, not just the footer: there's nothing to submit,

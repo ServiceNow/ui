@@ -117,7 +117,20 @@ const myText: ReactWidget = (ctx) => (
 `useFieldA11y()`; see [`FieldWrapper`](./FieldWrapper.md#also-exported).
 
 `WidgetContext` gives you `name`, `schema`, `ui`, `value`, `setValue`,
-`displayValue`, `required`, `errors`, and `setOptions`. The helpers in
-`@servicenow/ui-sdk` — `labelOf`, `hintOf`, `optionsOf`, `isReadOnly`,
-`isDisabled`, `isDisplayMode`, `placeholderOf` — read the schema and UI options so
-you don't have to know their precedence rules.
+`displayValue`, `required`, `errors`, and `setOptions`. These helpers from
+`@servicenow/ui-sdk` (also re-exported from the `@servicenow/ui-react` entry)
+read the schema and UI options so you don't have to know their precedence rules:
+
+| Helper | Returns |
+| --- | --- |
+| `labelOf(ctx)` | The label: `ui:title`, falling back to the schema's `title`, then the field name. |
+| `hintOf(ctx)` | The hint text: `ui:description`, falling back to the schema's `description`. |
+| `placeholderOf(ctx)` | The placeholder text (`ui:placeholder`), when set. |
+| `isReadOnly(ctx)` | True for `ui:readonly` or the schema's own `readOnly`. |
+| `isDisabled(ctx)` | True for `ui:disabled`. |
+| `isEditable(ctx)` | True when the field is neither read-only nor disabled. |
+| `isDisplayMode(ctx)` | True when `ui:displaymode` is `"display"` — render plain label/value text. |
+| `displayStringOf(ctx)` | The human-facing value string, preferring a server `displayValue`; `""` when empty. |
+| `optionsOf(schema)` | The option list from `oneOf: [{const, title}]` or `enum` + `enumNames`; `[]` otherwise. |
+| `hasOptions(schema)` | True when the schema has an option list (`oneOf` or `enum`). |
+| `resolveInstanceUrl(path, config)` | `path` resolved against the instance `baseUrl`; absolute paths pass through. |
