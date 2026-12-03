@@ -1,0 +1,112 @@
+name: Docs Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  PR_NUMBER: ${{ github.event.pull_request.number }}
+  COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+
+# Forks and Dependabot get a read-only token, so they cannot publish a preview.
+# Only the jobs that run no repo code besides .github/scripts get write access.
+jobs:
+  build:
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm -r --filter './packages/*' build:ci
+
+      - name: Build docs
+        run: pnpm --filter @servicenow/ui-docs build
+        env:
+          DOCS_BASE_PATH: /pr-preview/pr-${{ github.event.pull_request.number }}
+
+      - name: Upload docs
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: apps/docs/out
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      pages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download docs
+        uses: actions/download-artifact@v4
+        with:
+          name: docs
+          path: _site
+
+      - name: Publish preview
+        run: .github/scripts/publish-gh-pages.sh publish "pr-preview/pr-$PR_NUMBER" _site
+        env:
+          GH_PAGES_MESSAGE: "docs: preview PR ${{ github.event.pull_request.number }} at ${{ github.event.pull_request.head.sha }}"
+
+      - name: Comment preview link
+        run: .github/scripts/pr-preview-comment.sh published
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  remove:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The head commit always exists, even after the branch is deleted.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      # A branch older than these scripts doesn't have them.
+      - name: Get scripts from the default branch
+        if: hashFiles('.github/scripts/publish-gh-pages.sh') == ''
+        run: |
+          git fetch --quiet --depth=1 origin "$DEFAULT_BRANCH"
+          git checkout FETCH_HEAD -- .github/scripts
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+
+      - name: Remove preview
+        run: .github/scripts/publish-gh-pages.sh remove "pr-preview/pr-$PR_NUMBER"
+        env:
+          GH_PAGES_MESSAGE: "docs: remove preview for PR ${{ github.event.pull_request.number }}"
+
+      - name: Comment preview removed
+        run: .github/scripts/pr-preview-comment.sh removed
+        env:
+          GH_TOKEN: ${{ github.token }}

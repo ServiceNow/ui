@@ -1,0 +1,21 @@
+.workspace {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+	gap: 24px;
+	align-items: start;
+}
+
+.detail {
+	display: grid;
+	gap: 16px;
+	padding: 16px 20px;
+	border: 1px solid var(--ds-border-subtle);
+	border-radius: 8px;
+	background: var(--ds-bg-surface-raised);
+}
+
+@container (max-width: 720px) {
+	.workspace {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

@@ -155,7 +155,7 @@ These inputs restart the lifecycle when they change:
 | `schema` | object identity: memoize it, or every render restarts the debounce |
 | instance (from [NowInstanceProvider](./NowInstanceProvider.md)) | provider value, stable across re-renders |
 
-A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./README.md#import-paths).
+A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
 
 ## Stale responses
 

@@ -1,0 +1,141 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* The library's CSS is in `@layer ui`. Declaring it last keeps Tailwind's
+   preflight from resetting the previewed components. */
+@layer theme, base, components, utilities, ui;
+
+/* Fumadocs' colors point at the library's Horizon tokens, so the site and
+   its previews share one palette. */
+:root {
+	--color-fd-background: var(--ds-bg-subtle);
+	--color-fd-foreground: var(--ds-text-primary);
+	--color-fd-muted: var(--ds-bg-hover);
+	--color-fd-muted-foreground: var(--ds-text-tertiary);
+	--color-fd-popover: var(--ds-bg-surface-raised);
+	--color-fd-popover-foreground: var(--ds-text-primary);
+	--color-fd-card: var(--ds-bg-surface);
+	--color-fd-card-foreground: var(--ds-text-primary);
+	--color-fd-border: var(--ds-border-subtle);
+	--color-fd-primary: var(--ds-color-accent-7);
+	--color-fd-primary-foreground: var(--ds-text-inverse);
+	--color-fd-secondary: var(--ds-bg-hover);
+	--color-fd-secondary-foreground: var(--ds-text-primary);
+	--color-fd-accent: var(--ds-bg-active);
+	--color-fd-accent-foreground: var(--ds-text-primary);
+	--color-fd-ring: var(--ds-border-focus);
+	--color-fd-overlay: var(--ds-bg-overlay);
+	--color-fd-info: var(--ds-text-accent);
+	--color-fd-success: var(--ds-text-positive);
+	--color-fd-warning: var(--ds-color-caution-7);
+	--color-fd-error: var(--ds-text-negative);
+
+	--font-sans: var(--ds-font-family-body);
+	--font-mono: var(--ds-font-family-mono);
+}
+
+/* Horizon's dark primary is too dark for links on a dark page, so use its
+   light accent border. Surfaces step up from the page, not down. */
+:root[data-theme="dark"],
+:root[data-theme="dark"] #nd-sidebar {
+	--color-fd-background: var(--ds-bg-page);
+	--color-fd-muted: var(--ds-bg-subtle);
+	--color-fd-muted-foreground: var(--ds-text-tertiary);
+	--color-fd-secondary: var(--ds-bg-hover);
+	--color-fd-primary: var(--ds-border-strong);
+	--color-fd-primary-foreground: var(--ds-color-accent-7);
+}
+
+/* Preflight gives buttons the default cursor and Fumadocs doesn't set one.
+   In `base`, so any cursor the `ui` layer sets still wins. */
+@layer base {
+	button:not(:disabled),
+	[role="button"]:not([aria-disabled="true"]) {
+		cursor: pointer;
+	}
+}
+
+/* Fumadocs caps the navbar and docs grid at about 1400px. Use the full width. */
+#nd-home-layout,
+#nd-notebook-layout {
+	--fd-layout-width: 100%;
+}
+
+@media (min-width: 40rem) {
+	#nd-home-layout > header nav > div {
+		padding-inline: 1.5rem;
+	}
+}
+
+/* Room for the docs navbar's sidebar toggle (components/docs-header.tsx:
+   size-8 plus me-3), so the title doesn't move between pages. */
+@media (min-width: 48rem) {
+	#nd-home-layout > header nav > div {
+		padding-inline-start: 4.25rem;
+	}
+}
+
+/* The notebook layout pins the article left. Center it, wider on big screens. */
+#nd-page {
+	align-items: center;
+}
+
+#nd-page > * {
+	width: 100%;
+}
+
+@media (min-width: 105rem) {
+	#nd-page:not([data-full="true"]) > * {
+		max-width: 1040px;
+	}
+}
+
+html {
+	font-family: var(--ds-font-family-body);
+	scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+	margin-right: 0px !important;
+	--removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Only top-level folders (the sidebar sections) get the depth-0 indent, so it
+   picks them out to style as headings. */
+.nui-sidebar button[aria-expanded][style*="calc(2 * var(--spacing))"] {
+	margin-top: calc(4 * var(--spacing));
+	font-size: 0.9375rem;
+	font-weight: 600;
+	color: var(--color-fd-foreground);
+}
+
+.nui-sidebar a[data-active="true"] {
+	--nui-sidebar-active: var(--ds-text-accent);
+	color: var(--nui-sidebar-active);
+	background-color: color-mix(
+		in oklab,
+		var(--nui-sidebar-active) 10%,
+		transparent
+	);
+	font-weight: 500;
+}
+
+.nui-sidebar a[data-active="true"]::before {
+	background-color: var(--nui-sidebar-active);
+}
+
+/* Preflight strips link styling; restore it so a hover card's trigger reads
+   as a link. */
+.nui-preview a:not([class]) {
+	color: var(--ds-text-accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* The preview centers its content, so an accordion would shrink to its open
+   panel's text. Give it its in-app width, capped. */
+.nui-preview > .ds-accordion {
+	width: 100%;
+	max-width: 32rem;
+}

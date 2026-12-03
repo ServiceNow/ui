@@ -1,4 +1,4 @@
-# icons
+# Icons
 
 The icon set the components use themselves, re-exported from `@radix-ui/react-icons`.
 

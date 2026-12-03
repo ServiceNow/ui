@@ -1,0 +1,77 @@
+---
+title: Getting started
+description: Set up a now-sdk app and render your first component.
+---
+
+import GettingStarted from "@/generated/examples/site/GettingStarted.example";
+
+## Prerequisites
+
+- Node.js 22.22 or later.
+- A ServiceNow instance to deploy to. A personal developer instance works.
+- The ServiceNow SDK, `@servicenow/sdk`.
+
+## 1. Create a now-sdk app
+
+Follow the SDK's
+[getting started guide](https://servicenow.github.io/sdk/getting-started) to
+install the SDK and create an app. The components run in the app's client
+code, the part that renders in the browser.
+
+## 2. Install the package
+
+<Tabs items={["npm", "pnpm", "yarn", "bun"]}>
+  <Tab value="npm">
+    ```bash
+    npm install @servicenow/ui-react
+    ```
+  </Tab>
+  <Tab value="pnpm">
+    ```bash
+    pnpm add @servicenow/ui-react
+    ```
+  </Tab>
+  <Tab value="yarn">
+    ```bash
+    yarn add @servicenow/ui-react
+    ```
+  </Tab>
+  <Tab value="bun">
+    ```bash
+    bun add @servicenow/ui-react
+    ```
+  </Tab>
+</Tabs>
+
+React 19 (`react` and `react-dom`) is a peer dependency. Install it too if
+your app doesn't have it yet.
+
+## 3. Build a small screen
+
+Import each component from its own entry. Styles load with the import, so
+there is no stylesheet to add.
+
+<ComponentPreview preview={<GettingStarted />} playground="GettingStarted" defaultTab="Code">
+
+<include>../../../examples/GettingStarted.example.tsx</include>
+
+</ComponentPreview>
+
+## 4. Work with records
+
+For record forms and lists, use the platform components. In table mode, they
+load a table's fields and records from the instance your app runs on, so you
+don't define them yourself.
+
+<Cards>
+  <Card
+    title="NowForm"
+    href="/docs/react/components/now-form"
+    description="Loads a record, renders a form from its table's fields, and saves it."
+  />
+  <Card
+    title="NowList"
+    href="/docs/react/components/now-list"
+    description="Lists a table's records, with a toolbar, column filters, and a pager."
+  />
+</Cards>
