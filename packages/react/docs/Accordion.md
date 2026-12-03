@@ -2,6 +2,8 @@
 
 Stacked sections that expand and collapse.
 
+Wraps the Radix `Accordion` primitive. The root renders a `<div class="ds-accordion">`, and each trigger renders inside an `<h3>` header.
+
 ```ts
 import {
 	Accordion,
@@ -16,9 +18,9 @@ import {
 - To split a long form or record view into sections the user opens as needed.
 - To hide secondary detail (related records, history) behind a heading.
 
-Use [Tabs](./Tabs.md) instead when the sections are alternatives and only one
-should ever be visible; use an accordion when several can be open at once, or
-when the content stacks naturally.
+If the sections are alternatives and only one should ever be visible, use
+[Tabs](./Tabs.md). Use an accordion when several sections can be open at once
+or the content stacks naturally.
 
 ## Basic usage
 
@@ -91,7 +93,12 @@ _`Accordion` exports no additional types._
 
 ## Single vs. multiple
 
-`type` decides both the behaviour and the shape of `value`:
+`type` is required and has no default. It sets both the behavior and the shape of `value`:
+
+| `type` | `value` / `defaultValue` | `onValueChange` payload | Close behavior |
+| --- | --- | --- | --- |
+| `"single"` | `string` | `string`. `""` means all closed. | An open item can close only if `collapsible` is set. |
+| `"multiple"` | `string[]` | `string[]` | Any item closes. `collapsible` is not needed. |
 
 ```tsx
 {/* One open at a time. `collapsible` also allows all-closed. */}
@@ -101,15 +108,43 @@ _`Accordion` exports no additional types._
 <Accordion type="multiple" defaultValue={["details", "notes"]}>
 ```
 
-`value` / `onValueChange` make it controlled; `defaultValue` leaves it
-uncontrolled. Every `AccordionItem` needs a `value` — that's the id the
-accordion tracks.
+TypeScript rejects an `Accordion` without `type`. Without it at runtime (for example,
+from plain JavaScript), Radix renders a single accordion.
+
+If `type="single"` has no `collapsible`, clicking the open trigger does nothing, and
+that trigger gets `aria-disabled="true"`.
+
+## Controlled and uncontrolled
+
+If you pass `value`, the accordion is controlled: it changes only when you update
+`value` from `onValueChange`. If you omit `value`, the accordion manages its own
+state and starts from `defaultValue`. With no `defaultValue`, every item starts closed.
+
+```tsx
+const [open, setOpen] = useState<string[]>(["details"]);
+
+<Accordion type="multiple" value={open} onValueChange={setOpen}>
+	{/* … */}
+</Accordion>;
+```
+
+Every `AccordionItem` needs a unique `value`. The accordion tracks open items by it.
 
 ## Structure
 
-`AccordionTrigger` renders its own `<h3>` header wrapper and appends the chevron,
-so pass just the heading text as `children`. `AccordionContent` adds an inner
-padding element around whatever you give it.
+`AccordionTrigger` renders an `<h3 class="ds-accordion-header">` around a `<button>`
+and appends the chevron. Pass only the heading text as `children`. The button
+holds `<span>{children}</span>` plus the chevron icon.
+
+`AccordionContent` renders a `<div role="region">` with your children wrapped in
+a `<div class="ds-accordion-content__inner">` that carries the padding.
+
+| Part | Element | `className`, `ref` and rest props go to |
+| --- | --- | --- |
+| `Accordion` | `<div>` | The root `<div>`. |
+| `AccordionItem` | `<div>` | The item `<div>`. |
+| `AccordionTrigger` | `<h3>` > `<button>` | The `<button>`. The `<h3>` is not reachable. |
+| `AccordionContent` | `<div>` | The outer region `<div>`, not the inner padding `<div>`. |
 
 ```tsx
 <AccordionItem value="notes">
@@ -118,13 +153,25 @@ padding element around whatever you give it.
 </AccordionItem>
 ```
 
+Set `disabled` on `Accordion` to disable every item, or on one `AccordionItem` to
+disable that item. A disabled item sets `data-disabled`. Users cannot toggle it, and arrow keys skip it.
+
 ## Accessibility
 
-Radix wires the trigger/panel relationship (`aria-expanded`, `aria-controls`,
-`role="region"`) and arrow-key movement between triggers, so this comes for free.
-Two things stay yours:
+Radix sets `aria-expanded` on each trigger, `aria-controls` while its panel is
+open, and `role="region"` with `aria-labelledby` on each panel.
 
-- Keep trigger text meaningful on its own — "Work notes", not "More".
-- Content in a collapsed panel is hidden from assistive technology and from
-  in-page find. Don't collapse something the user must not miss, and don't rely
-  on Ctrl-F reaching it.
+| Key | Behavior |
+| --- | --- |
+| `Enter` / `Space` | Toggles the focused trigger (native `<button>`). |
+| `ArrowDown` / `ArrowUp` | Moves focus to the next or previous enabled trigger. Wraps at the ends. |
+| `Home` / `End` | Moves focus to the first or last enabled trigger. |
+
+Arrow keys follow `orientation`. With `orientation="horizontal"`, use
+`ArrowRight` and `ArrowLeft` instead, and set `dir="rtl"` to reverse them.
+
+You supply the trigger text. Make it meaningful on its own: "Work notes", not "More".
+
+Radix unmounts the children of a closed panel after its close animation. The empty
+`<div role="region">` stays in the DOM with `hidden`. Assistive technology and in-page
+find cannot reach that content. Don't collapse anything the user must not miss.

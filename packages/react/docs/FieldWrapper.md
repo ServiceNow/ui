@@ -36,8 +36,8 @@ import { isReadOnly } from "@servicenow/ui-sdk";
 // `FieldWrapper` supplies the label (wired to the control via `id`/`htmlFor`),
 // the required marker, the `data-field` hook, and the hint (as a tooltip, and
 // as a hidden, always-in-the-DOM span so it's still `aria-describedby`-able
-// while the tooltip is closed). `Input` reads that same wiring on its own —
-// `id`/`aria-describedby`/`aria-invalid` — so this widget doesn't set them.
+// while the tooltip is closed). `Input` reads that same wiring on its own:
+// `id`/`aria-describedby`/`aria-invalid`. So this widget doesn't set them.
 const sysid: ReactWidget = (ctx) => (
 	<FieldWrapper ctx={ctx} modifier="monospace">
 		<Input

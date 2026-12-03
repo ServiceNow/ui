@@ -9,8 +9,9 @@ export const AlertDialogCancel = RadixAlertDialog.Cancel;
 
 /**
  * The dialog panel, portaled over a modal overlay. Unlike {@link DialogContent}
- * it has no close button and cannot be dismissed by clicking the overlay — the
- * user must pick `AlertDialogAction` or `AlertDialogCancel`.
+ * it has no close button and ignores clicks on the overlay. The user picks
+ * `AlertDialogAction` or `AlertDialogCancel`, or presses Escape. Initial focus
+ * goes to `AlertDialogCancel` when one is rendered.
  */
 export interface AlertDialogContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixAlertDialog.Content> {}

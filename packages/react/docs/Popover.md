@@ -1,6 +1,8 @@
 # Popover
 
-A non-modal panel anchored to a trigger, for small interactive content.
+A non-modal panel anchored to a trigger, for interactive content.
+
+Wraps Radix `Popover` and renders `<div role="dialog">` in a portal.
 
 ```ts
 import {
@@ -16,12 +18,9 @@ import {
 ## When to use
 
 - For a filter panel, a date picker, or a two-field edit attached to a control.
-- Anywhere a [Dialog](./Dialog.md) would be too heavy — a popover doesn't block
-  the page, and the user keeps their context.
+- Where a [Dialog](./Dialog.md) would block more than the task needs. A popover leaves the page usable, so the user keeps their context.
 
-Use a [Tooltip](./Tooltip.md) for a label and a [HoverCard](./HoverCard.md) for a
-read-only preview. Both of those close on pointer-out, which makes them unusable
-for anything the user has to click.
+Use a [Tooltip](./Tooltip.md) for a label and a [HoverCard](./HoverCard.md) for a read-only preview. Both close on pointer-out, so neither works for content the user has to click.
 
 ## Basic usage
 
@@ -103,6 +102,12 @@ Also accepts every prop of the Radix `Popover.Content` primitive (from `@radix-u
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+Notes:
+
+- `PopoverContent` renders the portal for you and defaults `sideOffset` to `6`. `side`, `align` and the other Radix content props pass through.
+- `className` and `ref` on `PopoverContent` reach the panel `<div>`, which carries `ds-panel` and `ds-popover-content`. It has `max-width: 24rem`.
+- `arrow` only toggles the visual pointer. It doesn't change semantics.
+
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Popover.types.generated.md) -->
@@ -114,18 +119,31 @@ _`Popover` exports no additional types._
 
 | Part | What it does |
 | --- | --- |
-| `Popover` | Root. Owns `open` / `onOpenChange`. |
-| `PopoverTrigger` | The control that opens it. Use `asChild`. |
-| `PopoverContent` | The panel, portaled to `<body>`. Defaults `sideOffset` to `6` and draws an arrow. |
-| `PopoverHeader` | Optional `<div>` title row across the top, divided from the content below. Put a `PopoverClose` in it for a close button. |
-| `PopoverClose` | Closes it. Wrap your button with `asChild`. |
+| `Popover` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `false`). |
+| `PopoverTrigger` | The control that opens the popover. Use `asChild`. Sets `aria-haspopup="dialog"` and `aria-expanded`. |
+| `PopoverContent` | The panel. Adds the portal and an arrow (`arrow`, default `true`). |
+| `PopoverHeader` | Optional `<div>` title row across the top, divided from the content below. |
+| `PopoverClose` | Closes the popover. Wrap your button with `asChild`. Put it in `PopoverHeader` for a close button. |
 | `PopoverAnchor` | Positions the panel against a different element than the trigger. |
+
+## Controlled and uncontrolled
+
+Without `open`, Radix tracks the state and `PopoverTrigger` toggles the popover. With `open`, you own the state. `onOpenChange` reports every close request: Escape, an outside click, focus leaving, and `PopoverClose`.
+
+```tsx
+const [open, setOpen] = useState(false);
+
+<Popover open={open} onOpenChange={setOpen}>
+	<PopoverTrigger asChild>
+		<Button>Filter</Button>
+	</PopoverTrigger>
+	<PopoverContent>{/* … */}</PopoverContent>
+</Popover>;
+```
 
 ## Anchoring elsewhere
 
-By default the panel is positioned against the trigger. `PopoverAnchor` decouples
-the two — useful when a small button should open a panel aligned to the whole row
-it sits in:
+By default, `PopoverContent` positions itself against `PopoverTrigger`. `PopoverAnchor` decouples the two. If a button should open a panel aligned to the whole row it sits in, use it:
 
 ```tsx
 <Popover>
@@ -139,26 +157,22 @@ it sits in:
 			</PopoverTrigger>
 		</div>
 	</PopoverAnchor>
-	<PopoverContent>…</PopoverContent>
+	<PopoverContent>{/* … */}</PopoverContent>
 </Popover>
 ```
 
 ## Accessibility
 
-- Focus moves into the panel on open and returns to the trigger on close. Escape
-  closes it, as does a click outside.
-- Non-modal means the rest of the page stays interactive and in the tab order —
-  correct for a filter panel, wrong for anything that must be resolved first. Use
-  [Dialog](./Dialog.md) for that.
-- The panel needs its own accessible name when it holds more than one control.
-  Point at a heading inside it:
+- On open, focus moves to the first tabbable element in the panel that is not a link. If there is none, the panel itself takes focus. Radix skips links for initial focus.
+- Escape and a click outside the panel close the popover.
+- On close, focus returns to the trigger. If the popover closed because the user clicked another focusable element outside, focus stays there.
+- By default, `Popover` is non-modal. It doesn't trap focus. The rest of the page stays interactive and in the tab order. That suits a filter panel. For content that must be resolved first, use [Dialog](./Dialog.md).
+- If you set `modal` on `Popover`, Radix traps focus, hides the rest of the page from assistive technology, and blocks outside pointer interaction.
+- When the panel holds more than one control, give it an accessible name. Point at a heading inside it:
 
   ```tsx
   <PopoverContent aria-labelledby="filter-heading">
   	<h3 id="filter-heading">Filter</h3>
-  	…
+  	{/* … */}
   </PopoverContent>
   ```
-
-- Setting `arrow={false}` only removes the visual pointer; nothing about the
-  semantics changes.

@@ -19,7 +19,7 @@ levels of escape hatch.
                                  │
                   optional <NowField> children
                                  │
-                  per field: dispatch widget (tester rank)
+                  per field: pick widget (widgetKindOf + widgetMap)
                                  │
                                  ▼
                   React widget (default catalog or custom)
@@ -536,8 +536,11 @@ Reference fields come back tagged with the custom JSON Schema keyword:
 { "type": "string", "x-snc-reference": { "table": "sys_user", "displayField": "name" } }
 ```
 
-The bundled `reference` widget picks these up by tester (rank 50) and renders
-a read-only display with the resolved `displayValue`.
+`widgetKindOf` maps any field with `x-snc-reference` to the bundled `reference`
+widget (see [Widgets](#widgets)). In table mode it is a typeahead that searches the
+referenced table and stores the picked record's sys_id. In schema mode, or when the
+field is read-only or disabled, it renders a read-only `Input` that shows the display
+label, and falls back to the value when there is no display label.
 
 ## Widgets
 

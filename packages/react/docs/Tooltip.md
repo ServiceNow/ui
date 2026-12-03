@@ -1,6 +1,8 @@
 # Tooltip
 
-A short label that appears on hover or focus.
+A label that appears on hover or focus.
+
+Wraps Radix `Tooltip`. The content renders in a portal with a visually hidden `role="tooltip"` copy of the text. While the tooltip is open, the trigger gets `aria-describedby`.
 
 ```ts
 import {
@@ -16,10 +18,7 @@ import {
 - To name an icon-only button.
 - To expand a truncated value, or explain a term.
 
-A tooltip is supplementary. It doesn't appear on touch, it's easy to miss, and it
-can't be interacted with — so nothing essential belongs in one. Use a
-[Popover](./Popover.md) for content the user needs to act on, and a
-[HoverCard](./HoverCard.md) for a richer read-only preview.
+A tooltip is supplementary. Touch pointer events don't open it (focus still does). Put nothing essential in one. Use a [Popover](./Popover.md) for content the user needs to act on, and a [HoverCard](./HoverCard.md) for a read-only preview.
 
 ## Basic usage
 
@@ -89,6 +88,12 @@ Also accepts every prop of the Radix `Tooltip.Content` primitive (from `@radix-u
 | `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+Notes:
+
+- `TooltipContent` renders the portal for you and defaults `sideOffset` to `6`.
+- `className` and `ref` on `TooltipContent` reach the bubble `<div>`, which carries `ds-panel` and `ds-tooltip-content`.
+- `arrow` (default `true`) draws a `ds-tooltip-arrow`. The other floating parts use `ds-popper-arrow`.
+
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Tooltip.types.generated.md) -->
@@ -100,16 +105,14 @@ _`Tooltip` exports no additional types._
 
 | Part | What it does |
 | --- | --- |
-| `TooltipProvider` | Shares timing across the tooltips inside it. Required. |
-| `Tooltip` | Root. One per trigger/content pair. |
-| `TooltipTrigger` | The hover/focus target. Use `asChild`. |
-| `TooltipContent` | The bubble, portaled to `<body>`. Defaults `sideOffset` to `6` and draws an arrow. |
+| `TooltipProvider` | Shares timing across the tooltips inside it. Required ancestor of `Tooltip`. |
+| `Tooltip` | Root. One per trigger and content pair. Takes `open`, `defaultOpen`, `onOpenChange` and its own `delayDuration`. |
+| `TooltipTrigger` | The hover and focus target. Use `asChild`. |
+| `TooltipContent` | The bubble. Adds the portal and an arrow. |
 
-## The provider is not optional
+## Provider and timing
 
-`Tooltip` throws without a `TooltipProvider` above it. Mount one near the root of
-the app (or per region) and set the timing there — that shared timing is what makes
-a row of icon buttons feel like one control instead of several:
+`Tooltip` throws an error ("`Tooltip` must be used within `TooltipProvider`") when no `TooltipProvider` is above it. Mount one near the app root, or per region:
 
 ```tsx
 <TooltipProvider delayDuration={300} skipDelayDuration={300}>
@@ -117,18 +120,18 @@ a row of icon buttons feel like one control instead of several:
 </TooltipProvider>
 ```
 
-[FieldWrapper](./FieldWrapper.md) renders its own provider for a field's hint, so a
-schema-driven form needs no provider of its own.
+| Prop | Default | Effect |
+| --- | --- | --- |
+| `delayDuration` | `700` ms | Hover time before a tooltip opens. A `Tooltip` can override it. |
+| `skipDelayDuration` | `300` ms | After one tooltip closes, a tooltip opened within this time skips the delay. A row of icon buttons then feels like one control. |
+| `disableHoverableContent` | `false` | When `true`, the tooltip closes as soon as the pointer leaves the trigger. |
+
+[FieldWrapper](./FieldWrapper.md) renders its own provider for a field's hint, so a schema-driven form needs no provider of its own.
 
 ## Accessibility
 
-- A tooltip supplements the accessible name; it doesn't replace it. An icon-only
-  button still needs `aria-label` — the tooltip doesn't reach a touch user or a
-  keyboard user who never focuses it.
-- Don't put a tooltip on a `disabled` button. It won't fire (a disabled button
-  receives no pointer or focus events). Wrap it in an enabled element, or keep the
-  button enabled and explain on click.
-- The trigger must be focusable. `asChild` onto a `<span>` gives you a tooltip
-  keyboard users can never see.
-- Keep it to a phrase. Long text in a bubble that disappears on pointer-out is
-  unreadable — and unselectable, since the tooltip closes when you try.
+- Hovering or focusing the trigger opens the tooltip. Escape, blur and a click on the trigger close it. Touch pointers don't open it.
+- A tooltip supplements the accessible name. It doesn't replace it. An icon-only button still needs `aria-label`.
+- The trigger must be focusable, or keyboard users never see the tooltip. With `asChild`, use a button or link, not a `<span>`.
+- A `disabled` button is not focusable, so a tooltip on it can't open on focus. Put the tooltip on a focusable wrapper such as `<span tabIndex={0}>`, or keep the button enabled and explain on click.
+- By default, the tooltip stays open while the pointer is over the bubble, so users can move onto it. Keep the text to a phrase anyway. Set `disableHoverableContent` on the provider to close it on pointer-out.

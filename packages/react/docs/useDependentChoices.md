@@ -25,15 +25,15 @@ you're rendering a choice field yourself.
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useDependentChoices.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useDependentChoices.example.tsx -->
 ```tsx
-import { FieldWrapper } from "@servicenow/ui-react/FieldWrapper";
-import { useDependentChoices } from "@servicenow/ui-react/hooks/useDependentChoices";
 import {
+	FieldWrapper,
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "@servicenow/ui-react/Select";
+	useDependentChoices,
+} from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
 
 /**

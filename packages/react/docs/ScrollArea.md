@@ -1,6 +1,8 @@
 # ScrollArea
 
-A scrollable region with consistently styled scrollbars.
+A scrollable region with styled scrollbars.
+
+Wraps the Radix `ScrollArea` primitive and renders a root `<div>` holding a scrolling viewport, a vertical and a horizontal scrollbar, and a corner.
 
 ```ts
 import { ScrollArea } from "@servicenow/ui-react/ScrollArea";
@@ -8,12 +10,10 @@ import { ScrollArea } from "@servicenow/ui-react/ScrollArea";
 
 ## When to use
 
-- For a bounded region that scrolls independently of the page — a long option
-  list, a work-notes stream, a dialog body.
+- A bounded region that scrolls independently of the page: a long option list, a
+  work-notes stream, a dialog body.
 
-Don't wrap the page in one. Browser scrolling comes with behaviour you'd be
-throwing away: scroll anchoring, find-in-page scrolling, and the OS's own
-scrollbar preferences.
+Don't wrap the whole page. Native page scrolling keeps browser behavior that the custom scrollbars replace, such as the OS scrollbar preferences.
 
 ## Basic usage
 
@@ -24,12 +24,12 @@ import { ScrollArea } from "@servicenow/ui-react/ScrollArea";
 
 const notes = Array.from({ length: 24 }, (_, i) => ({
 	id: `note-${i}`,
-	text: `Work note ${i + 1} — callback attempted.`,
+	text: `Work note ${i + 1}: callback attempted.`,
 }));
 
 export default function Example() {
 	return (
-		// A bounded height is required — without one there is nothing to scroll.
+		// A bounded height is required. Without one there is nothing to scroll.
 		<ScrollArea style={{ height: 200, maxWidth: 360 }}>
 			<ul style={{ margin: 0, paddingInlineStart: 20 }}>
 				{notes.map((note) => (
@@ -51,7 +51,7 @@ Also accepts every prop of the Radix `ScrollArea.Root` primitive (from `@radix-u
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `viewportClassName` | `string` | No | - | Extra class on the inner scrolling viewport, not the outer root. |
-| `style` | `React.CSSProperties` | No | - | Styles on the root. Give it a bounded `height`/`maxHeight` — without one there is nothing to scroll. |
+| `style` | `React.CSSProperties` | No | - | Styles on the root. Give it a bounded `height`/`maxHeight`. Without one, nothing scrolls. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -63,37 +63,55 @@ _`ScrollArea` exports no additional types._
 
 ## It needs a bounded size
 
-The most common mistake is expecting the component to constrain itself. Nothing
-scrolls until the root has a height smaller than its content — from `style`, a
-class, or a flex/grid parent:
+`ScrollArea` does not size itself. Nothing scrolls until the root is shorter than
+its content. Set a height from `style`, a class, or a flex/grid parent:
 
 ```tsx
 <ScrollArea style={{ height: 240 }}>…</ScrollArea>
 <ScrollArea style={{ flex: 1, minHeight: 0 }}>…</ScrollArea>
 ```
 
-That `minHeight: 0` matters inside a flex column: a flex item's default
-`min-height: auto` lets it grow to fit its content, so the height never binds and
-nothing scrolls.
+The styled root has `overflow: hidden`, which gives a flex item a minimum size of
+0, so `minHeight: 0` is not needed. On the unstyled entry, or a root without
+`overflow: hidden`, a flex item's default `min-height: auto` lets it grow to fit
+its content. There, set `minHeight: 0` or the height never binds.
 
-## Structure
+## Structure and where props go
 
-The component renders a root, a viewport, both scrollbars, and the corner. Your
-children go in the viewport, so `className` styles the outer box and
-`viewportClassName` styles the scrolling one — padding usually belongs on the
-latter:
+| Prop | Lands on |
+| --- | --- |
+| `className`, `style`, `ref`, `aria-*`, `data-*`, other props | The root `<div class="ds-scroll-root">`. |
+| `viewportClassName` | The viewport `<div class="ds-scroll-viewport">` that scrolls. |
+| `children` | Inside the viewport. |
+
+The viewport takes no other props. Put padding on `viewportClassName`, not on `className`:
 
 ```tsx
 <ScrollArea style={{ height: 240 }} viewportClassName="p-3">…</ScrollArea>
 ```
 
+## Scrollbar visibility
+
+The Radix `type` prop passes through to the root. It defaults to `"hover"`.
+
+| `type` | Scrollbars are visible |
+| --- | --- |
+| `"hover"` (default) | While the pointer is over the area and the content overflows, then hidden after `scrollHideDelay` (default 600 ms). |
+| `"scroll"` | While scrolling, then hidden after `scrollHideDelay`. |
+| `"auto"` | Whenever the content overflows. |
+| `"always"` | Always. |
+
+Both scrollbars are always mounted, so the viewport scrolls on either axis when
+content overflows. Set `dir="rtl"` on the root for right-to-left layouts.
+
 ## Accessibility
 
-- `aria-label` and other extra props land on the outer root, not the scrolling
+- `aria-label` and other extra props land on the root, not the scrolling
   viewport. To name a meaningful region, wrap it in a labelled element:
   `<section aria-label="Work notes"><ScrollArea>…</ScrollArea></section>`.
-- The scrollbars are custom elements. Native find-in-page still scrolls the
-  viewport, but scroll anchoring and some browser gestures don't apply — one more
-  reason to keep these regions small and bounded.
-- Content is not hidden from assistive technology when scrolled out of view, so a
-  screen-reader user reads the whole list regardless of the visible height.
+- The viewport has no `tabIndex`, and `ScrollArea` gives you no way to set one on
+  it. Keyboard focus reaches the content only through focusable elements inside
+  it. Include a focusable element (a link or button) in the content, or render
+  the region as a list of focusable items.
+- Scrolled-out content stays in the DOM, so a screen reader reads all of it
+  regardless of the visible height.

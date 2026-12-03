@@ -33,7 +33,7 @@ export default function Example() {
 			{/* `raised` floats the card above a busy background. */}
 			<Card raised>
 				<CardBody>
-					<p>A card needs no header or footer — the body alone is fine.</p>
+					<p>A card needs no header or footer. The body alone is fine.</p>
 				</CardBody>
 			</Card>
 		</div>

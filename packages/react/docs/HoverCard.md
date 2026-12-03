@@ -1,6 +1,8 @@
 # HoverCard
 
-A preview card that appears on hover over a link.
+A preview card that appears on hover or focus of a link.
+
+Wraps Radix `HoverCard`. The trigger renders `<a>` and the card renders in a portal.
 
 ```ts
 import {
@@ -12,15 +14,11 @@ import {
 
 ## When to use
 
-- To preview a referenced record without navigating — a user, a CI, a KB article.
+- To preview a referenced record without navigating: a user, a CI, a KB article.
 
-Everything in a hover card must be optional. It doesn't open on touch and needs a
-deliberate hover on the desktop, so treat it as a bonus for people who happen to
-hover. Anything required belongs on the page.
+Everything in a hover card must be optional. Touch pointer events don't open it. A mouse needs a deliberate hover. Put anything required on the page.
 
-Use a [Tooltip](./Tooltip.md) for a short line of text, and a
-[Popover](./Popover.md) when the content is interactive — hover cards close as
-the pointer leaves, which makes them hostile to buttons and inputs.
+Use a [Tooltip](./Tooltip.md) for a line of text. When the content is interactive, use a [Popover](./Popover.md). A hover card closes when the pointer leaves, so buttons and inputs in it are hard to click.
 
 ## Basic usage
 
@@ -82,6 +80,11 @@ Also accepts every prop of the Radix `HoverCard.Content` primitive (from `@radix
 | `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+Notes:
+
+- `HoverCard` and `HoverCardTrigger` are the Radix parts unchanged. `HoverCardContent` adds the portal, the arrow, and a default `sideOffset` of `6`.
+- `className` and `ref` on `HoverCardContent` reach the card `<div>`, which carries `ds-panel` and `ds-hovercard-content`.
+
 ## Types
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/HoverCard.types.generated.md) -->
@@ -93,35 +96,36 @@ _`HoverCard` exports no additional types._
 
 | Part | What it does |
 | --- | --- |
-| `HoverCard` | Root. Accepts `openDelay` / `closeDelay`. |
-| `HoverCardTrigger` | The hover target. Use `asChild` on a link. |
-| `HoverCardContent` | The card, portaled to `<body>`. Defaults `sideOffset` to `6` and draws an arrow. |
+| `HoverCard` | Root. Takes `open`, `defaultOpen`, `onOpenChange`, `openDelay` (default `700` ms) and `closeDelay` (default `300` ms). |
+| `HoverCardTrigger` | The hover and focus target. Renders `<a>` by default. Use `asChild` to supply your own link. |
+| `HoverCardContent` | The card. Adds the portal and an arrow (`arrow`, default `true`). |
 
 ## Timing
 
-`openDelay` (default `700`) and `closeDelay` (default `300`) live on the root. For
-a record preview, a shorter open delay feels more responsive without firing on
-every pass of the pointer:
+`openDelay` (default `700` ms) and `closeDelay` (default `300` ms) are props of `HoverCard`, not of the trigger or content. For a record preview, lower `openDelay` to show the card sooner:
 
 ```tsx
 <HoverCard openDelay={200} closeDelay={150}>
+	{/* … */}
+</HoverCard>
 ```
 
-## Fetching on open
+The card stays open while the pointer moves from the trigger onto the card, as long as it arrives within `closeDelay`.
 
-Trigger the fetch from `onOpenChange` so nothing loads until the card is actually
-wanted:
+## Controlled and uncontrolled
+
+Without `open`, hover and focus drive the state. With `open`, you own the state. `onOpenChange` reports each open or close request. To fetch data only when the card opens, use `onOpenChange`:
 
 ```tsx
 <HoverCard onOpenChange={(open) => open && loadUser(sysId)}>
+	{/* … */}
+</HoverCard>
 ```
 
 ## Accessibility
 
-- The trigger must be a link or button. Radix only opens on focus for focusable
-  elements, so a `<span>` trigger locks keyboard users out entirely.
-- Content is announced when the card opens on focus, but hover-only users of
-  assistive technology won't see it. Keep it to a summary of information available
-  by following the link.
-- Don't put focusable elements inside. Focus can't reach them reliably before the
-  card closes.
+- The trigger must be focusable for keyboard users. `<a>` is focusable only with an `href`. With `asChild`, use a link or button, not a `<span>`.
+- Focusing the trigger opens the card after `openDelay`. Blurring it closes the card after `closeDelay`. Escape and a pointer-down outside the card also close it.
+- The card has no role and no focus trap. Radix sets `tabindex="-1"` on every tabbable element inside the card, so keyboard users can't tab into it.
+- Don't put interactive controls in the card. Keep it to a summary of what the link leads to.
+- `HoverCardTrigger` calls `preventDefault` on `touchstart`. Pointer events from touch don't open the card.

@@ -1,7 +1,7 @@
 import type React from "react";
 import { cx } from "../../lib/cx";
 
-/** Semantic color of a badge. `outline` is the low-emphasis, borderless-fill variant. */
+/** Semantic color of a badge. `outline` is the low-emphasis variant: a transparent background with a `currentColor` border. */
 export type BadgeTone =
 	| "neutral"
 	| "accent"

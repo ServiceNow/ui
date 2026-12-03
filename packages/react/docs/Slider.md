@@ -1,6 +1,8 @@
 # Slider
 
-A draggable track for picking a number, or a range.
+A track-and-thumb control for picking a number or a range.
+
+Wraps Radix `Slider.Root`. Renders a `<span class="ds-slider">` track with one `<span role="slider">` thumb per value.
 
 ```ts
 import { Slider } from "@servicenow/ui-react/Slider";
@@ -8,12 +10,9 @@ import { Slider } from "@servicenow/ui-react/Slider";
 
 ## When to use
 
-- For an approximate value on a bounded scale, where the *relative* position
-  matters more than the exact figure — a threshold, an opacity, a date range.
+- For an approximate value on a bounded scale, where relative position matters more than the exact figure: a threshold, an opacity, an age range.
 
-When the exact number matters, an [Input](./Input.md) with `type="number"` is
-faster to use and easier to get right. A slider that needs a readout beside it to
-be usable is usually the wrong control.
+If the exact number matters, use an [Input](./Input.md) with `type="number"`. Pair a slider with a text readout of its current value.
 
 ## Basic usage
 
@@ -55,7 +54,7 @@ export default function Example() {
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Slider.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Slider.props.generated.md -->
-`value` / `defaultValue` are arrays — one entry per thumb, so a two-element array renders a range slider. Falls back to `[50]` when neither is given.
+`value` / `defaultValue` are arrays, one entry per thumb, so a two-element array renders a range slider. With neither set, one thumb renders at `min`.
 
 Also accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/react-slider`).
 
@@ -72,44 +71,49 @@ Also accepts every prop of the Radix `Slider.Root` primitive (from `@radix-ui/re
 _`Slider` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Props notes
+
+- `className` and `ref` (`HTMLSpanElement`) land on the root `<span class="ds-slider">`. Other props pass to Radix `Slider.Root`: `min` (0), `max` (100), `step` (1), `disabled`, `orientation`, `dir`, `inverted`, `minStepsBetweenThumbs`, `name`, `form`.
+- If `label` is `undefined`, the component renders the bare slider. Otherwise it wraps the slider in `<div class="ds-slider-field">` with a `<span class="ds-slider-field__label">`.
+
 ## Values are arrays
 
-`value` and `defaultValue` are arrays, one entry per thumb — which is how a range
-slider is expressed. With neither set, this wrapper falls back to `[50]` so a
-single thumb still renders.
+`value` and `defaultValue` are `number[]`, one entry per thumb. Two entries make a range slider. `onValueChange` and `onValueCommit` receive a `number[]`.
+
+With neither `value` nor `defaultValue`, the slider renders one thumb at `min` (not at 50).
 
 ```tsx
 {/* One thumb. */}
 <Slider value={[threshold]} onValueChange={([next]) => setThreshold(next)} />
 
-{/* Range — two thumbs, and they can't cross. */}
+{/* Range: two thumbs. Radix keeps the values sorted ascending. */}
 <Slider value={range} onValueChange={setRange} />
 ```
 
-`onValueChange` fires on every movement, so throttle any expensive work — or use
-`onValueCommit`, which fires once when the user lets go:
+`onValueChange` fires on every movement. For expensive work, use `onValueCommit`, which fires once when the user releases the thumb or finishes a keyboard step:
 
 ```tsx
 <Slider value={range} onValueChange={setRange} onValueCommit={applyFilter} />
 ```
 
+## Native forms
+
+Inside a `<form>`, or with `form`, each thumb renders a hidden `<input>` (`display: none`) with its value.
+
+- If you set `name` on a single-thumb slider, the form submits `name=value`.
+- If you set `name` on a range slider, each thumb submits `name[]=value`.
+- Without `name`, nothing is submitted.
+
 ## Accessibility
 
-- Name the slider. Radix puts `role="slider"` on the thumb, so the thumb is what
-  assistive tech announces — an unnamed slider falls back to the placeholder
-  `aria-label="Value 1"`, `"Value 2"`, …, which says nothing about what the value
-  means. `label` renders a visible label above the track, and a single-thumb
-  slider takes its name from it:
+- Radix puts `role="slider"` on each thumb, so the thumb is what assistive tech announces. A thumb with no name gets the placeholder `aria-label` `Value 1`, `Value 2`, and so on.
+- `label` renders a visible label above the track. A single thumb takes its name from it. An explicit `aria-label` or `aria-labelledby` wins over `label`. For a thumb, `thumbLabels[i]` also wins over `label`.
 
   ```tsx
   <Slider value={age} label="Age in days" />
   ```
 
-  With no visible label, pass `aria-label` (or `aria-labelledby`) instead; either
-  one takes precedence over `label`. For a range, name each end with
-  `thumbLabels` — the placeholders only tell a screen-reader user which thumb
-  they are on, not what it controls. `label` then names the group the two
-  thumbs belong to:
+- For a range, name each thumb with `thumbLabels` (index-aligned with the values). `label` then names a `role="group"` wrapper around the thumbs.
 
   ```tsx
   <Slider
@@ -119,11 +123,6 @@ single thumb still renders.
   />
   ```
 
-- Arrow keys move by `step`, Page Up/Down by a larger jump, Home/End to the
-  bounds. Set `step` to something meaningful — `step={5}` for a percentage beats
-  100 arrow presses.
-- Show the current value in text near the slider. A thumb position is not a value
-  for someone who can't see it precisely, and it's not a value at all in a
-  high-contrast or zoomed view.
-- Touch targets: the thumb is small. Give the slider room in the layout rather
-  than squeezing it into a dense row.
+- Keyboard: arrow keys move the focused thumb by `step`. `Shift` plus an arrow key, `PageUp`, and `PageDown` move by 10 times `step`. `Home` moves the first thumb to `min` and `End` moves the last thumb to `max`, whichever thumb has focus. Set `step` to a meaningful size, such as `step={5}` for a percentage.
+- Show the current value as text near the slider. Thumb position alone does not convey a precise value.
+- The thumb is small. Leave room in the layout for touch input.

@@ -12,11 +12,10 @@ function cx(...values: ClassValue[]): string;
 
 ## When to use
 
-- To build a `className` from conditions, in a custom widget or a component that
-  wraps one of ours.
+- To build a `className` from conditions in a custom widget, or in a component that wraps one of ours.
+- Instead of adding `clsx` to your app. The components use `cx` internally, so it is already installed.
 
-It's exported because every component here uses it, so an app that extends them
-doesn't need to add `clsx` for the same few lines.
+If you need object syntax or Tailwind conflict resolution, use `clsx` or `tailwind-merge`.
 
 ## Basic usage
 
@@ -65,35 +64,28 @@ export default function Example({
 | `ClassValue` | `string \| number \| false \| null \| undefined \| ClassValue[]` | Anything `cx` accepts: a class string, a number, a nested array, or a falsy value to skip — which is what makes `cond && "class"` work inline. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Behaviour
+## Behavior
 
-```ts
-cx("a", "b");                       // "a b"
-cx("a", false && "b", null, "c");   // "a c"
-cx(["a", ["b", "c"]]);              // "a b c"
-cx("  a  b  ");                     // "a b"   — whitespace normalized
-cx("a", "a");                       // "a a"   — no deduplication
-```
+| Input | Result |
+| --- | --- |
+| `cx("a", "b")` | `"a b"` |
+| `cx("a", false && "b", null, undefined, 0, "c")` | `"a c"`. `false`, `null`, `undefined`, `0` and `""` are skipped. |
+| `cx(["a", ["b", "c"]])` | `"a b c"`. Arrays flatten to any depth. |
+| `cx("  a  b  ")` | `"a b"`. Each string is split on whitespace and rejoined. |
+| `cx("a", 42)` | `"a 42"`. Truthy numbers become tokens. |
+| `cx("a", "a")` | `"a a"`. Duplicates are kept. |
+| `cx()` | `""` |
 
-Falsy values are skipped, which is what makes `cond && "class"` the idiom. Arrays
-flatten to any depth. Multi-class strings are safe — the tokens are split and
-rejoined.
-
-Put the caller's `className` last, so a consumer can always add to what the
-component set:
+Put the caller's `className` last so a consumer can add to what the component set:
 
 ```tsx
 className={cx("ds-badge", `ds-badge--${tone}`, className)}
 ```
 
-## What it deliberately isn't
+## Limits
 
-This is the hundred-byte subset of `clsx` the components actually need:
+`cx` is the small subset of `clsx` the components need.
 
-- **No conditional-object syntax.** `cx({ active: isActive })` does not work — the
-  object stringifies. Write `isActive && "active"`.
-- **No deduplication.** Duplicates are harmless in a `class` attribute.
-- **No Tailwind conflict resolution.** It won't drop `p-2` because `p-4` came later;
-  that's `tailwind-merge`'s job.
-
-If you need any of those, reach for the real library — this one won't grow into it.
+- **No object syntax.** `ClassValue` excludes objects, so `cx({ active: isActive })` is a type error. At runtime the object stringifies to `"[object Object]"` tokens. Write `isActive && "active"`.
+- **No deduplication.** Duplicate classes are harmless in a `class` attribute.
+- **No Tailwind conflict resolution.** `cx("p-2", "p-4")` keeps both. `tailwind-merge` handles that.

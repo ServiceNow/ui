@@ -1,21 +1,24 @@
-import { Field } from "@servicenow/ui-react/Input";
 import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
 
 export default function Example() {
 	return (
 		<div style={{ display: "grid", gap: 16, maxWidth: 360 }}>
-			<Field label="Number">
+			{/* ReadOnlyValue takes no `id`, so a wrapping <label> names the input. */}
+			<label style={{ display: "grid", gap: 4 }}>
+				Number
 				<ReadOnlyValue name="number" value="INC0010023" />
-			</Field>
+			</label>
 
-			<Field label="Assigned to">
+			<label style={{ display: "grid", gap: 4 }}>
+				Assigned to
 				<ReadOnlyValue name="assigned_to" value="Abel Tuter" />
-			</Field>
+			</label>
 
 			{/* A blank value renders as an em dash rather than an empty box. */}
-			<Field label="Resolved by">
+			<label style={{ display: "grid", gap: 4 }}>
+				Resolved by
 				<ReadOnlyValue name="resolved_by" value="" />
-			</Field>
+			</label>
 		</div>
 	);
 }

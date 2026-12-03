@@ -2,18 +2,19 @@
 
 A clickable action, with variants for how much weight it should carry.
 
+Renders a native `<button>`.
+
 ```ts
 import { Button } from "@servicenow/ui-react/Button";
 ```
 
 ## When to use
 
-- To run an action — save, delete, add, cancel.
-- To open a dialog, menu, or popover (pass it through `asChild` on that
-  component's trigger).
+- To run an action: save, delete, add, cancel.
+- To open a dialog, menu, or popover: render `<Button>` inside that component's
+  trigger and set `asChild` on the trigger. `Button` forwards its ref and rest props, so the trigger can attach to it.
 
-For navigation, use an `<a>`. A button that changes the URL confuses keyboard
-and screen-reader users, who expect Enter on a link and Space on a button.
+For navigation, use an `<a>`. Users expect a link to respond to Enter and a button to respond to Space.
 
 ## Basic usage
 
@@ -57,13 +58,14 @@ Also accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from
 | --- | --- | --- | --- | --- |
 | `variant` | `ButtonVariant` | No | `"primary"` | Visual emphasis. |
 | `size` | `ButtonSize` | No | `"md"` | Height/padding scale. |
-| `iconOnly` | `boolean` | No | `false` | Render as a square icon button — equal padding, no text gap. Pass a single icon as `children` and set an `aria-label`. |
+| `iconOnly` | `boolean` | No | `false` | Render as a square icon button: equal padding, no text gap. Pass a single icon as `children` and set an `aria-label`. |
 | `startIcon` | `React.ReactNode` | No | - | Icon rendered before the label. |
 | `endIcon` | `React.ReactNode` | No | - | Icon rendered after the label. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-`type` defaults to `"button"`, not the HTML default of `"submit"` — a button
-inside a form won't submit it unless you ask for that explicitly:
+`className`, `ref` (an `HTMLButtonElement`) and rest props go on the `<button>`. The element has the classes `ds-button`, `ds-button--{variant}` and `ds-button--{size}`, plus `ds-button--icon` when `iconOnly` is set.
+
+`type` defaults to `"button"`, not the HTML default of `"submit"`. A button inside a form does not submit it unless you set `type="submit"`:
 
 ```tsx
 <Button type="submit">Save</Button>
@@ -84,20 +86,28 @@ inside a form won't submit it unless you ask for that explicitly:
 | Variant | Use it for |
 | --- | --- |
 | `primary` | The one action the view is about. At most one per view. |
-| `secondary` | Real alternatives to the primary action — Cancel, Back. |
+| `secondary` | Real alternatives to the primary action: Cancel, Back. |
 | `tertiary` | Useful-but-quiet actions that still need a visible edge. |
-| `negative` | Destructive actions. Always confirm first — see [AlertDialog](./AlertDialog.md). |
+| `negative` | Destructive actions. Confirm first with [AlertDialog](./AlertDialog.md). |
 | `bare` | Chrome that shouldn't compete with content: toolbar icons, row actions. |
+
+## Sizes
+
+| `size` | Height | Icon slot |
+| --- | --- | --- |
+| `xs` | 24px | 16px |
+| `sm` | 32px | 16px |
+| `md` (default) | 40px | 16px |
+| `lg` | 48px | 20px |
+| `xl` | 56px | 20px |
+
+With `iconOnly`, the button is square: its width follows the height of the chosen `size`.
 
 ## Icons
 
-`startIcon` and `endIcon` sit either side of the label in a plain span that
-isn't hidden from assistive technology, so an icon is announced unless the icon
-itself is hidden. The label carries the meaning, so pass `aria-hidden` on
-decorative icon elements.
+`startIcon` and `endIcon` render inside `<span class="ds-button__icon">`, before and after `children`. The span is not hidden from assistive technology. If an icon is decorative, set `aria-hidden` on the icon element.
 
-`iconOnly` drops the label entirely, which means nothing announces the button
-unless you name it:
+`iconOnly` expects one icon as `children` and no text. Nothing then names the button, so set `aria-label`:
 
 ```tsx
 <Button variant="bare" iconOnly aria-label="Delete attachment">
@@ -107,10 +117,7 @@ unless you name it:
 
 ## Accessibility
 
-- An icon-only button needs `aria-label`. Without one it announces as "button".
-- `disabled` removes the button from the tab order, so a keyboard user can't
-  reach it to find out why it's off. When the reason matters, keep the button
-  enabled and explain on click, or pair it with a [Tooltip](./Tooltip.md) on a
-  wrapping element (a tooltip on a disabled button never fires).
-- Async work should disable the button and change its label (`"Saving…"`) so the
-  state change is announced rather than only shown.
+- An icon-only button needs `aria-label`. Without one the button's accessible name is empty.
+- `disabled` removes the button from the tab order, so a keyboard user can't reach it to learn why it is off. If the reason matters, keep the button enabled and explain on click.
+- A `disabled` button is not focusable, so a [Tooltip](./Tooltip.md) on the button itself can't open on focus. Put the tooltip on a wrapping element.
+- While async work runs, `Button` has no pending state. Guard the click handler against repeat clicks and show progress in the label (`"Saving…"`).

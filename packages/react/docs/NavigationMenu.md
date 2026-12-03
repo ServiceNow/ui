@@ -1,6 +1,8 @@
 # NavigationMenu
 
-A horizontal nav bar whose items can open panels of links.
+A navigation bar whose items can open panels of links.
+
+Wraps the Radix `NavigationMenu` primitive and renders a `<nav>` containing a `<ul>` of items.
 
 ```ts
 import {
@@ -16,12 +18,11 @@ import {
 
 ## When to use
 
-- For an app's top-level navigation, where some sections need a panel of links.
+- App-level navigation where some sections open a panel of links.
+- Plain links in a bar (an item with only a `NavigationMenuLink`).
 
-This is for **navigation** — items that change the URL. For a menu of actions use
-[DropdownMenu](./DropdownMenu.md); the two look similar but announce very
-differently, and the semantics here (a `<nav>` of links) are what let assistive
-technology treat the bar as a landmark.
+For a menu of actions (not URLs), use [DropdownMenu](./DropdownMenu.md). It
+renders `role="menu"` semantics. This component renders a `<nav>` of links.
 
 ## Basic usage
 
@@ -119,27 +120,57 @@ _`NavigationMenu` exports no additional types._
 
 ## Parts
 
-| Part | Element | What it does |
+| Part | Element | Notes |
 | --- | --- | --- |
-| `NavigationMenu` | `<nav>` | Root. Owns which item is open. |
-| `NavigationMenuList` | `<ul>` | The row of items. |
-| `NavigationMenuItem` | `<li>` | One item — a link, or a trigger plus content. |
-| `NavigationMenuTrigger` | `<button>` | Opens the item's panel. Appends a caret. |
-| `NavigationMenuContent` | `<div>` | The panel of links. |
+| `NavigationMenu` | `<nav aria-label="Main">` | Root. Owns which item is open. Accepts `value`, `defaultValue`, `onValueChange`, `orientation`, `dir`, `delayDuration`, `skipDelayDuration`. |
+| `NavigationMenuList` | `<ul>` | The row of items. Radix wraps it in a `<div style="position: relative">`. |
+| `NavigationMenuItem` | `<li>` | One item: a link, or a trigger plus content. Takes an optional `value`. |
+| `NavigationMenuTrigger` | `<button>` | Opens the item's panel. Appends a chevron after `children`. |
+| `NavigationMenuContent` | `<div>` | The panel of links. Mounted only while open (or with `forceMount`). |
 | `NavigationMenuLink` | `<a>` | A link, in the bar or in a panel. |
-| `NavigationMenuViewport` | `<div>` | Where open panels render. |
+| `NavigationMenuViewport` | `<div>` | Shared box where open panels render. |
+
+Each part merges your `className` after its `ds-nav-*` class, forwards `ref`,
+and spreads other props onto the element in the table.
+
+## Controlled and uncontrolled
+
+The open item is a string: the open item's `value`, or `""` when nothing is open.
+Pass `value` and `onValueChange` to control it. Pass `defaultValue` to start with an
+item open. Give each `NavigationMenuItem` an explicit `value` when you control the
+menu. Without one, Radix generates an id that you can't predict.
+
+```tsx
+const [open, setOpen] = useState("");
+
+<NavigationMenu value={open} onValueChange={setOpen}>
+	<NavigationMenuList>
+		<NavigationMenuItem value="incidents">{/* … */}</NavigationMenuItem>
+	</NavigationMenuList>
+</NavigationMenu>;
+```
 
 ## The viewport
 
-With a `NavigationMenuViewport`, every panel renders in that one shared box —
-which is what lets panels animate between sizes as the user moves along the bar.
-Place it after the list, inside the root. Omit it and each panel renders inside
-its own item instead.
+With a `NavigationMenuViewport` inside the root, every panel renders in that
+single box. Panels can then animate between sizes as the pointer moves along the
+bar. Place the viewport after the list. Without one, each `NavigationMenuContent`
+renders inside its own `<li>`.
+
+## Opening and closing
+
+| Input | Result |
+| --- | --- |
+| Pointer enters a trigger | Opens the panel after `delayDuration` (default 200 ms). Moving between triggers within `skipDelayDuration` (default 300 ms) opens the next panel immediately. |
+| Click on a trigger | Toggles that item's panel. |
+| Click on a `NavigationMenuLink` | Closes the open panel, unless the event is `preventDefault`-ed in `onSelect` or `metaKey` is held. |
+| Pointer leaves trigger and panel | Closes the panel after 150 ms. |
+| `Escape` or a click outside | Closes the panel. |
 
 ## Marking the current page
 
-Set `active` on the link for the current route so it's styled and announced as
-current:
+Set `active` on the link for the current route. It adds `data-active` and
+`aria-current="page"`:
 
 ```tsx
 <NavigationMenuLink href="/incident_list.do" active={pathname === "/incident_list.do"}>
@@ -147,7 +178,7 @@ current:
 </NavigationMenuLink>
 ```
 
-With a router, keep the semantics by passing `asChild`:
+With a router, keep the Radix behavior by passing `asChild`:
 
 ```tsx
 <NavigationMenuLink asChild>
@@ -157,10 +188,20 @@ With a router, keep the semantics by passing `asChild`:
 
 ## Accessibility
 
-- The root is a real `<nav>`. Give it an `aria-label` when a page has more than one
-  nav, so they can be told apart.
-- Radix handles arrow-key movement along the bar, Escape to close, and focus
-  moving into an open panel.
-- A trigger is a button, not a link — it opens a panel and navigates nowhere. If
-  a section is both a destination and a parent, add a link for the section itself
-  as the first item in its panel.
+- The root renders `<nav aria-label="Main">`. If a page has more than one nav,
+  pass a distinct `aria-label` to each (your prop overrides the default).
+- Each trigger sets `aria-expanded`, and `aria-controls` while its panel is open.
+  Each panel has `aria-labelledby` pointing at its trigger.
+- Triggers and links in the bar form one focus group. Each stays a tab stop, and these keys also move between them:
+
+| Key | Behavior |
+| --- | --- |
+| `ArrowRight` / `ArrowDown` | Focus the next trigger or link. Does not wrap. |
+| `ArrowLeft` / `ArrowUp` | Focus the previous one. Does not wrap. |
+| `Home` / `End` | Focus the first or last one. |
+| `ArrowDown` on an open trigger | Move focus into its panel. |
+| `Escape` | Close the panel. |
+
+- A trigger is a `<button>`: it opens a panel and does not navigate. If a section
+  is both a destination and a parent, put a link to the section itself first in
+  its panel.

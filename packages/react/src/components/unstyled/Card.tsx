@@ -3,14 +3,15 @@ import { cx } from "../../lib/cx";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 	/**
-	 * Lift the card with a drop shadow instead of a flat border — use to float
-	 * it above a busy background, not to rank cards against each other.
+	 * Lift the card with a larger drop shadow. The border stays. Use it to
+	 * float the card above a busy background, not to rank cards against each
+	 * other.
 	 * @default false
 	 */
 	raised?: boolean;
 	/**
-	 * Style the card as clickable: pointer, hover lift and focus ring. Styling
-	 * only — pass `onClick` plus, for a non-link card, `role="button"`,
+	 * Style the card as clickable: pointer, hover lift and focus ring. This is
+	 * styling only. Pass `onClick` plus, for a non-link card, `role="button"`,
 	 * `tabIndex={0}` and an Enter/Space handler.
 	 * @default false
 	 */

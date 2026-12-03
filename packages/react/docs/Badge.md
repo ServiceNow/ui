@@ -1,6 +1,8 @@
 # Badge
 
-A small inline label for status, counts, or categories.
+An inline label for status, counts, or categories.
+
+Renders a `<span>`.
 
 ```ts
 import { Badge } from "@servicenow/ui-react/Badge";
@@ -12,8 +14,7 @@ import { Badge } from "@servicenow/ui-react/Badge";
 - To tag an item with a short, stable category.
 - To draw attention to something new or changed.
 
-Reach for [Button](./Button.md) instead if the thing is clickable — a badge is
-never interactive.
+If the label is clickable, use [Button](./Button.md). A badge is never interactive.
 
 ## Basic usage
 
@@ -62,23 +63,34 @@ Also accepts every prop of `React.HTMLAttributes<HTMLSpanElement>` (from `@types
 <!-- The below content is automatically added from ./generated/Badge.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `BadgeTone` | `'neutral' \| 'accent' \| 'positive' \| 'negative' \| 'caution' \| 'outline'` | Semantic color of a badge. `outline` is the low-emphasis, borderless-fill variant. |
+| `BadgeTone` | `'neutral' \| 'accent' \| 'positive' \| 'negative' \| 'caution' \| 'outline'` | Semantic color of a badge. `outline` is the low-emphasis variant: a transparent background with a `currentColor` border. |
 | `BadgeSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Badge height scale: xs 16, sm 20, md 24, lg 28px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Rendering and sizes
+
+`Badge` renders `<span class="ds-badge ds-badge--{tone} ds-badge--{size}">`. `className` and rest props go on that span. `BadgeProps` does not declare `ref`; TypeScript rejects it. To measure a badge, wrap it in an element you own.
+
+With `dot`, a `<span class="ds-badge__dot" aria-hidden>` (a 6px circle in `currentColor`) comes before the children.
+
+| `tone` | Use |
+| --- | --- |
+| `neutral` (default) | Plain status or category with no judgment. |
+| `accent` | New, changed, or highlighted items. |
+| `positive` | Success, resolved, healthy. |
+| `caution` | Needs attention, waiting, at risk. |
+| `negative` | Failure, breach, blocked. |
+| `outline` | Low-emphasis tags and priorities. It keeps the same height as filled tones. |
+
+`size` sets the height: `xs` 16px, `sm` 20px (default), `md` 24px, `lg` 28px.
+
 ## Accessibility
 
-The badge renders a plain `<span>` with no ARIA role, so its text is read
-inline with the surrounding content. Two consequences worth planning for:
+`Badge` sets no ARIA role. Its text sits inline with the surrounding content.
 
-- `dot` draws a decorative dot that is hidden from assistive technology, so the
-  label must carry the meaning on its own. `<Badge tone="negative" dot>Breached</Badge>`
-  reads as "Breached"; a badge with only a dot and no text reads as nothing.
-- Colour alone is not a status. `tone` is a visual cue layered on top of the
-  label, never a replacement for it.
-
-If a badge's value changes in response to something the user did elsewhere on
-the page, put it inside a live region so the change is announced:
+- `dot` sets `aria-hidden`. The label must carry the meaning: `<Badge tone="negative" dot>Breached</Badge>` exposes the text "Breached". A badge with only a dot exposes no text.
+- Color alone is not a status. `tone` reinforces the label and never replaces it.
+- If a badge value changes because of something the user did elsewhere, put the badge inside a live region (an element with `role="status"`, for example).
 
 ```tsx
 <span aria-live="polite">

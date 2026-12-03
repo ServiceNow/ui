@@ -4,7 +4,7 @@ import { Input } from "./Input";
 export interface ReadOnlyValueProps {
 	/** The resolved display string. Empty/blank renders as an em dash. */
 	value: string;
-	/** Field name, mirrored onto `data-field-value` for targeting. */
+	/** Field name. Set as the input's `name` and mirrored onto `data-field-value` for targeting. */
 	name?: string;
 	className?: string;
 }

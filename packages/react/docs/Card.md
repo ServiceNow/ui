@@ -1,6 +1,6 @@
 # Card
 
-A bordered container with optional header, body, and footer slots.
+A bordered container with optional header, body, and footer parts. Each part is a plain function component that renders one element with a `ds-card*` class.
 
 ```ts
 import {
@@ -18,9 +18,9 @@ import {
 - To group one record's summary so it reads as a unit.
 - To lay out a dashboard or a grid of comparable items.
 
-Don't nest cards. A card inside a card reads as noise rather than hierarchy —
-use a [Separator](./Separator.md) or an [Accordion](./Accordion.md) to divide
-content within one card.
+Don't nest cards: a card inside a card flattens the hierarchy. To divide
+content within one card, use a [Separator](./Separator.md) or an
+[Accordion](./Accordion.md).
 
 ## Basic usage
 
@@ -62,7 +62,7 @@ export default function Example() {
 			{/* `raised` floats the card above a busy background. */}
 			<Card raised>
 				<CardBody>
-					<p>A card needs no header or footer — the body alone is fine.</p>
+					<p>A card needs no header or footer. The body alone is fine.</p>
 				</CardBody>
 			</Card>
 		</div>
@@ -81,8 +81,8 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `raised` | `boolean` | No | `false` | Lift the card with a drop shadow instead of a flat border — use to float it above a busy background, not to rank cards against each other. |
-| `interactive` | `boolean` | No | `false` | Style the card as clickable: pointer, hover lift and focus ring. Styling only — pass `onClick` plus, for a non-link card, `role="button"`, `tabIndex={0}` and an Enter/Space handler. |
+| `raised` | `boolean` | No | `false` | Lift the card with a larger drop shadow. The border stays. Use it to float the card above a busy background, not to rank cards against each other. |
+| `interactive` | `boolean` | No | `false` | Style the card as clickable: pointer, hover lift and focus ring. This is styling only. Pass `onClick` plus, for a non-link card, `role="button"`, `tabIndex={0}` and an Enter/Space handler. |
 
 ### `CardHeader`
 
@@ -114,24 +114,28 @@ _`Card` exports no additional types._
 
 ## Parts
 
-Every part is optional and every part is a plain element with a class, so you can
-use as much or as little of the set as the content needs.
+Every part is optional. Each renders a single element and merges your `className`
+after its own class. Each spreads the remaining props onto that element. No part
+declares `ref`, so TypeScript rejects it. To measure a part, wrap it in an element you own.
 
-| Part | Element | Notes |
-| --- | --- | --- |
-| `Card` | `<div>` | The bordered container. `raised` swaps the flat border for a drop shadow; `interactive` styles it as clickable. |
-| `CardHeader` | `<div>` | Holds the title and subtitle. |
-| `CardTitle` | `<h3>` | Fixed level — see below. |
-| `CardSubtitle` | `<p>` | Secondary line under the title. |
-| `CardBody` | `<div>` | The main content. |
-| `CardFooter` | `<div>` | Metadata and actions. |
+| Part | Element | Class | Notes |
+| --- | --- | --- | --- |
+| `Card` | `<div>` | `ds-card` | Flex column with `overflow: hidden`. `raised` adds `ds-card--raised`. `interactive` adds `ds-card--interactive`. |
+| `CardHeader` | `<div>` | `ds-card__header` | Flex row for the title and subtitle. |
+| `CardTitle` | `<h3>` | `ds-card__title` | Fixed level. See [Accessibility](#accessibility). |
+| `CardSubtitle` | `<p>` | `ds-card__subtitle` | Secondary line under the title. |
+| `CardBody` | `<div>` | `ds-card__body` | Main content. |
+| `CardFooter` | `<div>` | `ds-card__footer` | Flex row, aligned to the end. Holds metadata and actions. |
+
+`raised` swaps the default 1 px shadow for a larger one (`--ds-shadow-md`). The
+border stays. `interactive` adds a pointer cursor, a hover shadow, and a
+`:focus-visible` ring.
 
 ## Making a card clickable
 
-`interactive` styles the whole card as clickable — pointer, hover lift, and focus
-ring — but it's styling only. Supply the behaviour yourself: `onClick` plus, for a
-non-link card, `role="button"`, `tabIndex={0}`, and an Enter/Space handler, or the
-card stays unreachable by keyboard:
+`interactive` is styling only. It adds no role, tab stop, or key handler. For a
+non-link card, supply `onClick`, `role="button"`, `tabIndex={0}`, and an
+Enter/Space handler. Without them, keyboard users cannot reach or activate the card.
 
 ```tsx
 <Card
@@ -150,8 +154,8 @@ card stays unreachable by keyboard:
 </Card>
 ```
 
-Alternatively, put the affordance on a real control inside — usually a link on the
-title:
+For a card that navigates, put a real link on the title instead. Skip
+`interactive` and make the link the only tab stop:
 
 ```tsx
 <Card>
@@ -164,11 +168,14 @@ title:
 </Card>
 ```
 
+A clickable card that also holds buttons or links needs `event.stopPropagation()`
+in those controls' handlers, or their clicks also trigger the card's `onClick`.
+
 ## Accessibility
 
 - `CardTitle` always renders `<h3>`. If that breaks the page's heading order,
-  don't use `CardTitle` — put your own correctly-levelled heading inside
-  `CardHeader`, which is a plain `<div>`.
-- A card is a `<div>`, so it contributes no landmark or grouping semantics. For a
-  set of cards, wrap them in a `<ul>`/`<li>` (or add `role="list"`) so assistive
-  technology announces how many there are.
+  put your own correctly levelled [Heading](./Heading.md) inside `CardHeader`
+  instead.
+- A card is a `<div>` with no landmark or grouping semantics. For a set of
+  cards, wrap them in a `<ul>`/`<li>` (or add `role="list"`) so the set has list
+  semantics.

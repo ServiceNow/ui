@@ -17,12 +17,12 @@ export interface DialogContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixDialog.Content> {
 	/**
 	 * Hide the built-in "✕" close button in the corner. Set only when the
-	 * dialog offers another way out — Escape and the overlay click still work.
+	 * dialog offers another way out. Escape and the overlay click still close it.
 	 * @default false
 	 */
 	hideCloseButton?: boolean;
 	/**
-	 * Width. Never wider than the viewport less a 16px gutter each side.
+	 * Width. Never wider than the viewport less a 16px gutter on each side.
 	 * @default "md"
 	 */
 	size?: DialogSize;

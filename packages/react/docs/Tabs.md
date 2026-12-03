@@ -2,6 +2,8 @@
 
 Alternative views of the same subject, one visible at a time.
 
+Wraps the Radix `Tabs` primitive. `TabsList` renders `role="tablist"`, each `TabsTrigger` a `<button role="tab">`, and each `TabsContent` a `<div role="tabpanel">`.
+
 ```ts
 import {
 	Tabs,
@@ -13,14 +15,12 @@ import {
 
 ## When to use
 
-- To split one record into peer views — Details, Work notes, Related records.
+- Peer views of one record: Details, Work notes, Related records.
 
-Use an [Accordion](./Accordion.md) when the sections aren't alternatives and the
-user may want several open. Don't use tabs for steps in a sequence: tabs imply the
-panels are independent, and a wizard needs to control the order.
-
-Above about six tabs, the row wraps or scrolls and stops being scannable — a
-[Select](./Select.md) or side navigation reads better at that point.
+If the user may want several sections open at once, use an
+[Accordion](./Accordion.md). Tabs let users open panels in any order, which
+suits peer views and not steps in a sequence. If the tabs no longer fit in one
+row, use a [Select](./Select.md) or side navigation.
 
 ## Basic usage
 
@@ -100,7 +100,7 @@ Accepts every prop of `TabsContentProps` (from `@radix-ui/react-tabs`).
 
 ## Wiring
 
-Every `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
+Each `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
 
 ```tsx
 <Tabs defaultValue="details">
@@ -111,34 +111,79 @@ Every `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
 </Tabs>
 ```
 
-`value` / `onValueChange` make it controlled — which is what you want if the tab
-belongs in the URL, so a link can open a specific one and reload keeps it:
+`className`, `ref`, and other props go onto the element each part renders
+(`Tabs` and `TabsContent`: `<div>`, `TabsList`: `<div>`, `TabsTrigger`: `<button>`).
+`TabsList` adds `ds-tabs-list--<size>` from its `size` prop (`"xs"`, `"sm"`,
+`"md"`, `"lg"`; default `"md"`) and does not pass `size` to the DOM.
+
+## Controlled and uncontrolled
+
+`value` is a `string` matching a trigger's `value`. If you pass `value`, update it
+from `onValueChange(value: string)`. If you omit it, the tabs are uncontrolled
+and start at `defaultValue`.
+
+With neither `value` nor `defaultValue`, Radix selects no tab and shows no panel.
+Always set one.
+
+If the tab belongs in the URL, control the value. A link can then open a specific
+tab, and a reload keeps it:
 
 ```tsx
 <Tabs value={tab} onValueChange={(next) => setSearchParams({ tab: next })}>
 ```
 
-## Mounting behaviour
+## Orientation and activation
 
-An inactive panel is unmounted by default, so its state resets when the user comes
-back. To preserve it — an in-progress form, a scroll position — keep it mounted and
-let the panel hide instead:
+| Prop (on `Tabs`) | Values | Default | Effect |
+| --- | --- | --- | --- |
+| `orientation` | `"horizontal"`, `"vertical"` | `"horizontal"` | Sets `data-orientation` and `aria-orientation`. The styled entry lays out a side list when `"vertical"`. Arrow keys switch to Up/Down. |
+| `activationMode` | `"automatic"`, `"manual"` | `"automatic"` | `"automatic"` selects a tab when it receives focus. `"manual"` moves focus only, and `Enter` or `Space` selects. |
+| `dir` | `"ltr"`, `"rtl"` | inherited | Reverses the left and right arrows for `"rtl"`. |
+
+If selecting a tab is expensive (a network fetch), use `activationMode="manual"`.
+Arrow keys then move focus without selecting a tab.
+
+A click selects on `mousedown`, not `click`.
+
+## Mounting behavior
+
+`TabsContent` unmounts an inactive panel's children. The empty
+`<div role="tabpanel" hidden>` stays in the DOM. The children's state resets when
+the user returns. To keep an in-progress form or a
+scroll position, set `forceMount` and hide the inactive panel yourself:
 
 ```tsx
 <TabsContent value="notes" forceMount hidden={tab !== "notes"}>
 ```
 
-Watch the cost: `forceMount` on every panel means every panel's data loads up
-front.
+With `forceMount` alone, every panel stays visible, because Radix then sets
+`hidden` to `false` for all of them. Your `hidden` prop overrides that.
+`forceMount` on every panel also loads every panel's data up front.
 
 ## Accessibility
 
-- Radix wires the `tablist`/`tab`/`tabpanel` roles, arrow-key movement, and
-  Home/End. Tab moves out of the tablist to the active panel, not between tabs.
-- Keep trigger labels short and distinct. They're read as a set, so "Details",
-  "Notes", "Related" works; "More information" twice does not.
-- A hidden panel is out of the accessibility tree and out of find-in-page. Don't
-  bury anything required in a non-default tab.
-- A disabled tab is announced as unavailable and skipped by arrow keys. If a tab is
-  empty rather than forbidden, keep it enabled and explain the emptiness in the
-  panel.
+Each trigger sets `aria-selected` and `aria-controls`. Each panel sets
+`aria-labelledby` and `tabIndex={0}`.
+
+| Key | Behavior |
+| --- | --- |
+| `Tab` | Moves into the tablist at the selected tab (the only tab stop), then to the active panel. It does not move between tabs. |
+| `ArrowRight` / `ArrowLeft` | Next or previous enabled tab. Wraps at the ends. In `orientation="vertical"` use `ArrowDown` / `ArrowUp`. |
+| `Home` / `End` | First or last enabled tab. `PageUp` and `PageDown` do the same. |
+| `Enter` / `Space` | Selects the focused tab. Needed only with `activationMode="manual"`. |
+
+Set `loop={false}` on `TabsList` to stop wrapping.
+
+- Keep trigger labels short and distinct. Assistive technology reads them as a
+  set: "Details", "Notes", "Related" works, but "More information" twice does not.
+- Radix unmounts the children of inactive panels. Find-in-page and assistive
+  technology can't reach them. Don't put required content only in a non-default tab.
+- A disabled tab gets the `disabled` attribute and `data-disabled`, and arrow keys skip it. If a tab is
+  empty rather than forbidden, keep it enabled and explain the emptiness in its panel.
+
+## Caveats
+
+- The tab panel has `tabIndex={0}`, so keyboard users can reach it.
+  `ds-tabs-content` sets `outline: none` and defines no focus style. A focused
+  panel shows no ring. If you need one, add a `:focus-visible` rule for
+  `.ds-tabs-content`.

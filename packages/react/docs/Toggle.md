@@ -1,6 +1,8 @@
 # Toggle
 
-A two-state button, standalone or in a segmented group.
+A button that stays pressed or unpressed, alone or in a group.
+
+Wraps Radix `Toggle` and `ToggleGroup`. `Toggle` renders `<button aria-pressed>`, and `ToggleGroup` renders a `role="group"` of toggle buttons.
 
 ```ts
 import {
@@ -12,18 +14,12 @@ import {
 
 ## When to use
 
-- `Toggle` for a single pressed/unpressed control in a toolbar — bold, mute, pin.
-- `ToggleGroup` for a compact set of choices shown as segments — density,
-  view mode, a filter chip row.
+- `Toggle` for a single pressed/unpressed control in a toolbar, such as bold, mute, or pin.
+- `ToggleGroup` for a compact set of segments, such as density, view mode, or a row of filter chips.
 
-Use a [Switch](./Switch.md) for a labelled setting in a form or settings panel.
-Toggles are toolbar controls: compact, usually icon-only, and read as buttons
-rather than as fields.
+For a labelled setting in a form or settings panel, use a [Switch](./Switch.md). Toggles are toolbar controls: compact, usually icon-only, and read as buttons rather than fields.
 
-A single-select `ToggleGroup` and a [RadioGroup](./RadioGroup.md) both pick one of
-several. Prefer the radio group in forms, where the options need labels and the
-group needs a legend; prefer the toggle group in chrome, where space is tight and
-the options are icons or one-word labels.
+A single-select `ToggleGroup` and a [RadioGroup](./RadioGroup.md) both pick one of several. Use the radio group in forms, where options need labels and the group needs a legend. Use the toggle group in tight chrome, where options are icons or one-word labels.
 
 ## Basic usage
 
@@ -108,39 +104,56 @@ Accepts every prop of the Radix `ToggleGroup.Item` primitive (from `@radix-ui/re
 _`Toggle` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## `type` changes the value shape
+## Where props land
 
-`ToggleGroup` requires `type`, and it decides how `value` is typed:
+| Component | Renders | `className` / `ref` land on |
+| --- | --- | --- |
+| `Toggle` | `<button type="button" class="ds-toggle" aria-pressed>` | The button. |
+| `ToggleGroup` | `<div role="group" class="ds-toggle-group">` | The div. |
+| `ToggleGroupItem` | `<button class="ds-toggle">` | The button. |
+
+All other props pass to the matching Radix part.
+
+## Controlled and uncontrolled `Toggle`
+
+Pass `pressed` and `onPressedChange` to control the button, or `defaultPressed` (default `false`). `onPressedChange` receives a `boolean`. `Toggle` has no `value` and submits nothing with a form.
 
 ```tsx
-{/* One at a time — `value` is a string. */}
+<Toggle pressed={bold} onPressedChange={setBold} aria-label="Bold">
+	<FontBoldIcon />
+</Toggle>
+```
+
+## `type` changes the value shape
+
+`ToggleGroup` requires `type`, and it decides the type of `value`, `defaultValue`, and `onValueChange`:
+
+```tsx
+{/* One at a time: `value` is a string. */}
 <ToggleGroup type="single" value={density} onValueChange={setDensity}>
 
-{/* Any combination — `value` is a string array. */}
+{/* Any combination: `value` is a string array. */}
 <ToggleGroup type="multiple" value={marks} onValueChange={setMarks}>
 ```
 
-With `type="single"`, deselecting gives you an empty string, so guard before
-storing it:
+With `type="single"`, pressing the active item deselects it and `onValueChange` receives `""`. Guard before storing it if the group must always have a value:
 
 ```tsx
 onValueChange={(next) => next && setDensity(next)}
 ```
 
+If you pass a controlled `value`, the group stays on the value you hold.
+
 ## Accessibility
 
-- `Toggle` renders `<button aria-pressed>`, and its state is announced as
-  "pressed" / "not pressed".
-- An icon-only toggle needs `aria-label` on every item — an unlabelled icon
-  button announces as "button".
-- A `ToggleGroup` has no name of its own. Give it `aria-label` so its purpose is
-  announced before the segments:
+- `Toggle` and `type="multiple"` items render `aria-pressed="true"` or `"false"`.
+- `type="single"` items render `role="radio"` with `aria-checked`, and no `aria-pressed`. The group then reads like a radio group.
+- An icon-only item needs `aria-label`. Without it, the button has no name.
+- `ToggleGroup` has no name of its own. Give it `aria-label` so its purpose is announced before the segments:
 
   ```tsx
-  <ToggleGroup type="single" aria-label="Row density" …>
+  <ToggleGroup type="single" aria-label="Row density" /* … */>
   ```
 
-- Arrow keys move between items in a group; Tab moves past the whole group.
-- Pressed state is conveyed by colour and by `aria-pressed`. In a high-contrast
-  view the colour difference can be subtle, so avoid groups where every option is
-  an icon with no persistent indication of which is active.
+- Keyboard in a group: `Tab` enters and leaves the group as one stop. Arrow keys move focus between items, and focus wraps at the ends (`loop` defaults to `true`). `Space` or `Enter` presses the focused item.
+- Don't rely on color alone for pressed state. In high-contrast views the difference can be subtle, so avoid icon-only groups that give no other cue for the active item.

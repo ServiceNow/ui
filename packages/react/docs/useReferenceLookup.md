@@ -25,16 +25,18 @@ form.
 
 Single-select only, for now: this hook and the reference widget built on it don't
 support a multi-valued field (`glide_list`/`watch_list`) — see
-[Typeahead's note on multi-select](./Typeahead.md#multi-select-isnt-supported-yet).
+[Typeahead's note on multi-select](./Typeahead.md#caveats).
 
 ## Basic usage
 
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/useReferenceLookup.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/useReferenceLookup.example.tsx -->
 ```tsx
-import { FieldWrapper } from "@servicenow/ui-react/FieldWrapper";
-import { useReferenceLookup } from "@servicenow/ui-react/hooks/useReferenceLookup";
-import { Typeahead } from "@servicenow/ui-react/Typeahead";
+import {
+	FieldWrapper,
+	Typeahead,
+	useReferenceLookup,
+} from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
 
 /**

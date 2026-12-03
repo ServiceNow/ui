@@ -1,6 +1,6 @@
 # ReadOnlyValue
 
-A resolved field value shown in the shape of an input, but not editable.
+Renders an [Input](./Input.md) with `readOnly`, so a resolved field value keeps the shape of an editable field.
 
 ```ts
 import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
@@ -8,40 +8,38 @@ import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
 
 ## When to use
 
-- To show a field the user may look at but not change, while keeping the form's
-  alignment and rhythm intact.
+- To show a value the user may read but not change, while keeping the alignment of the surrounding form.
 
-This is what [NowForm](./NowForm.md) renders for a read-only field, so
-you rarely reach for it directly — the cases are hand-built forms that need to
-match a schema-driven one, and custom widgets that render their own read-only
-state.
+[NowForm](./NowForm.md) renders this for every field in `mode="display"`, and inside the read-only Select and Radio widgets. The read-only Reference widget renders a plain Input instead. Use it directly in hand-built forms that must match a schema-driven one, and in custom widgets that render their own read-only state.
 
-For a whole form of read-only fields, `mode="display"` on the form drops
-the input chrome entirely, which reads better than a screen full of grey boxes.
+`mode="display"` on the form renders every field through `ReadOnlyValue`. The input chrome stays: each value shows in a read-only input styled by `.ds-input:read-only`, with a grey fill.
 
 ## Basic usage
 
 <!-- MARKDOWN-AUTO-DOCS:START (CODE:src=../examples/ReadOnlyValue.example.tsx) -->
 <!-- The below code snippet is automatically added from ../examples/ReadOnlyValue.example.tsx -->
 ```tsx
-import { Field } from "@servicenow/ui-react/Input";
 import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
 
 export default function Example() {
 	return (
 		<div style={{ display: "grid", gap: 16, maxWidth: 360 }}>
-			<Field label="Number">
+			{/* ReadOnlyValue takes no `id`, so a wrapping <label> names the input. */}
+			<label style={{ display: "grid", gap: 4 }}>
+				Number
 				<ReadOnlyValue name="number" value="INC0010023" />
-			</Field>
+			</label>
 
-			<Field label="Assigned to">
+			<label style={{ display: "grid", gap: 4 }}>
+				Assigned to
 				<ReadOnlyValue name="assigned_to" value="Abel Tuter" />
-			</Field>
+			</label>
 
 			{/* A blank value renders as an em dash rather than an empty box. */}
-			<Field label="Resolved by">
+			<label style={{ display: "grid", gap: 4 }}>
+				Resolved by
 				<ReadOnlyValue name="resolved_by" value="" />
-			</Field>
+			</label>
 		</div>
 	);
 }
@@ -55,7 +53,7 @@ export default function Example() {
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `value` | `string` | Yes | - | The resolved display string. Empty/blank renders as an em dash. |
-| `name` | `string` | No | - | Field name, mirrored onto `data-field-value` for targeting. |
+| `name` | `string` | No | - | Field name. Set as the input's `name` and mirrored onto `data-field-value` for targeting. |
 | `className` | `string` | No | - |  |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -68,21 +66,26 @@ _`ReadOnlyValue` exports no additional types._
 
 ## What it renders
 
-An [Input](./Input.md) with `readOnly`, plus:
+`ReadOnlyValue` renders `<input readOnly>` through [Input](./Input.md) with these attributes:
 
-- `data-readonly="true"` and the `ds-form__readonly-value` class for styling.
-- `data-field-value={name}`, which is the hook tests and automation target.
-- An em dash (`—`) when `value` is empty or whitespace, so an empty field doesn't
-  render as a blank box.
+| Attribute | Value |
+| --- | --- |
+| class | `ds-input ds-input--md ds-form__readonly-value`, plus `className` |
+| `data-readonly` | `"true"` |
+| `data-field-value` | `name` |
+| `name` | `name` |
+| `value` | `value`, or `—` (an em dash) if `value` is empty or whitespace-only |
 
-`value` is a plain string, already resolved — pass the *display* value, not a
-sys_id. For a reference field that means `record.fields.assigned_to.displayValue`,
-not `.value`.
+The component accepts only `value`, `name`, and `className`. It forwards no `ref`, `id`, `aria-*`, or `size`. Inside a `<NowForm>` field, the inner `Input` still takes `id`, `aria-describedby`, and `aria-invalid` from the `NowForm` field context. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint.
+
+`value` is a plain string that is already resolved. Pass the display value, not a `sys_id`. For a reference field, pass `record.fields.assigned_to.displayValue`, not `.value`.
+
+## Native forms
+
+A `readOnly` input submits with its form, and `ReadOnlyValue` sets `name`. If you pass `name` inside a `<form>`, the control submits `name=<value>`. For a blank `value`, it submits the em dash `—`. Omit `name` if the value must not submit.
 
 ## Accessibility
 
-- It renders no label. Wrap it in a [`Field`](./Input.md) or your own `<label>`.
-- `readOnly` (not `disabled`) means the value stays focusable, selectable, and
-  copyable, and is announced normally — which is the point.
-- The em dash announces as a dash, not as "empty". When the distinction matters,
-  say so in the label or a hint rather than relying on the glyph.
+- The component renders no label and accepts no `id`, so `Field`'s `htmlFor` cannot reach it outside a `<NowForm>`. Wrap it in your own `<label>`, as the example does.
+- `readOnly` (not `disabled`) keeps the value focusable, selectable, and copyable.
+- The em dash is plain text, not an "empty" marker. If the distinction matters, say so in the label.

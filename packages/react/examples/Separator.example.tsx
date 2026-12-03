@@ -6,13 +6,13 @@ export default function Example() {
 			<h3>Details</h3>
 			<p>VPN drops every few minutes from the Munich office.</p>
 
-			{/* Between sections — semantic, so it stays in the accessibility tree. */}
+			{/* Between sections: semantic, so it stays in the accessibility tree. */}
 			<Separator />
 
 			<h3>Resolution</h3>
 			<p>Replaced the concentrator certificate.</p>
 
-			{/* Inside a row — decorative, so assistive technology skips it. */}
+			{/* Inside a row: decorative, so assistive technology skips it. */}
 			<div
 				style={{
 					display: "flex",

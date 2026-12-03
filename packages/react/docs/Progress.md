@@ -2,15 +2,16 @@
 
 A horizontal bar showing how far along something is.
 
+Wraps Radix `Progress.Root` and renders `<div role="progressbar">`.
+
 ```ts
 import { Progress } from "@servicenow/ui-react/Progress";
 ```
 
 ## When to use
 
-- For a determinate task where you know the total — an upload, an import, a
-  multi-step wizard.
-- As a meter for a quantity against a limit — SLA elapsed, storage used.
+- For a determinate task where you know the total: an upload, an import, a multi-step wizard.
+- For a quantity against a limit: SLA elapsed, storage used.
 
 ## Basic usage
 
@@ -23,15 +24,15 @@ export default function Example() {
 	return (
 		<div style={{ display: "grid", gap: 16, maxWidth: 360 }}>
 			<div>
-				<label htmlFor="upload">Uploading attachment</label>
-				<Progress id="upload" value={62} aria-label="Uploading attachment" />
+				<span id="upload-label">Uploading attachment</span>
+				<Progress value={62} aria-labelledby="upload-label" />
 			</div>
 
 			<Progress value={100} tone="positive" aria-label="Import complete" />
 			<Progress value={88} tone="caution" aria-label="Storage used" />
 			<Progress value={97} tone="negative" aria-label="SLA elapsed" />
 
-			{/* `value={null}` is the indeterminate state — total unknown. */}
+			{/* `value={null}` is the indeterminate state, total unknown. */}
 			<Progress value={null} aria-label="Working" />
 		</div>
 	);
@@ -59,15 +60,22 @@ Also accepts every prop of the Radix `Progress.Root` primitive (from `@radix-ui/
 | `ProgressTone` | `'accent' \| 'positive' \| 'caution' \| 'negative'` | Semantic color of the filled portion of the bar. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Rendering
+
+`className`, `ref` (an `HTMLDivElement`) and rest props go on the root `<div class="ds-progress">`. The fill is a child `<div class="ds-progress__indicator">`. `Progress` moves it with an inline `transform: translateX(-N%)`.
+
+`tone` adds `ds-progress--{tone}` to the root for `positive`, `caution` and `negative`. The default `accent` adds no modifier class.
+
 ## Value handling
 
-`value` and `max` come from Radix, with a couple of behaviours added here:
+| Input | Result |
+| --- | --- |
+| `value` omitted or `undefined` | `0`. The bar is empty and `aria-valuenow="0"`. |
+| `value` below `0` or above `max` | Clamped to `0` or `max` before it reaches Radix. |
+| `value={null}` | Indeterminate. The fill sits at zero, `aria-valuenow` and `aria-valuetext` are omitted, and `data-state="indeterminate"`. |
+| `max` omitted | `100`. |
 
-- `value` defaults to `0` and `max` to `100`.
-- `value` is clamped to `0…max`, so an out-of-range number can't overflow the bar.
-- `value={null}` is the indeterminate state — "working, total unknown". The fill
-  sits at zero and the ARIA value is omitted, so it announces as busy rather than
-  as 0%.
+`data-state` is `loading` below `max` and `complete` at `max`. `aria-valuetext` is the rounded percentage (`"62%"`).
 
 ```tsx
 <Progress value={bytesSent} max={bytesTotal} aria-label="Uploading" />
@@ -76,12 +84,11 @@ Also accepts every prop of the Radix `Progress.Root` primitive (from `@radix-ui/
 
 ## Accessibility
 
-- The bar has `role="progressbar"` but no built-in name. Give it `aria-label`, or
-  point `aria-labelledby` at a visible label.
-- The percentage is announced from `value`/`max`, so you don't need to put it in
-  the label — and shouldn't, since a label that changes on every tick is noisy.
-- `tone` is decoration. A user who can't distinguish the colours gets the same
-  information from the value; don't encode "over budget" in colour alone.
-- For an indeterminate wait longer than a moment, say what's happening in text
-  beside the bar. "Working" with no bar is more useful than an animated bar with no
-  words.
+- The root has `role="progressbar"` and no name. Set `aria-label`, or point `aria-labelledby` at a visible label. A `<label htmlFor>` does not work, because a `<div>` is not a labelable element.
+- Screen readers announce the value from `aria-valuenow` and `aria-valuetext`. Leave the percentage out of the label. A label that changes on every tick is noisy.
+- `tone` is decoration. Say "over budget" in text, not in color alone.
+- With `value={null}`, assistive technology reports an indeterminate progress bar. `Progress` has no indeterminate animation. The bar looks empty. For waits longer than a moment, add text beside it that says what is happening.
+
+## Caveats
+
+- `max` must be greater than `0`. Radix logs a console error and uses `100` for ARIA. `Progress` still divides by your `max` to size the fill, so the bar breaks. Pass a positive `max`.

@@ -30,7 +30,11 @@
 				"noStaticElementInteractions": "off",
 				"useFocusableInteractive": "off",
 				"useKeyWithClickEvents": "off",
-				"useValidAnchor": "off"
+				"useValidAnchor": "off",
+				"noLabelWithoutControl": {
+					"level": "error",
+					"options": { "inputComponents": ["ReadOnlyValue"] }
+				}
 			}
 		}
 	},

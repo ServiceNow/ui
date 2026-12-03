@@ -8,7 +8,7 @@ const TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
 
 export interface HeadingProps extends React.HTMLAttributes<HTMLHeadingElement> {
 	/**
-	 * Semantic level — sets the rendered tag and its default size. A page
+	 * Semantic level: sets the rendered tag and its default size. A page
 	 * should have exactly one `level={1}`, naming the page itself; nest
 	 * section and subsection titles under it at `2`, `3`, and so on without
 	 * skipping a level.

@@ -1,7 +1,8 @@
 # Heading
 
-A page or section title, rendered as the correct `<h1>`-`<h6>` tag for its
-place in the document outline.
+A page or section title.
+
+`level` (1 to 6) picks the rendered `<h1>` to `<h6>` tag and its default size.
 
 ```ts
 import { Heading } from "@servicenow/ui-react/Heading";
@@ -9,13 +10,12 @@ import { Heading } from "@servicenow/ui-react/Heading";
 
 ## When to use
 
-- For a page's own title — every page should render exactly one `level={1}`.
-- For section and subsection titles under it, nested at `2`, `3`, and so on
-  without skipping a level, so screen-reader users can navigate the outline.
+- A page's own title. Render exactly one `level={1}` per page.
+- Section and subsection titles under it, nested at `2`, `3`, and so on without
+  skipping a level.
 
-Reach for [CardTitle](./Card.md) instead when the heading belongs to a card,
-not the page — it's fixed at `<h3>` because a card is always a subsection of
-whatever it sits in.
+If the heading belongs to a card, use `CardTitle` from [Card](./Card.md). `CardTitle` always
+renders `<h3>`.
 
 ## Basic usage
 
@@ -35,19 +35,6 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Size
-
-Each level has a default size. Pick `level` for structure, then restyle the size
-with a class:
-
-```tsx
-<Heading level={1} className="page-title">Settings</Heading>
-```
-
-```css
-.page-title { font-size: var(--ds-font-size-xl); }
-```
-
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Heading.props.generated.md) -->
@@ -56,7 +43,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLHeadingElement>` (from `@ty
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `level` | `HeadingLevel` | No | `1` | Semantic level — sets the rendered tag and its default size. A page should have exactly one `level={1}`, naming the page itself; nest section and subsection titles under it at `2`, `3`, and so on without skipping a level. |
+| `level` | `HeadingLevel` | No | `1` | Semantic level: sets the rendered tag and its default size. A page should have exactly one `level={1}`, naming the page itself; nest section and subsection titles under it at `2`, `3`, and so on without skipping a level. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
@@ -68,10 +55,39 @@ Also accepts every prop of `React.HTMLAttributes<HTMLHeadingElement>` (from `@ty
 | `HeadingLevel` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | Semantic heading level. Sets the rendered tag (`h1`-`h6`). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Level and size
+
+`level` maps to the tag and to a `ds-heading--h<level>` class. Every heading also
+gets `ds-heading`. `level` defaults to `1`. The component appends your `className`. Other props go onto the heading element. `HeadingProps` does not declare `ref`. TypeScript rejects it.
+
+The default sizes are responsive and use weight 400.
+
+| `level` | Tag | Below 768px | 768px to 1023px | 1024px and up |
+| --- | --- | --- | --- | --- |
+| `1` | `<h1>` | 1.875rem | 2.25rem | 3rem |
+| `2` | `<h2>` | 1.5rem | 1.875rem | 2.25rem |
+| `3` | `<h3>` | 1.25rem | 1.5rem | 1.875rem |
+| `4` | `<h4>` | 1.125rem | 1.25rem | 1.5rem |
+| `5` | `<h5>` | 1rem | 1.125rem | 1.25rem |
+| `6` | `<h6>` | 0.875rem | 1rem | 1.125rem |
+
+Choose `level` for document structure, then override the size with a class. The
+library CSS is in the `ui` cascade layer, so a plain unlayered class wins:
+
+```tsx
+<Heading level={2} className="page-title">Settings</Heading>
+```
+
+```css
+.page-title { font-size: 1.5rem; }
+```
+
 ## Accessibility
 
-- `level` drives the actual tag, not just a visual size — screen readers use
-  heading levels to build the page's navigable outline, so the level you pass
-  must match the section's real place in that outline, not the size you want.
-- Don't skip levels to get a smaller-looking heading (e.g. jumping from `1` to
-  `3`); style it with `className` instead and keep the level accurate.
+- `level` sets the real tag. Screen readers build the page outline from tags.
+  Pass the level that matches the section's place in the outline, not the size
+  you want.
+- If you need a smaller-looking heading, style it with `className`. Step down one
+  level at a time (for example `1`, then `2`, then `3`).
+- `Heading` does not check the outline for you. Nothing warns about a missing or
+  duplicate `level={1}`.
