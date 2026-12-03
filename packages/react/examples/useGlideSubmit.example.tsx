@@ -14,28 +14,26 @@ const schema: JSONSchema7 = {
 
 export default function Example() {
 	const [data, setData] = useState<Record<string, unknown>>({});
-	// `"-1"` (or "") means "new record", so `submit` inserts and resolves with
-	// the new sys_id. An existing sys_id updates in place.
-	const { submit, status, error } = useGlideSubmit("incident", "-1");
+	const [sysId, setSysId] = useState("-1");
+	const { submit, status } = useGlideSubmit("incident", sysId);
 
 	return (
-		<>
-			<NowForm
-				schema={schema}
-				data={data}
-				onChange={setData}
-				actions={{
-					submit: {
-						label: status === "saving" ? "Creating…" : "Create",
-						onSubmit: async (event) => {
-							const { sysId } = await submit(event.data);
-							if (sysId) console.log("created", sysId);
-						},
+		<NowForm
+			schema={schema}
+			data={data}
+			onChange={setData}
+			actions={{
+				submit: {
+					label: status === "saving" ? "Saving…" : "Save",
+					onSubmit: async (event) => {
+						const result = await submit(event.data);
+						if (result.status === "partial") {
+							event.setFieldErrors(result.fieldErrors);
+						}
+						if (result.sysId) setSysId(result.sysId);
 					},
-				}}
-			/>
-			{/* `error` is a GlideWriteError; `.message` is the user-safe reason. */}
-			{error ? <p role="alert">{error.message}</p> : null}
-		</>
+				},
+			}}
+		/>
 	);
 }

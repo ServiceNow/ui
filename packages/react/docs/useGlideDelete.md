@@ -1,6 +1,7 @@
 # useGlideDelete
 
-Deletes a record through the Glide record API.
+Returns a `remove` function that deletes one record through the instance's GlideRecord UI
+endpoint (`DELETE /api/now/ui/glideRecord/{table}/{sysId}`).
 
 ```ts
 import { useGlideDelete } from "@servicenow/ui-react/hooks/useGlideDelete";
@@ -12,12 +13,11 @@ function useGlideDelete(table: string, sysId: string): UseGlideDeleteResult;
 
 ## When to use
 
-- To wire your own Delete control outside a form.
-- To delete from a list row or a detail header.
+- You wire your own Delete control outside a form, such as in a list row or a detail header.
 
-[NowForm](./NowForm.md) in table mode wires its Delete action with this
-already, including the confirmation dialog — so reach for the hook only when the
-control lives somewhere the form doesn't reach.
+[NowForm](./NowForm.md) in table mode wires its Delete action with `useGlideDelete`, including
+the confirmation dialog (see [NowForm: Delete](./NowForm.md#delete)). Use the hook directly only
+when the control lives outside the form.
 
 ## Basic usage
 
@@ -65,9 +65,12 @@ export default function Example({
 							<Button
 								variant="primary"
 								onClick={async () => {
-									// `remove` rethrows, so guard if you handle it here.
-									await remove();
-									onDeleted();
+									try {
+										await remove();
+										onDeleted();
+									} catch {
+										// `error` already holds the failure.
+									}
 								}}
 							>
 								Delete
@@ -76,8 +79,6 @@ export default function Example({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-			{/* `error` is a GlideWriteError; `.message` is the user-safe reason —
-			    a rule blocking the delete reads as such, not as a raw 403. */}
 			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);
@@ -91,51 +92,78 @@ export default function Example({
 <!-- The below content is automatically added from ./generated/useGlideDelete.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `DeleteStatus` | `'idle' \| 'deleting' \| 'error'` |  |
+| `DeleteStatus` | `'idle' \| 'deleting' \| 'error'` | `"error"` lasts until the next `remove`. |
 
 ### `UseGlideDeleteResult`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `remove` | `() => Promise<ValidationFormMessage[]>` | Yes | - | Resolves with what the rules that ran said, `[]` when they said nothing. |
+| `remove` | `() => Promise<ValidationFormMessage[]>` | Yes | - | Delete the record. Resolves with what the rules that ran said, `[]` when they said nothing. Rejects after setting `error`. |
 | `status` | `DeleteStatus` | Yes | - |  |
 | `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Status and errors
 
-`status` moves `'idle'` → `'deleting'` → `'idle'`, or `'error'` on failure. `error`
-holds the message.
+| Moment | `status` | `error` |
+| --- | --- | --- |
+| First render | `"idle"` | `null` |
+| `remove` called | `"deleting"` | cleared to `null` |
+| Resolves | `"idle"` | `null` |
+| Rejects | `"error"` (until the next `remove`) | a `GlideWriteError` |
 
-A rule that refused the delete may have said why, on `error.serverMessages` —
-prefer it over `error.message`, which is only our generic per-kind wording. A
-delete the rules *allowed* resolves with their messages instead, since the record
-is gone and can no longer carry them:
+`error` has the same shape and `kind` values as in
+[useGlideSubmit](./useGlideSubmit.md#status-and-errors). A business rule (a server-side script
+that runs on record operations) that blocks the delete yields `kind: "business-rule-abort"`.
+Its own explanation, when it gave one, is on `error.serverMessages`. Prefer that over
+`error.message`, which is a fixed per-kind string.
 
-```ts
-const messages = await remove();
-// e.g. [{ level: 'neutral', message: 'Linked tasks were reassigned.' }]
-```
-
-`remove` **rethrows** after recording the error, so `await remove()` needs handling
-if you're doing anything after it:
+`remove` rejects after setting `error`. The rejection is a `GlideWriteFailure`: an `Error` with
+the normalized `GlideWriteError` on `.glideError` and the original thrown value on `.cause`. If
+you run code after `await remove()`, catch the rejection:
 
 ```ts
 try {
 	await remove();
 	navigate("/incidents");
 } catch {
-	// `error` already holds the message — this is just to stop the navigation.
+	// `error` already holds the failure.
 }
 ```
 
-## Confirm first
+## Server messages
 
-The hook deletes immediately. It has no confirmation of its own, and a delete
-button that fires on the first click is a bug waiting to be filed — put an
-[AlertDialog](./AlertDialog.md) in front of it, as the example does.
+`remove` resolves with the messages that rules pushed while allowing the delete, as
+`{ message, level }[]`. The record is gone, so nothing else carries them. Levels map from the
+platform: `"error"` to `"negative"`, `"warning"` to `"caution"`, anything else to `"neutral"`.
+`remove` resolves with `[]` when the rules said nothing.
 
-## After deleting
+```ts
+const messages = await remove();
+// e.g. [{ level: "neutral", message: "Linked tasks were reassigned." }]
+```
 
-Nothing else updates itself. The record is gone, so navigate away or refresh the
-list — a form still showing a deleted record is worse than an empty screen.
+## Requests
+
+`remove` sends `DELETE /api/now/ui/glideRecord/{table}/{sysId}` with the header
+`X-WantSessionNotificationMessages: true`, plus your configured auth headers. For a
+cross-origin instance, its CORS rules must allow `DELETE` and those headers. A `200` response
+whose body reports `status: "failure"` or `"error"` rejects like an HTTP error.
+
+`useGlideDelete` has no new-record check. Pass the sys_id of a saved record: `"-1"` sends
+`DELETE …/{table}/-1`.
+
+## Concurrency and unmount
+
+- `useGlideDelete` has no double-click guard. Disable the control while
+  `status === "deleting"`, as the example does.
+- Unmounting doesn't cancel an in-flight delete. The server still deletes the record.
+- `remove` changes identity only when `table`, `sysId` or the provider's instance changes.
+- A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./README.md#import-paths).
+
+## Caveats
+
+- `useGlideDelete` deletes on the first call and has no confirmation of its own. Put an
+  [AlertDialog](./AlertDialog.md) in front of the control, as the example does.
+- Nothing else refreshes after a delete. A form or list still showing the record stays stale,
+  so navigate away or call the list's `refetch` (see [useGlideList](./useGlideList.md)).

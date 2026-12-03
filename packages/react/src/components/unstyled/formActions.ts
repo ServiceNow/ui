@@ -35,9 +35,9 @@ export type FormAction = {
 	name: string;
 	/** Button label. */
 	label: string;
-	/** Tooltip text (the button's `title` attribute). */
+	/** Tooltip text (the button's `title` attribute). Not rendered on the submit action. */
 	title?: string;
-	/** Button variant. Defaults to `"secondary"` (or none for the submit action). */
+	/** Button variant. Defaults to `"secondary"`, or `"primary"` for the submit action. */
 	variant?: ButtonVariant;
 	/** Marks this as the form's submit action (see type docs). */
 	submit?: boolean;
@@ -96,11 +96,9 @@ export type FormActionContext = {
 	 * own outcome (a confirmation, a warning, a custom error) instead of
 	 * building separate UI for it.
 	 *
-	 * Cleared automatically the next time any custom or platform action runs
-	 * (they share one tag), and replaced by any submit attempt — same as the
-	 * automatic negative banner an uncaught throw from `onClick` shows — so
-	 * if you call this to present your own error, don't also rethrow, or
-	 * the automatic banner will show alongside it.
+	 * Any custom action, platform action or Cancel clears these messages. Any
+	 * submit replaces them. If you report your own error here, don't also
+	 * rethrow, or the automatic banner shows too.
 	 */
 	addMessages: (messages: FormActionMessage[]) => void;
 };
@@ -115,10 +113,8 @@ export type FormActionMessage = {
 };
 
 /**
- * The form's mode — folds the old separate `readOnly`/`displayMode` props
- * into one: `"create"`/`"edit"` render normally, `"readonly"` disables the
- * normal input chrome, and `"display"` flattens every field to plain
- * label/value text with no footer actions at all.
+ * The form's mode. `"create"`/`"edit"` render editable fields, `"readonly"`
+ * read-only ones, and `"display"` label/value text with no actions.
  */
 export type FormMode = "create" | "edit" | "readonly" | "display";
 

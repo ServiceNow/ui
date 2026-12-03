@@ -49,6 +49,7 @@ import {
 import { useCallback, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
+/** `"error"` lasts until the next `submit`. */
 export type SubmitStatus = "idle" | "saving" | "error";
 
 /** Result of a save. */
@@ -64,7 +65,7 @@ export type SubmitResult = {
 	fieldErrors: Record<string, string[]>;
 	/** The same reasons with their full detail (submitted vs. stored value). */
 	fieldWriteErrors: FieldWriteError[];
-	/** What the server actually stored, for fields it reported on. */
+	/** Stored values for the fields the server changed. */
 	serverValues: Record<string, string>;
 	/**
 	 * What the rules that ran said, via `gs.addInfoMessage`. Not a failure
@@ -74,6 +75,10 @@ export type SubmitResult = {
 };
 
 export type UseGlideSubmitResult = {
+	/**
+	 * Insert (`sysId` is `""` or `"-1"`) or update the record. Rejects after
+	 * setting `error`.
+	 */
 	submit: (data: Record<string, unknown>) => Promise<SubmitResult>;
 	status: SubmitStatus;
 	/**

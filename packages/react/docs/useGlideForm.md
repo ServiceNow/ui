@@ -1,6 +1,7 @@
 # useGlideForm
 
-Loads a record's schema, UI layout, and data for a `(table, sysId)` pair.
+Loads the JSON Schema, UI layout and field values of one record for a `(table, sysId)` pair.
+It calls `loadGlideForm` from `@servicenow/ui-sdk`, which sends a GraphQL request to the instance.
 
 ```ts
 import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
@@ -16,11 +17,11 @@ function useGlideForm(
 
 ## When to use
 
-- To transform the schema before a form sees it — trim fields, retitle, reorder.
-- To render something other than a form from the loaded record.
+- You need to change the schema before a form renders it: trim, retitle or reorder fields.
+- You render something other than a form from the loaded record.
 
-[NowForm](./NowForm.md) in table mode calls this for you. Reach for the
-hook only when you need to get between the fetch and the render.
+[NowForm](./NowForm.md) in table mode calls `useGlideForm` itself. Use the hook directly only
+when you need to step in between the fetch and the render.
 
 ## Basic usage
 
@@ -28,11 +29,11 @@ hook only when you need to get between the fetch and the render.
 <!-- The below code snippet is automatically added from ../examples/useGlideForm.example.tsx -->
 ```tsx
 import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
+import { useGlideSubmit } from "@servicenow/ui-react/hooks/useGlideSubmit";
 import { NowForm } from "@servicenow/ui-react/NowForm";
 import type { JSONSchema7 } from "json-schema";
 import { useMemo } from "react";
 
-/** Drop every field except the ones we want on this screen. */
 function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 	if (!schema?.properties) return undefined;
 	const properties = Object.fromEntries(
@@ -42,11 +43,10 @@ function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 }
 
 export default function Example({ sysId }: { sysId: string }) {
-	// Load the record yourself when you need to transform the schema before the
-	// form sees it. `form` is null until the fetch resolves.
 	const { form, error, reload } = useGlideForm("incident", sysId, {
 		view: "default",
 	});
+	const { submit } = useGlideSubmit("incident", sysId);
 
 	const schema = useMemo(
 		() =>
@@ -59,13 +59,16 @@ export default function Example({ sysId }: { sysId: string }) {
 
 	return (
 		<NowForm
+			// NowForm reads `defaultData` only on mount.
+			key={form?.meta.modCount}
 			schema={schema}
 			ui={form?.ui}
 			defaultData={form?.data}
 			displayValues={form?.displayValues}
 			actions={{
 				submit: {
-					onSubmit: async () => {
+					onSubmit: async (event) => {
+						await submit(event.data);
 						await reload();
 					},
 				},
@@ -84,51 +87,103 @@ export default function Example({ sysId }: { sysId: string }) {
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `form` | `LoadGlideFormResult \| null` | Yes | - |  |
-| `error` | `string \| null` | Yes | - |  |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record from the server (e.g. after a save) and replace the form in place — keeps the current form visible while it refreshes, so server-recalculated fields (business rules, derived values) show up without blanking the screen. |
+| `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
+| `error` | `string \| null` | Yes | - | The last load or reload failure's message. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-`form` is a `LoadGlideFormResult`, which carries rather more than the schema:
+`form` is a `LoadGlideFormResult` from `@servicenow/ui-sdk`:
 
 | Field | What it holds |
 | --- | --- |
-| `schema` | The record's JSON Schema. |
-| `ui` | The UI Schema derived from the platform form layout. |
-| `data` | Current field values. |
-| `displayValues` | Display text for every field with a non-empty display value (reference labels, choice labels, and so on). |
-| `meta` | `sysId`, `modCount`, `encodedRecord`, and ACL flags. |
-| `formMessages` / `fieldMessages` | Server-supplied messages. |
-| `dataLookupFields` | Fields driven by data-lookup definitions — see [`useDataLookup`](./useDataLookup.md). |
-| `actions` | Platform UI actions, when the instance exposes them in the same round-trip. |
+| `schema` | `JSONSchema7` for the form's fields. |
+| `ui` | `UISchema` built from the platform form layout (sections, rows, cells). |
+| `data` | Field values, coerced per field type. |
+| `displayValues` | The display value (human-readable text, such as a reference field's record name) of each field. Fields whose display value is empty are absent. |
+| `meta` | `sysId`, `modCount` (optimistic-concurrency token), `baseTable`, `canRead`, `isValid`, `lastErrorMessage`, and `encodedRecord` (the serialized record state, `""` when the server sends none). |
+| `formMessages` | Messages attached to the load. These are mostly application-scope conflict notices, not business rule output. Normalize them with `toFormMessages(form)`. |
+| `fieldMessages` | Per-field server debug output, as `{ elementId, fieldMessages }[]`. |
+| `dataLookupFields` | Fields that data-lookup rules derive (for example `priority` from `impact` and `urgency`), `[]` when the table has none. See [useDataLookup](./useDataLookup.md). |
+| `actions` | UI Actions from the same round-trip, or `null` when the instance lacks the `uiActions` backend. See [useGlideActions](./useGlideActions.md). |
 
 ## Loading and errors
 
-`form` is `null` while loading and also after a failed load, so check `error` first
-(it holds the message on failure); after that, `!form` is the loading test — there's
-no separate flag.
+`useGlideForm` has no `loading` flag. Derive the state from `form` and `error`:
 
-`sysId === null` loads the empty form: the table's create layout, with defaults and
-no record values.
+| Moment | `form` | `error` |
+| --- | --- | --- |
+| First render | `null` | `null` |
+| Load resolves | the result | `null` |
+| Load rejects | `null` | message |
+| `table`, `sysId`, an option value or the instance changes | reset to `null` | reset to `null` |
+| `reload()` resolves | the new result | `null` |
+| `reload()` rejects | previous result, kept | message |
+
+`!form && !error` is the loading test. After a failed `reload()`, `form` and `error` are both
+set. The basic example returns early on `error`, so it hides the record in that case. If you
+want to keep the record on screen, render `error` next to the form instead.
+
+`error` is the thrown `Error`'s `message`, or `String(value)` for a non-`Error`. A GraphQL
+failure reads `"[ui-components] GraphQL error: …"`.
 
 ## Options
 
-`options` mirrors the loader's variables — `view`, `query`, `parentTable`,
-`parentRecordSysId`, `expandGlideVars`, `skipRelatedListEval`. They're compared by
-value, not by identity, so an inline object literal won't refire the fetch on every
-render:
+The load re-runs when `table`, `sysId`, the instance from
+[NowInstanceProvider](./NowInstanceProvider.md), or one of these option values changes.
+`useGlideForm` compares options by value, so an inline object literal doesn't refire the fetch.
+
+| Option | Type | Sent when omitted |
+| --- | --- | --- |
+| `view` | `string` | `"default"` |
+| `query` | `string` | `""` |
+| `parentTable` | `string` | `""` |
+| `parentRecordSysId` | `string` | `""` |
+| `expandGlideVars` | `boolean` | `true` |
+| `skipRelatedListEval` | `boolean` | `true` |
 
 ```ts
 const { form } = useGlideForm("incident", sysId, { view: "esc" });
 ```
 
+`useGlideForm` ignores `options.instance`. It always uses the nearest `NowInstanceProvider`. To
+target another instance, wrap the subtree in a provider.
+
+A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./README.md#import-paths).
+
+## New records
+
+For a new record, pass `"-1"`. NowForm does the same. It normalizes a missing or empty `sysId`
+to `"-1"` before it loads.
+
+`null` behaves differently. It sends `""` to the layout query and `"-1"` to the UI Actions
+query. Prefer `"-1"` so your form sends what NowForm sends.
+
 ## Reloading
 
-`reload()` re-fetches and replaces the form in place, keeping the current one
-visible while it refreshes — so server-recalculated fields (business rules, derived
-values) appear after a save without the screen blanking.
+`reload()` re-fetches with the current arguments and replaces `form` in place. The current
+`form` stays visible while it refreshes. Call `reload()` after a save so server-recalculated
+fields appear. NowForm reads `defaultData` only on mount, so key it on `form.meta.modCount` to
+show the reloaded values.
+
+`reload()` resolves to `void` and never rejects. Read `error` to detect a failure.
 
 ```ts
-await save(data);
+await submit(data);
 await reload();
 ```
+
+## Concurrency and unmount
+
+- A load started by `table`, `sysId` or option changes discards its result if those inputs
+  change again or the component unmounts first. A slow response for an earlier `sysId` never
+  replaces a newer one, and the React StrictMode remount leaves no stale state.
+- `reload()` has no such guard. If `sysId` changes while a reload is in flight, the late
+  response can replace `form` with the previous record. Don't call `reload()` across a `sysId`
+  change.
+
+## Requests
+
+`useGlideForm` sends `POST /api/now/graphql`, resolved against the provider's `baseUrl`. If the
+instance rejects optional dictionary fields as undefined (older instance schemas), the loader
+retries once without them. One load can therefore send two requests. For a cross-origin
+instance, its CORS rules must allow `POST` to that path and your configured auth headers.

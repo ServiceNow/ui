@@ -23,14 +23,21 @@ export type UseGlideActionsOptions = {
 	query?: string;
 	/** The record's encoded state (from the form layout's `encodedRecord`). */
 	encodedRecord?: string;
-	/** Skip fetching when false. Defaults to true. */
+	/** `false` skips fetching. Defaults to true. */
 	enabled?: boolean;
 };
 
 export type UseGlideActionsState = {
+	/**
+	 * The action set. `null` until the first successful response and while
+	 * `enabled` is false. Kept during a refetch.
+	 */
 	actions: FormActionsResult | null;
+	/** True while a fetch is in flight. */
 	loading: boolean;
+	/** The last fetch failure's message. */
 	error: string | null;
+	/** Re-fetch. Never rejects: a failure sets `error`. */
 	reload: () => Promise<void>;
 };
 

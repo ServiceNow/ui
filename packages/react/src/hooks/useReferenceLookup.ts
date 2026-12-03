@@ -1,15 +1,13 @@
 /**
  * Debounced reference-field typeahead. Wraps the core `lookupReferences`
- * call with search state, debouncing, in-flight cancellation, and loading /
+ * call with search state, debouncing, stale-response handling, and loading /
  * error flags.
  *
  *     const { search, setSearch, options, loading } =
  *         useReferenceLookup({ table, field: ctx.name, sysId, schema: ctx.schema })
  *
- * The typed `search` is forwarded to the server verbatim, so ServiceNow's
- * wildcard semantics apply — a leading `*` (e.g. `*abel`) is a "contains"
- * search. When `table` is absent (schema mode, no Glide backing) the hook
- * stays idle and returns no options.
+ * A leading `*` in `search` (e.g. `*abel`) is a "contains" search. Without
+ * `table`, the hook stays idle.
  */
 
 import {
@@ -29,26 +27,29 @@ export type UseReferenceLookupOptions = {
 	field: string;
 	/** Parent record sys_id, for reference-qualifier context. */
 	sysId?: string;
-	/** Field JSON Schema — source of target table + query params. */
+	/** The reference field's JSON Schema. Memoize it: a new object refetches. */
 	schema: JSONSchema7;
 	/**
-	 * The form's live field values. Sent to the server as `serializedChanges`
-	 * so the field's reference qualifier is evaluated against unsaved edits —
-	 * e.g. a department lookup reflects a company picked moments ago, without
-	 * saving the record first.
+	 * The form's live values, so the reference qualifier sees unsaved edits.
+	 * Compared by value, so a new object with the same values doesn't refetch.
 	 */
 	formData?: Record<string, unknown>;
 	/** Debounce window in ms. Defaults to 250. */
 	debounceMs?: number;
-	/** Max rows to fetch. Defaults to 25. */
+	/** Max rows to fetch. When unset, the server request uses 25. */
 	limit?: number;
 };
 
 export type UseReferenceLookupResult = {
+	/** The current query text. */
 	search: string;
+	/** Set the query. A blank value clears `options` without a request. */
 	setSearch: (value: string) => void;
+	/** Matches from the latest settled request. */
 	options: ReferenceOption[];
+	/** True from a non-blank `setSearch` until the latest request settles. */
 	loading: boolean;
+	/** The latest request's error message, or `null`. */
 	error: string | null;
 };
 

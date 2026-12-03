@@ -1,15 +1,21 @@
 # Widgets
 
-How a JSON Schema field decides which React component renders it, and how to
-plug in your own.
+A widget is the function [NowForm](./NowForm.md) calls to render one field. Its
+type is `ReactWidget`, `(ctx: WidgetContext) => ReactNode`. This page covers how
+NowForm picks a widget for a field and how to add or replace one with `widgetMap`.
+It also covers the contract a widget must follow.
+
+```ts
+import type { ReactWidget } from "@servicenow/ui-react";
+```
 
 ## When to use
 
-- To render a field type the built-in widgets don't cover.
-- To replace a built-in widget for every field of a type or format on a form.
+- To render a field type or `ui:widget` name the built-in widgets don't cover.
+- To replace a built-in widget for every field of one `format` or `type` on a form.
 
-For a one-off override on a single field, use
-[`NowField`](./NowField.md)'s `render` prop instead.
+For a one-off override on a single field, use [`NowField`](./NowField.md)'s
+`render` prop instead.
 
 ## Basic usage
 
@@ -69,35 +75,58 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-A `ReactWidget` is just `(ctx: WidgetContext) => ReactNode` — deliberately not a
-React component, so a small widget can be an inline function with no ceremony.
+`widgetMap` is a `Record<string, ReactWidget>` scoped to the `<NowForm>` it's
+passed to. To use the same widgets on every form, define the map once at module
+scope and pass it to each `<NowForm>`.
 
 ## How a field picks its widget
 
-1. `<NowField render>`, when set.
-2. A `widgetMap` entry. A field with a `ui:widget` (or `<NowField widget>`) looks
-   up that name only; any other field looks up its `format`, then its `type`.
-3. The built-in widget, checked in this order:
+NowForm checks these in order and uses the first match:
 
-| Order | Schema / UI | Widget |
+| Step | Condition | Renders |
 | --- | --- | --- |
-| 1 | `x-snc-reference` keyword | reference |
-| 2 | `ui:widget` of `password` / `textarea` (strings), `radio` (with options) | password / textarea / radio |
-| 3 | string with `maxLength > 255` and no `ui:widget` | textarea |
-| 4 | string `format` of `date`, `date-time`, `email`, `uri`/`url` | date / datetime / email / url |
-| 5 | `type` of `boolean` (even with an `enum`) | boolean |
-| 6 | `enum` or `oneOf` | select |
-| 7 | `type` of `number`/`integer`, `string` | number / string |
-| 8 | anything else | fallback |
+| 1 | `<NowField render>` is set | `render(ctx)` |
+| 2 | `ui:displaymode` is `"display"` (`mode="display"` on the form sets it on every field without its own) | `ReadOnlyValue` inside `FieldWrapper`, with `displayStringOf(ctx)` |
+| 3 | The field has a `ui:widget` (from `ui` or `<NowField widget>`) and `widgetMap` has that key | that `widgetMap` entry |
+| 4 | The field has no `ui:widget`, and `widgetMap` has its string `format`, or else its string `type` | that `widgetMap` entry |
+| 5 | Otherwise | the built-in widget from `widgetKindOf(schema, ui)` |
 
-`widgetMap` is scoped to the form it's passed to. To use the same widgets on every
-form, define the map once and pass it to each `<NowForm>`.
+Tie-breaking rules for steps 3 and 4:
+
+- A field with a `ui:widget` looks up only that name. It never falls back to its
+  `format` or `type` key, even when the name is missing from `widgetMap`.
+- `format` wins over `type`. A `date-time` string field matches a `"date-time"`
+  entry before a `"string"` entry.
+- Keys match schema and UI strings, not built-in kind names. To replace the
+  date-time picker, use the key `"date-time"` (the `format`), not `"datetime"`.
+- A `"string"` entry also captures string fields that would otherwise get the
+  reference, select or textarea widget. Reference fields are `type: "string"`.
+- Only own keys match, so a name such as `toString` doesn't resolve to an
+  `Object.prototype` member.
+
+## Built-in widgets
+
+`widgetKindOf` from `@servicenow/ui-sdk` picks the built-in kind in this order:
+
+| Order | Schema / UI | Kind |
+| --- | --- | --- |
+| 1 | `x-snc-reference` keyword | `reference` |
+| 2 | `ui:widget: "password"` or `"textarea"` on a string; `ui:widget: "radio"` on a field with options | `password` / `textarea` / `radio` |
+| 3 | string with `maxLength > 255` and no `ui:widget` | `textarea` |
+| 4 | string `format` of `date`, `date-time`, `email`, `uri` or `url` | `date` / `datetime` / `email` / `url` |
+| 5 | `type: "boolean"`, even with an `enum` | `boolean` |
+| 6 | non-empty `enum` or `oneOf` | `select` |
+| 7 | `type: "number"` or `"integer"`; then `type: "string"` | `number` / `string` |
+| 8 | anything else, including a missing or array `type` | `fallback` |
+
+Any other `ui:widget` value has no built-in meaning. It still turns off rule 3,
+so a long string with `ui:widget: "custom"` and no `widgetMap` entry renders as
+`string`.
 
 ## Writing a widget
 
-Render inside [`FieldWrapper`](./FieldWrapper.md) so the field inherits the form's
-label (wired to your control via `id`/`htmlFor`), required marker, hint tooltip,
-and layout hooks:
+Render inside [`FieldWrapper`](./FieldWrapper.md) so the field gets the form's
+label, required marker and hint:
 
 ```tsx
 const myText: ReactWidget = (ctx) => (
@@ -111,26 +140,73 @@ const myText: ReactWidget = (ctx) => (
 );
 ```
 
-`Input` (like `Textarea`/`Select`/`Typeahead`) picks up its `id`/
-`aria-describedby`/`aria-invalid` from the field on its own — no need to reflect
-`ctx.errors` by hand. A widget built from a bare native element instead needs
-`useFieldA11y()`; see [`FieldWrapper`](./FieldWrapper.md#also-exported).
+`Input`, `Textarea`, `Select` and `Typeahead` read the field's `id`,
+`aria-describedby` and `aria-invalid` from NowForm on their own. A widget built
+from a bare native element needs `useFieldA11y()`; see
+[FieldWrapper](./FieldWrapper.md#also-exported). NowForm renders the field's
+error messages below the widget, so a widget doesn't render `ctx.errors` itself.
 
-`WidgetContext` gives you `name`, `schema`, `ui`, `value`, `setValue`,
-`displayValue`, `required`, `errors`, and `setOptions`. These helpers from
-`@servicenow/ui-sdk` (also re-exported from the `@servicenow/ui-react` entry)
-read the schema and UI options so you don't have to know their precedence rules:
+## Widgets that use hooks
+
+If a widget needs hooks, return an element of your own component:
+`(ctx) => <RatingField ctx={ctx} />`. The built-in reference, select and radio
+widgets do this. NowForm calls a widget as a plain function inside its own field
+component, so hooks called in the widget body belong to that component. When the field switches path, for
+example when the form's `mode` becomes `"display"`, React throws
+`Rendered fewer hooks than expected`.
+
+```tsx
+const rating: ReactWidget = (ctx) => <RatingField ctx={ctx} />;
+
+function RatingField({ ctx }: { ctx: WidgetContext }) {
+	const [hover, setHover] = useState<number | null>(null);
+	/* … */
+}
+```
+
+## The `WidgetContext` contract
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `name` | `string` | The field name (the JSON Schema property key). |
+| `schema` | `JSONSchema7` | The field's own schema. |
+| `ui` | `UIOptions \| undefined` | The field's UI options after `<NowField>` overrides and form `mode` defaults. |
+| `value` | `unknown` | The current value. |
+| `setValue` | `(value: unknown) => void` | Report a new value to the form. |
+| `displayValue` | `string \| undefined` | The server's display value, such as a reference field's label. |
+| `required` | `boolean \| undefined` | Whether the schema marks the field required. |
+| `errors` | `string[] \| undefined` | Validation errors from the last submit; `undefined` when there are none. |
+| `setOptions` | `((options: Option[]) => void) \| undefined` | Report a live option list for validation; see [useDependentChoices](./useDependentChoices.md). Stable across re-renders. |
+
+`WidgetContext` doesn't carry the form's `table`, `sysId` or live data. If a
+custom widget needs them (for [useReferenceLookup](./useReferenceLookup.md), say),
+close over your own state when you build `widgetMap`.
+
+## Schema helpers
+
+These helpers from `@servicenow/ui-sdk` read a field's schema and UI options in
+the same precedence the built-in widgets use. The `@servicenow/ui-react` entry
+re-exports all of them except `isInvalid`.
 
 | Helper | Returns |
 | --- | --- |
-| `labelOf(ctx)` | The label: `ui:title`, falling back to the schema's `title`, then the field name. |
-| `hintOf(ctx)` | The hint text: `ui:description`, falling back to the schema's `description`. |
-| `placeholderOf(ctx)` | The placeholder text (`ui:placeholder`), when set. |
-| `isReadOnly(ctx)` | True for `ui:readonly` or the schema's own `readOnly`. |
-| `isDisabled(ctx)` | True for `ui:disabled`. |
-| `isEditable(ctx)` | True when the field is neither read-only nor disabled. |
-| `isDisplayMode(ctx)` | True when `ui:displaymode` is `"display"` — render plain label/value text. |
-| `displayStringOf(ctx)` | The human-facing value string, preferring a server `displayValue`; `""` when empty. |
-| `optionsOf(schema)` | The option list from `oneOf: [{const, title}]` or `enum` + `enumNames`; `[]` otherwise. |
-| `hasOptions(schema)` | True when the schema has an option list (`oneOf` or `enum`). |
+| `labelOf(ctx)` | `ui:title`, else the schema's `title`, else the field name. |
+| `hintOf(ctx)` | `ui:description`, else the schema's `description`, else `undefined`. |
+| `placeholderOf(ctx)` | `ui:placeholder`, or `undefined`. |
+| `isReadOnly(ctx)` | `true` for `ui:readonly` or the schema's own `readOnly`. |
+| `isDisabled(ctx)` | `true` for `ui:disabled`. |
+| `isEditable(ctx)` | `true` when the field is neither read-only nor disabled. |
+| `isInvalid(ctx)` | `true` when `ctx.errors` is non-empty. |
+| `isDisplayMode(ctx)` | `true` when `ui:displaymode` is `"display"`. |
+| `displayStringOf(ctx)` | `displayValue` when set; else `"Yes"`/`"No"` for booleans, a comma-joined array, or `String(value)`; `""` when empty. |
+| `optionsOf(schema)` | `Option[]` from `oneOf: [{ const, title }]` or `enum` (+ `enumNames`); `[]` otherwise. |
+| `hasOptions(schema)` | `true` when `enum` or `oneOf` is a non-empty array. |
 | `resolveInstanceUrl(path, config)` | `path` resolved against the instance `baseUrl`; absolute paths pass through. |
+
+## Caveats
+
+- In the published build, each subpath entry bundles its own copy of the field
+  context. A widget that imports `Input` or `FieldWrapper` from a subpath entry,
+  used in a `NowForm` from another entry, loses its label wiring and hint id.
+  Import the form and its widgets' building blocks from one entry, such as
+  `@servicenow/ui-react`.

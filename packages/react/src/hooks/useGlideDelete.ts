@@ -28,10 +28,14 @@ import {
 import { useCallback, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
+/** `"error"` lasts until the next `remove`. */
 export type DeleteStatus = "idle" | "deleting" | "error";
 
 export type UseGlideDeleteResult = {
-	/** Resolves with what the rules that ran said, `[]` when they said nothing. */
+	/**
+	 * Delete the record. Resolves with what the rules that ran said, `[]` when
+	 * they said nothing. Rejects after setting `error`.
+	 */
 	remove: () => Promise<ValidationFormMessage[]>;
 	status: DeleteStatus;
 	/**

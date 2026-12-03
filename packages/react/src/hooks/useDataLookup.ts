@@ -28,7 +28,7 @@ import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 export type UseDataLookupOptions = {
 	/** Table being edited. When absent (schema mode), the hook is inert. */
 	table?: string;
-	/** Record sys_id, or omitted for a new record. */
+	/** Record sys_id. Omit it for a new record. */
 	sysId?: string;
 	/** Data-lookup field map from the loaded form (`LoadGlideFormResult`). */
 	fields?: DataLookupField[];
@@ -38,15 +38,17 @@ export type UseDataLookupOptions = {
 
 /** Fields a recompute changed: new raw values and their resolved labels. */
 export type DataLookupUpdates = {
+	/** Raw value per field name, for every field any lookup returned (changed or not). */
 	values: Record<string, string>;
+	/** Display value per field name, for the same fields as `values`. */
 	displayValues: Record<string, string>;
 };
 
 export type UseDataLookupResult = {
 	/**
-	 * Recompute derived fields after `changedField` changed. `data` /
-	 * `displayValues` are the form's current values (post-change). Resolves to
-	 * the changed fields, or null when nothing applies.
+	 * Recompute derived fields after `changedField` changed. Pass the form's
+	 * values after the change. Resolves to `null` when no lookup returns a
+	 * field. Never rejects: the hook skips a failed request.
 	 */
 	recompute: (
 		changedField: string,

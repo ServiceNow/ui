@@ -7,12 +7,8 @@ export default function Example({
 	encodedRecord,
 }: {
 	sysId: string;
-	/** From the loaded form layout's `meta.encodedRecord`. */
 	encodedRecord: string;
 }) {
-	// The platform's condition- and ACL-filtered action set for this record.
-	// Passing `encodedRecord` re-evaluates conditions against unsaved edits, so
-	// the buttons change as the user types.
 	const { actions, loading, error } = useGlideActions("incident", sysId, {
 		encodedRecord,
 	});

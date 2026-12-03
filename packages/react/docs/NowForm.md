@@ -1,22 +1,25 @@
 # NowForm
 
-A form built from a JSON Schema — or, in table mode, from a ServiceNow table.
+`NowForm` renders a form from a JSON Schema you pass in (schema mode). In table mode, it loads a Glide table record, renders it, and saves it itself.
+
+The root element is a `<form>`.
 
 ```ts
 import { NowForm } from "@servicenow/ui-react/NowForm";
 ```
 
+A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowForm` together from `@servicenow/ui-react`. See [import paths](./README.md#import-paths).
+
 ## When to use
 
-- **Table mode** — to render a record form for a Glide table. The form fetches the
-  schema, the platform's UI layout, and the record, then saves through the Glide
-  record API. This is the reason the package exists.
-- **Schema mode** — to render a form from a JSON Schema you supply, owning submit
-  yourself. Use it for non-Glide data, or when you need to transform the schema
-  first (see [`useGlideForm`](./useGlideForm.md)).
+- **Table mode:** you want a record form for a Glide table (a ServiceNow database table). The form loads the schema, the platform's form layout and the record, then saves through the Glide record API.
+- **Schema mode:** the data doesn't come from Glide, or you need to change the schema before rendering. You supply `schema` and data, and you own the save.
 
-The two are mutually exclusive at the type level: `table` and `schema` can't both
-be passed.
+Alternatives:
+
+- To transform a Glide schema first, load it with [`useGlideForm`](./useGlideForm.md) and pass the result to schema mode.
+- To write fully custom form markup, use [`useGlideForm`](./useGlideForm.md), [`useGlideSubmit`](./useGlideSubmit.md) and [`useGlideDelete`](./useGlideDelete.md) directly.
+- To show the action bar in a header, add [`NowFormActions`](./NowFormActions.md) next to the form.
 
 ## Basic usage
 
@@ -94,13 +97,13 @@ Props accepted in both modes.
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `selective` | `boolean` | No | `false` | Show only the fields listed in `<NowField>` children, in markup order. |
-| `className` | `string` | No | - | Extra class on the form element. |
+| `className` | `string` | No | - | Extra class on the `<form>` element. |
 | `actions` | `NowFormActionsConfig` | No | - | Everything about the footer actions — see `NowFormActionsConfig`. |
-| `mode` | `FormMode` | No | `"edit"` | The form's mode: - `"create"` / `"edit"` — normal editable rendering. Drives mode-aware actions (Delete hides in `"create"`, since there's no record yet). `"create"` vs `"edit"` is derived from the sys_id in table mode. - `"readonly"` — every field renders its normal input chrome, disabled (per-field `ui:readonly` / `<NowField readOnly>` still wins). Save and Delete are always hidden, regardless of what's wired; Cancel and any extra actions stay available. - `"display"` — every field renders as flat label/value text (no input chrome, no footer actions at all) — a pure record-view screen. A per-field `ui:displaymode` overrides this for individual fields. |
+| `mode` | `FormMode` | No | `"edit" (table mode: derived from `sysId`)` | The form's mode: - `"create"` / `"edit"`: editable. `"create"` hides Delete. - `"readonly"`: read-only fields. Save and Delete are hidden. - `"display"`: label/value text and no actions. |
 | `messageOptions` | `FormMessageOptions` | No | - | Where this form's messages render, and how each kind is treated — see `FormMessageOptions`. `onMessage` there is also the hook for observing, suppressing or retargeting any single message. |
-| `allowDangerousMarkup` | `boolean` | No | `false` | Keep a message's text (load/session/action) exactly as the server/rule sent it — including any `<b>`/`<a>`-style markup — instead of the default plain-text stripping. A per-bucket `messageOptions.*.stripMarkup` always wins over this. Off (`false`) by default, matching every bucket's existing default. This form always renders message text as plain, auto-escaped React children — never as HTML — so turning this on can't execute a script by itself. It's for keeping the literal markup characters visible (e.g. surfacing a rule's own formatting hints) or for a consumer that reads `message.text` back out via `onMessage`/`messageOptions` and renders it somewhere else. **If that downstream use ever interprets the text as HTML** (e.g. `dangerouslySetInnerHTML`, or piping it into another renderer that does), sanitize it first (e.g. with DOMPurify) — its source can be influenced by user-entered data. Logs a console reminder when enabled. |
+| `allowDangerousMarkup` | `boolean` | No | `false` | Keep a message's text (load/session/action) exactly as the server/rule sent it, including any `<b>`/`<a>`-style markup. A per-bucket `messageOptions.*.stripMarkup` wins over this prop. This form always renders message text as plain, auto-escaped React children — never as HTML — so turning this on can't execute a script by itself. It's for keeping the literal markup characters visible (e.g. surfacing a rule's own formatting hints) or for a consumer that reads `message.text` back out via `onMessage`/`messageOptions` and renders it somewhere else. **If that downstream use ever interprets the text as HTML** (e.g. `dangerouslySetInnerHTML`, or piping it into another renderer that does), sanitize it first (e.g. with DOMPurify) — its source can be influenced by user-entered data. Logs a console reminder when enabled. |
 | `widgetMap` | `Record<string, ReactWidget>` | No | - | Map a widget name, `format`, or `type` to a widget component for this `<NowForm>` — the way to plug in custom widgets or replace a built-in one. A field with a `ui:widget` (or `<NowField widget>`) looks up that name only; any other field looks up its `format`, then its `type` (e.g. `{ rating: MyRating, boolean: MyToggle, date: MyDatePicker }`). Fields with no match use the built-in widgets. `<NowField render>` still wins. |
-| `children` | `React.ReactNode` | No | - | `<NowField>` markers. Only direct-child markers are read; any other children (including a `<NowFormActions>`) are not rendered. |
+| `children` | `React.ReactNode` | No | - | `<NowField>` markers. The form reads direct children only, not markers inside fragments, and renders no other children. |
 
 ### `NowFormTableProps`
 
@@ -111,8 +114,8 @@ Also accepts every prop of `NowFormCommonProps`.
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `table` | `string` | Yes | - | Glide table name. Form fetches schema, UI, and record automatically. |
-| `sysId` | `string` | No | - | Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record form: the form loads the table's create layout with default values and inserts on save. |
-| `onCreated` | `(sysId: string) => void` | No | - | Called after a new record is inserted, with its sys_id — e.g. to navigate to the saved record. Only fires in create mode. |
+| `sysId` | `string` | No | - | Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record form: the form loads the table's create layout with default values and inserts on save. Changing it reloads the form and drops unsaved edits. |
+| `onCreated` | `(sysId: string) => void` | No | - | Called with the new sys_id after an insert. The form stays in create mode, so update `sysId` here or the next Save inserts again. |
 | `view` | `string` | No | - | Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to the GraphQL `view` variable on `nowUiForm`. Falls back to the platform default when omitted. |
 | `platformActions` | `boolean` | No | `true` | Fetch and render the record's platform UI Actions (Resolve, etc.) — condition/ACL-filtered server-side — alongside the built-in Save/Delete/ Cancel. Set `false` to skip the extra round-trip and show only the built-in actions. |
 
@@ -125,12 +128,18 @@ Also accepts every prop of `NowFormCommonProps`.
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `schema` | `JSONSchema7` | Yes | - | JSON Schema describing the fields to render. |
-| `ui` | `UISchema` | No | - | UI Schema layered on top: widget choices, labels, order, per-field options. |
-| `data` | `Record<string, unknown>` | No | - | Controlled data. If provided, also provide onChange. |
-| `defaultData` | `Record<string, unknown>` | No | - | Uncontrolled initial data. |
+| `ui` | `UISchema` | No | - | UI Schema layered on top: per-field options and an optional section layout. |
+| `data` | `Record<string, unknown>` | No | - | Controlled values. Pass `onChange` too, or the form ignores edits. |
+| `defaultData` | `Record<string, unknown>` | No | - | Uncontrolled initial values, read once on mount. |
 | `onChange` | `(data: Record<string, unknown>, change: { field: string; value: unknown }) => void` | No | - | Fires on every field edit with the next data and the field that changed. |
-| `displayValues` | `Record<string, string>` | No | - | Resolved labels for reference-type fields. |
+| `displayValues` | `Record<string, string>` | No | - | Labels for reference fields, keyed by field name. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
+
+Notes:
+
+- `NowForm` picks table mode when `table` is a string. Otherwise it uses schema mode, so `table={undefined}` renders a schema-mode form.
+- `className` lands on the `<form>` after the `ds-form` class. `NowForm` doesn't forward a `ref` or spread other props.
+- In table mode, `mode` overrides the mode the form derives from `sysId`. Set `mode` only for `"readonly"` or `"display"`. A `mode="edit"` on a new record shows Delete and the "Save" label, but Save still inserts.
 
 ## Types
 
@@ -149,9 +158,9 @@ Everything about the form's footer actions, in one place — the three built-ins
 | `submit` | `NowFormSubmitAction` | No | - |  |
 | `delete` | `NowFormDeleteAction` | No | - |  |
 | `cancel` | `NowFormCancelAction` | No | - |  |
-| `custom` | `FormAction[]` | No | - | Custom actions woven in between Save and Delete, alongside the built-ins above. In table mode these render alongside the record's platform UI Actions (Resolve, etc.), not instead of them. |
-| `onSuccess` | `(event: FormResultEvent) => void` | No | - | Called after a submit or a delete completes successfully — whether that means the auto-wired default save/delete ran, or the consumer's own `submit.onSubmit`/`delete.onDelete` called `preventDefault()` and handled the write itself. `event.operation` says which. A way to react (toast, navigate, refetch) without writing a custom intercept just to observe success — mirrors `onCreated`, generalized to both operations. Also carries the form's own default follow-up messaging for that success — a save that the server partly rewrote adds a "the server replaced what you entered for…" banner, and a delete rule can push its own message — call `event.preventDefault()` to suppress it if you're presenting the outcome yourself. |
-| `onError` | `(event: FormErrorEvent) => void` | No | - | Called after a submit or a delete fails — the custom intercept threw, or the auto-wired default save/delete did. `event.operation` says which, `event.error` is the normalized failure. The form already shows its own negative banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. |
+| `custom` | `FormAction[]` | No | - | Custom actions, rendered after the platform UI Actions and before Cancel and Save. `onSuccess` and `onError` don't fire for them. |
+| `onSuccess` | `(event: FormResultEvent) => void` | No | - | Called after a submit or a delete succeeds, including after `onSubmit` or `onDelete` calls `preventDefault()`. `event.operation` says which. Call `event.preventDefault()` to hide the form's follow-up messages. |
+| `onError` | `(event: FormErrorEvent) => void` | No | - | Called after a submit or a delete throws. `event.operation` says which. Call `event.preventDefault()` to hide the form's `negative` banner. |
 | `hideActions` | `boolean` | No | `false` | Suppress the built-in footer action bar. The actions are still computed and published to the nearest `NowFormProvider`, so you can render them elsewhere (e.g. a header) with `<NowFormActions>`. |
 
 ### `NowFormSubmitAction`
@@ -161,13 +170,13 @@ Configuration for the built-in submit ("Save"/"Create") action — see `submit`.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `string` | No | `"Save" ("Create" in create mode)` |  |
-| `variant` | `ButtonVariant` | No | - |  |
-| `hideAction` | `boolean` | No | - | Explicit override for whether this action renders. Omit to keep the default: shown whenever a save is wired (`onSubmit` on this action and/or the auto-wired default save in table mode). `true` always suppresses it, regardless of what's wired — native form submission (e.g. pressing Enter in a text field) still runs the save; only the rendered button goes away. |
+| `variant` | `ButtonVariant` | No | `"primary"` |  |
+| `hideAction` | `boolean` | No | - | `true` removes Save from every bar, including an external `<NowFormActions>`. A button with `form={formId}` still submits. |
 | `onSubmit` | `(event: NowFormSubmitEvent) => void \| Promise<void>` | No | - | Submit intercept. Receives `{ data, preventDefault, validateField, validateForm, setFieldErrors, setFormMessages }`. The auto-wired default save (Glide, table mode) runs after this resolves UNLESS the consumer calls `preventDefault()`. Omit this to run the default with no intercept. |
 
 ### `NowFormSubmitEvent`
 
-Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - Throwing from the handler counts as preventing the default; the thrown error is surfaced as `submitError` on the form. - `preventDefault()` is idempotent. - In schema mode (BYO) there's no default save, so `preventDefault` is a no-op.
+Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - Throwing skips the default save and fires `onError`. - `preventDefault()` still counts as success: `onSuccess` fires. - `preventDefault()` is idempotent. - In schema mode there's no default save, so `preventDefault` is a no-op.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -189,7 +198,7 @@ Configuration for the built-in Delete action — see `delete`.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `string` | No | `"Delete"` |  |
-| `variant` | `ButtonVariant` | No | - |  |
+| `variant` | `ButtonVariant` | No | `"negative"` |  |
 | `hideAction` | `boolean` | No | - | Explicit override for whether this action renders. - Omit (`undefined`) to keep the default: shown when a delete is wired (`onDelete` and/or the auto-wired default delete in table mode), automatically hidden in create mode (there's no record yet). - `false` forces it to show even in create mode. - `true` always suppresses it, unconditionally. |
 | `onDelete` | `(event: DeleteEvent) => void \| Promise<void>` | No | - | Delete intercept. Receives `{ data, preventDefault }`. In table mode the auto-wired Glide delete runs after this resolves unless you call `preventDefault()`. Runs only after the user confirms the built-in "Delete this record" dialog, so don't open a confirmation of your own here (that would confirm twice). Use the intercept to run a soft delete or replace the default entirely. |
 
@@ -209,9 +218,9 @@ Configuration for the built-in Cancel action — see `cancel`.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `string` | No | `"Cancel"` |  |
-| `variant` | `ButtonVariant` | No | - |  |
-| `hideAction` | `boolean` | No | - | Explicit override for whether this action renders. |
-| `onCancel` | `() => void` | No | - | Providing this surfaces the Cancel action. |
+| `variant` | `ButtonVariant` | No | `"secondary"` |  |
+| `hideAction` | `boolean` | No | - | `true` hides Cancel even when `onCancel` is set. |
+| `onCancel` | `() => void` | No | - | Cancel renders only when this is set. The form doesn't reset values. |
 
 ### `FormResultEvent`
 
@@ -219,7 +228,7 @@ Passed to `onSuccess`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `operation` | `FormOperation` | Yes | - |  |
+| `operation` | `FormOperation` | Yes | - | `"submit"` or `"delete"`. |
 | `preventDefault` | `() => void` | Yes | - | Skip the form's own default follow-up messaging for this success. |
 
 ### `FormErrorEvent`
@@ -228,18 +237,48 @@ Passed to `onError`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `operation` | `FormOperation` | Yes | - |  |
+| `operation` | `FormOperation` | Yes | - | `"submit"` or `"delete"`. |
 | `error` | `GlideWriteError` | Yes | - | The normalized failure. |
 | `preventDefault` | `() => void` | Yes | - | Skip the form's own default negative banner for this failure. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Actions, all in one place
+## Table mode and schema mode
 
-Everything about the footer — Save, Delete, Cancel, custom actions alongside
-them, and what happens when any of them completes — lives under one `actions`
-prop. Each piece gets its own section below, in this order — Submit, Delete,
-Cancel, Custom actions, then the shared `onSuccess`/`onError` pair — but this
-is the shape they all fit into together:
+The two modes share rendering, validation and the `actions` config. They differ in where data comes from and what runs on save.
+
+| | Table mode | Schema mode |
+| --- | --- | --- |
+| Selected by | `table` (a string) | `schema` with no `table` |
+| Schema, layout, data | Loaded for `table` / `sysId` / `view` | `schema`, `ui`, `data` or `defaultData` |
+| Save | Auto-wired Glide save. An update then reloads the record. Inserts when `sysId` is omitted, `""` or `"-1"`, without a reload. | None. Save renders only when you pass `actions.submit.onSubmit`. |
+| Delete | Auto-wired Glide delete | Renders only when you pass `actions.delete.onDelete` |
+| Default `mode` | `"create"` for a new record, else `"edit"` | `"edit"` |
+| Platform UI Actions | Fetched and rendered (`platformActions`, default `true`) | None |
+| Dirty baseline | The record as loaded or reloaded | The data at first render, then each successful submit |
+| `FormActionContext` `table` / `sysId` / `reload` | Set | `undefined` / `undefined` / no-op |
+
+The TypeScript props reject `table` and `schema` together.
+
+In schema mode, controlled `data` without `onChange` makes the form ignore every edit. If you pass `data`, pass `onChange` too.
+
+## Submit flow and validation order
+
+On submit, `NowForm` runs these steps in order and stops at the first one that fails:
+
+1. Built-in validation runs on every editable field. It skips read-only, disabled and display-mode fields. Per field, the rules run in this order: mandatory, JSON Schema constraints, data type, then any [`<NowField validate>`](./NowField.md#validation). The data type comes from the field's dictionary type, which is its column type in the platform's data dictionary (for example `ph_number`). If any field fails, the form shows inline errors and a summary and stops.
+2. The form awaits `actions.submit.onSubmit`.
+3. In table mode, the default save runs. `event.preventDefault()` in `onSubmit` skips it.
+4. The form resets dirty state, using the submitted values as the new baseline.
+5. `actions.onSuccess({ operation: "submit" })` fires.
+6. The form shows its follow-up messages, unless `onSuccess` called `event.preventDefault()`.
+
+If step 2 or 3 throws, the form fires `actions.onError({ operation: "submit", error })` and shows the error's message as a `negative` banner. Dirty state stays as it was.
+
+The validation summary reads "The following mandatory fields are not filled in: …" for empty required fields and "The following fields contain errors: …" for the rest. Each new submit replaces the previous attempt's validation and action messages.
+
+## The `actions` config
+
+`actions` configures the three built-in actions (Save, Delete, Cancel), any custom actions, and the `onSuccess` / `onError` callbacks:
 
 ```tsx
 <NowForm
@@ -256,16 +295,20 @@ is the shape they all fit into together:
 />
 ```
 
-To render this footer somewhere other than the form itself (e.g. an app
-header) instead of suppressing it outright, see `hideActions` above and
-[`NowFormActions`](./NowFormActions.md).
+The footer renders actions in this order: Delete, platform UI Actions, custom actions, Cancel, Save. Delete sits at the start of the bar and the rest align to the end.
+
+| Action | Renders when | `hideAction: true` | `hideAction: false` | `mode="readonly"` | `mode="display"` |
+| --- | --- | --- | --- | --- | --- |
+| Save | A save is wired (`onSubmit`, or table mode) | Hidden | Same as omitted | Hidden | Hidden |
+| Delete | A delete is wired and `mode` isn't `"create"` | Hidden | Shown, even in `"create"` | Hidden | Hidden |
+| Cancel | `onCancel` is set | Hidden | Same as omitted | Shown | Hidden |
+| Custom, platform | Always, unless the action's own `hidden(ctx)` returns `true` | n/a | n/a | Shown | Hidden |
+
+`actions.hideActions: true` removes the footer bar but keeps the actions published. A [`NowFormActions`](./NowFormActions.md) under the same [`NowFormProvider`](./NowFormActions.md#how-the-bar-finds-its-form) can render them elsewhere.
 
 ## Submit
 
-`actions.submit.onSubmit` is an **intercept**, not a replacement. Built-in
-validation (mandatory fields, JSON-Schema constraints, data types) has already
-passed by the time it runs, and in table mode the default Glide save runs
-*after* your handler resolves — unless you call `preventDefault()`.
+`actions.submit.onSubmit` runs after built-in validation passes and before the default save. In table mode, the default Glide save runs after `onSubmit` resolves. To skip it, call `event.preventDefault()`:
 
 ```tsx
 actions={{
@@ -274,58 +317,61 @@ actions={{
 			const message = await checkAvailability(event.data.username);
 			if (message) {
 				event.setFieldErrors({ username: [message] });
-				event.preventDefault(); // stop the save
+				event.preventDefault();
 			}
 		},
 	},
 }}
 ```
 
-`preventDefault()` only skips the default save — it doesn't mark the submit as
-failed. Once your handler resolves, the form still treats the attempt as a
-success: it marks every field clean (resetting dirty state) and fires
-`onSuccess({ operation: "submit" })`, even when you set field errors and
-prevented the save as above. If `onSuccess` navigates away, check for that case
-yourself.
+`event.preventDefault()` skips the default save but doesn't mark the submit as failed. The form still resets dirty state and fires `onSuccess({ operation: "submit" })`, even after `setFieldErrors`. If your `onSuccess` navigates away, track the block yourself:
 
-Worth knowing:
+```tsx
+const blocked = useRef(false);
 
-- Async handlers are awaited before the default runs, so the default never races
-  your code.
-- Throwing counts as preventing the default; the error surfaces as the form's
-  `submitError`.
-- `preventDefault()` is idempotent.
-- In schema mode there's no default save, so `preventDefault()` is a no-op.
-- Save renders whenever a save is wired (`onSubmit` and/or the auto-wired
-  default), except in `mode="readonly"` or `"display"`. Set `hideAction: true` to suppress the button while keeping native
-  form submission (e.g. pressing Enter) working.
+actions={{
+	submit: {
+		onSubmit: async (event) => {
+			blocked.current = !isValid(event.data);
+			if (blocked.current) event.preventDefault();
+		},
+	},
+	onSuccess: (event) => {
+		if (event.operation === "submit" && !blocked.current) navigate("/incidents");
+	},
+}}
+```
 
-`NowFormSubmitEvent` also carries `validateField`, `validateForm`, `setFieldErrors`, and
-`setFormMessages` — the pieces you need for form-wide validation without
-reimplementing the engine. See the Types section above.
+To block the submit as a failure instead, throw from `onSubmit`. The form then skips `onSuccess`, fires `onError`, keeps dirty state, and shows the error's message as a `negative` banner.
+
+Other rules:
+
+- `event.setFieldErrors` merges into the inline errors by field name. A later call for the same field replaces that field's errors. `event.setFormMessages` appends summary messages.
+- `event.validateField(name)` and `event.validateForm()` rerun the built-in engine. `validateField` throws `UnknownFieldError` for a name not in the form, and the form rethrows it instead of showing a banner.
+- In schema mode there's no default save, so `event.preventDefault()` changes nothing.
+- `hideAction: true` removes the Save button from every bar, including an external `NowFormActions`. Your own submit button bound with `form={formId}` from `useFormActions()` still submits the form.
 
 ## Delete
 
-`actions.delete.onDelete` mirrors `onSubmit`: the default Glide delete runs
-after your handler unless you prevent it.
+`actions.delete.onDelete` runs before the default delete, like `onSubmit`. In table mode, the default Glide delete runs after `onDelete` resolves. Call `event.preventDefault()` to skip it.
 
-Pressing Delete always opens a built-in confirmation dialog first — titled
-"Delete this record", with a fixed "This permanently deletes the record. This
-can't be undone." body and a confirm button that uses `delete.label`.
-`onDelete` runs only after the user confirms, so don't open a confirmation of
-your own from it. Delete renders when a delete is
-wired *and* the record exists — auto-hidden in create mode, since there's
-nothing to delete yet.
+Pressing Delete always opens a confirmation dialog first. The dialog title is "Delete this record" and the body is "This permanently deletes the record. This can't be undone." The confirm button uses `delete.label`. `onDelete` runs only after the user confirms, so don't open a second confirmation from it.
 
-`hideAction` overrides that: `true` always suppresses Delete, `false` forces
-it to show even in create mode. In schema mode Delete only appears if you
-pass `onDelete`.
+After a successful delete, the form fires `onSuccess({ operation: "delete" })`. The form doesn't reload, clear or navigate, so the deleted record stays on screen. Navigate away in `onSuccess`:
+
+```tsx
+actions={{
+	onSuccess: (event) => {
+		if (event.operation === "delete") navigate("/incidents");
+	},
+}}
+```
+
+If `onDelete` or the default delete throws, the form fires `onError({ operation: "delete", error })` and shows a `negative` banner. The record stays on screen.
 
 ## Cancel
 
-`actions.cancel.onCancel` surfaces a Cancel action in the footer. Unlike
-Submit and Delete there's no auto-wired default behind it — providing the
-handler is what makes the button appear at all:
+`actions.cancel.onCancel` adds a Cancel button. There's no default behind it: Cancel renders only when `onCancel` is set, and pressing it calls `onCancel()` with no arguments.
 
 ```tsx
 actions={{
@@ -333,12 +379,11 @@ actions={{
 }}
 ```
 
-`hideAction: true` suppresses it even when `onCancel` is provided.
+The form doesn't reset values or check dirty state before calling `onCancel`. To confirm before discarding edits, read `isDirty` from [`useFormDirty()`](#dirty-tracking).
 
 ## Custom actions
 
-`actions.custom` adds actions alongside the built-ins — e.g. a platform-style
-"Assign to me" button that isn't Save, Delete, or Cancel:
+`actions.custom` adds buttons next to the built-ins, for example a platform-style "Assign to me":
 
 ```tsx
 actions={{
@@ -348,24 +393,24 @@ actions={{
 }}
 ```
 
-Each entry is a [`FormAction`](./NowFormActions.md#formaction) — `name`,
-`label`, `title` (tooltip), `variant`, `submit`, `confirm`, `hidden`,
-`disabled`, `onClick` — and `onClick`
-receives a [`FormActionContext`](./NowFormActions.md#formactioncontext)
-(`data`, `mode`, `table`, `sysId`, `reload`, `addMessages`). Its `onClick` is
-the whole operation — there's no default that runs after it — so reporting
-its own success or failure is yours to do; see
-[`NowFormActions`](./NowFormActions.md#reporting-a-custom-actions-own-outcome)
-for how. **`onSuccess`/`onError` below don't cover custom actions** — they're
-specific to Submit and Delete.
+Each entry is a [`FormAction`](./NowFormActions.md#formaction). Its `onClick` receives a [`FormActionContext`](./NowFormActions.md#formactioncontext) with `data`, `mode`, `table`, `sysId`, `reload` and `addMessages`.
 
-## onSuccess / onError
+A custom action's `onClick` is the whole operation, with no default after it. `onSuccess` and `onError` don't fire for custom actions. If `onClick` throws, the form shows a `negative` banner. To report a result yourself, call `ctx.addMessages`; see [Reporting a custom action's own outcome](./NowFormActions.md#reporting-a-custom-actions-own-outcome).
 
-`submit.onSubmit`/`delete.onDelete` are intercepts that run *before* the
-default save/delete; `actions.onSuccess`/`actions.onError` fire *after*
-either operation actually finishes, whether or not you provided an intercept
-at all — the way `onCreated` already works for a new-record insert,
-generalized to both operations and to failures too:
+## Platform UI Actions (table mode)
+
+In table mode, the form renders the record's UI Actions (the platform's form buttons, such as Resolve). The instance returns the actions for this record, and the form shows what comes back. Set `platformActions={false}` to skip them.
+
+- The form drops the save, insert, update and delete verbs (`sysverb_save`, `sysverb_ws_delete`, and so on), because the built-in Save and Delete cover them.
+- The rest render in their platform `order`, before your `custom` actions. Each one's `name` is `platform:<id>`.
+- Clicking one sends the current values to the instance's UI Action endpoint, then reloads the record and the action list.
+- A failure shows a `negative` banner. `onSuccess` and `onError` don't fire.
+
+The actions come back with the form load. On an older instance without that support, the form fetches them separately through [`useGlideActions`](./useGlideActions.md).
+
+## onSuccess and onError
+
+`actions.onSuccess` and `actions.onError` fire after a submit or a delete finishes, with or without an intercept. `event.operation` is `"submit"` or `"delete"`.
 
 ```tsx
 <NowForm
@@ -380,27 +425,25 @@ generalized to both operations and to failures too:
 />
 ```
 
-- `event.operation` is `"submit"` or `"delete"` — the same two callbacks
-  handle both, rather than a completion callback per operation.
-- Custom actions aren't covered — an `onClick` has no default that runs after
-  it, so it reports its own outcome via `ctx.addMessages` instead; see
-  [`NowFormActions`](./NowFormActions.md#reporting-a-custom-actions-own-outcome).
-- `onError`'s `event.error` is the normalized `GlideWriteError` — the same
-  shape as the form's own `submitError`.
-- Both events carry `preventDefault()`. The form already shows its own
-  banner for the outcome (a caution for a save the server partly rewrote, a
-  negative banner for a failure, whatever a delete rule said) — call it to
-  take over presenting that yourself instead of showing both.
-- A built-in validation failure (the mandatory/JSON-Schema/data-type checks)
-  never reaches either — nothing was actually attempted server-side, and
-  that's already surfaced through the usual inline field errors. A
-  `preventDefault()` from your own `onSubmit` is different: it still fires
-  `onSuccess` (see [Submit](#submit)).
+| Outcome | Fires | Form's own messages |
+| --- | --- | --- |
+| Built-in validation fails | Neither | Inline errors and the validation summary |
+| `onSubmit` calls `preventDefault()` | `onSuccess` (`"submit"`) | Only what `onSubmit` set |
+| Default save succeeds | `onSuccess` (`"submit"`) | A `caution` "Saved, but the server replaced what you entered for: …" banner if a business rule changed submitted values, plus any rule messages |
+| `onSubmit` or the default save throws | `onError` (`"submit"`) | A `negative` banner with `error.message`, plus any rule messages |
+| Delete succeeds (default or prevented) | `onSuccess` (`"delete"`) | Any rule messages |
+| `onDelete` or the default delete throws | `onError` (`"delete"`) | A `negative` banner, plus any rule messages |
+| Custom or platform action | Neither | A `negative` banner if it throws |
+
+Other rules:
+
+- `event.preventDefault()` in either callback suppresses the form's own messages for that outcome. Field errors from a partly rewritten save still merge into the inline errors.
+- `event.error` is a `GlideWriteError`. For a submit, it's the same value as `submitError` on [`useFormActions()`](./NowFormActions.md#building-your-own-bar). Branch on `error.kind`, for example `"business-rule-abort"`.
+- The form logs a throw from `onSuccess` or `onError` with `console.error`. It doesn't turn a success into a failure, and the form still shows its default messages.
 
 ## Fields and overrides
 
-`children` are [`NowField`](./NowField.md) markers. They render nothing
-themselves — the form reads their props and layers them over what the schema says:
+`children` are [`NowField`](./NowField.md) markers. A marker renders nothing itself: the form reads its props and layers them over the schema.
 
 ```tsx
 <NowForm table="incident" sysId={sysId}>
@@ -409,70 +452,116 @@ themselves — the form reads their props and layers them over what the schema s
 </NowForm>
 ```
 
-With `selective`, the markers become the whole field list, in markup order.
-Without it, they're overrides on top of the platform layout.
+- Without `selective`, markers override fields the schema or layout already renders.
+- With `selective`, the markers are the whole field list, in markup order, and the form ignores the section layout. A selective form with no markers renders no fields and logs a warning.
+- The form reads only direct-child markers. It flattens arrays (`items.map(…)`) but not fragments, so it ignores markers inside `<>…</>`.
+- `widgetMap` replaces widgets for this form only; see [How a field picks its widget](./widgets.md#how-a-field-picks-its-widget).
 
-Only direct-child `<NowField>` markers are read. Any other children — including
-a `<NowFormActions>` — are not rendered at all; to put a second action bar next
-to the form, place it outside the form under a
-[`NowFormProvider`](./NowFormActions.md#why-the-provider-exists).
+[NowField](./NowField.md#precedence) lists which wins when the UI Schema and marker props disagree.
 
-## Loading (table mode)
+## Layout and sections
 
-Until the schema and record arrive, a table-mode form renders a "Loading…"
-notification and no `<form>`. If the load fails it renders a negative
-notification reading "Error loading {table}: {error}" instead. Either way
-there's no form yet, so `useFormActions()` returns `null` meanwhile.
+The form uses `ui.layout.sections` when it's present and `selective` is off. Table mode fills it from the platform form layout.
+
+| Section | Renders as |
+| --- | --- |
+| Empty caption (the primary section) | A `<fieldset class="ds-form__section">` at the top |
+| Exactly one captioned section | A `<fieldset>` with a `<legend>` |
+| Two or more captioned sections | A [`Tabs`](./Tabs.md) group, one tab per section |
+
+Each row is a CSS grid with one equal column per cell. The form skips a layout field that's missing from the schema and logs a warning. Without a layout, fields render one per row in schema property order.
+
+## Loading and errors (table mode)
+
+Until the schema and record arrive, a table-mode form renders a `NotificationMessage` reading "Loading…" and no `<form>`. If the load fails, it renders a `negative` notification reading "Error loading {table}: {error}" instead. With no form mounted, `useFormActions()` and `useFormDirty()` return `null`.
+
+- Changing `table`, `sysId` or `view` reloads the form. The form shows "Loading…" again and drops unsaved edits without a prompt.
+- The form reloads the record after each successful update and each platform UI Action. If that reload fails, the error notification replaces the whole form, even though the write succeeded.
+- After an insert, the form calls `onCreated(sysId)` and doesn't reload. It stays in create mode until you change `sysId`.
+
+Messages the instance sends with the record (for example, the record's last error) render at the top of the form. A field edit doesn't clear them; only a reload replaces them.
+
+## Busy state
+
+While a submit is in flight, Save reads "Saving…", every action button is disabled, and every field renders read-only except a marker with `readOnly={false}`. While a non-submit action runs, its button reads "Working…". The other buttons and fields behave the same way. An external [`NowFormActions`](./NowFormActions.md#two-bars-one-run-state) bound to the same form shares this state.
+
+## Messages
+
+Form-level messages go through one message service per form. They include the validation summary, save and delete outcomes, messages from business rules (server-side scripts that run on save) and record messages. `messageOptions` sets where each kind renders (`"top"`, `"bottom"`, `"actionbar"`, `"toast"` or `"hidden"`) and whether the form strips markup. See [FormMessages](./FormMessages.md) for buckets, placements and `onMessage`.
+
+Editing a field clears that field's error. Once no field errors remain, the form also clears the validation summary and messages set with `setFormMessages`. Save, delete and UI Action outcomes stay until the next attempt.
 
 ## Dirty tracking
 
-The form tracks which fields differ from the record as loaded (table mode) or
-as last successfully submitted (schema mode), and installs a `beforeunload`
-prompt while anything is dirty, so closing or reloading the tab asks first.
-In-app router navigation isn't guarded; gate that yourself with
-`useFormDirty()`, which returns `{ isDirty, dirtyFields }` for the nearest form
-(or `null` when none is bound) under a
-[`NowFormProvider`](./NowFormActions.md#why-the-provider-exists).
+`NowForm` tracks which fields differ from a baseline and adds a `beforeunload` prompt while any field is dirty. The browser then asks before the tab closes or reloads. The form does not guard in-app router navigation.
 
-For forms driven from outside `<NowForm>`, the same pieces are exported from
-`@servicenow/ui-react`:
+| Mode | Baseline | Rebased |
+| --- | --- | --- |
+| Table mode | The record as loaded | After each load and reload, and after each successful submit |
+| Schema mode | `data` or `defaultData` at first render | After each successful submit |
 
-- `useDirtyCheck(baseline, current)` returns `{ isDirty, dirtyFields }` by
-  comparing two value objects per key.
-- `useBeforeUnload(active: boolean)` installs the browser's unload prompt while
-  `active` is true.
+Values that a table's data lookups recompute (for example, incident priority from impact and urgency) count as dirty too. Date/time strings compare by value, so `2026-08-18 11:00:00` equals `2026-08-18T11:00`.
 
-## Mode: create, edit, readonly, display
+To guard router navigation, read `useFormDirty()` under a `NowFormProvider`. It returns `{ isDirty, dirtyFields }` for the nearest form, or `null` when none is mounted:
 
-One prop drives all four states — `"readonly"` and `"display"` used to be
-separate `readOnly`/`displayMode` props; they're folded into `mode` now:
+```tsx
+import { NowForm, NowFormProvider, useFormDirty } from "@servicenow/ui-react/NowForm";
 
-- `mode="readonly"` keeps the input chrome but blocks editing (every field's
-  input renders disabled). A per-field `ui:readonly` (or `<NowField
-  readOnly>`) still wins, so individual fields can opt back in. Save and
-  Delete are always hidden, whatever `hideAction` says; Cancel and any extra
-  actions (custom and platform) stay available if wired.
-- `mode="display"` drops the chrome entirely and renders flat label/value
-  text instead — the better choice for a pure record-view screen. It also
-  removes every form action, not just the footer: there's nothing to submit,
-  delete, or cancel when nothing on the form is editable, so an external
-  [`NowFormActions`](./NowFormActions.md) reading the same form has nothing
-  to render either.
-- `mode="create"`/`"edit"` render normally; `"create"` just hides Delete
-  (there's no record yet) and defaults the Save label to "Create".
+function BackButton() {
+	const dirty = useFormDirty();
+	return (
+		<button
+			type="button"
+			onClick={() => {
+				if (!dirty?.isDirty || confirm("Discard changes?")) navigate(-1);
+			}}
+		>
+			Back
+		</button>
+	);
+}
+
+<NowFormProvider>
+	<BackButton />
+	<NowForm table="incident" sysId={sysId} />
+</NowFormProvider>;
+```
+
+Import `useFormDirty` and `NowFormProvider` from `@servicenow/ui-react/NowForm`, the same entry as `NowForm`. The form and its readers share a React context only within one entry.
+
+For forms built without `NowForm`, `@servicenow/ui-react` also exports the underlying hooks:
+
+- `useDirtyCheck(baseline, current)` returns `{ isDirty, dirtyFields }` by comparing two value objects key by key.
+- `useBeforeUnload(active)` adds the browser's unload prompt while `active` is `true`.
+
+## Mode
+
+`mode` sets how every field renders and which actions exist. A per-field `ui:readonly` or `ui:displaymode` (or the matching `<NowField>` prop) overrides the form-level value.
+
+| `mode` | Fields | Actions |
+| --- | --- | --- |
+| `"edit"` | Editable | All wired actions |
+| `"create"` | Editable | Delete hidden (unless `delete.hideAction: false`). Save label defaults to "Create". |
+| `"readonly"` | Read-only, not `disabled`. Text inputs keep their chrome (native `readOnly`), a checkbox gets `aria-readonly`, and select and radio fields show the chosen label as text. | Save and Delete always hidden. Cancel, custom and platform actions stay. |
+| `"display"` | Flat label/value text, no input chrome | None, in the footer or in any external `NowFormActions` |
+
+In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `sysId`. Built-in validation skips fields that render read-only or as display text.
 
 ## Accessibility
 
-- The form renders a real `<form>` with an `id`, which is what lets a Save button
-  outside it (`form={formId}`) still submit.
-- Field labels, required markers, and hint tooltips come from
-  [`FieldWrapper`](./FieldWrapper.md). A read-only or display-mode field drops the
-  required marker, since it can't be filled in.
-- Validation messages render inline per field and as a form-level summary. Each
-  field publishes its own `id`/`aria-describedby`/`aria-invalid` (so the label,
-  hint, and error region are all wired to the control that has them) —
-  [`Input`/`Textarea`/`Select`/`Typeahead`](./FieldWrapper.md#also-exported)
-  read it automatically.
-- Custom widgets are yours to make accessible. Render inside `FieldWrapper` and it
-  handles the label wiring for you; a widget built from a bare native element
-  (not one of the four above) still needs `useFieldA11y()` wired by hand.
+- `NowForm` renders a real `<form>` with a generated `id` and `noValidate`. The browser's own validation bubbles stay off; built-in widgets still set the native `required` attribute.
+- Each field gets a `useId()`-based id. The label points at the control. For `Input`, `Textarea`, `Select` and `Typeahead`, the control's `aria-describedby` lists the hint and error ids. `aria-invalid` is on while the field has errors.
+- Field errors render in a `role="alert"` region under the field.
+- Labels, required markers and hint tooltips come from [`FieldWrapper`](./FieldWrapper.md). The built-in Boolean and Radio widgets render their own wrapper, so they get no `aria-describedby` and no hint span. The visual required asterisk is `aria-hidden`. Read-only and display-mode fields drop it.
+- Delete and any action with `confirm` open an [`AlertDialog`](./AlertDialog.md), rendered in a portal.
+- If you render two React roots on one page, give each its own `identifierPrefix`. Otherwise `useId()` ids can collide across roots.
+- Custom widgets are yours to make accessible. Render inside `FieldWrapper` for the label wiring. A widget whose control isn't `Input`, `Textarea`, `Select` or `Typeahead` must apply [`useFieldA11y()`](./FieldWrapper.md#also-exported) itself.
+
+## Caveats
+
+- **`preventDefault()` counts as success.** A submit blocked with `event.preventDefault()` still resets dirty state and fires `onSuccess`. If `onSuccess` navigates, track the block in a ref, or throw from `onSubmit` instead; see [Submit](#submit).
+- **A second Save after an insert inserts again.** The form stays in create mode after an insert. Set `sysId` to the new id in `onCreated`, or navigate away.
+- **A delete leaves the record on screen.** The form doesn't reload or navigate after a delete. Handle `onSuccess({ operation: "delete" })`.
+- **A failed post-save reload hides the form.** The write succeeded and `onSuccess` fires, but the "Error loading …" notification replaces the form. Remount the form (for example with a new `key`) to recover.
+- **The schema-mode baseline stays at its mount value.** If `data` arrives asynchronously after mount, edits compare against the empty initial data. Mount `NowForm` once the data is ready, or give it a `key` that changes when the data loads.
+- **Changing `sysId` drops edits.** The form reloads without a dirty prompt. Check `useFormDirty()` before changing it.

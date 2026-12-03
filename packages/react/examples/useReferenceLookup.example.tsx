@@ -4,13 +4,8 @@ import {
 	useReferenceLookup,
 } from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
+import { useState } from "react";
 
-/**
- * A reference-field widget. The hook debounces the query, cancels in-flight
- * requests, and evaluates the field's reference qualifier against the form's
- * unsaved edits — so a "Department" lookup narrows to the company picked a
- * moment ago, without saving first.
- */
 export default function Example({
 	ctx,
 	table,
@@ -30,17 +25,32 @@ export default function Example({
 		formData,
 	});
 
+	// `ctx.displayValue` doesn't change on a pick, so keep the label here.
+	const value = String(ctx.value ?? "");
+	const [picked, setPicked] = useState({
+		value,
+		label: ctx.displayValue ?? "",
+	});
+	if (picked.value !== value)
+		setPicked({ value, label: ctx.displayValue || value });
+
 	return (
 		<FieldWrapper ctx={ctx}>
 			<Typeahead
-				valueLabel={ctx.displayValue ?? ""}
-				selectedValue={String(ctx.value ?? "")}
+				valueLabel={picked.label}
+				selectedValue={picked.value}
 				options={options}
 				loading={loading}
 				error={error}
 				onSearch={setSearch}
-				onSelect={(option) => ctx.setValue(option.value)}
-				onClear={() => ctx.setValue("")}
+				onSelect={(option) => {
+					setPicked({ value: option.value, label: option.label });
+					ctx.setValue(option.value);
+				}}
+				onClear={() => {
+					setPicked({ value: "", label: "" });
+					ctx.setValue("");
+				}}
 			/>
 		</FieldWrapper>
 	);

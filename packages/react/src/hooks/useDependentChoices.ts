@@ -28,17 +28,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseDependentChoicesOptions = {
-	/** The choice field's JSON Schema — source of static options + dependency. */
+	/** The choice field's JSON Schema: static options and the controlling field. */
 	schema: JSONSchema7;
 	/** This field's name. */
 	field: string;
-	/** This field's current value (to detect when it's been invalidated). */
+	/** This field's current value, checked against each refreshed list. */
 	value: string;
 	/** Parent record table. When absent (schema mode), the hook is inert. */
 	table?: string;
-	/** Parent record sys_id, for dependency context. */
+	/** Parent record sys_id, sent with the refresh request. */
 	sysId?: string;
-	/** Live form values — source of the controlling field's current value. */
+	/** Live form values. The hook reads only the controlling field. */
 	formData?: Record<string, unknown>;
 	/**
 	 * Clear this field's value. Called when the controlling field changes and
@@ -48,7 +48,8 @@ export type UseDependentChoicesOptions = {
 	/**
 	 * Report the effective option list back to the form (`ctx.setOptions`), so
 	 * validation checks the live, re-fetched set for a dependent field instead
-	 * of the schema's load-time static one. No-op for a non-dependent field.
+	 * of the schema's load-time static one. Never called for a non-dependent
+	 * field.
 	 */
 	onOptionsChange?: (options: Option[]) => void;
 };

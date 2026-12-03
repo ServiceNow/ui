@@ -39,9 +39,12 @@ export default function Example({
 							<Button
 								variant="primary"
 								onClick={async () => {
-									// `remove` rethrows, so guard if you handle it here.
-									await remove();
-									onDeleted();
+									try {
+										await remove();
+										onDeleted();
+									} catch {
+										// `error` already holds the failure.
+									}
 								}}
 							>
 								Delete
@@ -50,8 +53,6 @@ export default function Example({
 					</AlertDialogFooter>
 				</AlertDialogContent>
 			</AlertDialog>
-			{/* `error` is a GlideWriteError; `.message` is the user-safe reason —
-			    a rule blocking the delete reads as such, not as a raw 403. */}
 			{error ? <p role="alert">{error.message}</p> : null}
 		</>
 	);

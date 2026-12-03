@@ -24,9 +24,11 @@ import { FormMessages } from "./FormMessages";
 
 export { type FormActionsValue, useFormActions } from "./FormActionsContext";
 
-/** Per-action label/variant override — see {@link NowFormActionsProps.actionOverrides}. */
+/** Per-action label/variant override. See {@link NowFormActionsProps.actionOverrides}. */
 export type FormActionOverride = {
+	/** Label at this render site. */
 	label?: string;
+	/** Variant at this render site. */
 	variant?: ButtonVariant;
 };
 
@@ -35,12 +37,12 @@ export type NowFormActionsProps = {
 	className?: string;
 	/**
 	 * Override a specific action's rendered label and/or variant by its
-	 * `name` (`"save"`, `"delete"`, `"cancel"`, a platform action's
-	 * `"platform:<id>"`, or a custom action's own `name`) at this render
+	 * `name` (`"save"`, `"delete"`, `"cancel"`, a platform UI Action's
+	 * `"platform:<sys_id>"`, or a custom action's own `name`) at this render
 	 * site, without touching the form's own
-	 * `actions.submit`/`actions.delete`/`actions.cancel` config — e.g. so a
-	 * header bar can say "Publish" while the footer still says "Save" for the
-	 * same action. A busy action's transient label ("Saving…"/"Working…")
+	 * `actions.submit`/`actions.delete`/`actions.cancel` config. For example,
+	 * a header bar can say "Publish" while the footer still says "Save" for
+	 * the same action. A busy action's transient label ("Saving…"/"Working…")
 	 * still wins while it's running.
 	 *
 	 * ```tsx
