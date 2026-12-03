@@ -53,9 +53,9 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* The popover reuses .ds-select-content (surface + DaisyUI `menu` mapping) and
-   .ds-select-viewport / .ds-select-item for the list and rows, so the reference
-   and select popovers are identical in both modes. These `ds-typeahead__*`
+/* The popover reuses .ds-select-content (surface) and .ds-select-viewport /
+   .ds-select-item for the list and rows, so the reference and select popovers
+   are identical. These `ds-typeahead__*`
    rules only add what the portaled, self-positioned panel needs on top.
 
    Portaled to <body> and positioned (fixed top/bottom/left/width) inline

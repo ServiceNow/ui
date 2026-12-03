@@ -1,11 +1,9 @@
 /**
  * Shared page bodies for the list → form demo.
  *
- * The styled and DaisyUI route trees render identical JSX; they differ only in
- * which component set they use (styled vs unstyled entries — the CSS boundary)
- * and their URL prefix. So the pages are built once here by {@link
- * createRoutePages}, and each route module calls it with its own component kit
- * + base path.
+ * The pages are built by {@link createRoutePages} from a component kit (styled
+ * or unstyled entries — the CSS boundary) and an optional URL prefix, so a
+ * route module only has to supply those.
  */
 
 import type { ButtonProps } from "@servicenow/ui-react/unstyled/Button";
@@ -111,7 +109,7 @@ export type RoutePages = {
 export type CreateRoutePagesOptions = {
 	/** Styled or unstyled component set. */
 	ui: UiKit;
-	/** URL prefix for navigation, e.g. `""` (styled) or `"/daisy"`. */
+	/** URL prefix for navigation, defaults to `""`. */
 	basePath?: string;
 };
 

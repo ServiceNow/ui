@@ -20,9 +20,8 @@ import type { InputSize } from "./Input";
  *
  * Built from the design-system primitives: `ds-input` for the field, and a
  * popover surface + rows that mirror the Select component (so the two pickers
- * look identical in both default and DaisyUI modes), rather than Radix
- * Popover, whose focus-trapping fights the combobox model (focus must stay in
- * the input while the list is open).
+ * look identical), rather than Radix Popover, whose focus-trapping fights the
+ * combobox model (focus must stay in the input while the list is open).
  */
 
 export interface TypeaheadOption {
@@ -349,9 +348,9 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		(dirty ? search !== "" : valueLabel !== "");
 
 	// The popover reuses the Select's classes + structure (content → viewport →
-	// item divs, no <li>) so the two pickers render identically in both default
-	// and DaisyUI modes. `ds-typeahead__*` classes are kept alongside only for
-	// positioning/scroll hooks and measurement.
+	// item divs, no <li>) so the two pickers render identically.
+	// `ds-typeahead__*` classes are kept alongside only for positioning/scroll
+	// hooks and measurement.
 	let panelBody: React.ReactNode;
 	if (loading) {
 		panelBody = <div className="ds-typeahead__status">Searching…</div>;

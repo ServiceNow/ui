@@ -143,11 +143,9 @@ a:hover {
 	gap: var(--ds-space-5);
 }
 
-/* These helpers use a `sc-` (showcase) prefix on purpose: DaisyUI ships
- * component classes named `.stack`, `.label`, etc., and the optional DaisyUI
- * bridge injects them globally. An unprefixed `.stack` here would collide with
- * DaisyUI's `.stack > * { height: 100% }`, collapsing fixed-height children
- * like the Progress bar to 0. Namespacing keeps the layout chrome isolated. */
+/* These helpers use a `sc-` (showcase) prefix so the layout chrome stays
+ * isolated from generic class names like `.stack` or `.label` that other
+ * stylesheets may define. */
 .sc-row {
 	display: flex;
 	flex-wrap: wrap;
