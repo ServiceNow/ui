@@ -2,16 +2,18 @@
 # Trigger). The webhook gateway drops a share of deliveries with a 502, and Actions runners can't reach
 # build.devsnc.com themselves, so this job only talks to the GitHub API: it finds the delivery for this tag push and
 # redelivers it until Jenkins answers "triggered": true. If that doesn't happen in time, the run fails, so GitHub
-# notifies whoever pushed. Jenkins' nightly cron is the second safety net for anything this misses.
+# notifies whoever pushed. The second safety net is the Jenkins job's tag scan, which runs in every build, including
+# the nightly cron, and releases any tag no earlier build handled.
 #
 # Needs a GitHub App installed on this repo with repository Webhooks read and write (GITHUB_TOKEN can't see webhook
 # deliveries): its App ID in the variable RELEASE_WEBHOOK_APP_ID and its private key in the secret
 # RELEASE_WEBHOOK_APP_PRIVATE_KEY.
 #
 # A tag push runs the workflows of the *tagged commit*, so a tag is covered only if the tagged commit has this file.
-# The Jenkins job listens to ^refs/tags/(rehearsal-)?v[0-9].*$; only the release tags (v*) are covered here, since a
-# lost rehearsal webhook can be re-run by hand. Tag deletions don't run push workflows, so only created or moved tags
-# are covered.
+# The Jenkins job (on dev/ui-components' master only) starts for release tag pushes: its filter is
+# ^refs/tags/(rehearsal-)?v[0-9][0-9A-Za-z.+-]* (?!0{40}$)[0-9a-f]{40}$ against "<ref> <after>", so a tag delete (an
+# all-zero "after") starts no build. Only the release tags (v*) are covered here, since a lost rehearsal webhook can be
+# re-run by hand. Tag deletions don't run push workflows, so only created or moved tags are covered.
 name: Webhook redelivery
 
 on:
