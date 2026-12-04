@@ -1,0 +1,40 @@
+/* Layout inside the Showcase page's previews (components/showcase.tsx). It
+ * reads the --ds-* tokens, so it re-themes with the components. */
+.sc-demo {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-5);
+	color: var(--ds-text-primary);
+	font-family: var(--ds-font-family-body);
+	font-size: var(--ds-font-size-md);
+	line-height: var(--ds-line-height-normal);
+}
+
+.sc-demo a {
+	color: var(--ds-text-accent);
+}
+
+.sc-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--ds-space-3);
+}
+
+.sc-stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-2);
+}
+
+.sc-label {
+	font-size: var(--ds-font-size-sm);
+	font-weight: var(--ds-font-weight-medium);
+	color: var(--ds-text-secondary);
+}
+
+.sc-muted {
+	color: var(--ds-text-tertiary);
+	font-size: var(--ds-font-size-sm);
+}
