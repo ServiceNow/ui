@@ -39,8 +39,8 @@ export default function Example() {
 				/>
 			</Field>
 
-			<Field label="Assigned to" htmlFor="assigned-to">
-				<Input id="assigned-to" value="Abel Tuter" readOnly />
+			<Field label="Assigned to" htmlFor="assigned-to-readonly">
+				<Input id="assigned-to-readonly" value="Abel Tuter" readOnly />
 			</Field>
 		</div>
 	);
