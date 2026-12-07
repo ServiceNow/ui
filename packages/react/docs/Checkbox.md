@@ -58,6 +58,13 @@ Also accepts every prop of the Radix `Checkbox.Root` primitive (from `@radix-ui/
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `React.ReactNode` | No | - | Text rendered in a `<label>` wired to the box, so clicking it toggles. Omit to render the bare box and supply your own label. |
+| `defaultChecked` | `boolean \| "indeterminate"` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `checked` | `boolean \| "indeterminate"` | No | - |  |
+| `required` | `boolean` | No | - |  |
+| `onCheckedChange` | `(checked: boolean \| "indeterminate") => void` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

@@ -71,17 +71,52 @@ export default function Example() {
 
 Accepts every prop of `AccordionSingleProps` and `AccordionMultipleProps` (from `@radix-ui/react-accordion`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `defaultValue` | `string \| string[]` | No | - | The value of the item whose content is expanded when the accordion is initially rendered. Use `defaultValue` if you do not need to control the state of an accordion. |
+| `dir` | `"ltr" \| "rtl"` | No | - | The language read direction. |
+| `asChild` | `boolean` | No | - |  |
+| `type` | `"single" \| "multiple"` | Yes | - |  |
+| `value` | `string \| string[]` | No | - | The controlled stateful value of the accordion item whose content is expanded. |
+| `onValueChange` | `((value: string) => void) \| ((value: string[]) => void)` | No | - | The callback that fires when the state of the accordion changes. |
+| `collapsible` | `boolean` | No | `false` | Whether an accordion item can be collapsed after it has been opened. |
+| `disabled` | `boolean` | No | - | Whether or not an accordion is disabled from user interaction. |
+| `orientation` | `"horizontal" \| "vertical"` | No | `vertical` | The layout in which the Accordion operates. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `AccordionItem`
 
 Accepts every prop of `AccordionItemProps` (from `@radix-ui/react-accordion`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - | A string value for the accordion item. All items within an accordion should use a unique value. |
+| `disabled` | `boolean` | No | - | Whether or not an accordion item is disabled from user interaction. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `AccordionTrigger`
 
 Accepts every prop of `AccordionTriggerProps` (from `@radix-ui/react-accordion`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `AccordionContent`
 
 Accepts every prop of `AccordionContentProps` (from `@radix-ui/react-accordion`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

@@ -64,6 +64,14 @@ export default function Example() {
 A rule between groups of content. Set `orientation="vertical"` for a divider inside a row, and `decorative` when it carries no semantic meaning (so it's hidden from assistive technology).
 
 Accepts every prop of the Radix `Separator.Root` primitive (from `@radix-ui/react-separator`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `orientation` | `"horizontal" \| "vertical"` | No | - | Either `vertical` or `horizontal`. Defaults to `horizontal`. |
+| `decorative` | `boolean` | No | - | Whether or not the component is purely decorative. When true, accessibility-related attributes are updated so that that the rendered element is removed from the accessibility tree. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

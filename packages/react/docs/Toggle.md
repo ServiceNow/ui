@@ -84,17 +84,48 @@ A standalone two-state button (bold, mute, …). Controlled via `pressed` / `onP
 
 Accepts every prop of the Radix `Toggle.Root` primitive (from `@radix-ui/react-toggle`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `pressed` | `boolean` | No | - | The controlled state of the toggle. |
+| `defaultPressed` | `boolean` | No | - | The state of the toggle when initially rendered. Use `defaultPressed` if you do not need to control the state of the toggle. |
+| `onPressedChange` | `(pressed: boolean) => void` | No | - | The callback that fires when the state of the toggle changes. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `ToggleGroup`
 
 A segmented set of `ToggleGroupItem`s. `type="single"` behaves like a radio group (`value` is a string); `type="multiple"` allows any combination (`value` is a string array).
 
 Accepts every prop of the Radix `ToggleGroup.Root` primitive (from `@radix-ui/react-toggle-group`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `defaultValue` | `string \| string[]` | No | - | The value of the item that is pressed when initially rendered. Use `defaultValue` if you do not need to control the state of a toggle group. |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `type` | `"single" \| "multiple"` | Yes | - |  |
+| `value` | `string \| string[]` | No | - | The controlled stateful value of the item that is pressed. |
+| `onValueChange` | `((value: string) => void) \| ((value: string[]) => void)` | No | - | The callback that fires when the value of the toggle group changes. |
+| `disabled` | `boolean` | No | - | Whether the group is disabled from user interaction. |
+| `orientation` | `"horizontal" \| "vertical"` | No | - |  |
+| `loop` | `boolean` | No | - |  |
+| `rovingFocus` | `boolean` | No | - | Whether the group should maintain roving focus of its buttons. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `ToggleGroupItem`
 
 One segment of a `ToggleGroup`, identified by its `value`.
 
 Accepts every prop of the Radix `ToggleGroup.Item` primitive (from `@radix-ui/react-toggle-group`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - | A string value for the toggle group item. All items within a toggle group should use a unique value. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

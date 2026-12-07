@@ -98,27 +98,87 @@ export default function Example() {
 
 Accepts every prop of `DropdownMenuProps` (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `dir` | `"ltr" \| "rtl"` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+| `modal` | `boolean` | No | - |  |
+
 ### `DropdownMenuTrigger`
 
 Accepts every prop of `DropdownMenuTriggerProps` (from `@radix-ui/react-dropdown-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuGroup`
 
 Accepts every prop of `DropdownMenuGroupProps` (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `DropdownMenuSub`
 
 Accepts every prop of `DropdownMenuSubProps` (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+
 ### `DropdownMenuRadioGroup`
 
 Accepts every prop of `DropdownMenuRadioGroupProps` (from `@radix-ui/react-dropdown-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | No | - |  |
+| `onValueChange` | `(value: string) => void` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuContent`
 
 The menu surface, portaled to `<body>` so it can't be clipped by an `overflow: hidden` ancestor. Defaults `sideOffset` to `6`.
 
 Accepts every prop of the Radix `Dropdown.Content` primitive (from `@radix-ui/react-dropdown-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - |  |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - |  |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - |  |
+| `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - |  |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | - | Event handler called when auto-focusing on close. Can be prevented. |
+| `loop` | `boolean` | No | - | Whether keyboard navigation should loop around |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | No | - |  |
+| `sideOffset` | `number` | No | - |  |
+| `align` | `"center" \| "start" \| "end"` | No | - |  |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuItem`
 
@@ -128,6 +188,12 @@ Also accepts every prop of the Radix `Dropdown.Item` primitive (from `@radix-ui/
 | --- | --- | --- | --- | --- |
 | `shortcut` | `React.ReactNode` | No | - | Keyboard hint shown right-aligned in the row (e.g. `⌘K`). Display only. Binding the key is up to you. |
 | `variant` | `'negative' \| 'bare'` | No | `"bare"` | `"negative"` styles the row as destructive. |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuCheckboxItem`
 
@@ -135,27 +201,90 @@ A menu row with a checkmark indicator. Controlled via `checked`/`onCheckedChange
 
 Accepts every prop of the Radix `Dropdown.CheckboxItem` primitive (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `checked` | `boolean \| "indeterminate"` | No | - |  |
+| `onCheckedChange` | `(checked: boolean) => void` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `DropdownMenuRadioItem`
 
 A menu row with a dot indicator, for one-of-many choices. Must be nested in a `DropdownMenuRadioGroup`, which owns the selected `value`.
 
 Accepts every prop of the Radix `Dropdown.RadioItem` primitive (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `onSelect` | `(event: Event) => void` | No | - |  |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `DropdownMenuLabel`
 
 Accepts every prop of `DropdownMenuLabelProps` (from `@radix-ui/react-dropdown-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuSeparator`
 
 Accepts every prop of `DropdownMenuSeparatorProps` (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `DropdownMenuSubTrigger`
 
 Accepts every prop of `DropdownMenuSubTriggerProps` (from `@radix-ui/react-dropdown-menu`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `disabled` | `boolean` | No | - |  |
+| `textValue` | `string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `DropdownMenuSubContent`
 
 Accepts every prop of `DropdownMenuSubContentProps` (from `@radix-ui/react-dropdown-menu`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - |  |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - |  |
+| `onFocusOutside` | `(event: FocusOutsideEvent) => void` | No | - |  |
+| `onInteractOutside` | `(event: FocusOutsideEvent \| PointerDownOutsideEvent) => void` | No | - |  |
+| `loop` | `boolean` | No | - | Whether keyboard navigation should loop around |
+| `sideOffset` | `number` | No | - |  |
+| `align` | `"start" \| "end"` | No | - | Controls the direction the subcontent appears from its anchor menu item Default: start |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 Notes:

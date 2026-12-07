@@ -71,13 +71,35 @@ export default function Example() {
 
 Accepts every prop of `TooltipProviderProps` (from `@radix-ui/react-tooltip`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | Yes | - |  |
+| `delayDuration` | `number` | No | - | The duration from when the pointer enters the trigger until the tooltip gets opened. |
+| `skipDelayDuration` | `number` | No | - | How much time a user has to enter another trigger without incurring a delay again. |
+| `disableHoverableContent` | `boolean` | No | - | When `true`, trying to hover the content will result in the tooltip closing as the pointer leaves the trigger. |
+
 ### `Tooltip`
 
 Accepts every prop of `TooltipProps` (from `@radix-ui/react-tooltip`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `children` | `ReactNode` | No | - |  |
+| `open` | `boolean` | No | - |  |
+| `defaultOpen` | `boolean` | No | - |  |
+| `onOpenChange` | `(open: boolean) => void` | No | - |  |
+| `delayDuration` | `number` | No | - | The duration from when the pointer enters the trigger until the tooltip gets opened. This will override the prop with the same name passed to Provider. |
+| `disableHoverableContent` | `boolean` | No | - | When `true`, trying to hover the content will result in the tooltip closing as the pointer leaves the trigger. |
+
 ### `TooltipTrigger`
 
 Accepts every prop of `TooltipTriggerProps` (from `@radix-ui/react-tooltip`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `TooltipContent`
 
@@ -86,6 +108,24 @@ Also accepts every prop of the Radix `Tooltip.Content` primitive (from `@radix-u
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+| `aria-label` | `string` | No | - | A more descriptive label for accessibility purpose |
+| `asChild` | `boolean` | No | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
+| `onPointerDownOutside` | `(event: PointerDownOutsideEvent) => void` | No | - | Event handler called when the a `pointerdown` event happens outside of the `Tooltip`. Can be prevented. |
+| `side` | `"top" \| "right" \| "bottom" \| "left"` | No | - |  |
+| `sideOffset` | `number` | No | - |  |
+| `align` | `"center" \| "start" \| "end"` | No | - |  |
+| `alignOffset` | `number` | No | - |  |
+| `arrowPadding` | `number` | No | - |  |
+| `avoidCollisions` | `boolean` | No | - |  |
+| `collisionBoundary` | `Element \| null \| (Element \| null)[]` | No | - |  |
+| `collisionPadding` | `number \| Partial<Record<"top" \| "right" \| "bottom" \| "left", number>>` | No | - |  |
+| `sticky` | `"partial" \| "always"` | No | - |  |
+| `hideWhenDetached` | `boolean` | No | - |  |
+| `updatePositionStrategy` | `"always" \| "optimized"` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 Notes:

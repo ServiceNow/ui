@@ -60,6 +60,9 @@ Also accepts every prop of the Radix `Avatar.Root` primitive (from `@radix-ui/re
 | `alt` | `string` | No | `""` | Alt text for the image. Set `""` (the default) when the adjacent text already names the person, so screen readers don't announce it twice. |
 | `fallback` | `React.ReactNode` | No | - | Shown until the image loads, and permanently if it fails or `src` is omitted. Typically initials or an icon. Appears after a 200 ms delay when `src` is set, and on the next tick otherwise. |
 | `size` | `AvatarSize` | No | `"md"` | Diameter scale. |
+| `asChild` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

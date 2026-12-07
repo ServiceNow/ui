@@ -72,6 +72,18 @@ export default function Example() {
 
 Accepts every prop of `TabsProps` (from `@radix-ui/react-tabs`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `defaultValue` | `string` | No | - | The value of the tab to select by default, if uncontrolled |
+| `dir` | `"ltr" \| "rtl"` | No | - | The direction of navigation between toolbar items. |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | No | - | The value for the selected tab, if controlled |
+| `onValueChange` | `(value: string) => void` | No | - | A function called when a new tab is selected |
+| `orientation` | `"horizontal" \| "vertical"` | No | - | The orientation the tabs are layed out. Mainly so arrow navigation is done accordingly (left & right vs. up & down) |
+| `activationMode` | `"manual" \| "automatic"` | No | - | Whether a tab is activated automatically or manually. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `TabsList`
 
 Also accepts every prop of the Radix `Tabs.List` primitive (from `@radix-ui/react-tabs`).
@@ -79,14 +91,33 @@ Also accepts every prop of the Radix `Tabs.List` primitive (from `@radix-ui/reac
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `size` | `TabsSize` | No | `"md"` | Height/padding scale of the tabs in this list. |
+| `asChild` | `boolean` | No | - |  |
+| `loop` | `boolean` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `TabsTrigger`
 
 Accepts every prop of `TabsTriggerProps` (from `@radix-ui/react-tabs`).
 
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
+
 ### `TabsContent`
 
 Accepts every prop of `TabsContentProps` (from `@radix-ui/react-tabs`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `string` | Yes | - |  |
+| `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types

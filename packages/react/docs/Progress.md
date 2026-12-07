@@ -49,6 +49,12 @@ Also accepts every prop of the Radix `Progress.Root` primitive (from `@radix-ui/
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `tone` | `ProgressTone` | No | `"accent"` | Semantic color of the fill. |
+| `asChild` | `boolean` | No | - |  |
+| `value` | `number \| null` | No | - |  |
+| `max` | `number` | No | - |  |
+| `getValueLabel` | `(value: number, max: number) => string` | No | - |  |
+
+Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Types
