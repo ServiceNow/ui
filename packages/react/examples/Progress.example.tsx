@@ -1,11 +1,26 @@
 import { Progress } from "@servicenow/ui-react/Progress";
+import { useEffect, useState } from "react";
 
 export default function Example() {
+	// Stands in for real upload progress: climbs, then starts over.
+	const [uploaded, setUploaded] = useState(10);
+	useEffect(() => {
+		const id = setInterval(
+			() => setUploaded((v) => (v >= 100 ? 0 : Math.min(v + 7, 100))),
+			800,
+		);
+		return () => clearInterval(id);
+	}, []);
+
 	return (
-		<div style={{ display: "grid", gap: 16, maxWidth: 360 }}>
+		<div style={{ display: "grid", gap: 16, width: "100%", maxWidth: 480 }}>
 			<div>
-				<span id="upload-label">Uploading attachment</span>
-				<Progress value={62} aria-labelledby="upload-label" />
+				{/* The name stays fixed; the changing percentage sits outside it. */}
+				<div style={{ display: "flex", justifyContent: "space-between" }}>
+					<span id="upload-label">Uploading attachment</span>
+					<span>{uploaded}%</span>
+				</div>
+				<Progress value={uploaded} aria-labelledby="upload-label" />
 			</div>
 
 			<Progress value={100} tone="positive" aria-label="Import complete" />

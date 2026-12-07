@@ -42,9 +42,15 @@ export default function Example() {
 	return (
 		<div style={{ display: "grid", gap: 16, maxWidth: 640 }}>
 			<Card>
+				{/* The header is a row: wrap title and subtitle to put a badge at the end. */}
 				<CardHeader>
-					<CardTitle>INC0010023</CardTitle>
-					<CardSubtitle>Opened 3 March by Abel Tuter</CardSubtitle>
+					<div>
+						<CardTitle>INC0010023</CardTitle>
+						<CardSubtitle>Opened 3 March by Abel Tuter</CardSubtitle>
+					</div>
+					<Badge tone="negative" dot>
+						P1
+					</Badge>
 				</CardHeader>
 				<CardBody>
 					<p>VPN drops every few minutes from the Munich office.</p>

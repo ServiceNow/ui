@@ -9,12 +9,15 @@ import {
 	AlertDialogTrigger,
 } from "@servicenow/ui-react/AlertDialog";
 import { Button } from "@servicenow/ui-react/Button";
+import { TrashIcon } from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (
 		<AlertDialog>
 			<AlertDialogTrigger asChild>
-				<Button variant="negative">Delete incident</Button>
+				<Button variant="negative" startIcon={<TrashIcon />}>
+					Delete incident
+				</Button>
 			</AlertDialogTrigger>
 
 			<AlertDialogContent>
@@ -27,7 +30,8 @@ export default function Example() {
 						<Button variant="secondary">Keep it</Button>
 					</AlertDialogCancel>
 					<AlertDialogAction asChild>
-						<Button variant="primary" onClick={() => console.log("deleted")}>
+						{/* The confirming action repeats the destructive variant. */}
+						<Button variant="negative" onClick={() => console.log("deleted")}>
 							Delete
 						</Button>
 					</AlertDialogAction>

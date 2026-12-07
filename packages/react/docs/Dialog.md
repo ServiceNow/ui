@@ -41,7 +41,8 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@servicenow/ui-react/Dialog";
-import { Field, Input } from "@servicenow/ui-react/Input";
+import { Field } from "@servicenow/ui-react/Input";
+import { Textarea } from "@servicenow/ui-react/Textarea";
 
 export default function Example() {
 	return (
@@ -57,7 +58,7 @@ export default function Example() {
 				</DialogDescription>
 
 				<Field label="Note" htmlFor="note">
-					<Input id="note" placeholder="What changed?" />
+					<Textarea id="note" rows={3} placeholder="What changed?" />
 				</Field>
 
 				<DialogFooter>

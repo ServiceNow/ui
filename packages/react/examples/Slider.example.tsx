@@ -6,7 +6,7 @@ export default function Example() {
 	const [range, setRange] = useState([20, 60]);
 
 	return (
-		<div style={{ display: "grid", gap: 24, maxWidth: 360 }}>
+		<div style={{ display: "grid", gap: 24, width: "100%", maxWidth: 480 }}>
 			<Slider
 				label={`Alert threshold: ${threshold[0]}%`}
 				value={threshold}

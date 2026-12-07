@@ -8,6 +8,9 @@ import {
 	DropdownMenuRadioGroup,
 	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@servicenow/ui-react/DropdownMenu";
 import { DotsHorizontalIcon } from "@servicenow/ui-react/icons";
@@ -28,6 +31,15 @@ export default function Example() {
 			<DropdownMenuContent align="start">
 				<DropdownMenuItem shortcut="⌘S">Save</DropdownMenuItem>
 				<DropdownMenuItem shortcut="⌘D">Duplicate</DropdownMenuItem>
+
+				{/* A submenu opens on hover, or with the right arrow key. */}
+				<DropdownMenuSub>
+					<DropdownMenuSubTrigger>Assign to</DropdownMenuSubTrigger>
+					<DropdownMenuSubContent>
+						<DropdownMenuItem>Network</DropdownMenuItem>
+						<DropdownMenuItem>Service Desk</DropdownMenuItem>
+					</DropdownMenuSubContent>
+				</DropdownMenuSub>
 
 				<DropdownMenuSeparator />
 				<DropdownMenuLabel>Row density</DropdownMenuLabel>

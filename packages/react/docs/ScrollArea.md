@@ -30,8 +30,15 @@ const notes = Array.from({ length: 24 }, (_, i) => ({
 export default function Example() {
 	return (
 		// A bounded height is required. Without one there is nothing to scroll.
-		<ScrollArea style={{ height: 200, maxWidth: 360 }}>
-			<ul style={{ margin: 0, paddingInlineStart: 20 }}>
+		<ScrollArea
+			style={{
+				height: 200,
+				maxWidth: 360,
+				border: "1px solid var(--ds-border-subtle)",
+				borderRadius: "var(--ds-radius-md)",
+			}}
+		>
+			<ul style={{ margin: 0, padding: "8px 12px 8px 32px" }}>
 				{notes.map((note) => (
 					<li key={note.id}>{note.text}</li>
 				))}
