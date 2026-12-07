@@ -1,0 +1,151 @@
+# Makes sure the push webhook for a release tag reaches the internal Jenkins release job (its Generic Webhook
+# Trigger). The webhook gateway drops a share of deliveries with a 502, and Actions runners can't reach
+# build.devsnc.com themselves, so this job only talks to the GitHub API: it finds the delivery for this tag push and
+# redelivers it until Jenkins answers "triggered": true. If that doesn't happen in time, the run fails, so GitHub
+# notifies whoever pushed. The second safety net is the Jenkins job's tag scan, which runs in every build, including
+# the nightly cron, and releases any tag no earlier build handled.
+#
+# Needs a GitHub App installed on this repo with repository Webhooks read and write (GITHUB_TOKEN can't see webhook
+# deliveries): its App ID in the variable RELEASE_WEBHOOK_APP_ID and its private key in the secret
+# RELEASE_WEBHOOK_APP_PRIVATE_KEY.
+#
+# A tag push runs the workflows of the *tagged commit*, so a tag is covered only if the tagged commit has this file.
+# The Jenkins job (on dev/ui-components' master only) starts for release tag pushes: its filter is
+# ^refs/tags/(rehearsal-)?v[0-9][0-9A-Za-z.+-]* (?!0{40}$)[0-9a-f]{40}$ against "<ref> <after>", so a tag delete (an
+# all-zero "after") starts no build. Only the release tags (v*) are covered here, since a lost rehearsal webhook can be
+# re-run by hand. Tag deletions don't run push workflows, so only created or moved tags are covered.
+name: Webhook redelivery
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  redeliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Mint an installation token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_WEBHOOK_APP_ID }}
+          private-key: ${{ secrets.RELEASE_WEBHOOK_APP_PRIVATE_KEY }}
+      - name: Check and redeliver the push webhook
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        shell: python3 -u {0}
+        run: |
+          # Python, not gh --jq: delivery IDs exceed 2^53 and jq rounds them.
+          import json, os, re, subprocess, sys, time
+          from datetime import datetime
+
+          repo, sha, ref = os.environ["REPO"], os.environ["SHA"], os.environ["REF"]
+          deadline = time.time() + 8 * 60  # well inside timeout-minutes, so a give-up ends as a failure
+
+          # The Actions event is the same push payload the webhook carries. ref + before + after tell apart different
+          # updates of a tag (and handle annotated tags, whose "after" is the tag object, not github.sha);
+          # repository.pushed_at tells apart a tag that was deleted and pushed again at the same commit.
+          with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+              event = json.load(f)
+          def push_key(p):
+              return p.get("ref"), p.get("before"), p.get("after"), (p.get("repository") or {}).get("pushed_at")
+          this_push = push_key(event)
+          # A delivery for this push can't be older than the push; allow some clock skew.
+          oldest = event["repository"]["pushed_at"] - 60
+          MAX_PAGES = 5
+
+          def gh(args):
+              # Retry transient GitHub API errors (the API itself occasionally returns a 502).
+              for attempt in range(1, 6):
+                  out = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+                  if out.returncode == 0:
+                      return out.stdout
+                  err = out.stderr.strip()
+                  if not any(s in err for s in ("HTTP 5", "timeout", "connection")) or attempt == 5:
+                      sys.exit(f"::error::gh api {' '.join(args)} failed: {err}")
+                  print(f"gh api {' '.join(args)}: {err[:120]}; retrying")
+                  time.sleep(5 * attempt)
+
+          def api(path, method="GET"):
+              out = gh(["-X", method, path])
+              return json.loads(out) if out.strip() else None
+
+          def deliveries():
+              # Deliveries newest first, following the cursor pagination (Link header) for up to MAX_PAGES pages.
+              cursor = None
+              for _ in range(MAX_PAGES):
+                  out = gh(["-i", f"{base}/deliveries?per_page=100" + (f"&cursor={cursor}" if cursor else "")])
+                  head, body = re.split(r"\r?\n\r?\n", out, maxsplit=1)
+                  yield from json.loads(body)
+                  m = re.search(r'<[^>]*[?&]cursor=([^&>]+)[^>]*>;\s*rel="next"', head)
+                  if not m:
+                      return
+                  cursor = m.group(1)
+
+          def delivered_at(d):
+              return datetime.fromisoformat(d["delivered_at"].replace("Z", "+00:00")).timestamp()
+
+          hooks = [h for h in api(f"repos/{repo}/hooks")
+                   if "/generic-webhook-trigger/invoke" in h["config"].get("url", "")]
+          if len(hooks) != 1:
+              sys.exit(f"::error::expected one Generic Webhook Trigger hook, found {len(hooks)}")
+          hook = hooks[0]
+          base = f"repos/{repo}/hooks/{hook['id']}"
+          print(f"hook {hook['id']} (active: {hook['active']})")
+
+          def triggered(d):
+              if not 200 <= d["status_code"] < 300:
+                  return False
+              body = (api(f"{base}/deliveries/{d['id']}")["response"] or {}).get("payload") or ""
+              try:
+                  return any(j.get("triggered") for j in (json.loads(body).get("jobs") or {}).values())
+              except ValueError:
+                  return False
+
+          guid, last_id, checked, attempts = None, None, set(), 0
+          while time.time() < deadline:
+              if guid is None:
+                  # Find the delivery whose payload is this push.
+                  for d in deliveries():
+                      if delivered_at(d) < oldest:
+                          break
+                      if d["event"] == "push" and d["guid"] not in checked:
+                          checked.add(d["guid"])
+                          if push_key(api(f"{base}/deliveries/{d['id']}")["request"]["payload"]) == this_push:
+                              guid, last_id = d["guid"], d["id"]
+                              print(f"delivery {guid} is this push")
+                              break
+              if guid:
+                  # Collect every attempt of this delivery, down to the original one.
+                  mine = []
+                  for d in deliveries():
+                      if d["guid"] == guid:
+                          mine.append(d)
+                          if not d["redelivery"]:
+                              break
+                      elif delivered_at(d) < oldest:
+                          break
+                  mine.sort(key=lambda d: d["delivered_at"])
+                  for d in mine:
+                      print(f"  {d['delivered_at']} {d['status_code']} {'redelivery' if d['redelivery'] else 'original'}")
+                  if any(triggered(d) for d in mine):
+                      print(f"Jenkins was triggered after {attempts} redelivery attempt(s)")
+                      sys.exit(0)
+                  if mine:
+                      last_id = mine[-1]["id"]
+                  attempts += 1
+                  print(f"redelivery attempt {attempts}")
+                  api(f"{base}/deliveries/{last_id}/attempts", "POST")
+                  # The deliveries list shows a redelivery's result only 30 to 40 s later; checking sooner caused
+                  # redundant redeliveries (and builds).
+                  time.sleep(45)
+                  continue
+              time.sleep(10)
+          sys.exit(f"::error::the webhook for {ref} ({sha[:7]}) did not trigger Jenkins in time; redeliver it under "
+                   f"Settings > Webhooks > Recent Deliveries, or run the Jenkins job by hand")
