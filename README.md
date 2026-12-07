@@ -60,7 +60,8 @@ form. Guides for other frameworks will be added as their adapters ship.
 @servicenow/ui-sdk        framework-neutral core: schemas, widgets, Glide data
         │
         ├── @servicenow/ui-react   React adapter + Radix components
-        └── (planned)              Vue, Svelte, Ink …
+        ├── @servicenow/ui-ink     Ink terminal adapter (in development; not published)
+        └── (planned)              Vue, Svelte …
 ```
 
 To add a framework, write a new adapter package on top of `@servicenow/ui-sdk`.
