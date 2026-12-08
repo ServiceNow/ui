@@ -9,6 +9,7 @@ import {
 	getReferenceTarget,
 	lookupReferences,
 	REFERENCE_KEYWORD,
+	reconcileReferenceDisplay,
 	serializeReferenceChanges,
 	toReferenceOption,
 } from "./reference";
@@ -249,5 +250,24 @@ describe("lookupReferences", () => {
 			label: "Test User",
 			fields: { email: "test@example.com" },
 		});
+	});
+});
+
+describe("reconcileReferenceDisplay", () => {
+	it("replaces the selection on a new value", () => {
+		expect(
+			reconcileReferenceDisplay({ value: "a", label: "A" }, "b", "B"),
+		).toEqual({ value: "b", label: "B" });
+		expect(
+			reconcileReferenceDisplay({ value: "a", label: "A" }, null, undefined),
+		).toEqual({ value: "", label: "" });
+	});
+
+	it("adopts a late display value over a bare sys_id only", () => {
+		expect(
+			reconcileReferenceDisplay({ value: "a", label: "a" }, "a", "Abel"),
+		).toEqual({ value: "a", label: "Abel" });
+		const picked = { value: "a", label: "Picked" };
+		expect(reconcileReferenceDisplay(picked, "a", "Server")).toBe(picked);
 	});
 });

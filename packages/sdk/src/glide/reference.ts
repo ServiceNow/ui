@@ -310,3 +310,25 @@ function stripUndefined<T extends object>(obj: T): Partial<T> {
 		Object.entries(obj).filter(([, v]) => v !== undefined),
 	) as Partial<T>;
 }
+
+/**
+ * Keep a reference field's shown selection in step with its stored value and
+ * display value. A new value replaces the selection (labelled by
+ * `displayValue`, else the sys_id); an unchanged value picks up a
+ * `displayValue` that arrives later, but only to replace a bare sys_id
+ * placeholder — never a label the user just picked. Returns `prev` itself
+ * when nothing changes.
+ *
+ * @category Form API
+ */
+export function reconcileReferenceDisplay(
+	prev: ReferenceSelection,
+	value: unknown,
+	displayValue: string | undefined,
+): ReferenceSelection {
+	const next = value == null ? "" : String(value);
+	if (next !== prev.value) return { value: next, label: displayValue || next };
+	if (displayValue && prev.label === prev.value && displayValue !== prev.label)
+		return { value: next, label: displayValue };
+	return prev;
+}

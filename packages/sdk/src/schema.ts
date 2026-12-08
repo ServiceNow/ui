@@ -193,3 +193,26 @@ export function hasOptions(schema: JSONSchema7): boolean {
 		(Array.isArray(schema?.oneOf) && schema.oneOf.length > 0)
 	);
 }
+
+/**
+ * Split a field's UI options into what an HTML adapter puts on the field's
+ * wrapper element: every non-`ui:` key becomes an attribute, except `class` /
+ * `className`, which is returned as `extraClass` to merge with the adapter's
+ * own class.
+ *
+ * @category Schema Helpers
+ */
+export function extraHtmlAttrs(ui: WidgetContext["ui"]): {
+	extraClass: string | undefined;
+	attrs: Record<string, unknown>;
+} {
+	if (!ui) return { extraClass: undefined, attrs: {} };
+	let extraClass: string | undefined;
+	const attrs: Record<string, unknown> = {};
+	for (const [key, val] of Object.entries(ui)) {
+		if (key.startsWith("ui:")) continue;
+		if (key === "class" || key === "className") extraClass = val as string;
+		else attrs[key] = val;
+	}
+	return { extraClass, attrs };
+}

@@ -10,6 +10,70 @@
 
 export type { UIOptions, WidgetContext } from "./context";
 export {
+	type ActionVariant,
+	buildDefaultActions,
+	type DefaultActionOptions,
+	type FormAction,
+	type FormActionConfirm,
+	type FormActionContext,
+	type FormActionMessage,
+	type FormMode,
+	formActionStyleToVariant,
+	type ResolvedConfirm,
+	resolveConfirm,
+	SAVE_DELETE_VERB,
+	toPlatformActions,
+} from "./form/actions";
+export {
+	applyDirtyChanges,
+	createDirtyTracker,
+	type DirtySet,
+	type DirtyState,
+	type DirtyTracker,
+	diffFields,
+	fieldsEqual,
+} from "./form/dirty";
+export {
+	applyFormDefaults,
+	type FieldOverrides,
+	fieldLabel,
+	fieldSpecOf,
+	mergeFieldUi,
+	pickWidget,
+	resolveFields,
+} from "./form/fields";
+export {
+	type BucketOptions,
+	createFormMessages,
+	EMPTY_STATE,
+	FALLBACK,
+	type FormMessageEvent,
+	type FormMessageOptions,
+	type FormMessagesService,
+	type FormMessagesServiceState,
+	type MessageBucket,
+	type MessageInput,
+	type MessageLevel,
+	type MessageOperation,
+	type MessagePlacement,
+	type MessagesState,
+	type PublishedMessage,
+	partition,
+	publish,
+	removeFrom,
+	resolvePlacement,
+	unclaimedMessages,
+	wantedPlacement,
+} from "./form/messages";
+export {
+	groupFieldErrors,
+	journalFieldsOf,
+	replacedFieldsMessage,
+	resolveStripMarkup,
+	type SaveOutcome,
+	toSaveOutcome,
+} from "./form/save";
+export {
 	type AvailableColumn,
 	type ChoiceDataBatchVariables,
 	type ChoiceDataVariables,
@@ -107,6 +171,11 @@ export {
 	toFormMessages,
 } from "./glide/load";
 export {
+	type DataLookupUpdates,
+	type RecomputeDataLookupsParams,
+	recomputeDataLookups,
+} from "./glide/lookup";
+export {
 	readSessionMessages,
 	SESSION_MESSAGE_HEADERS,
 	STRIP_MARKUP_DEFAULT,
@@ -134,6 +203,7 @@ export {
 	type ReferenceQueryParams,
 	type ReferenceSelection,
 	type ReferenceTarget,
+	reconcileReferenceDisplay,
 	serializeReferenceChanges,
 	toReferenceOption,
 } from "./glide/reference";
@@ -180,7 +250,30 @@ export type {
 	SectionRow,
 } from "./glide/types";
 export {
+	activeFilterCount,
+	cellText,
+	columnLabelText,
+	EMPTY_GROUP_LABEL,
+	filterChoiceOptions,
+	groupRecords,
+	inferColumnFields,
+	type ListColumnMeta,
+	type ListPageInput,
+	type ListSort,
+	learnGroupWindow,
+	listPageStats,
+	listStatusText,
+	mergeListColumns,
+	nextSort,
+	pageItems,
+	persistableColumnFields,
+	type RecordGroup,
+	reorderVisible,
+	setListFilter,
+} from "./list/view";
+export {
 	displayStringOf,
+	extraHtmlAttrs,
 	type FieldLike,
 	hasOptions,
 	hintOf,
@@ -195,6 +288,11 @@ export {
 	placeholderOf,
 	withOptions,
 } from "./schema";
+export {
+	createStore,
+	type Store,
+	type WritableStore,
+} from "./store";
 export {
 	containsOnlyChars,
 	DATA_TYPE_VALIDATORS,
@@ -220,6 +318,16 @@ export {
 	isEditableField,
 	validateFieldValue,
 } from "./validation/validate";
+export {
+	numberConstraints,
+	optionIndexOf,
+	type ParseNumberOptions,
+	parseNumberInput,
+	schemaValueOf,
+	toBoolean,
+	toDateTimeLocal,
+	valueString,
+} from "./values";
 export {
 	type FieldSpec,
 	type UILayout,
