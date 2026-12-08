@@ -1,14 +1,15 @@
-import { hintOf, labelOf, type Option, optionsOf } from "@servicenow/ui-sdk";
+import {
+	hintOf,
+	labelOf,
+	optionIndexOf,
+	optionsOf,
+	schemaValueOf,
+} from "@servicenow/ui-sdk";
 import { Box, Text } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";
-
-function indexOf(options: Option[], value: unknown): number {
-	const v = value == null ? "" : String(value);
-	return options.findIndex((o) => o.value === v);
-}
 
 export const radioWidget: InkWidget = {
 	focusable: editable,
@@ -16,18 +17,18 @@ export const radioWidget: InkWidget = {
 		if (!editable(ctx)) return;
 		const options = optionsOf(ctx.schema as JSONSchema7);
 		if (options.length === 0) return;
-		let i = indexOf(options, ctx.value);
+		let i = optionIndexOf(options, ctx.value);
 		if (i < 0) i = 0;
 		if (key.rightArrow || key.downArrow || input === " ")
 			i = (i + 1) % options.length;
 		else if (key.leftArrow || key.upArrow)
 			i = (i - 1 + options.length) % options.length;
 		else return;
-		ctx.setValue(options[i].value);
+		ctx.setValue(schemaValueOf(ctx.schema as JSONSchema7, options[i].value));
 	},
 	render(ctx, { focused, active }) {
 		const options = optionsOf(ctx.schema as JSONSchema7);
-		const sel = indexOf(options, ctx.value);
+		const sel = optionIndexOf(options, ctx.value);
 		const hint = hintOf(ctx);
 		const { pointer, color } = fieldMarker(focused, active);
 		const markColor = active ? "green" : "cyan";

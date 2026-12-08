@@ -24,7 +24,13 @@
  * and a "+N more" marker is shown in the header.
  */
 
-import type { ListRecord } from "@servicenow/ui-sdk";
+import {
+	cellText,
+	inferColumnFields,
+	type ListRecord,
+	mergeListColumns,
+	nextSort,
+} from "@servicenow/ui-sdk";
 import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type ListSort, useGlideList } from "../hooks/useGlideList";
@@ -138,25 +144,10 @@ function GlideBackedList(props: TableModeProps) {
 	// Headers come from the layout's column metadata. When the consumer
 	// supplied `columns`, keep their order/overrides but fill the label and
 	// sortability from the layout; otherwise derive the set from the layout.
-	const layoutByField = useMemo(
-		() => new Map(layoutColumns.map((c) => [c.name, c])),
-		[layoutColumns],
+	const effectiveColumns = useMemo(
+		() => mergeListColumns(columns, layoutColumns),
+		[columns, layoutColumns],
 	);
-	const effectiveColumns: NowListColumn[] | undefined = columns?.length
-		? columns.map((col) => ({
-				...col,
-				label: col.label ?? layoutByField.get(col.field)?.label,
-				sortable: col.sortable ?? layoutByField.get(col.field)?.sortable,
-			}))
-		: layoutColumns.length
-			? layoutColumns.map(
-					(c): NowListColumn => ({
-						field: c.name,
-						label: c.label,
-						sortable: c.sortable,
-					}),
-				)
-			: undefined;
 
 	// The sort actually in effect: the user's choice, else the platform default.
 	const effectiveSort = sort ?? defaultSort;
@@ -165,13 +156,7 @@ function GlideBackedList(props: TableModeProps) {
 	// a new column starts ascending. Sorting resets to the first page.
 	const toggleSort = useCallback(
 		(field: string) => {
-			setSort((prev) => {
-				const current = prev ?? defaultSort;
-				if (current?.field === field) {
-					return { field, dir: current.dir === "asc" ? "desc" : "asc" };
-				}
-				return { field, dir: "asc" };
-			});
+			setSort((prev) => nextSort(prev ?? defaultSort, field));
 			setOffset(0);
 		},
 		[defaultSort],
@@ -267,7 +252,9 @@ function ListView({
 	onChangePageSize,
 	onBusyChange,
 }: ListViewProps) {
-	const cols = columns?.length ? columns : inferColumns(records);
+	const cols = columns?.length
+		? columns
+		: inferColumnFields(records).map((field): NowListColumn => ({ field }));
 	const { stdout } = useStdout();
 	const interactive = Boolean(useStdin().isRawModeSupported);
 
@@ -447,7 +434,7 @@ function ListView({
 										bold={isSel}
 										wrap="truncate"
 									>
-										{cellText(record, col)}
+										{cellContent(record, col)}
 									</Text>
 								</Box>
 							))}
@@ -505,18 +492,7 @@ function distributeWidths(cols: NowListColumn[], total: number): number[] {
 	);
 }
 
-function cellText(record: ListRecord, col: NowListColumn): string {
+function cellContent(record: ListRecord, col: NowListColumn): string {
 	if (col.render) return col.render(record);
-	const fv = record.fields[col.field];
-	if (!fv) return "";
-	return col.raw ? fv.value : fv.displayValue || fv.value;
-}
-
-/** Infer columns from the first row's fields when none were supplied (sys_id hidden). */
-function inferColumns(records: ListRecord[]): NowListColumn[] {
-	const first = records[0];
-	if (!first) return [];
-	return Object.keys(first.fields)
-		.filter((field) => field !== "sys_id")
-		.map((field) => ({ field }));
+	return cellText(record, col.field, col.raw);
 }

@@ -15,8 +15,8 @@
  *         offset: 0,
  *     })
  *
- * On a refetch (paging / sorting / query change) the previous `records` are
- * kept and `loading` flips true, so the list doesn't blank out between pages.
+ * On a refetch (paging / sorting / query change, or calling the returned
+ * `refetch`) the previous `records` are kept and `loading` flips true, so the list doesn't blank out between pages.
  * `records` is `null` only until the first response arrives. Options are
  * compared by value, so an inline object won't re-fetch every render.
  *
@@ -27,32 +27,19 @@
  */
 
 import {
-	type ListColumn,
-	type ListGroup,
-	type ListRecord,
+	createListLoader,
+	type ListLoaderState,
 	type LoadGlideListOptions,
 	loadGlideList,
 } from "@servicenow/ui-sdk";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 
-export type ListSort = { field: string; dir: "asc" | "desc" };
+export type { ListSort } from "@servicenow/ui-sdk";
 
-export type UseGlideListState = {
-	records: ListRecord[] | null;
-	total: number | undefined;
-	/** Column metadata from the resolved list layout. */
-	columns: ListColumn[];
-	/** The table's label (e.g. "Incident"). */
-	tableLabel: string;
-	/** The sort the platform applied (its default when none was requested). */
-	defaultSort: ListSort | undefined;
-	/** Server-computed group buckets, when the `groupBy` option was set. */
-	groups?: ListGroup[];
-	/** Total number of groups across all pages (when grouped). */
-	groupCount?: number;
-	loading: boolean;
-	error: string | null;
+export type UseGlideListState = ListLoaderState & {
+	/** Re-runs the last fetch with the same table and options. */
+	refetch: () => void;
 };
 
 export function useGlideList(
@@ -60,61 +47,19 @@ export function useGlideList(
 	options: LoadGlideListOptions = {},
 ): UseGlideListState {
 	const instance = useInstanceOptions();
-	const [records, setRecords] = useState<ListRecord[] | null>(null);
-	const [total, setTotal] = useState<number | undefined>(undefined);
-	const [columns, setColumns] = useState<ListColumn[]>([]);
-	const [tableLabel, setTableLabel] = useState("");
-	const [defaultSort, setDefaultSort] = useState<ListSort | undefined>(
-		undefined,
-	);
-	const [groups, setGroups] = useState<ListGroup[] | undefined>(undefined);
-	const [groupCount, setGroupCount] = useState<number | undefined>(undefined);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-
-	// Compare options by value so callers can pass an inline object literal
-	// without triggering a fetch on every render.
-	const optionsKey = JSON.stringify(options);
-
+	// Loading, cancellation and kept-rows-during-refetch are the SDK's.
+	const [list] = useState(createListLoader);
+	// Every commit: options compare by value, so an inline object literal
+	// doesn't re-fetch on every render.
 	useEffect(() => {
-		let cancelled = false;
-		// Keep the current rows visible while the next page/sort loads.
-		setLoading(true);
-		setError(null);
-		loadGlideList(table, {
-			...(JSON.parse(optionsKey) as LoadGlideListOptions),
-			instance,
-		})
-			.then((result) => {
-				if (cancelled) return;
-				setRecords(result.records);
-				setTotal(result.total);
-				setColumns(result.columns);
-				setTableLabel(result.tableLabel);
-				setDefaultSort(result.defaultSort);
-				setGroups(result.groups);
-				setGroupCount(result.groupCount);
-				setLoading(false);
-			})
-			.catch((e: unknown) => {
-				if (cancelled) return;
-				setError(e instanceof Error ? e.message : String(e));
-				setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [table, optionsKey, instance]);
+		list.setInputs({ table, options, instance, load: loadGlideList });
+	});
+	useEffect(() => () => list.dispose(), [list]);
 
-	return {
-		records,
-		total,
-		columns,
-		tableLabel,
-		defaultSort,
-		groups,
-		groupCount,
-		loading,
-		error,
-	};
+	const state = useSyncExternalStore(
+		list.subscribe,
+		list.getState,
+		list.getState,
+	);
+	return { ...state, refetch: list.refetch };
 }

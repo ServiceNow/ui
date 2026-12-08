@@ -16,6 +16,7 @@ import {
 	getReferenceSelection,
 	getReferenceTarget,
 	type ReferenceOption,
+	reconcileReferenceDisplay,
 } from "@servicenow/ui-sdk";
 import { Box, Text, useInput, useStdin } from "ink";
 import TextInput from "ink-text-input";
@@ -25,7 +26,6 @@ import { FieldWrapper } from "../components/FieldWrapper";
 import { useFormContext } from "../components/FormContext";
 import { useReferenceLookup } from "../hooks/useReferenceLookup";
 import type { InkWidget, InkWidgetContext } from "../widget-types";
-import { valueString } from "./shared";
 
 /** Interactive only when there's a Glide table to look up against. */
 const isInteractive = (ctx: InkWidgetContext) => Boolean(ctx.table);
@@ -63,20 +63,10 @@ function ReferenceField({
 		initial ?? { value: "", label: "" },
 	);
 	useEffect(() => {
-		const value = valueString(ctx);
-		setDisplay((prev) => {
-			if (value !== prev.value)
-				return { value, label: ctx.displayValue || value };
-			if (
-				ctx.displayValue &&
-				prev.label === prev.value &&
-				ctx.displayValue !== prev.label
-			) {
-				return { value, label: ctx.displayValue };
-			}
-			return prev;
-		});
-	}, [ctx.value, ctx.displayValue, ctx]);
+		setDisplay((prev) =>
+			reconcileReferenceDisplay(prev, ctx.value, ctx.displayValue),
+		);
+	}, [ctx.value, ctx.displayValue]);
 
 	const { search, setSearch, options, loading, error } = useReferenceLookup({
 		table,
