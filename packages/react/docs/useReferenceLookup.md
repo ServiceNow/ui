@@ -115,10 +115,10 @@ export default function Example({
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `search` | `string` | Yes | - | The current query text. |
-| `setSearch` | `(value: string) => void` | Yes | - | Set the query. A blank value clears `options` without a request. |
 | `options` | `ReferenceOption[]` | Yes | - | Matches from the latest settled request. |
-| `loading` | `boolean` | Yes | - | True from a non-blank `setSearch` until the latest request settles. |
+| `loading` | `boolean` | Yes | - | True from a non-blank search until the latest request settles. |
 | `error` | `string \| null` | Yes | - | The latest request's error message, or `null`. |
+| `setSearch` | `(value: string) => void` | Yes | - | Set the query. A blank value clears `options` without a request. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `options` is `ReferenceOption[]`: `{ value, label, fields }`. `value` is the

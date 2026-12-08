@@ -46,6 +46,12 @@ import {
 	summaryOf,
 } from "../../../scripts/docs-markdown-lib.mts";
 import { radixPropsOf, radixPropsRows } from "./radix-props.mts";
+import {
+	expandSdkReferences,
+	loadSdkTypes,
+	preferLocalAliases,
+	withSdkReexports,
+} from "./sdk-types.mts";
 
 const OWN_PACKAGE = "@servicenow/ui-react";
 const TYPEDOC_DIR = "./docs/typedoc";
@@ -654,10 +660,21 @@ function renderControls(module: Node, moduleName: string): string | undefined {
 	return `${JSON.stringify({ component: moduleName, props }, null, "\t")}\n`;
 }
 
-/** Types fragment for one module — everything that isn't a Props type or callable. */
-function renderTypes(module: Node, moduleName: string): string {
+/**
+ * Types fragment for one module — everything that isn't a Props type or
+ * callable, including the SDK types it re-exports or aliases (see
+ * `sdk-types.mts`).
+ */
+function renderTypes(
+	module: Node,
+	moduleName: string,
+	modulePath: string,
+): string {
 	return renderTypesSection(
-		module,
+		expandSdkReferences(
+			withSdkReexports(module, modulePath, sdkTypes),
+			sdkTypes,
+		),
 		moduleName,
 		(child) => /Props$/.test(child.name) || isCallable(child),
 	);
@@ -686,6 +703,8 @@ for (const file of files) {
 	}
 }
 
+const sdkTypes = loadSdkTypes();
+
 console.log(`Converting ${files.length} TypeDoc modules to markdown...\n`);
 
 let failed = 0;
@@ -694,7 +713,7 @@ for (const file of files) {
 	const moduleName = basename(file, ".json");
 	try {
 		const doc = JSON.parse(readFileSync(join(TYPEDOC_DIR, file), "utf-8"));
-		const module: Node = doc.children?.[0] ?? doc;
+		const module: Node = preferLocalAliases(doc.children?.[0] ?? doc);
 
 		writeFileSync(
 			join(OUTPUT_DIR, `${moduleName}.props.generated.md`),
@@ -703,7 +722,7 @@ for (const file of files) {
 		);
 		writeFileSync(
 			join(OUTPUT_DIR, `${moduleName}.types.generated.md`),
-			renderTypes(module, moduleName),
+			renderTypes(module, moduleName, module.name),
 			"utf-8",
 		);
 

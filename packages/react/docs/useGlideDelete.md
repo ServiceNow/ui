@@ -92,7 +92,7 @@ export default function Example({
 <!-- The below content is automatically added from ./generated/useGlideDelete.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `DeleteStatus` | `'idle' \| 'deleting' \| 'error'` | `"error"` lasts until the next `remove`. |
+| `DeleteStatus` | `'idle' \| 'deleting' \| 'error'` | A delete's status. `"error"` lasts until the next delete. |
 
 ### `UseGlideDeleteResult`
 

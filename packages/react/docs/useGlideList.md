@@ -92,13 +92,6 @@ export default function Example() {
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/useGlideList.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/useGlideList.types.generated.md -->
-### `ListSort`
-
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `field` | `string` | Yes | - |  |
-| `dir` | `'asc' \| 'desc'` | Yes | - |  |
-
 ### `UseGlideListState`
 
 | Field | Type | Required | Default | Description |
@@ -110,9 +103,18 @@ export default function Example() {
 | `defaultSort` | `ListSort \| undefined` | Yes | - | The sort the platform applied (its default when none was requested). |
 | `groups` | `ListGroup[]` | No | - | Server-computed group buckets, when the `groupBy` option was set. |
 | `groupCount` | `number` | No | - | Total number of groups across all pages (when grouped). |
-| `loading` | `boolean` | Yes | - | True from the first render until a response settles, and during every refetch. |
-| `error` | `string \| null` | Yes | - | The last fetch failure, as a message string. Cleared when a fetch starts. |
+| `loading` | `boolean` | Yes | - | True from the start until a response settles, and during every refetch. |
+| `error` | `string \| null` | Yes | - | The last load failure, as a message string. Cleared when a load starts. |
 | `refetch` | `() => void` | Yes | - | Re-runs the last fetch with the same table and options. |
+
+### `ListSort`
+
+A sort: one field, one direction.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `field` | `string` | Yes | - |  |
+| `dir` | `'asc' \| 'desc'` | Yes | - |  |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Options
