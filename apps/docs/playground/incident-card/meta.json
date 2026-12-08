@@ -1,5 +1,5 @@
 {
 	"title": "Incident card",
 	"description": "An incident card that adds work notes through a dialog, with the notes kept in React state.",
-	"order": 4
+	"order": 5
 }

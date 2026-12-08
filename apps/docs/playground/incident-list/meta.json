@@ -1,5 +1,5 @@
 {
 	"title": "Incident list",
-	"description": "A list of 60 incidents with search, sorting, grouping, custom cells and a detail dialog.",
+	"description": "The NowList docs example in table mode, against a mocked instance: paging, sorting, filtering and grouping all go through it as requests.",
 	"order": 1
 }
