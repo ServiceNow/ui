@@ -444,7 +444,7 @@ Three deliberate non-defaults, worth not "fixing":
 that needs its own (a Node cookie jar, an interceptor stack, a test double).
 Base path and auth still apply, so a custom client receives already-resolved
 URLs and the resolved headers. Pass `{ instance: { httpClient } }` to API
-calls — see [`examples/user-profile-cli`](./examples/user-profile-cli/) for a
+calls — see [`examples/ink/user-profile-cli`](./examples/ink/user-profile-cli/) for a
 minimal fetch-based client.
 
 ### Two instances on one page

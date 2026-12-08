@@ -1,6 +1,6 @@
 packages:
   - packages/*
-  - examples/*
+  - examples/*/*
   - apps/*
 
 # Shared dep versions referenced across the workspace via `catalog:`.

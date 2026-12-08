@@ -79,10 +79,10 @@ you edit components in the browser.
 
 | Example | Framework | What it shows |
 | --- | --- | --- |
-| [`list-form-app`](./examples/list-form-app/) | React | `<NowList>` and `<NowForm>` side by side in a [now-sdk](https://servicenow.github.io/sdk) app. |
-| [`incident-manager-app`](./examples/incident-manager-app/) | React | An incident workflow built with table-mode forms. |
-| [`user-profile-app`](./examples/user-profile-app/) | React | A user profile editor in a now-sdk app. |
-| [`component-showcase-app`](./examples/component-showcase-app/) | React | The base components in a now-sdk app. |
+| [`list-form-app`](./examples/react/list-form-app/) | React | `<NowList>` and `<NowForm>` side by side in a [now-sdk](https://servicenow.github.io/sdk) app. |
+| [`incident-manager-app`](./examples/react/incident-manager-app/) | React | An incident workflow built with table-mode forms. |
+| [`user-profile-app`](./examples/react/user-profile-app/) | React | A user profile editor in a now-sdk app. |
+| [`component-showcase-app`](./examples/react/component-showcase-app/) | React | The base components in a now-sdk app. |
 
 ## Contributing
 

@@ -2,7 +2,7 @@
  * Write-path behaviour: how a rejected or rule-altered write reaches callers.
  *
  * Every server body here was captured verbatim from a live instance driving the
- * business rules in `examples/incident-manager-app`. Kept separate from
+ * business rules in `examples/react/incident-manager-app`. Kept separate from
  * `api.test.ts` (which covers request shaping) because these assert failure
  * semantics.
  */
