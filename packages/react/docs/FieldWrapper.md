@@ -78,7 +78,7 @@ export default function Example() {
 | --- | --- | --- | --- | --- |
 | `ctx` | `WidgetContext` | Yes | - | Supplies the label, hint and required state. |
 | `modifier` | `string` | No | - | Adds the class `ds-form__field--{modifier}`. |
-| `showLabel` | `boolean` | No | `true` | When the widget renders its own label, pass `false`. |
+| `hideLabel` | `boolean` | No | - | Omit the label. Pass this when the widget renders its own label. |
 | `labelTag` | `'label' \| 'legend'` | No | `"label"` | `"legend"` renders a `<legend>` with no `htmlFor`. |
 | `children` | `React.ReactNode` | Yes | - | The field's control. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
@@ -129,7 +129,7 @@ field and stable across re-renders.
 
 | Part | Renders when |
 | --- | --- |
-| `<label>` (or `<legend>`) | `showLabel` is `true` (the default). Text is `labelOf(ctx)`. |
+| `<label>` (or `<legend>`) | `hideLabel` is not set. Text is `labelOf(ctx)`. |
 | `for="«id»"` on the label | `labelTag` is `"label"` and the field is inside a `<NowForm>`. A standalone render has no `for`. |
 | `ds-form__label--required` class and the `*` marker | `ctx.required` is `true` and the field is editable: not `ui:readonly`, schema `readOnly`, `ui:disabled` or display mode. |
 | Hint tooltip around the whole `<div>` | `hintOf(ctx)` is non-empty. It opens on hover after 300 ms. |
@@ -151,11 +151,11 @@ ui={{ fields: { caller: { className: "wide", "data-testid": "caller" } } }}
 
 ## Widgets that own their labels
 
-If the control renders its own label text, pass `showLabel={false}`. The hint
+If the control renders its own label text, pass `hideLabel`. The hint
 tooltip and hidden hint span still render.
 
 ```tsx
-<FieldWrapper ctx={ctx} showLabel={false}>
+<FieldWrapper ctx={ctx} hideLabel>
 	<Checkbox label={labelOf(ctx)} /* … */ />
 </FieldWrapper>
 ```

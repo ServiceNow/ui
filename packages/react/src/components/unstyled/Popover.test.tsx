@@ -11,18 +11,18 @@ import {
 } from "./Popover";
 
 function OpenPopover({
-	arrow,
+	hideArrow,
 	className,
 	children = "Pop content",
 }: {
-	arrow?: boolean;
+	hideArrow?: boolean;
 	className?: string;
 	children?: React.ReactNode;
 } = {}) {
 	return (
 		<Popover open>
 			<PopoverTrigger>Open</PopoverTrigger>
-			<PopoverContent arrow={arrow} className={className}>
+			<PopoverContent hideArrow={hideArrow} className={className}>
 				{children}
 			</PopoverContent>
 		</Popover>
@@ -63,15 +63,15 @@ describe("PopoverContent", () => {
 			).toBeInTheDocument();
 		});
 
-		it("renders arrow when arrow is true", () => {
-			render(<OpenPopover arrow />);
+		it("renders arrow when hideArrow is false", () => {
+			render(<OpenPopover hideArrow={false} />);
 			expect(
 				screen.getByRole("dialog").querySelector(".ds-popper-arrow"),
 			).toBeInTheDocument();
 		});
 
-		it("hides arrow when arrow is false", () => {
-			render(<OpenPopover arrow={false} />);
+		it("hides arrow when hideArrow is set", () => {
+			render(<OpenPopover hideArrow />);
 			expect(
 				screen.getByRole("dialog").querySelector(".ds-popper-arrow"),
 			).toBeNull();

@@ -130,7 +130,7 @@ Also accepts every prop of `NowListCommonProps`.
 | `defaultSort` | `NowListSort` | No | - | Initial sort. Clicking a column header changes it (server-side). When omitted, the list follows the table's configured default order. |
 | `errorMessage` | `React.ReactNode` | No | - | Replaces the default "Couldn't load this list." when a load fails. The underlying failure is never rendered — it reaches you via `onError`. |
 | `onError` | `(event: ListErrorEvent) => void` | No | - | Called once per distinct load failure, with the raw failure for logging or your own messaging. The list shows its own banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. With no handler attached, the failure is logged to the console so it isn't lost. |
-| `paginated` | `boolean` | No | `true` | Show the pager footer + page through results. |
+| `hidePagination` | `boolean` | No | - | Hide the pager footer and show only the first page of results. |
 | `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. The current page size is always offered too, even when it isn't listed. |
 | `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). NowList awaits this callback first. By default it then persists the selection (`saveListColumns`, a PATCH to `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself: `columns` then stays in control, so apply the new selection there if you want it to render. If the callback throws, the dialog stays open and shows the error. `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the same field list, for building a custom picker. |
 
@@ -368,7 +368,7 @@ NowList learns that window from the first page that has more groups to come.
 
 ### Paging
 
-NowList pages in table mode while `paginated` is `true` (the default). The
+NowList pages in table mode unless `hidePagination` is set. The
 footer shows "Showing {from}-{to} of {total}" plus first, previous, numbered,
 next and last buttons:
 

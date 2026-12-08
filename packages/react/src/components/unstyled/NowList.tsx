@@ -342,10 +342,9 @@ export type NowListTableProps = NowListCommonProps & {
 	 */
 	onError?: (event: ListErrorEvent) => void;
 	/**
-	 * Show the pager footer + page through results.
-	 * @default true
+	 * Hide the pager footer and show only the first page of results.
 	 */
-	paginated?: boolean;
+	hidePagination?: boolean;
 	/**
 	 * Options for the "records per page" selector. The current page size is
 	 * always offered too, even when it isn't listed.
@@ -400,7 +399,7 @@ export type NowListDataProps = NowListCommonProps & {
 	defaultSort?: never;
 	errorMessage?: never;
 	onError?: never;
-	paginated?: never;
+	hidePagination?: never;
 	pageSizeOptions?: never;
 	onColumnsChange?: never;
 };
@@ -451,7 +450,7 @@ function GlideBackedList(props: NowListTableProps) {
 		fields,
 		view,
 		defaultSort,
-		paginated = true,
+		hidePagination = false,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
 		// Seeds the initial grouping; the column-header menu drives it thereafter.
@@ -747,7 +746,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
-	const pagination: PaginationState | undefined = paginated
+	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset,
 				pageSize,
@@ -1145,7 +1144,7 @@ function ChoiceMultiSelectFilter({
 			<PopoverContent
 				className="ds-list__filter-multiselect"
 				align="start"
-				arrow={false}
+				hideArrow
 			>
 				<div className="ds-list__filter-multiselect-actions">
 					<button

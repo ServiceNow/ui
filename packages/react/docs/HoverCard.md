@@ -92,7 +92,7 @@ Also accepts every prop of the Radix `HoverCard.Content` primitive (from `@radix
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+| `hideArrow` | `boolean` | No | - | Hide the arrow pointing back at the trigger. |
 | `asChild` | `boolean` | No | - |  |
 | `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
 | `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
@@ -132,7 +132,7 @@ _`HoverCard` exports no additional types._
 | --- | --- |
 | `HoverCard` | Root. Takes `open`, `defaultOpen`, `onOpenChange`, `openDelay` (default `700` ms) and `closeDelay` (default `300` ms). |
 | `HoverCardTrigger` | The hover and focus target. Renders `<a>` by default. Use `asChild` to supply your own link. |
-| `HoverCardContent` | The card. Adds the portal and an arrow (`arrow`, default `true`). |
+| `HoverCardContent` | The card. Adds the portal and an arrow (drop it with `hideArrow`). |
 
 ## Timing
 

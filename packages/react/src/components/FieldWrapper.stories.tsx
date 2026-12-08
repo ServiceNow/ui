@@ -210,14 +210,14 @@ export default function Story() {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
- * WithoutLabel — showLabel=false, for widgets (boolean, radio) that render
+ * WithoutLabel — hideLabel, for widgets (boolean, radio) that render
  * their own label/legend instead of relying on FieldWrapper's.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export const WithoutLabel: Story = {
 	render: () => (
 		<div style={{ width: 280 }}>
-			<FieldWrapper ctx={makeCtx()} showLabel={false}>
+			<FieldWrapper ctx={makeCtx()} hideLabel>
 				<label style={{ display: "flex", gap: 6, alignItems: "center" }}>
 					<input type="checkbox" />
 					Active
@@ -243,7 +243,7 @@ const ctx = {
 export default function Story() {
   return (
     <div style={{ width: 280 }}>
-      <FieldWrapper ctx={ctx} showLabel={false}>
+      <FieldWrapper ctx={ctx} hideLabel>
         <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
           <input type="checkbox" />
           Active

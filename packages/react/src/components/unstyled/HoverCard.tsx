@@ -8,17 +8,16 @@ export const HoverCardTrigger = RadixHoverCard.Trigger;
 export interface HoverCardContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixHoverCard.Content> {
 	/**
-	 * Draw the arrow pointing back at the trigger.
-	 * @default true
+	 * Hide the arrow pointing back at the trigger.
 	 */
-	arrow?: boolean;
+	hideArrow?: boolean;
 }
 
 export const HoverCardContent = React.forwardRef<
 	HTMLDivElement,
 	HoverCardContentProps
 >(function HoverCardContent(
-	{ className, children, sideOffset = 6, arrow = true, ...rest },
+	{ className, children, sideOffset = 6, hideArrow = false, ...rest },
 	ref,
 ) {
 	return (
@@ -30,7 +29,9 @@ export const HoverCardContent = React.forwardRef<
 				{...rest}
 			>
 				{children}
-				{arrow ? <RadixHoverCard.Arrow className="ds-popper-arrow" /> : null}
+				{hideArrow ? null : (
+					<RadixHoverCard.Arrow className="ds-popper-arrow" />
+				)}
 			</RadixHoverCard.Content>
 		</RadixHoverCard.Portal>
 	);

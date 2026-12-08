@@ -10,17 +10,16 @@ export const PopoverAnchor = RadixPopover.Anchor;
 export interface PopoverContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixPopover.Content> {
 	/**
-	 * Draw the arrow pointing back at the trigger.
-	 * @default true
+	 * Hide the arrow pointing back at the trigger.
 	 */
-	arrow?: boolean;
+	hideArrow?: boolean;
 }
 
 export const PopoverContent = React.forwardRef<
 	HTMLDivElement,
 	PopoverContentProps
 >(function PopoverContent(
-	{ className, children, sideOffset = 6, arrow = true, ...rest },
+	{ className, children, sideOffset = 6, hideArrow = false, ...rest },
 	ref,
 ) {
 	return (
@@ -32,7 +31,7 @@ export const PopoverContent = React.forwardRef<
 				{...rest}
 			>
 				{children}
-				{arrow ? <RadixPopover.Arrow className="ds-popper-arrow" /> : null}
+				{hideArrow ? null : <RadixPopover.Arrow className="ds-popper-arrow" />}
 			</RadixPopover.Content>
 		</RadixPopover.Portal>
 	);

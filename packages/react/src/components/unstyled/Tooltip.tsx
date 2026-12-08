@@ -9,17 +9,16 @@ export const TooltipTrigger = RadixTooltip.Trigger;
 export interface TooltipContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixTooltip.Content> {
 	/**
-	 * Draw the arrow pointing back at the trigger.
-	 * @default true
+	 * Hide the arrow pointing back at the trigger.
 	 */
-	arrow?: boolean;
+	hideArrow?: boolean;
 }
 
 export const TooltipContent = React.forwardRef<
 	HTMLDivElement,
 	TooltipContentProps
 >(function TooltipContent(
-	{ className, children, sideOffset = 6, arrow = true, ...rest },
+	{ className, children, sideOffset = 6, hideArrow = false, ...rest },
 	ref,
 ) {
 	return (
@@ -31,7 +30,7 @@ export const TooltipContent = React.forwardRef<
 				{...rest}
 			>
 				{children}
-				{arrow ? <RadixTooltip.Arrow className="ds-tooltip-arrow" /> : null}
+				{hideArrow ? null : <RadixTooltip.Arrow className="ds-tooltip-arrow" />}
 			</RadixTooltip.Content>
 		</RadixTooltip.Portal>
 	);

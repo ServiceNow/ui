@@ -52,7 +52,7 @@ export default function Example() {
 					<TooltipTrigger asChild>
 						<Button variant="secondary">Reassign</Button>
 					</TooltipTrigger>
-					<TooltipContent side="bottom" arrow={false}>
+					<TooltipContent side="bottom" hideArrow>
 						Moves the incident to another group.
 					</TooltipContent>
 				</Tooltip>
@@ -107,7 +107,7 @@ Also accepts every prop of the Radix `Tooltip.Content` primitive (from `@radix-u
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+| `hideArrow` | `boolean` | No | - | Hide the arrow pointing back at the trigger. |
 | `aria-label` | `string` | No | - | A more descriptive label for accessibility purpose |
 | `asChild` | `boolean` | No | - |  |
 | `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
@@ -132,7 +132,7 @@ Notes:
 
 - `TooltipContent` renders the portal for you and defaults `sideOffset` to `6`.
 - `className` and `ref` on `TooltipContent` reach the bubble `<div>`, which carries `ds-panel` and `ds-tooltip-content`.
-- `arrow` (default `true`) draws a `ds-tooltip-arrow`. The other floating parts use `ds-popper-arrow`.
+- An arrow is drawn as `ds-tooltip-arrow` unless `hideArrow` is set. The other floating parts use `ds-popper-arrow`.
 
 ## Types
 

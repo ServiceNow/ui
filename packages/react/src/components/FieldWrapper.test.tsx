@@ -132,9 +132,9 @@ describe("FieldWrapper", () => {
 			expect(document.querySelector(".ds-form__label")).toBeInTheDocument();
 		});
 
-		it("does not render a label when showLabel is false", () => {
+		it("does not render a label when hideLabel is set", () => {
 			render(
-				<FieldWrapper ctx={makeCtx()} showLabel={false}>
+				<FieldWrapper ctx={makeCtx()} hideLabel>
 					<input />
 				</FieldWrapper>,
 			);

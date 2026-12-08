@@ -7,7 +7,7 @@
  *     hint text         ← dim, when a description is present
  *
  * Widgets that own their own label layout (boolean) can pass
- * `showLabel={false}`.
+ * `hideLabel`.
  */
 
 import type { WidgetContext } from "@servicenow/ui-sdk";
@@ -20,7 +20,7 @@ export type FieldWrapperProps = {
 	focused: boolean;
 	/** True while the field is being edited (Enter-activated). */
 	active?: boolean;
-	showLabel?: boolean;
+	hideLabel?: boolean;
 	children: ReactNode;
 };
 
@@ -38,7 +38,7 @@ export function FieldWrapper({
 	ctx,
 	focused,
 	active = false,
-	showLabel = true,
+	hideLabel = false,
 	children,
 }: FieldWrapperProps) {
 	const label = labelOf(ctx);
@@ -47,7 +47,7 @@ export function FieldWrapper({
 
 	return (
 		<Box flexDirection="column" marginBottom={1}>
-			{showLabel && (
+			{!hideLabel && (
 				<Text bold color={color}>
 					{pointer}
 					{label}

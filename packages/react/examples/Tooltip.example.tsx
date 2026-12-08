@@ -25,7 +25,7 @@ export default function Example() {
 					<TooltipTrigger asChild>
 						<Button variant="secondary">Reassign</Button>
 					</TooltipTrigger>
-					<TooltipContent side="bottom" arrow={false}>
+					<TooltipContent side="bottom" hideArrow>
 						Moves the incident to another group.
 					</TooltipContent>
 				</Tooltip>
