@@ -497,9 +497,9 @@ export type NowFormTableProps = NowFormCommonProps & {
 	view?: string;
 	/**
 	 * Skip the record's platform UI Actions (Resolve, etc.) and show only the
-	 * built-in Save/Delete/Cancel. By default they are fetched — condition/ACL-
-	 * filtered server-side — and rendered alongside the built-in actions; set
-	 * this to avoid the extra round-trip.
+	 * built-in Save/Delete/Cancel. By default they are fetched —
+	 * condition/ACL-filtered server-side — and rendered alongside the built-in
+	 * actions; set this to avoid the extra round-trip.
 	 */
 	hidePlatformActions?: boolean;
 	schema?: never;

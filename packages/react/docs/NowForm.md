@@ -117,7 +117,7 @@ Also accepts every prop of `NowFormCommonProps`.
 | `sysId` | `string` | No | - | Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record form: the form loads the table's create layout with default values and inserts on save. Changing it reloads the form and drops unsaved edits. |
 | `onCreated` | `(sysId: string) => void` | No | - | Called with the new sys_id after an insert. The form stays in create mode, so update `sysId` here or the next Save inserts again. |
 | `view` | `string` | No | - | Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to the GraphQL `view` variable on `nowUiForm`. Falls back to the platform default when omitted. |
-| `hidePlatformActions` | `boolean` | No | - | Skip the record's platform UI Actions (Resolve, etc.) and show only the built-in Save/Delete/Cancel. By default they are fetched — condition/ACL- filtered server-side — and rendered alongside the built-in actions; set this to avoid the extra round-trip. |
+| `hidePlatformActions` | `boolean` | No | - | Skip the record's platform UI Actions (Resolve, etc.) and show only the built-in Save/Delete/Cancel. By default they are fetched — condition/ACL-filtered server-side — and rendered alongside the built-in actions; set this to avoid the extra round-trip. |
 
 ### `NowFormSchemaProps`
 
