@@ -22,6 +22,12 @@ read it from source.
 
 - [Schema Helpers](./schema.md) — the widget/context contract, the pure functions for reading label/hint/readOnly/options from it, and reference-field schema extensions.
 
+## Form & list models
+
+- [Form Model](./form-model.md) — the framework-neutral form: messages and their placements, action bars, field resolution, dirty tracking, save outcomes.
+- [List Model](./list-model.md) — the pure list view: grouping, paging, sorting, columns, filters, status text.
+- [Controllers](./controllers.md) — stateful `getState`/`subscribe` controllers (record load/save/delete, list loading, reference search, the form submit pipeline) that each adapter binds to its own reactivity.
+
 ## Validation
 
 - [Validation Engine](./engine.md) — the engine, its rule building blocks, and the field-spec/UI-schema shapes they work with.

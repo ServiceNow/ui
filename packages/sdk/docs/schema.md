@@ -231,6 +231,114 @@ function hasOptions(schema: JSONSchema7): boolean;
 | `schema` | `JSONSchema7` | Yes | - |  |
 
 
+### `extraHtmlAttrs`
+
+Split a field's UI options into what an HTML adapter puts on the field's wrapper element: every non-`ui:` key becomes an attribute, except `class` / `className`, which is returned as `extraClass` to merge with the adapter's own class.
+
+```ts
+function extraHtmlAttrs(ui: UIOptions \| undefined): { extraClass: string \| undefined; attrs: Record<string, unknown> };
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ui` | `UIOptions \| undefined` | Yes | - |  |
+
+
+### `valueString`
+
+A stored value as display text: `""` for `null`/`undefined`, else `String(value)`.
+
+```ts
+function valueString(value: unknown): string;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `value` | `unknown` | Yes | - |  |
+
+
+### `toBoolean`
+
+Whether a boolean field's value is checked: `true` or the platform's `"true"` string.
+
+```ts
+function toBoolean(value: unknown): boolean;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `value` | `unknown` | Yes | - |  |
+
+
+### `schemaValueOf`
+
+Map a chosen option value back to the schema's own `enum`/`oneOf` value. `optionsOf` stringifies option values; this restores their type, so a numeric or boolean choice stores a number or boolean. A value the schema doesn't list (e.g. a live-fetched dependent choice) passes through as the string it is.
+
+```ts
+function schemaValueOf(schema: JSONSchema7, value: string): unknown;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | `JSONSchema7` | Yes | - |  |
+| `value` | `string` | Yes | - |  |
+
+
+### `parseNumberInput`
+
+Parse what the user typed into a number field. Empty input is `undefined`. An `integer` schema parses with `parseInt`, anything else with `parseFloat`; input that doesn't parse is `undefined` — or, with `keepPartial`, the raw text.
+
+```ts
+function parseNumberInput(raw: string, schema?: JSONSchema7, options?: ParseNumberOptions): unknown;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `raw` | `string` | Yes | - |  |
+| `schema` | `JSONSchema7` | No | - |  |
+| `options` | `ParseNumberOptions` | No | `{}` |  |
+
+
+### `numberConstraints`
+
+A number field's input constraints from its schema: `step` from `multipleOf` (`"1"` for an integer, else `"any"`), and `minimum`/`maximum`.
+
+```ts
+function numberConstraints(schema: JSONSchema7): { step: string; min: number \| undefined; max: number \| undefined };
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `schema` | `JSONSchema7` | Yes | - |  |
+
+
+### `toDateTimeLocal`
+
+A platform date-time (`2026-08-18 11:00:00`) in the `T`-separated form a `datetime-local` input expects. Empty for no value.
+
+```ts
+function toDateTimeLocal(value: unknown): string;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `value` | `unknown` | Yes | - |  |
+
+
+### `optionIndexOf`
+
+The index of the option matching a stored value (compared as strings, the way `optionsOf` stores option values), or `-1`.
+
+```ts
+function optionIndexOf(options: readonly { value: string }[], value: unknown): number;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `options` | `readonly { value: string }[]` | Yes | - |  |
+| `value` | `unknown` | Yes | - |  |
+
+
 ### `widgetKindOf`
 
 Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-reference` keyword → `reference` 2. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 3. a string longer than 255 characters with no `ui:widget` → `textarea` 4. string `format` — `date`, `date-time`, `email`, `uri`/`url` 5. `type: "boolean"` → `boolean` (even with an `enum`) 6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 7. otherwise `fallback`
@@ -330,5 +438,13 @@ Also accepts 'ui' \| 'schema' of `WidgetContext`.
 | --- | --- | --- | --- | --- |
 | `value` | `string` | Yes | - |  |
 | `label` | `string` | Yes | - |  |
+
+### `ParseNumberOptions`
+
+Options for `parseNumberInput`.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `keepPartial` | `boolean` | No | - | Keep text that isn't a finished number (`-`, `.`, `1e`) as the raw string instead of dropping it. For a free-text input with no native number handling, where the stored value is also what the user sees. Defaults to `false`. |
 <!-- The below content is automatically added from ./generated/schema.types.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->

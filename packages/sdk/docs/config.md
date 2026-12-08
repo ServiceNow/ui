@@ -22,7 +22,13 @@ loadGlideForm('incident', sysId, {
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/config.functions.generated.md) -->
 <!-- The below content is automatically added from ./generated/config.functions.generated.md -->
-_`config` exports no functions._
+### `createStableInstance`
+
+Create a `StableInstance`. Framework adapters keep one per provider and pass its `resolve` result down, so consumers can key requests on the configuration's identity.
+
+```ts
+function createStableInstance(): StableInstance;
+```
 <!-- The below content is automatically added from ./generated/config.functions.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -79,5 +85,13 @@ Instance configuration for a request.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `instance` | `InstanceOptions` | No | - | Target a specific ServiceNow instance for this one call — base URL, auth, and/or HTTP client (see `InstanceConfig`). Every function that accepts `RequestOptions` accepts this. Omit it to use the default instance (same-origin, `window.g_ck`), or set it once app-wide via `<NowInstanceProvider>` instead of passing it to every call. |
+
+### `StableInstance`
+
+A holder that turns a caller's instance configuration — often a fresh inline object with inline auth closures on every render — into one whose identity changes only when the instance really does.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `resolve` | `(instance: InstanceOptions) => InstanceOptions` | Yes | - | The stable copy of `instance`. It is the same object as the last call's until `baseUrl` or `withCredentials` changes value, `httpClient` changes identity, or an auth hook is added or removed. Its auth hooks delegate to the most recent `instance` passed, so a new closure takes effect without a new identity. |
 <!-- The below content is automatically added from ./generated/config.types.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->
