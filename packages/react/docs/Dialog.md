@@ -7,10 +7,12 @@ Wraps Radix `Dialog` and renders `<div role="dialog">` in a portal over a dimmed
 ```ts
 import {
 	Dialog,
+	DialogBody,
 	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
+	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
 } from "@servicenow/ui-react/Dialog";
@@ -181,19 +183,40 @@ Notes:
 | `DialogPlacement` | `'center' \| 'end'` | Where the dialog sits: centered, or a full-height sheet at the inline end. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | What it does |
-| --- | --- |
-| `Dialog` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `true`). |
-| `DialogTrigger` | Opens the dialog. Use `asChild` to keep your own button. |
-| `DialogContent` | The panel. Adds the portal, the `ds-overlay` overlay and a corner close button. |
-| `DialogTitle` | Required. Names the dialog (`aria-labelledby`). |
-| `DialogDescription` | Supporting line (`aria-describedby`). |
-| `DialogHeader` | Optional `<div>` for the title and description in a sectioned dialog. |
-| `DialogBody` | Optional `<div>`: the scrolling middle of a sectioned dialog. |
-| `DialogFooter` | End-aligned, wrapping row for the actions. |
-| `DialogClose` | Closes the dialog. Wrap your button with `asChild`. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Dialog.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Dialog.anatomy.generated.md -->
+![Dialog anatomy: Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose](./anatomy/Dialog.svg)
+
+```text
+<Dialog>                               open, defaultOpen, onOpenChange, modal
+  <DialogTrigger />                    asChild · optional
+  <DialogContent>                      size, placement, hideCloseButton · controlled by DialogTrigger (aria-controls)
+    overlay (rendered for you)         modal
+    close button (rendered for you)    hideCloseButton
+    <DialogHeader>                     optional
+      <DialogTitle />                  required · names DialogContent (aria-labelledby)
+      <DialogDescription />            describes DialogContent (aria-describedby)
+    <DialogBody />                     optional
+    <DialogFooter>
+      <DialogClose />                  asChild
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `Dialog` | nothing |  | `open`, `defaultOpen`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `true`. |
+| `DialogTrigger` | `<button>` |  | `asChild` | Optional. Opens the dialog. Leave it out when you control `open`. Use `asChild` to keep your own button. |
+| `DialogContent` | `<div role="dialog">` | `ds-dialog-content` | `size`, `placement`, `hideCloseButton` | The panel. Portals to `<body>`. `size` sets the width; `placement="end"` docks it as a full-height side sheet. Controlled by `DialogTrigger` (`aria-controls`). |
+| overlay (built-in) | `<div>` | `ds-overlay` | `modal` | Dims the page behind the panel. `modal={false}` on `Dialog` drops it. |
+| close button (built-in) | `<button>` | `ds-dialog-close` | `hideCloseButton` | Corner button labelled Close. `hideCloseButton` on `DialogContent` removes it. |
+| `DialogHeader` | `<div>` | `ds-dialog-header` |  | Optional. Holds the title and description in a sectioned dialog. |
+| `DialogTitle` | `<h2>` | `ds-dialog-title` |  | Required. The dialog's heading. It can also sit directly in `DialogContent`. Names `DialogContent` (`aria-labelledby`). |
+| `DialogDescription` | `<p>` | `ds-dialog-description` |  | Supporting line. Omit it only with `aria-describedby={undefined}` on `DialogContent`. It can also sit directly in `DialogContent`. Describes `DialogContent` (`aria-describedby`). |
+| `DialogBody` | `<div>` | `ds-dialog-body` |  | Optional. The middle of a sectioned dialog. As a direct child of `DialogContent`, it is the only part that scrolls. |
+| `DialogFooter` | `<div>` | `ds-dialog-footer` |  | End-aligned, wrapping row for the actions. |
+| `DialogClose` | `<button>` |  | `asChild` | Closes the dialog. Wrap your button with `asChild`. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Scrolling and sections
 

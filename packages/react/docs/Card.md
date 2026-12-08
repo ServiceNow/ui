@@ -118,20 +118,32 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 _`Card` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-Every part is optional. Each renders a single element and merges your `className`
-after its own class. Each spreads the remaining props onto that element. No part
-declares `ref`, so TypeScript rejects it. To measure a part, wrap it in an element you own.
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Card.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Card.anatomy.generated.md -->
+![Card anatomy: Card, CardHeader, CardTitle, CardSubtitle, CardBody, CardFooter](./anatomy/Card.svg)
 
-| Part | Element | Class | Notes |
-| --- | --- | --- | --- |
-| `Card` | `<div>` | `ds-card` | Flex column with `overflow: hidden`. `raised` adds `ds-card--raised`. `interactive` adds `ds-card--interactive`. |
-| `CardHeader` | `<div>` | `ds-card__header` | Flex row for the title and subtitle. |
-| `CardTitle` | `<h3>` | `ds-card__title` | Fixed level. See [Accessibility](#accessibility). |
-| `CardSubtitle` | `<p>` | `ds-card__subtitle` | Secondary line under the title. |
-| `CardBody` | `<div>` | `ds-card__body` | Main content. |
-| `CardFooter` | `<div>` | `ds-card__footer` | Flex row, aligned to the end. Holds metadata and actions. |
+```text
+<Card>                  raised, interactive
+  <CardHeader>          optional
+    <CardTitle />       optional
+    <CardSubtitle />    optional
+  <CardBody />          optional
+  <CardFooter />        optional
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `Card` | `<div>` | `ds-card` | `raised`, `interactive` | The container. A flex column with `overflow: hidden`. `raised` adds `ds-card--raised` for a larger shadow. `interactive` adds `ds-card--interactive` for a pointer, a hover shadow, and a focus ring. It is styling only. |
+| `CardHeader` | `<div>` | `ds-card__header` |  | Optional. Flex row for the title and subtitle. |
+| `CardTitle` | `<h3>` | `ds-card__title` |  | Optional. Always an `<h3>`. If that breaks the page's heading order, put your own `Heading` inside `CardHeader` instead. |
+| `CardSubtitle` | `<p>` | `ds-card__subtitle` |  | Optional. Secondary line. In `CardHeader` it sits to the right of the title, at the end of the row. |
+| `CardBody` | `<div>` | `ds-card__body` |  | Optional. Main content. |
+| `CardFooter` | `<div>` | `ds-card__footer` |  | Optional. Flex row, aligned to the end. Holds metadata and actions. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
+Every part is optional. Each merges your `className` after its own class and spreads the remaining props onto its element. No part declares `ref`, so TypeScript rejects it. To measure a part, wrap it in an element you own.
 
 `raised` swaps the default 1 px shadow for a larger one (`--ds-shadow-md`). The
 border stays. `interactive` adds a pointer cursor, a hover shadow, and a

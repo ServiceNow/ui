@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 376" width="1000" height="376" class="nui-anatomy" role="img" aria-labelledby="nui-anatomy-NavigationMenu-title">
+<title id="nui-anatomy-NavigationMenu-title">NavigationMenu anatomy: NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink, NavigationMenuViewport</title>
+<style>
+.nui-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .nui-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.nui-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.nui-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.nui-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.nui-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.nui-anatomy .t-bar { fill: var(--a-edge) }
+.nui-anatomy .t-bar-strong { fill: var(--a-strong) }
+.nui-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.nui-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.nui-anatomy .t-dot { fill: var(--a-leader) }
+.nui-anatomy .t-name { fill: var(--a-text) }
+.nui-anatomy .t-props { fill: var(--a-props) }
+.nui-anatomy .t-dashed { stroke-dasharray: 6 4 }
+</style>
+<rect x="0" y="0" width="1000" height="376" rx="16" class="t-tile"/>
+<rect x="310" y="28" width="400" height="320" rx="12" class="t-page"/>
+<rect x="324" y="44" width="372" height="64" rx="6" class="t-outline"/>
+<rect x="330" y="50" width="360" height="52" rx="6" class="t-outline"/>
+<rect x="338" y="56" width="100" height="40" rx="6" class="t-outline"/>
+<rect x="342" y="60" width="92" height="32" rx="6" class="t-button"/>
+<rect x="356" y="72" width="64" height="8" rx="4" class="t-bar"/>
+<rect x="448" y="56" width="140" height="40" rx="6" class="t-outline"/>
+<rect x="452" y="60" width="132" height="32" rx="6" class="t-button-strong"/>
+<rect x="466" y="72" width="64" height="8" rx="4" class="t-bar-strong"/>
+<rect x="560" y="68" width="16" height="16" rx="6" class="t-outline t-dashed"/>
+<path d="M565 74L568 78L571 74" class="t-icon"/>
+<rect x="324" y="120" width="260" height="190" rx="6" class="t-outline t-dashed"/>
+<rect x="332" y="128" width="244" height="174" rx="12" class="t-panel"/>
+<rect x="344" y="140" width="220" height="34" rx="6" class="t-button"/>
+<rect x="358" y="153" width="100" height="8" rx="4" class="t-bar-strong"/>
+<rect x="344" y="182" width="220" height="34" rx="6" class="t-button"/>
+<rect x="358" y="195" width="120" height="8" rx="4" class="t-bar"/>
+<rect x="344" y="238" width="170" height="10" rx="5" class="t-bar"/>
+<rect x="344" y="258" width="130" height="10" rx="5" class="t-bar"/>
+<g><polyline points="282,56 308,56 324,56" class="t-outline"/><circle cx="324" cy="56" r="3.5" class="t-dot"/><text data-label="NavigationMenu" y="56" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenu</text><text y="75" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">value, defaultValue, onValueChange</text></g>
+<g><polyline points="182,100 432,100 448,96" class="t-outline"/><circle cx="448" cy="96" r="3.5" class="t-dot"/><text data-label="NavigationMenuItem" y="100" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenuItem</text><text y="119" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">value</text></g>
+<g><polyline points="180,157 328,157 344,157" class="t-outline"/><circle cx="344" cy="157" r="3.5" class="t-dot"/><text data-label="NavigationMenuLink" y="157" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenuLink</text><text y="176" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">active, asChild</text></g>
+<g><polyline points="209,240 316,240 332,240" class="t-outline"/><circle cx="332" cy="240" r="3.5" class="t-dot"/><text data-label="NavigationMenuContent" y="240" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenuContent</text><text y="259" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">forceMount</text></g>
+<g><polyline points="823,54 706,54 690,54" class="t-outline"/><circle cx="690" cy="54" r="3.5" class="t-dot"/><text data-label="NavigationMenuList" y="54" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenuList</text></g>
+<g><polyline points="797,98 600,98 584,88" class="t-outline"/><circle cx="584" cy="88" r="3.5" class="t-dot"/><text data-label="NavigationMenuTrigger" y="98" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenuTrigger</text><text y="117" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">disabled, asChild</text></g>
+<g><polyline points="785,280 600,280 584,280" class="t-outline"/><circle cx="584" cy="280" r="3.5" class="t-dot"/><text data-label="NavigationMenuViewport" y="280" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">NavigationMenuViewport</text><text y="299" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">forceMount</text></g>
+</svg>

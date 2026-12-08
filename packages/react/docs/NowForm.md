@@ -242,6 +242,64 @@ Passed to `onError`.
 | `preventDefault` | `() => void` | Yes | - | Skip the form's own default negative banner for this failure. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowForm.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/NowForm.anatomy.generated.md -->
+![NowForm anatomy: NowForm, NowField, messages, section, row, cell, field group, action bar](./anatomy/NowForm.svg)
+
+```text
+<NowForm>                          table, schema, mode
+  <NowField />                     name, label, widget, readOnly, render · optional
+  messages (rendered for you)      messageOptions
+  section (rendered for you)       ui, selective, view
+    row (rendered for you)
+      cell (rendered for you)
+        field group (rendered for you)
+  action bar (rendered for you)    actions, mode
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `NowForm` | `<form>` | `ds-form` | `table`, `schema`, `mode` | Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a Loading or error notification replaces the `<form>` until the record loads. |
+| `NowField` | nothing |  | `name`, `label`, `widget`, `readOnly`, `render` | Optional. From `@servicenow/ui-react/NowField`. A marker that renders nothing. The form layers its props over the schema field with the same `name`. Only direct children count, not markers inside a fragment. With `selective`, the markers are the whole field list, in markup order. `render` replaces the widget, and no `FieldWrapper` renders. |
+| messages (built-in) | `<div>` | `ds-form__messages` | `messageOptions` | Form-level messages routed to `top`, as notification cards. A second region below the fields takes `bottom`. Each renders only while it has messages. `messageOptions` routes each bucket. |
+| section (built-in) | `<fieldset>` | `ds-form__section` | `ui`, `selective`, `view` | One per section in `ui.layout.sections`. A captioned section gets a `<legend>`, and two or more captioned sections render as `Tabs` instead. `selective` ignores the layout. `view` picks the layout in table mode. Without a layout, or with `selective`, field groups sit directly in the `<form>`, one per line. |
+| row (built-in) | `<div>` | `ds-form__row` |  | A CSS grid with one equal column per cell. |
+| cell (built-in) | `<div>` | `ds-form__cell` |  | Holds the fields of one layout cell, stacked. |
+| field group (built-in) | `<div>` | `ds-form__field-group` |  | See A field below. |
+| action bar (built-in) | `<div>` | `ds-form__actions` | `actions`, `mode` | A `NowFormActions` bar the form renders for you, with an `actionbar` message region after the buttons. `actions.hideActions` drops it, so you can render `<NowFormActions />` elsewhere, such as a header. `display` mode shows no actions, and `readonly` mode drops Save and Delete. Renders nothing when no action is visible. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
+### A field
+
+Each field the form renders has this structure.
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NowFormField.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/NowFormField.anatomy.generated.md -->
+![NowFormField anatomy: field group, field, label, required marker, control, field errors, error](./anatomy/NowFormField.svg)
+
+```text
+field group (rendered for you)
+  field (rendered for you)                  description
+    label (rendered for you)                label
+      required marker (rendered for you)    readOnly
+    control (rendered for you)
+  field errors (rendered for you)           describes control (aria-describedby)
+    error (rendered for you)
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| field group (built-in) | `<div>` | `ds-form__field-group` |  | Keeps a field and its errors together, so the gap between fields falls around the pair. |
+| field (built-in) | `<div>` | `ds-form__field` | `description` | The `FieldWrapper` most widgets render: label, required marker (editable fields only), and control. Boolean and Radio render their own, Radio as a `<fieldset>`. `data-field` holds the field name. A `description`, or the schema's, shows as a tooltip over the field. `Input`, `Textarea`, `Select` and `Typeahead` controls also read it through `aria-describedby`. |
+| label (built-in) | `<label>` | `ds-form__label` | `label` | Shows the field's title: `label`, else the schema `title`, else the field name. Its `for` points at the control. A widget that renders its own label, such as Boolean, skips this one, and Radio uses a `<legend>`. |
+| required marker (built-in) | `<span>` | `ds-form__required-marker` | `readOnly` | A ` *` inside the label, hidden from assistive technology. It renders only for a required field that can still be edited, so a read-only, disabled or display-mode field drops it. |
+| control (built-in) | `<input>` | `ds-input` |  | The widget's control. This is the `Input` the string widget renders. It takes its `id`, `aria-invalid` and `aria-describedby` from the field, so the label and the errors both find it. |
+| field errors (built-in) | `<div role="alert">` | `ds-form__field-errors` |  | The field's errors. Renders only while it has some. For `Input`, `Textarea`, `Select` and `Typeahead` controls, `aria-describedby` includes its id. Describes `control` (`aria-describedby`). |
+| error (built-in) | `<p>` | `ds-form__field-error` |  | One paragraph per error message, led by a warning icon. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Table mode and schema mode
 
 The two modes share rendering, validation and the `actions` config. They differ in where data comes from and what runs on save.

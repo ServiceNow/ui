@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420" class="nui-anatomy" role="img" aria-labelledby="nui-anatomy-Popover-title">
+<title id="nui-anatomy-Popover-title">Popover anatomy: Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverClose</title>
+<style>
+.nui-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .nui-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.nui-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.nui-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.nui-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.nui-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.nui-anatomy .t-bar { fill: var(--a-edge) }
+.nui-anatomy .t-bar-strong { fill: var(--a-strong) }
+.nui-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.nui-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.nui-anatomy .t-dot { fill: var(--a-leader) }
+.nui-anatomy .t-name { fill: var(--a-text) }
+.nui-anatomy .t-props { fill: var(--a-props) }
+.nui-anatomy .t-dashed { stroke-dasharray: 6 4 }
+</style>
+<rect x="0" y="0" width="1000" height="420" rx="16" class="t-tile"/>
+<rect x="240" y="28" width="480" height="364" rx="12" class="t-page"/>
+<rect x="264" y="52" width="432" height="44" rx="6" class="t-outline t-dashed"/>
+<rect x="272" y="58" width="96" height="32" rx="6" class="t-button"/>
+<rect x="288" y="70" width="64" height="8" rx="4" class="t-bar-strong"/>
+<rect x="264" y="112" width="320" height="252" rx="12" class="t-panel"/>
+<rect x="264" y="112" width="320" height="48" rx="6" class="t-outline"/>
+<rect x="280" y="132" width="110" height="10" rx="5" class="t-bar-strong"/>
+<path d="M552 130L564 142M564 130L552 142" class="t-icon"/>
+<rect x="280" y="184" width="72" height="10" rx="5" class="t-bar-strong"/>
+<rect x="280" y="202" width="288" height="34" rx="6" class="t-button"/>
+<rect x="280" y="256" width="240" height="10" rx="5" class="t-bar"/>
+<rect x="280" y="274" width="196" height="10" rx="5" class="t-bar"/>
+<rect x="400" y="316" width="76" height="32" rx="6" class="t-button"/>
+<rect x="488" y="316" width="80" height="32" rx="6" class="t-button-strong"/>
+<path d="M471 112L480 103L489 112Z" class="t-panel"/>
+<g><polyline points="147,74 256,74 272,74" class="t-outline"/><circle cx="272" cy="74" r="3.5" class="t-dot"/><text data-label="PopoverTrigger" y="74" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">PopoverTrigger</text><text y="93" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">asChild</text></g>
+<g><polyline points="146,136 248,136 264,136" class="t-outline"/><circle cx="264" cy="136" r="3.5" class="t-dot"/><text data-label="PopoverHeader" y="136" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">PopoverHeader</text></g>
+<g><polyline points="855,62 712,62 696,62" class="t-outline"/><circle cx="696" cy="62" r="3.5" class="t-dot"/><text data-label="PopoverAnchor" y="62" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">PopoverAnchor</text><text y="81" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">asChild</text></g>
+<g><polyline points="865,136 588,136 572,136" class="t-outline"/><circle cx="572" cy="136" r="3.5" class="t-dot"/><text data-label="PopoverClose" y="136" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">PopoverClose</text><text y="155" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">asChild</text></g>
+<g><polyline points="718,300 600,300 584,300" class="t-outline"/><circle cx="584" cy="300" r="3.5" class="t-dot"/><text data-label="PopoverContent" y="300" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">PopoverContent</text><text y="319" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">side, align, sideOffset, hideArrow</text></g>
+</svg>

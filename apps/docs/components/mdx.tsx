@@ -3,6 +3,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { ComponentProps } from "react";
 import { withBasePath } from "@/lib/base-path";
+import { AnatomyDiagram } from "./anatomy-diagram";
 import { ComponentPreview } from "./component-preview";
 
 const SITE_FILE = /^\/[^?#]*\.[a-z0-9]+(?:[?#]|$)/i;
@@ -21,6 +22,7 @@ export function getMDXComponents(components?: MDXComponents) {
 		a: DocsLink,
 		Tab,
 		Tabs,
+		AnatomyDiagram,
 		ComponentPreview,
 		...components,
 	} satisfies MDXComponents;

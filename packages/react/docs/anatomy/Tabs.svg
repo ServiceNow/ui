@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 310" width="1000" height="310" class="nui-anatomy" role="img" aria-labelledby="nui-anatomy-Tabs-title">
+<title id="nui-anatomy-Tabs-title">Tabs anatomy: Tabs, TabsList, TabsTrigger, TabsContent</title>
+<style>
+.nui-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .nui-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.nui-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.nui-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.nui-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.nui-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.nui-anatomy .t-bar { fill: var(--a-edge) }
+.nui-anatomy .t-bar-strong { fill: var(--a-strong) }
+.nui-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.nui-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.nui-anatomy .t-dot { fill: var(--a-leader) }
+.nui-anatomy .t-name { fill: var(--a-text) }
+.nui-anatomy .t-props { fill: var(--a-props) }
+.nui-anatomy .t-dashed { stroke-dasharray: 6 4 }
+</style>
+<rect x="0" y="0" width="1000" height="310" rx="16" class="t-tile"/>
+<rect x="340" y="40" width="320" height="230" rx="12" class="t-panel"/>
+<rect x="356" y="52" width="288" height="40" rx="6" class="t-outline"/>
+<rect x="380" y="68" width="60" height="8" rx="4" class="t-bar-strong"/>
+<rect x="364" y="86" width="92" height="3" rx="2" class="t-bar-strong"/>
+<rect x="484" y="68" width="76" height="8" rx="4" class="t-bar"/>
+<rect x="588" y="68" width="40" height="8" rx="4" class="t-bar"/>
+<rect x="356" y="108" width="288" height="148" rx="6" class="t-outline"/>
+<rect x="372" y="126" width="256" height="10" rx="5" class="t-bar"/>
+<rect x="372" y="146" width="220" height="10" rx="5" class="t-bar"/>
+<rect x="372" y="166" width="240" height="10" rx="5" class="t-bar"/>
+<g><polyline points="268,52 324,52 340,52" class="t-outline"/><circle cx="340" cy="52" r="3.5" class="t-dot"/><text data-label="Tabs" y="52" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">Tabs</text><text y="71" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">value, defaultValue, orientation</text></g>
+<g><polyline points="144,96 348,96 364,72" class="t-outline"/><circle cx="364" cy="72" r="3.5" class="t-dot"/><text data-label="TabsTrigger" y="96" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">TabsTrigger</text><text y="115" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">value, disabled</text></g>
+<g><polyline points="893,72 660,72 644,72" class="t-outline"/><circle cx="644" cy="72" r="3.5" class="t-dot"/><text data-label="TabsList" y="72" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">TabsList</text><text y="91" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">size, loop</text></g>
+<g><polyline points="842,182 660,182 644,182" class="t-outline"/><circle cx="644" cy="182" r="3.5" class="t-dot"/><text data-label="TabsContent" y="182" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">TabsContent</text><text y="201" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">value, forceMount</text></g>
+</svg>

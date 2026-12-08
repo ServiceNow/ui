@@ -16,5 +16,10 @@
 			"@servicenow/ui-react/*": ["../src/components/*"]
 		}
 	},
-	"include": ["**/*.tsx", "../src/css.d.ts"]
+	"include": [
+		"**/*.tsx",
+		"../docs/anatomy/**/*.ts",
+		"../docs/anatomy/**/*.tsx",
+		"../src/css.d.ts"
+	]
 }

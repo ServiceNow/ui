@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 430" width="1000" height="430" class="nui-anatomy" role="img" aria-labelledby="nui-anatomy-Select-title">
+<title id="nui-anatomy-Select-title">Select anatomy: Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectSeparator</title>
+<style>
+.nui-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .nui-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.nui-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.nui-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.nui-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.nui-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.nui-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.nui-anatomy .t-bar { fill: var(--a-edge) }
+.nui-anatomy .t-bar-strong { fill: var(--a-strong) }
+.nui-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.nui-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.nui-anatomy .t-dot { fill: var(--a-leader) }
+.nui-anatomy .t-name { fill: var(--a-text) }
+.nui-anatomy .t-props { fill: var(--a-props) }
+.nui-anatomy .t-dashed { stroke-dasharray: 6 4 }
+</style>
+<rect x="0" y="0" width="1000" height="430" rx="16" class="t-tile"/>
+<rect x="220" y="28" width="560" height="368" rx="12" class="t-page"/>
+<rect x="248" y="52" width="504" height="64" rx="6" class="t-button"/>
+<rect x="268" y="80" width="160" height="12" rx="6" class="t-bar-strong"/>
+<rect x="712" y="76" width="16" height="16" rx="6" class="t-outline t-dashed"/>
+<path d="M717 82L720 86L723 82" class="t-icon"/>
+<rect x="248" y="128" width="504" height="244" rx="12" class="t-panel"/>
+<rect x="260" y="140" width="480" height="220" rx="6" class="t-outline"/>
+<rect x="272" y="152" width="456" height="132" rx="6" class="t-outline"/>
+<rect x="300" y="174" width="96" height="8" rx="4" class="t-bar-strong"/>
+<rect x="284" y="196" width="432" height="40" rx="6" class="t-button"/>
+<rect x="300" y="212" width="140" height="8" rx="4" class="t-bar"/>
+<rect x="690" y="209" width="14" height="14" rx="6" class="t-outline t-dashed"/>
+<rect x="300" y="252" width="112" height="8" rx="4" class="t-bar"/>
+<rect x="284" y="296" width="432" height="2" rx="1" class="t-bar"/>
+<rect x="300" y="324" width="150" height="8" rx="4" class="t-bar"/>
+<g><polyline points="120,86 252,86 268,86" class="t-outline"/><circle cx="268" cy="86" r="3.5" class="t-dot"/><text data-label="SelectValue" y="86" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectValue</text><text y="105" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">placeholder</text></g>
+<g><polyline points="119,178 268,178 284,178" class="t-outline"/><circle cx="284" cy="178" r="3.5" class="t-dot"/><text data-label="SelectLabel" y="178" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectLabel</text></g>
+<g><polyline points="144,222 268,222 284,222" class="t-outline"/><circle cx="284" cy="222" r="3.5" class="t-dot"/><text data-label="SelectItem" y="222" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectItem</text><text y="241" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">value, disabled</text></g>
+<g><polyline points="151,297 268,297 284,297" class="t-outline"/><circle cx="284" cy="297" r="3.5" class="t-dot"/><text data-label="SelectSeparator" y="297" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectSeparator</text></g>
+<g><polyline points="835,80 768,80 752,80" class="t-outline"/><circle cx="752" cy="80" r="3.5" class="t-dot"/><text data-label="SelectTrigger" y="80" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectTrigger</text><text y="99" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">size, aria-invalid</text></g>
+<g><polyline points="820,128 768,128 752,128" class="t-outline"/><circle cx="752" cy="128" r="3.5" class="t-dot"/><text data-label="SelectContent" y="128" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectContent</text><text y="147" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">position, sideOffset</text></g>
+<g><polyline points="876,260 744,260 728,260" class="t-outline"/><circle cx="728" cy="260" r="3.5" class="t-dot"/><text data-label="SelectGroup" y="260" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SelectGroup</text></g>
+</svg>

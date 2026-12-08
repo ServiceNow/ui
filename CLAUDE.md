@@ -52,3 +52,31 @@ or writing code in this repo.
 - When removing a dependency/catalog entry from one place (e.g. a lockfile), check for and
   remove matching entries elsewhere (e.g. `pnpm-workspace.yaml` catalog) so they don't
   reappear or cause churn on the next install. (PR #74)
+
+## Component anatomy
+
+Multi-part component pages have an `## Anatomy` section built from
+`packages/react/docs/anatomy/<Component>.anatomy.ts`. The SVG in `docs/anatomy/` and
+the part tree and table inlined in the page are build output. Never edit them by hand.
+
+- When a change touches a component that has a definition (its parts, classes,
+  nesting, props, references, or layout), update the definition in the same change.
+  Run `pnpm --filter @servicenow/ui-react run docs:generate` and commit the
+  definition, the SVG, and the page together.
+- CI catches a renamed or removed part, a changed element, class, or role, a part
+  moved to another parent, and a broken reference (`docs/anatomy/anatomy.test.tsx`).
+  It also catches a renamed prop (`docs:typecheck`, via `satisfies` on every `props`
+  list) and stale output (`docs:check`).
+- CI does not catch a new exported part, a new prop that affects a part, a CSS change
+  that moves things (box coordinates are hand-placed), or a wrong note. Check these by
+  hand on every change to a component that has a definition.
+- After changing coordinates or labels, render the SVG in Chrome in light and dark
+  (`rsvg-convert` ignores the theme variables). Ask the user to review the render
+  before committing.
+- Label a built-in part in the SVG only when a prop changes it and it is big enough to
+  point at (the overlay through `modal`, the close button through `hideCloseButton`).
+  Draw small fixed pieces, such as chevrons and popover arrows, without a label, and
+  keep them in the definition so the tree, table, and test still cover them.
+- A new definition also needs a fixture, `docs/anatomy/<Component>.fixture.tsx`, that
+  renders the component open, with `data-anatomy` on each exported part, plus
+  `## Anatomy` and the `MARKDOWN-AUTO-DOCS` block in the page.

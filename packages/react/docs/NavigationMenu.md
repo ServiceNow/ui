@@ -176,20 +176,37 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 _`NavigationMenu` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | Element | Notes |
-| --- | --- | --- |
-| `NavigationMenu` | `<nav aria-label="Main">` | Root. Owns which item is open. Accepts `value`, `defaultValue`, `onValueChange`, `orientation`, `dir`, `delayDuration`, `skipDelayDuration`. |
-| `NavigationMenuList` | `<ul>` | The row of items. Radix wraps it in a `<div style="position: relative">`. |
-| `NavigationMenuItem` | `<li>` | One item: a link, or a trigger plus content. Takes an optional `value`. |
-| `NavigationMenuTrigger` | `<button>` | Opens the item's panel. Appends a chevron after `children`. |
-| `NavigationMenuContent` | `<div>` | The panel of links. Mounted only while open (or with `forceMount`). |
-| `NavigationMenuLink` | `<a>` | A link, in the bar or in a panel. |
-| `NavigationMenuViewport` | `<div>` | Shared box where open panels render. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NavigationMenu.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/NavigationMenu.anatomy.generated.md -->
+![NavigationMenu anatomy: NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink, NavigationMenuViewport](./anatomy/NavigationMenu.svg)
+
+```text
+<NavigationMenu>                  value, defaultValue, onValueChange
+  <NavigationMenuList>            required
+    <NavigationMenuItem>          value
+      <NavigationMenuTrigger>     disabled, asChild · optional · names NavigationMenuContent (aria-labelledby)
+        caret (rendered for you)
+      <NavigationMenuContent>     forceMount · optional · controlled by NavigationMenuTrigger (aria-controls)
+        <NavigationMenuLink />    active, asChild
+  <NavigationMenuViewport />      forceMount · optional
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `NavigationMenu` | `<nav>` | `ds-nav-root` | `value`, `defaultValue`, `onValueChange` | Root. Owns which item is open. Renders `<nav aria-label="Main">`; pass your own `aria-label` when a page has more than one. Also takes `orientation`, `dir`, `delayDuration`, and `skipDelayDuration`. |
+| `NavigationMenuList` | `<ul>` | `ds-nav-list` |  | Required. The row of items. Items render as `<li>` and need this `<ul>`, which also moves arrow-key focus between them. Radix wraps it in a `<div style="position: relative">`. |
+| `NavigationMenuItem` | `<li>` | `ds-nav-item` | `value` | One item: a link, or a trigger plus content. Give it an explicit `value` when you control the menu. |
+| `NavigationMenuTrigger` | `<button>` | `ds-nav-trigger` | `disabled`, `asChild` | Optional. Opens the item's panel. It does not navigate. Names `NavigationMenuContent` (`aria-labelledby`). |
+| caret (built-in) | `<svg>` | `ds-nav-trigger__caret` |  | Chevron appended after the trigger's `children`. It rotates while the panel is open. |
+| `NavigationMenuContent` | `<div>` | `ds-nav-content` | `forceMount` | Optional. The panel of links. Mounted only while open (or with `forceMount`). Write it inside its item, after the trigger. With a viewport, Radix renders it inside the viewport instead. Controlled by `NavigationMenuTrigger` (`aria-controls`). |
+| `NavigationMenuLink` | `<a>` | `ds-nav-link` | `active`, `asChild` | A link, in a panel or directly in an item as a plain link. `active` marks the current page with `aria-current="page"`, and underlines it only on links in the bar. Use `asChild` with a router link. |
+| `NavigationMenuViewport` | `<div>` | `ds-nav-viewport` | `forceMount` | Optional. Shared box where open panels render. Place it after the list. Add it yourself: the wrapper does not render one. Without it, each `NavigationMenuContent` renders inside its own `<li>`. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 Each part merges your `className` after its `ds-nav-*` class, forwards `ref`,
-and spreads other props onto the element in the table.
+and spreads other props onto the element in the tree above.
 
 ## Controlled and uncontrolled
 

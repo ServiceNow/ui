@@ -8,10 +8,12 @@ Wraps Radix `AlertDialog` and renders `<div role="alertdialog">` in a portal ove
 import {
 	AlertDialog,
 	AlertDialogAction,
+	AlertDialogBody,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
 	AlertDialogFooter,
+	AlertDialogHeader,
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "@servicenow/ui-react/AlertDialog";
@@ -184,20 +186,40 @@ Notes:
 _`AlertDialog` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | What it does |
-| --- | --- |
-| `AlertDialog` | Root. Takes `open`, `defaultOpen` and `onOpenChange`. Always modal. |
-| `AlertDialogTrigger` | Opens the dialog. Use `asChild` to keep your own button. |
-| `AlertDialogContent` | The panel. Adds the portal and the `ds-overlay` overlay. No close button. |
-| `AlertDialogTitle` | Required. Names the dialog (`aria-labelledby`). |
-| `AlertDialogDescription` | The consequence, in plain words (`aria-describedby`). |
-| `AlertDialogHeader` | Optional `<div>` for the title and description in a sectioned dialog. |
-| `AlertDialogBody` | Optional `<div>`: the scrolling middle of a sectioned dialog. |
-| `AlertDialogFooter` | End-aligned, wrapping row for the actions. |
-| `AlertDialogAction` | Confirms and closes. Wrap your button with `asChild`. |
-| `AlertDialogCancel` | Dismisses and closes. Receives initial focus when rendered. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/AlertDialog.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/AlertDialog.anatomy.generated.md -->
+![AlertDialog anatomy: AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogBody, AlertDialogFooter, AlertDialogCancel, AlertDialogAction](./anatomy/AlertDialog.svg)
+
+```text
+<AlertDialog>                       open, defaultOpen, onOpenChange
+  <AlertDialogTrigger />            asChild · optional
+  <AlertDialogContent>              controlled by AlertDialogTrigger (aria-controls)
+    overlay (rendered for you)
+    <AlertDialogHeader>             optional
+      <AlertDialogTitle />          required · names AlertDialogContent (aria-labelledby)
+      <AlertDialogDescription />    required · describes AlertDialogContent (aria-describedby)
+    <AlertDialogBody />             optional
+    <AlertDialogFooter>
+      <AlertDialogCancel />         asChild
+      <AlertDialogAction />         asChild
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `AlertDialog` | nothing |  | `open`, `defaultOpen`, `onOpenChange` | Root. Renders no element. Always modal. |
+| `AlertDialogTrigger` | `<button>` |  | `asChild` | Optional. Opens the dialog. Leave it out when you control `open`. Use `asChild` to keep your own button. |
+| `AlertDialogContent` | `<div role="alertdialog">` | `ds-dialog-content` |  | The panel. Portals to `<body>`. Has no close button, and a click on the overlay does not close it. Escape still does. Controlled by `AlertDialogTrigger` (`aria-controls`). |
+| overlay (built-in) | `<div>` | `ds-overlay` |  | Dims the page behind the panel. |
+| `AlertDialogHeader` | `<div>` | `ds-dialog-header` |  | Optional. Holds the title and description in a sectioned dialog. |
+| `AlertDialogTitle` | `<h2>` | `ds-dialog-title` |  | Required. The dialog's heading. Without it, the dialog has no accessible name. It can also sit directly in `AlertDialogContent`. Names `AlertDialogContent` (`aria-labelledby`). |
+| `AlertDialogDescription` | `<p>` | `ds-dialog-description` |  | Required. The consequence, in plain words. Radix logs a warning without it, and `aria-describedby={undefined}` does not silence it. It can also sit directly in `AlertDialogContent`. Describes `AlertDialogContent` (`aria-describedby`). |
+| `AlertDialogBody` | `<div>` | `ds-dialog-body` |  | Optional. The middle of a sectioned dialog. As a direct child of `AlertDialogContent`, it is the only part that scrolls. |
+| `AlertDialogFooter` | `<div>` | `ds-dialog-footer` |  | End-aligned, wrapping row for the actions. |
+| `AlertDialogCancel` | `<button>` |  | `asChild` | Dismisses and closes. Receives initial focus when rendered. Wrap your button with `asChild`. |
+| `AlertDialogAction` | `<button>` |  | `asChild` | Confirms and closes. Wrap your button with `asChild`. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 `AlertDialogHeader` and `AlertDialogBody` are plain `<div>` elements. When `AlertDialogBody` is a direct child of the panel, only the body scrolls. The header and footer stay put.
 

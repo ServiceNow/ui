@@ -9,6 +9,7 @@ import {
 	ContextMenu,
 	ContextMenuCheckboxItem,
 	ContextMenuContent,
+	ContextMenuGroup,
 	ContextMenuItem,
 	ContextMenuLabel,
 	ContextMenuRadioGroup,
@@ -350,20 +351,50 @@ Notes:
 _`ContextMenu` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | What it does |
-| --- | --- |
-| `ContextMenu` | Root. Takes `open`, `onOpenChange` and `modal` (default `true`). It has no `defaultOpen`. |
-| `ContextMenuTrigger` | The region that responds to right-click and long press. Use `asChild`. |
-| `ContextMenuContent` | The menu surface, portaled to `<body>`. |
-| `ContextMenuLabel` | A non-selectable heading. |
-| `ContextMenuItem` | A command row (`role="menuitem"`). Supports `shortcut` and `variant="negative"`. |
-| `ContextMenuCheckboxItem` | A row with a checkmark. |
-| `ContextMenuRadioGroup` and `ContextMenuRadioItem` | One-of-many rows. |
-| `ContextMenuSub`, `ContextMenuSubTrigger` and `ContextMenuSubContent` | A nested submenu. The trigger shows a chevron. |
-| `ContextMenuSeparator` | A rule between groups. |
-| `ContextMenuGroup` | Groups items without a visible heading. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/ContextMenu.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/ContextMenu.anatomy.generated.md -->
+![ContextMenu anatomy: ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuCheckboxItem, ContextMenuLabel, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent](./anatomy/ContextMenu.svg)
+
+```text
+<ContextMenu>                          open, onOpenChange, modal
+  <ContextMenuTrigger />               asChild, disabled
+  <ContextMenuContent>
+    <ContextMenuGroup>                 optional
+      <ContextMenuItem>                variant, onSelect, disabled
+        shortcut (rendered for you)    shortcut
+    <ContextMenuSeparator />
+    <ContextMenuCheckboxItem>          checked, onCheckedChange, disabled
+      indicator (rendered for you)     checked
+    <ContextMenuLabel />
+    <ContextMenuRadioGroup>            value, onValueChange
+      <ContextMenuRadioItem />         value, disabled
+    <ContextMenuSub>                   open, defaultOpen, onOpenChange
+      <ContextMenuSubTrigger>          names ContextMenuSubContent (aria-labelledby)
+        chevron (rendered for you)
+      <ContextMenuSubContent />        controlled by ContextMenuSubTrigger (aria-controls)
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `ContextMenu` | nothing |  | `open`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `true`. It has no `defaultOpen`. |
+| `ContextMenuTrigger` | `<span>` |  | `asChild`, `disabled` | The region that responds to right-click and long press. Use `asChild` to keep your own element. While `disabled`, the browser's own menu shows. |
+| `ContextMenuContent` | `<div role="menu">` | `ds-menu-content` |  | The surface. Portals to `<body>`. Radix places it at the pointer with `side="right"`, `sideOffset={2}` and `align="start"`. The props type omits all three. |
+| `ContextMenuGroup` | `<div role="group">` |  |  | Optional. Optional wrapper for related items, with no visible heading. |
+| `ContextMenuItem` | `<div role="menuitem">` | `ds-menu-item` | `variant`, `onSelect`, `disabled` | A command row. `onSelect` runs when it is chosen. `variant="negative"` styles it as destructive and sets `data-variant="negative"`. `disabled` dims it and skips it. It can also sit directly in `ContextMenuContent`. |
+| shortcut (built-in) | `<span>` | `ds-menu-item__shortcut` | `shortcut` | Right-aligned keyboard hint. Display only. It doesn't bind the key. |
+| `ContextMenuSeparator` | `<div role="separator">` | `ds-menu-separator` |  | A rule between groups. |
+| `ContextMenuCheckboxItem` | `<div role="menuitemcheckbox">` | `ds-menu-checkbox-item` | `checked`, `onCheckedChange`, `disabled` | A row with a checkmark, for independent toggles. |
+| indicator (built-in) | `<span>` | `ds-menu-item__indicator` | `checked` | The checkmark. Shows while `checked` is `true` or `"indeterminate"`. `ContextMenuRadioItem` renders the same span with a dot. |
+| `ContextMenuLabel` | `<div>` | `ds-menu-label` |  | A non-selectable heading. |
+| `ContextMenuRadioGroup` | `<div role="group">` |  | `value`, `onValueChange` | One-of-many rows. Owns the selected `value`. |
+| `ContextMenuRadioItem` | `<div role="menuitemradio">` | `ds-menu-radio-item` | `value`, `disabled` | A row with a dot. It must sit inside `ContextMenuRadioGroup`. |
+| `ContextMenuSub` | nothing |  | `open`, `defaultOpen`, `onOpenChange` | Wraps a submenu. Renders no element. |
+| `ContextMenuSubTrigger` | `<div role="menuitem">` | `ds-menu-subtrigger` |  | The row that opens the submenu. Names `ContextMenuSubContent` (`aria-labelledby`). |
+| chevron (built-in) | `<svg>` | `ds-menu-subtrigger__chevron` |  | Points toward the submenu. |
+| `ContextMenuSubContent` | `<div role="menu">` | `ds-menu-content` |  | The submenu surface. Portals to `<body>` and opens beside its trigger. Controlled by `ContextMenuSubTrigger` (`aria-controls`). |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Opening
 

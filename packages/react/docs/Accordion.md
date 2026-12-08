@@ -165,21 +165,30 @@ const [open, setOpen] = useState<string[]>(["details"]);
 
 Every `AccordionItem` needs a unique `value`. The accordion tracks open items by it.
 
-## Structure
+## Anatomy
 
-`AccordionTrigger` renders an `<h3 class="ds-accordion-header">` around a `<button>`
-and appends the chevron. Pass only the heading text as `children`. The button
-holds `<span>{children}</span>` plus the chevron icon.
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Accordion.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Accordion.anatomy.generated.md -->
+![Accordion anatomy: Accordion, AccordionItem, AccordionTrigger, AccordionContent](./anatomy/Accordion.svg)
 
-`AccordionContent` renders a `<div role="region">` with your children wrapped in
-a `<div class="ds-accordion-content__inner">` that carries the padding.
+```text
+<Accordion>               type, collapsible, value, defaultValue
+  <AccordionItem>         value, disabled · required
+    <AccordionTrigger>    required · names AccordionContent (aria-labelledby)
+      chevron (rendered for you)
+    <AccordionContent>    forceMount · required · controlled by AccordionTrigger (aria-controls)
+      inner (rendered for you)
+```
 
-| Part | Element | `className`, `ref` and rest props go to |
-| --- | --- | --- |
-| `Accordion` | `<div>` | The root `<div>`. |
-| `AccordionItem` | `<div>` | The item `<div>`. |
-| `AccordionTrigger` | `<h3>` > `<button>` | The `<button>`. The `<h3>` is not reachable. |
-| `AccordionContent` | `<div>` | The outer region `<div>`, not the inner padding `<div>`. |
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `Accordion` | `<div>` | `ds-accordion` | `type`, `collapsible`, `value`, `defaultValue` | Root. `type` is required: `"single"` keeps one item open, `"multiple"` allows any number. With `type="single"`, an open item closes only if `collapsible` is set. With neither `value` nor `defaultValue`, every item starts closed. `disabled` disables every item. `orientation` switches the arrow keys between up and down (the default) and left and right. A flex column with a gap between the items. |
+| `AccordionItem` | `<div>` | `ds-accordion-item` | `value`, `disabled` | Required. One section. Its `value` must be unique, because the accordion tracks open items by it. A disabled item sets `data-disabled`, and arrow keys skip it. |
+| `AccordionTrigger` | `<button>` | `ds-accordion-trigger` |  | Required. The heading button. It renders inside an `<h3 class="ds-accordion-header">`. Pass only the heading text as `children`, which it wraps in a `<span>`. `className`, `ref`, and other props go to the `<button>`, not the `<h3>`. Names `AccordionContent` (`aria-labelledby`). |
+| chevron (built-in) | `<svg>` | `ds-accordion-trigger__chevron` |  | Down arrow after the text. It rotates when the item is open. |
+| `AccordionContent` | `<div role="region">` | `ds-accordion-content` | `forceMount` | Required. The panel. A closed panel unmounts its children after the close animation and keeps an empty `<div hidden>`. Props go to this outer `<div>`, not the padded inner one. Controlled by `AccordionTrigger` (`aria-controls`). |
+| inner (built-in) | `<div>` | `ds-accordion-content__inner` |  | Wraps your children and carries the padding. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ```tsx
 <AccordionItem value="notes">
