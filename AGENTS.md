@@ -168,7 +168,7 @@ two mutually-exclusive modes.
 | `fields` | `string[]` | no | Restrict fetched fields. Defaults to the `columns` fields (+ `sys_id`). |
 | `defaultSort` | `NowListSort` | no | Initial server-side sort; header clicks change it. Omit to follow the table's default order. |
 | `defaultLimit` | `number` | no | Initial page size. Defaults to `50`. |
-| `paginated` | `boolean` | no | Show the pager footer. Defaults to `true`. |
+| `hidePagination` | `boolean` | no | Hide the pager footer and show only the first page. |
 | `pageSizeOptions` | `number[]` | no | "Records per page" options. Defaults to `[10, 20, 50, 100]`. |
 | `onColumnsChange` | `(columns, event) => void \| Promise<void>` | no | Fired when the user saves the "Edit columns" dialog (list actions menu, table mode only). By default NowList persists the selection itself (`saveListColumns` → PATCH `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of `columns`, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence — `columns` then stays in control, so apply the new selection there. To build a custom picker instead of this dialog, call `fetchAvailableColumns` from `@servicenow/ui-sdk` directly. |
 

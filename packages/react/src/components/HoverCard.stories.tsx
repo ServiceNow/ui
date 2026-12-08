@@ -109,7 +109,7 @@ export const Positioned: Story = {
 			<HoverCardTrigger href="#" onClick={(e) => e.preventDefault()}>
 				Hover for content below
 			</HoverCardTrigger>
-			<HoverCardContent side="bottom" align="start" arrow={false}>
+			<HoverCardContent side="bottom" align="start" hideArrow>
 				Positioned below, aligned to the start, no arrow.
 			</HoverCardContent>
 		</HoverCard>
@@ -128,7 +128,7 @@ export default function Story() {
       <HoverCardTrigger href="#" onClick={(e) => e.preventDefault()}>
         Hover for content below
       </HoverCardTrigger>
-      <HoverCardContent side="bottom" align="start" arrow={false}>
+      <HoverCardContent side="bottom" align="start" hideArrow>
         Positioned below, aligned to the start, no arrow.
       </HoverCardContent>
     </HoverCard>

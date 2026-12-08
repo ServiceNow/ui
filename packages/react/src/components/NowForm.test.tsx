@@ -3082,15 +3082,13 @@ describe("NowForm — table mode", () => {
 			});
 		});
 
-		it("skips fetching platform actions when platformActions is false", () => {
+		it("skips fetching platform actions when hidePlatformActions is set", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
-			render(
-				<NowForm table="incident" sysId="abc123" platformActions={false} />,
-			);
+			render(<NowForm table="incident" sysId="abc123" hidePlatformActions />);
 			expect(vi.mocked(useGlideActions)).toHaveBeenCalledWith(
 				"incident",
 				"abc123",
@@ -3098,7 +3096,7 @@ describe("NowForm — table mode", () => {
 			);
 		});
 
-		it("also hides actions that rode along with the combined form response when platformActions is false", () => {
+		it("also hides actions that rode along with the combined form response when hidePlatformActions is set", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({
 					actions: actionsResult([
@@ -3114,9 +3112,7 @@ describe("NowForm — table mode", () => {
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
-			render(
-				<NowForm table="incident" sysId="abc123" platformActions={false} />,
-			);
+			render(<NowForm table="incident" sysId="abc123" hidePlatformActions />);
 			expect(
 				screen.queryByRole("button", { name: "Resolve" }),
 			).not.toBeInTheDocument();

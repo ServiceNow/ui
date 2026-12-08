@@ -280,8 +280,8 @@ Also accepts every field of `RequestOptions`.
 | `query` | `string` | No | - |  |
 | `parentTable` | `string` | No | - |  |
 | `parentRecordSysId` | `string` | No | - |  |
-| `expandGlideVars` | `boolean` | No | - |  |
-| `skipRelatedListEval` | `boolean` | No | - |  |
+| `expandGlideVars` | `boolean` | No | `true` | Passed through as the Glide GraphQL `expandGlideVars` argument. |
+| `skipRelatedListEval` | `boolean` | No | `true` | Passed through as the Glide GraphQL `skipRelatedListEval` argument, which skips evaluating the form's related lists. Set `false` to evaluate them. |
 
 ### `SerializedFormField`
 
@@ -447,7 +447,7 @@ Also accepts every field of `RequestOptions`.
 | `referenceKey` | `string` | No | - | Display column key (referenceKey). |
 | `overrideReferenceTable` | `string` | No | - | Resolve against a different table than the field's declared target. |
 | `sortBy` | `string` | No | - |  |
-| `orderByDisplayColumn` | `boolean` | No | - |  |
+| `orderByDisplayColumn` | `boolean` | No | `true` | Order results by the reference's display column. Passed through as the Glide GraphQL `orderByDisplayColumn` argument. |
 | `serializedChanges` | `string` | No | - | Unsaved field changes on the parent record, serialized. |
 | `encodedRecord` | `string` | No | - |  |
 

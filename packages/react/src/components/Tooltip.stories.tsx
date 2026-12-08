@@ -69,7 +69,7 @@ export const WithoutArrow: Story = {
 				<TooltipTrigger asChild>
 					<Button variant="secondary">No arrow</Button>
 				</TooltipTrigger>
-				<TooltipContent arrow={false}>No arrow on this one</TooltipContent>
+				<TooltipContent hideArrow>No arrow on this one</TooltipContent>
 			</Tooltip>
 		</TooltipProvider>
 	),
@@ -88,7 +88,7 @@ export default function Story() {
         <TooltipTrigger asChild>
           <Button variant="secondary">No arrow</Button>
         </TooltipTrigger>
-        <TooltipContent arrow={false}>No arrow on this one</TooltipContent>
+        <TooltipContent hideArrow>No arrow on this one</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

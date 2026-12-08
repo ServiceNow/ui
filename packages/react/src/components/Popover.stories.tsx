@@ -120,7 +120,7 @@ export const Positioned: Story = {
 			<PopoverTrigger asChild>
 				<Button variant="secondary">Open to the right</Button>
 			</PopoverTrigger>
-			<PopoverContent side="right" align="start" arrow={false}>
+			<PopoverContent side="right" align="start" hideArrow>
 				Positioned to the right, no arrow.
 			</PopoverContent>
 		</Popover>
@@ -139,7 +139,7 @@ export default function Story() {
       <PopoverTrigger asChild>
         <Button variant="secondary">Open to the right</Button>
       </PopoverTrigger>
-      <PopoverContent side="right" align="start" arrow={false}>
+      <PopoverContent side="right" align="start" hideArrow>
         Positioned to the right, no arrow.
       </PopoverContent>
     </Popover>

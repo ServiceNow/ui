@@ -148,21 +148,24 @@ export type NowListColumn = {
 	/** Cell text alignment. Defaults to `start`. */
 	align?: "start" | "center" | "end";
 	/**
-	 * Set `false` to opt a column out of server-side sorting (table mode). In
-	 * table mode this is inherited from the layout's `sortable` unless set
-	 * explicitly. Data mode never sorts.
+	 * Whether the column drives server-side sorting (table mode). Omitted, it
+	 * inherits the list layout's `sortable`, which is `true` unless the
+	 * platform marks the column unsortable. Set `false` to opt the column out,
+	 * or `true` to override the layout. Data mode never sorts.
 	 */
 	sortable?: boolean;
 	/**
-	 * Opt a column out of the group-by header menu. In table mode this is
-	 * inherited from the layout's `isGroupable` unless set explicitly; in data
-	 * mode columns are groupable by default. Default groupable.
+	 * Whether the column offers group-by in its header menu. Omitted, it
+	 * inherits the list layout's `isGroupable` in table mode (`true` unless the
+	 * platform marks the column ungroupable) and is `true` in data mode. Set
+	 * `false` to opt the column out, or `true` to override the layout.
 	 */
 	groupable?: boolean;
 	/**
 	 * Opt a column out of the per-column filter row (see the list's `hideFilter`
-	 * prop). Default filterable — set `false` to render an empty filter cell for
-	 * this column instead of an operator/value control.
+	 * prop). Set `false` to render an empty filter cell for this column instead
+	 * of an operator/value control.
+	 * @default true
 	 */
 	filterable?: boolean;
 	/**
@@ -342,10 +345,9 @@ export type NowListTableProps = NowListCommonProps & {
 	 */
 	onError?: (event: ListErrorEvent) => void;
 	/**
-	 * Show the pager footer + page through results.
-	 * @default true
+	 * Hide the pager footer and show only the first page of results.
 	 */
-	paginated?: boolean;
+	hidePagination?: boolean;
 	/**
 	 * Options for the "records per page" selector. The current page size is
 	 * always offered too, even when it isn't listed.
@@ -400,7 +402,7 @@ export type NowListDataProps = NowListCommonProps & {
 	defaultSort?: never;
 	errorMessage?: never;
 	onError?: never;
-	paginated?: never;
+	hidePagination?: never;
 	pageSizeOptions?: never;
 	onColumnsChange?: never;
 };
@@ -451,7 +453,7 @@ function GlideBackedList(props: NowListTableProps) {
 		fields,
 		view,
 		defaultSort,
-		paginated = true,
+		hidePagination = false,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
 		// Seeds the initial grouping; the column-header menu drives it thereafter.
@@ -747,7 +749,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
-	const pagination: PaginationState | undefined = paginated
+	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset,
 				pageSize,
@@ -1145,7 +1147,7 @@ function ChoiceMultiSelectFilter({
 			<PopoverContent
 				className="ds-list__filter-multiselect"
 				align="start"
-				arrow={false}
+				hideArrow
 			>
 				<div className="ds-list__filter-multiselect-actions">
 					<button

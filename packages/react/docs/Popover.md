@@ -122,7 +122,7 @@ Also accepts every prop of the Radix `Popover.Content` primitive (from `@radix-u
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `arrow` | `boolean` | No | `true` | Draw the arrow pointing back at the trigger. |
+| `hideArrow` | `boolean` | No | - | Hide the arrow pointing back at the trigger. |
 | `asChild` | `boolean` | No | - |  |
 | `forceMount` | `true` | No | - | Used to force mounting when more control is needed. Useful when controlling animation with React animation libraries. |
 | `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | - | Event handler called when the escape key is down. Can be prevented. |
@@ -154,7 +154,7 @@ Notes:
 
 - `PopoverContent` renders the portal for you and defaults `sideOffset` to `6`. `side`, `align` and the other Radix content props pass through.
 - `className` and `ref` on `PopoverContent` reach the panel `<div>`, which carries `ds-panel` and `ds-popover-content`. It has `max-width: 24rem`.
-- `arrow` only toggles the visual pointer. It doesn't change semantics.
+- `hideArrow` only toggles the visual pointer. It doesn't change semantics.
 
 ## Types
 
@@ -169,7 +169,7 @@ _`Popover` exports no additional types._
 | --- | --- |
 | `Popover` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `false`). |
 | `PopoverTrigger` | The control that opens the popover. Use `asChild`. Sets `aria-haspopup="dialog"` and `aria-expanded`. |
-| `PopoverContent` | The panel. Adds the portal and an arrow (`arrow`, default `true`). |
+| `PopoverContent` | The panel. Adds the portal and an arrow (drop it with `hideArrow`). |
 | `PopoverHeader` | Optional `<div>` title row across the top, divided from the content below. |
 | `PopoverClose` | Closes the popover. Wrap your button with `asChild`. Put it in `PopoverHeader` for a close button. |
 | `PopoverAnchor` | Positions the panel against a different element than the trigger. |

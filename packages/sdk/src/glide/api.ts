@@ -166,7 +166,16 @@ export type FormQueryVariables = {
 	query?: string;
 	parentTable?: string;
 	parentRecordSysId?: string;
+	/**
+	 * Passed through as the Glide GraphQL `expandGlideVars` argument.
+	 * @default true
+	 */
 	expandGlideVars?: boolean;
+	/**
+	 * Passed through as the Glide GraphQL `skipRelatedListEval` argument, which
+	 * skips evaluating the form's related lists. Set `false` to evaluate them.
+	 * @default true
+	 */
 	skipRelatedListEval?: boolean;
 } & RequestOptions;
 
@@ -1439,6 +1448,11 @@ export type ReferenceDataVariables = {
 	/** Resolve against a different table than the field's declared target. */
 	overrideReferenceTable?: string;
 	sortBy?: string;
+	/**
+	 * Order results by the reference's display column. Passed through as the
+	 * Glide GraphQL `orderByDisplayColumn` argument.
+	 * @default true
+	 */
 	orderByDisplayColumn?: boolean;
 	/** Unsaved field changes on the parent record, serialized. */
 	serializedChanges?: string;

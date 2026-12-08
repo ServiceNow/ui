@@ -9,11 +9,11 @@ import {
 } from "./Tooltip";
 
 function OpenTooltip({
-	arrow,
+	hideArrow,
 	className,
 	children = "Tip text",
 }: {
-	arrow?: boolean;
+	hideArrow?: boolean;
 	className?: string;
 	children?: React.ReactNode;
 } = {}) {
@@ -21,7 +21,7 @@ function OpenTooltip({
 		<TooltipProvider>
 			<Tooltip open>
 				<TooltipTrigger>Hover me</TooltipTrigger>
-				<TooltipContent arrow={arrow} className={className}>
+				<TooltipContent hideArrow={hideArrow} className={className}>
 					{children}
 				</TooltipContent>
 			</Tooltip>
@@ -66,15 +66,15 @@ describe("TooltipContent", () => {
 			).toBeInTheDocument();
 		});
 
-		it("renders arrow when arrow is true", () => {
-			render(<OpenTooltip arrow />);
+		it("renders arrow when hideArrow is false", () => {
+			render(<OpenTooltip hideArrow={false} />);
 			expect(
 				getContent().querySelector(".ds-tooltip-arrow"),
 			).toBeInTheDocument();
 		});
 
-		it("hides arrow when arrow is false", () => {
-			render(<OpenTooltip arrow={false} />);
+		it("hides arrow when hideArrow is set", () => {
+			render(<OpenTooltip hideArrow />);
 			expect(getContent().querySelector(".ds-tooltip-arrow")).toBeNull();
 		});
 	});

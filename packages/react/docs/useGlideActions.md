@@ -77,7 +77,7 @@ export default function Example({
 | `view` | `string` | No | - | Form view whose action set + ACLs apply. |
 | `query` | `string` | No | - | Encoded query, for new-record condition evaluation. |
 | `encodedRecord` | `string` | No | - | The record's encoded state (from the form layout's `encodedRecord`). |
-| `enabled` | `boolean` | No | - | `false` skips fetching. Defaults to true. |
+| `enabled` | `boolean` | No | `true` | `false` skips fetching. |
 
 ### `UseGlideActionsState`
 

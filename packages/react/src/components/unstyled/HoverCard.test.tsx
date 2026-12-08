@@ -4,18 +4,18 @@ import { describe, expect, it } from "vitest";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./HoverCard";
 
 function OpenHoverCard({
-	arrow,
+	hideArrow,
 	className,
 	children = "Card content",
 }: {
-	arrow?: boolean;
+	hideArrow?: boolean;
 	className?: string;
 	children?: React.ReactNode;
 } = {}) {
 	return (
 		<HoverCard open>
 			<HoverCardTrigger>Hover me</HoverCardTrigger>
-			<HoverCardContent arrow={arrow} className={className}>
+			<HoverCardContent hideArrow={hideArrow} className={className}>
 				{children}
 			</HoverCardContent>
 		</HoverCard>
@@ -57,15 +57,15 @@ describe("HoverCardContent", () => {
 			).toBeInTheDocument();
 		});
 
-		it("renders arrow when arrow is true", () => {
-			render(<OpenHoverCard arrow />);
+		it("renders arrow when hideArrow is false", () => {
+			render(<OpenHoverCard hideArrow={false} />);
 			expect(
 				document.querySelector(".ds-hovercard-content .ds-popper-arrow"),
 			).toBeInTheDocument();
 		});
 
-		it("hides arrow when arrow is false", () => {
-			render(<OpenHoverCard arrow={false} />);
+		it("hides arrow when hideArrow is set", () => {
+			render(<OpenHoverCard hideArrow />);
 			expect(
 				document.querySelector(".ds-hovercard-content .ds-popper-arrow"),
 			).toBeNull();

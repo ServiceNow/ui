@@ -83,10 +83,9 @@ export type FieldWrapperProps = {
 	/** Adds the class `ds-form__field--{modifier}`. */
 	modifier?: string;
 	/**
-	 * When the widget renders its own label, pass `false`.
-	 * @default true
+	 * Omit the label. Pass this when the widget renders its own label.
 	 */
-	showLabel?: boolean;
+	hideLabel?: boolean;
 	/**
 	 * `"legend"` renders a `<legend>` with no `htmlFor`.
 	 * @default "label"
@@ -131,7 +130,7 @@ const VISUALLY_HIDDEN: CSSProperties = {
 export function FieldWrapper({
 	ctx,
 	modifier,
-	showLabel = true,
+	hideLabel = false,
 	labelTag = "label",
 	children,
 }: FieldWrapperProps) {
@@ -155,7 +154,7 @@ export function FieldWrapper({
 			data-field={ctx.name}
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
-			{showLabel && (
+			{!hideLabel && (
 				<LabelTag className={labelClass} htmlFor={labelFor}>
 					{label}
 					{showRequired && (

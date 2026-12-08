@@ -496,14 +496,12 @@ export type NowFormTableProps = NowFormCommonProps & {
 	 */
 	view?: string;
 	/**
-	 * Fetch and render the record's platform UI Actions (Resolve, etc.) —
-	 * condition/ACL-filtered server-side — alongside the built-in Save/Delete/
-	 * Cancel. Set `false` to skip the extra round-trip and show only the
-	 * built-in actions.
-	 *
-	 * @default true
+	 * Skip the record's platform UI Actions (Resolve, etc.) and show only the
+	 * built-in Save/Delete/Cancel. By default they are fetched —
+	 * condition/ACL-filtered server-side — and rendered alongside the built-in
+	 * actions; set this to avoid the extra round-trip.
 	 */
-	platformActions?: boolean;
+	hidePlatformActions?: boolean;
 	schema?: never;
 	ui?: never;
 	data?: never;
@@ -592,7 +590,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		sysId,
 		onCreated,
 		view,
-		platformActions = true,
+		hidePlatformActions = false,
 		actions,
 		mode,
 		selective,
@@ -650,9 +648,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// them separately when the combined query returned none — i.e. an older
 	// instance whose schema lacks the `uiActions` backend, where useGlideActions
 	// can still reach the Lit `getFormActions` fallback.
-	const combinedActions = platformActions ? (form?.actions ?? null) : null;
+	const combinedActions = hidePlatformActions ? null : (form?.actions ?? null);
 	const needsActionFallback =
-		platformActions && !!form && combinedActions === null;
+		!hidePlatformActions && !!form && combinedActions === null;
 	const { actions: fallbackActions, reload: reloadFallbackActions } =
 		useGlideActions(table, loadSysId, {
 			view,

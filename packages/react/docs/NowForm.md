@@ -117,7 +117,7 @@ Also accepts every prop of `NowFormCommonProps`.
 | `sysId` | `string` | No | - | Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record form: the form loads the table's create layout with default values and inserts on save. Changing it reloads the form and drops unsaved edits. |
 | `onCreated` | `(sysId: string) => void` | No | - | Called with the new sys_id after an insert. The form stays in create mode, so update `sysId` here or the next Save inserts again. |
 | `view` | `string` | No | - | Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to the GraphQL `view` variable on `nowUiForm`. Falls back to the platform default when omitted. |
-| `platformActions` | `boolean` | No | `true` | Fetch and render the record's platform UI Actions (Resolve, etc.) — condition/ACL-filtered server-side — alongside the built-in Save/Delete/ Cancel. Set `false` to skip the extra round-trip and show only the built-in actions. |
+| `hidePlatformActions` | `boolean` | No | - | Skip the record's platform UI Actions (Resolve, etc.) and show only the built-in Save/Delete/Cancel. By default they are fetched — condition/ACL-filtered server-side — and rendered alongside the built-in actions; set this to avoid the extra round-trip. |
 
 ### `NowFormSchemaProps`
 
@@ -253,7 +253,7 @@ The two modes share rendering, validation and the `actions` config. They differ 
 | Save | Auto-wired Glide save. An update then reloads the record. Inserts when `sysId` is omitted, `""` or `"-1"`, without a reload. | None. Save renders only when you pass `actions.submit.onSubmit`. |
 | Delete | Auto-wired Glide delete | Renders only when you pass `actions.delete.onDelete` |
 | Default `mode` | `"create"` for a new record, else `"edit"` | `"edit"` |
-| Platform UI Actions | Fetched and rendered (`platformActions`, default `true`) | None |
+| Platform UI Actions | Fetched and rendered unless `hidePlatformActions` is set | None |
 | Dirty baseline | The record as loaded or reloaded | The data at first render, then each successful submit |
 | `FormActionContext` `table` / `sysId` / `reload` | Set | `undefined` / `undefined` / no-op |
 
@@ -399,7 +399,7 @@ A custom action's `onClick` is the whole operation, with no default after it. `o
 
 ## Platform UI Actions (table mode)
 
-In table mode, the form renders the record's UI Actions (the platform's form buttons, such as Resolve). The instance returns the actions for this record, and the form shows what comes back. Set `platformActions={false}` to skip them.
+In table mode, the form renders the record's UI Actions (the platform's form buttons, such as Resolve). The instance returns the actions for this record, and the form shows what comes back. Set `hidePlatformActions` to skip them.
 
 - The form drops the save, insert, update and delete verbs (`sysverb_save`, `sysverb_ws_delete`, and so on), because the built-in Save and Delete cover them.
 - The rest render in their platform `order`, before your `custom` actions. Each one's `name` is `platform:<id>`.

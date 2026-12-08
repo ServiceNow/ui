@@ -692,7 +692,7 @@ describe("NowList — table mode", () => {
 		);
 	});
 
-	it("renders a pager when paginated (default)", () => {
+	it("renders a pager by default", () => {
 		const records = [
 			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
 		];
@@ -747,7 +747,7 @@ describe("NowList — table mode", () => {
 		expect(container.querySelector(".ds-list__progress")).toBeNull();
 	});
 
-	it("omits pager when paginated is false", () => {
+	it("omits pager when hidePagination is set", () => {
 		const records = [
 			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
 		];
@@ -758,7 +758,7 @@ describe("NowList — table mode", () => {
 			<NowList
 				table="incident"
 				columns={[{ field: "number" }]}
-				paginated={false}
+				hidePagination
 			/>,
 		);
 		expect(
