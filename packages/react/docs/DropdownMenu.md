@@ -9,6 +9,7 @@ import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
+	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
 	DropdownMenuRadioGroup,
@@ -313,20 +314,50 @@ Notes:
 _`DropdownMenu` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | What it does |
-| --- | --- |
-| `DropdownMenu` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `true`). |
-| `DropdownMenuTrigger` | The button. Use `asChild` to keep your own. |
-| `DropdownMenuContent` | The surface, portaled to `<body>`. Accepts `side` and `align`. |
-| `DropdownMenuLabel` | A non-selectable heading. |
-| `DropdownMenuItem` | A command row (`role="menuitem"`). Supports `shortcut` and `variant="negative"`. |
-| `DropdownMenuCheckboxItem` | A row with a checkmark, for independent toggles. |
-| `DropdownMenuRadioGroup` and `DropdownMenuRadioItem` | One-of-many rows. |
-| `DropdownMenuSub`, `DropdownMenuSubTrigger` and `DropdownMenuSubContent` | A nested submenu. The trigger shows a chevron. |
-| `DropdownMenuSeparator` | A rule between groups. |
-| `DropdownMenuGroup` | Groups items without a visible heading. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/DropdownMenu.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/DropdownMenu.anatomy.generated.md -->
+![DropdownMenu anatomy: DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent](./anatomy/DropdownMenu.svg)
+
+```text
+<DropdownMenu>                         open, defaultOpen, onOpenChange, modal
+  <DropdownMenuTrigger />              asChild · names DropdownMenuContent (aria-labelledby)
+  <DropdownMenuContent>                side, align, sideOffset · controlled by DropdownMenuTrigger (aria-controls)
+    <DropdownMenuGroup>                optional
+      <DropdownMenuItem>               variant, onSelect, disabled
+        shortcut (rendered for you)    shortcut
+    <DropdownMenuSeparator />
+    <DropdownMenuCheckboxItem>         checked, onCheckedChange, disabled
+      indicator (rendered for you)     checked
+    <DropdownMenuLabel />
+    <DropdownMenuRadioGroup>           value, onValueChange
+      <DropdownMenuRadioItem />        value, disabled
+    <DropdownMenuSub>                  open, defaultOpen, onOpenChange
+      <DropdownMenuSubTrigger>         names DropdownMenuSubContent (aria-labelledby)
+        chevron (rendered for you)
+      <DropdownMenuSubContent />       sideOffset · controlled by DropdownMenuSubTrigger (aria-controls)
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `DropdownMenu` | nothing |  | `open`, `defaultOpen`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `true`. |
+| `DropdownMenuTrigger` | `<button>` |  | `asChild` | The button. Sets `aria-haspopup="menu"`. Use `asChild` to keep your own. Names `DropdownMenuContent` (`aria-labelledby`). |
+| `DropdownMenuContent` | `<div role="menu">` | `ds-menu-content` | `side`, `align`, `sideOffset` | The surface. Portals to `<body>`. `side` and `align` place it, and `sideOffset` defaults to `6`. Controlled by `DropdownMenuTrigger` (`aria-controls`). |
+| `DropdownMenuGroup` | `<div role="group">` |  |  | Optional. Optional wrapper for related items, with no visible heading. |
+| `DropdownMenuItem` | `<div role="menuitem">` | `ds-menu-item` | `variant`, `onSelect`, `disabled` | A command row. `onSelect` runs when it is chosen. `variant="negative"` styles it as destructive and sets `data-variant="negative"`. `disabled` dims it and skips it. It can also sit directly in `DropdownMenuContent`. |
+| shortcut (built-in) | `<span>` | `ds-menu-item__shortcut` | `shortcut` | Right-aligned keyboard hint. Display only. It doesn't bind the key. |
+| `DropdownMenuSeparator` | `<div role="separator">` | `ds-menu-separator` |  | A rule between groups. |
+| `DropdownMenuCheckboxItem` | `<div role="menuitemcheckbox">` | `ds-menu-checkbox-item` | `checked`, `onCheckedChange`, `disabled` | A row with a checkmark, for independent toggles. |
+| indicator (built-in) | `<span>` | `ds-menu-item__indicator` | `checked` | The checkmark. Shows while `checked` is `true` or `"indeterminate"`. `DropdownMenuRadioItem` renders the same span with a dot. |
+| `DropdownMenuLabel` | `<div>` | `ds-menu-label` |  | A non-selectable heading. |
+| `DropdownMenuRadioGroup` | `<div role="group">` |  | `value`, `onValueChange` | One-of-many rows. Owns the selected `value`. |
+| `DropdownMenuRadioItem` | `<div role="menuitemradio">` | `ds-menu-radio-item` | `value`, `disabled` | A row with a dot. It must sit inside `DropdownMenuRadioGroup`. |
+| `DropdownMenuSub` | nothing |  | `open`, `defaultOpen`, `onOpenChange` | Wraps a submenu. Renders no element. |
+| `DropdownMenuSubTrigger` | `<div role="menuitem">` | `ds-menu-subtrigger` |  | The row that opens the submenu. Names `DropdownMenuSubContent` (`aria-labelledby`). |
+| chevron (built-in) | `<svg>` | `ds-menu-subtrigger__chevron` |  | Points toward the submenu. |
+| `DropdownMenuSubContent` | `<div role="menu">` | `ds-menu-content` | `sideOffset` | The submenu surface. Portals to `<body>` and opens beside its trigger. `sideOffset` defaults to `6`. Controlled by `DropdownMenuSubTrigger` (`aria-controls`). |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Placement
 

@@ -586,9 +586,16 @@ export function runTypedocSplitByCategory(
  */
 export function checkDocsContent(docsDir = "./docs"): void {
 	function snapshot(): Map<string, string> {
+		const anatomyDir = join(docsDir, "anatomy");
+		const diagrams = existsSync(anatomyDir)
+			? readdirSync(anatomyDir)
+					.filter((name) => name.endsWith(".svg"))
+					.map((name) => join(anatomyDir, name))
+			: [];
 		const pages = readdirSync(docsDir, { withFileTypes: true })
 			.filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
 			.map((entry) => join(docsDir, entry.name))
+			.concat(diagrams)
 			.sort();
 		return new Map(pages.map((path) => [path, readFileSync(path, "utf-8")]));
 	}

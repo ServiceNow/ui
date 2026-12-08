@@ -4,7 +4,8 @@
  * plus their sidebar meta.json files.
  * Older majors under content/docs/v<major>/ are frozen and left alone. Example
  * blocks become live Preview / Code pairs, and MDX-breaking autodocs comments
- * are dropped. The examples of the site's own pages, in examples/, are copied too.
+ * are dropped. Anatomy diagrams are inlined so they follow the site theme.
+ * The examples of the site's own pages, in examples/, are copied too.
  *
  * Output (gitignored): content/docs/<framework>/components/ and (guides)/,
  * generated/examples/ (site/ for the site's own), generated/versions.json (the latest major per
@@ -115,6 +116,8 @@ const EXAMPLE_BLOCK =
 const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
 /** `> [!NOTE]` and `> [!WARNING]`, which become Fumadocs callouts. */
 const GITHUB_ALERT = /^> \[!(NOTE|WARNING)\]\n((?:>.*\n?)+)/gm;
+/** `![alt](./anatomy/Dialog.svg)`, which becomes an inline `<AnatomyDiagram>`. */
+const ANATOMY_IMAGE = /!\[[^\]]*\]\(\.\/anatomy\/(\w+)\.svg\)/g;
 const RELATIVE_LINK = /\[([^\]]+)\]\(\.\/([\w.]+)\.md(#[^)]*)?\)/g;
 
 /**
@@ -229,6 +232,15 @@ function convert(framework, name, places, contentDir) {
 			);
 			return `@@PREVIEW_${previews.length - 1}@@`;
 		});
+	// Inline, not <img>, so the diagram's colours follow the site's theme tokens.
+	body = body.replace(ANATOMY_IMAGE, (_, diagram) => {
+		const svg = readFileSync(
+			resolve(pkgDir(framework), "docs/anatomy", `${diagram}.svg`),
+			"utf8",
+		);
+		previews.push(`<AnatomyDiagram svg={${JSON.stringify(svg)}} />`);
+		return `@@PREVIEW_${previews.length - 1}@@`;
+	});
 	body = body.replace(HTML_COMMENT, "");
 	body = body.replace(RELATIVE_LINK, (_, text, target, hash = "") =>
 		places.has(target) ? `[${text}](${places.get(target).url}${hash})` : text,

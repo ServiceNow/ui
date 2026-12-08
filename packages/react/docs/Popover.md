@@ -163,16 +163,32 @@ Notes:
 _`Popover` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | What it does |
-| --- | --- |
-| `Popover` | Root. Takes `open`, `defaultOpen`, `onOpenChange` and `modal` (default `false`). |
-| `PopoverTrigger` | The control that opens the popover. Use `asChild`. Sets `aria-haspopup="dialog"` and `aria-expanded`. |
-| `PopoverContent` | The panel. Adds the portal and an arrow (drop it with `hideArrow`). |
-| `PopoverHeader` | Optional `<div>` title row across the top, divided from the content below. |
-| `PopoverClose` | Closes the popover. Wrap your button with `asChild`. Put it in `PopoverHeader` for a close button. |
-| `PopoverAnchor` | Positions the panel against a different element than the trigger. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Popover.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Popover.anatomy.generated.md -->
+![Popover anatomy: Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverClose](./anatomy/Popover.svg)
+
+```text
+<Popover>                       open, defaultOpen, onOpenChange, modal
+  <PopoverTrigger />            asChild
+  <PopoverAnchor />             asChild · optional
+  <PopoverContent>              side, align, sideOffset, hideArrow · controlled by PopoverTrigger (aria-controls)
+    arrow (rendered for you)    hideArrow
+    <PopoverHeader />           optional
+    <PopoverClose />            asChild · optional
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `Popover` | nothing |  | `open`, `defaultOpen`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `false`, so the page stays interactive. |
+| `PopoverTrigger` | `<button>` |  | `asChild` | The control that opens the popover. Use `asChild` to keep your own button. It sets `aria-haspopup="dialog"` and `aria-expanded`. |
+| `PopoverAnchor` | `<div>` |  | `asChild` | Optional. Positions the panel against this element instead of the trigger. Use it to align the panel to a whole row. |
+| `PopoverContent` | `<div role="dialog">` | `ds-popover-content` | `side`, `align`, `sideOffset`, `hideArrow` | The panel. Portals to `<body>` and defaults `sideOffset` to `6`. Give it `aria-labelledby` when it holds more than one control. It is `max-width: 24rem`. Controlled by `PopoverTrigger` (`aria-controls`). |
+| arrow (built-in) | `<svg>` | `ds-popper-arrow` | `hideArrow` | Points back at the anchor, or at the trigger when there is no anchor. `hideArrow` on `PopoverContent` removes it. |
+| `PopoverHeader` | `<div>` | `ds-popover-header` |  | Optional. Title row across the top, divided from the content below. It bleeds through the panel padding to the edge. |
+| `PopoverClose` | `<button>` |  | `asChild` | Optional. Closes the popover. Wrap your button with `asChild`. It works anywhere in `PopoverContent`; put it in `PopoverHeader` for a corner close button. |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Controlled and uncontrolled
 

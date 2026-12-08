@@ -221,17 +221,40 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 _`Select` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Parts
+## Anatomy
 
-| Part | Renders | `className` / `ref` land on |
-| --- | --- | --- |
-| `Select` | No wrapper element (it renders a hidden `<select>` in forms, see below). Radix root: `value`, `defaultValue`, `onValueChange`, `open`, `onOpenChange`, `name`, `required`, `disabled`. | n/a |
-| `SelectTrigger` | `<button role="combobox" class="ds-select-trigger">` plus a chevron. | The button. |
-| `SelectValue` | The selected item's text, or `placeholder` when empty. | Radix `Select.Value`. |
-| `SelectContent` | `<div role="listbox" class="ds-select-content">` in a portal on `<body>`, with a `ds-select-viewport` inside. | The content `<div>`. |
-| `SelectItem` | `<div role="option" class="ds-select-item">` with a check indicator. | The item `<div>`. |
-| `SelectGroup` / `SelectLabel` | `SelectGroup` is a `div` with `role="group"` and `aria-labelledby`. `SelectLabel` is a plain `div` with an `id`, not a heading. | Radix parts. |
-| `SelectSeparator` | An `aria-hidden` rule. | The separator `<div>`. |
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Select.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Select.anatomy.generated.md -->
+![Select anatomy: Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectSeparator](./anatomy/Select.svg)
+
+```text
+<Select>                   value, defaultValue, onValueChange, open, onOpenChange, name, required, disabled
+  <SelectTrigger>          size, aria-invalid
+    <SelectValue />        placeholder · required
+    chevron (rendered for you)
+  <SelectContent>          position, sideOffset · controlled by SelectTrigger (aria-controls)
+    viewport (rendered for you)
+    <SelectGroup>          optional
+      <SelectLabel />      names SelectGroup (aria-labelledby)
+      <SelectItem>         value, disabled
+        check indicator (rendered for you)
+    <SelectSeparator />    optional
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `Select` | nothing |  | `value`, `defaultValue`, `onValueChange`, `open`, `onOpenChange`, `name`, `required`, `disabled` | Root. Renders no element. In a form it renders a hidden `<select>` that carries the value. |
+| `SelectTrigger` | `<button role="combobox">` | `ds-select-trigger` | `size`, `aria-invalid` | The closed-state button. `className` and `ref` land on the button. It needs an accessible name from a `Field` label or `aria-label`. |
+| `SelectValue` | `<span>` |  | `placeholder` | Required. Shows the selected item's text, or `placeholder` when nothing is selected. Without it, the trigger shows no text. |
+| chevron (built-in) | `<span>` | `ds-select-trigger__icon` |  | Down arrow that `SelectTrigger` renders after its children. Don't add your own. |
+| `SelectContent` | `<div role="listbox">` | `ds-select-content` | `position`, `sideOffset` | The open list. Portals to `<body>` and opens below the trigger. `position` defaults to `popper` and `sideOffset` to `4`. `className` and `ref` land on this `div`. Controlled by `SelectTrigger` (`aria-controls`). |
+| viewport (built-in) | `<div>` | `ds-select-viewport` |  | Scrolls the items with a plain scrollbar after 10 rows. |
+| `SelectGroup` | `<div role="group">` |  |  | Optional. Groups items under a `SelectLabel`. |
+| `SelectLabel` | `<div>` | `ds-select-label` |  | Names the group. A plain `div` with an `id`, not a heading, and not selectable. Names `SelectGroup` (`aria-labelledby`). |
+| `SelectItem` | `<div role="option">` | `ds-select-item` | `value`, `disabled` | One option. `value` is what `onValueChange` reports, and the children are the label shown in the list and in `SelectValue`. `value=""` throws. It can also sit directly in `SelectContent`. |
+| check indicator (built-in) | `<span>` | `ds-select-item__indicator` |  | A check at the trailing edge. It renders only on the selected item. |
+| `SelectSeparator` | `<div>` | `ds-select-separator` |  | Optional. A thin rule between items. Hidden from assistive technology (`aria-hidden`). |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Controlled and uncontrolled
 

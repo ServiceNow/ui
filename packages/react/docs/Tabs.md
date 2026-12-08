@@ -146,7 +146,26 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 | `TabsSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Tab height scale: xs 24, sm 32, md 40, lg 48px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-## Wiring
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Tabs.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Tabs.anatomy.generated.md -->
+![Tabs anatomy: Tabs, TabsList, TabsTrigger, TabsContent](./anatomy/Tabs.svg)
+
+```text
+<Tabs>                 value, defaultValue, orientation
+  <TabsList>           size, loop · required
+    <TabsTrigger />    value, disabled · required · names TabsContent (aria-labelledby)
+  <TabsContent />      value, forceMount · required · controlled by TabsTrigger (aria-controls)
+```
+
+| Part | Renders | Class | Props | Notes |
+| --- | --- | --- | --- | --- |
+| `Tabs` | `<div>` | `ds-tabs` | `value`, `defaultValue`, `orientation` | Root. Holds the selected value. With neither `value` nor `defaultValue`, no panel shows. `orientation="vertical"` lays the list out at the side. |
+| `TabsList` | `<div role="tablist">` | `ds-tabs-list` | `size`, `loop` | Required. Holds the triggers. `size` adds `ds-tabs-list--<size>` and sets the tab height: xs 24, sm 32, md 40 (default), lg 48 px. `loop={false}` stops arrow keys from wrapping. |
+| `TabsTrigger` | `<button role="tab">` | `ds-tabs-trigger` | `value`, `disabled` | Required. One per tab. Its `value` pairs it with the `TabsContent` that has the same `value`. A disabled tab gets `data-disabled`, and arrow keys skip it. Names `TabsContent` (`aria-labelledby`). |
+| `TabsContent` | `<div role="tabpanel">` | `ds-tabs-content` | `value`, `forceMount` | Required. One per tab, matched to its trigger by `value`. An inactive panel keeps its empty `<div hidden>` and unmounts its children. `forceMount` keeps the children mounted and shows every panel, unless you pass `hidden`. The panel has `tabIndex={0}` and no focus style. Controlled by `TabsTrigger` (`aria-controls`). |
+<!-- MARKDOWN-AUTO-DOCS:END -->
 
 Each `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
 
@@ -159,10 +178,8 @@ Each `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
 </Tabs>
 ```
 
-`className`, `ref`, and other props go onto the element each part renders
-(`Tabs` and `TabsContent`: `<div>`, `TabsList`: `<div>`, `TabsTrigger`: `<button>`).
-`TabsList` adds `ds-tabs-list--<size>` from its `size` prop (`"xs"`, `"sm"`,
-`"md"`, `"lg"`; default `"md"`) and does not pass `size` to the DOM.
+`className`, `ref`, and other props go onto the element each part renders.
+`TabsList` does not pass `size` to the DOM.
 
 ## Controlled and uncontrolled
 
