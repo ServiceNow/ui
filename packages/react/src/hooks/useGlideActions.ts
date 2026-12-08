@@ -23,7 +23,10 @@ export type UseGlideActionsOptions = {
 	query?: string;
 	/** The record's encoded state (from the form layout's `encodedRecord`). */
 	encodedRecord?: string;
-	/** `false` skips fetching. Defaults to true. */
+	/**
+	 * `false` skips fetching.
+	 * @default true
+	 */
 	enabled?: boolean;
 };
 

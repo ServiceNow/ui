@@ -40,7 +40,12 @@ export type NowListColumn = {
 	render?: (record: ListRecord) => string;
 	/** Relative column width weight (defaults to 1). */
 	weight?: number;
-	/** Whether the column can drive server-side sorting. Defaults to true. */
+	/**
+	 * Whether the column can drive server-side sorting. Omitted, it inherits the
+	 * list layout's `sortable`, which is `true` unless the platform marks the
+	 * column unsortable. Set `false` to opt the column out, or `true` to
+	 * override the layout.
+	 */
 	sortable?: boolean;
 };
 

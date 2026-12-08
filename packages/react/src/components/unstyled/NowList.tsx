@@ -148,21 +148,24 @@ export type NowListColumn = {
 	/** Cell text alignment. Defaults to `start`. */
 	align?: "start" | "center" | "end";
 	/**
-	 * Set `false` to opt a column out of server-side sorting (table mode). In
-	 * table mode this is inherited from the layout's `sortable` unless set
-	 * explicitly. Data mode never sorts.
+	 * Whether the column drives server-side sorting (table mode). Omitted, it
+	 * inherits the list layout's `sortable`, which is `true` unless the
+	 * platform marks the column unsortable. Set `false` to opt the column out,
+	 * or `true` to override the layout. Data mode never sorts.
 	 */
 	sortable?: boolean;
 	/**
-	 * Opt a column out of the group-by header menu. In table mode this is
-	 * inherited from the layout's `isGroupable` unless set explicitly; in data
-	 * mode columns are groupable by default. Default groupable.
+	 * Whether the column offers group-by in its header menu. Omitted, it
+	 * inherits the list layout's `isGroupable` in table mode (`true` unless the
+	 * platform marks the column ungroupable) and is `true` in data mode. Set
+	 * `false` to opt the column out, or `true` to override the layout.
 	 */
 	groupable?: boolean;
 	/**
 	 * Opt a column out of the per-column filter row (see the list's `hideFilter`
-	 * prop). Default filterable — set `false` to render an empty filter cell for
-	 * this column instead of an operator/value control.
+	 * prop). Set `false` to render an empty filter cell for this column instead
+	 * of an operator/value control.
+	 * @default true
 	 */
 	filterable?: boolean;
 	/**
