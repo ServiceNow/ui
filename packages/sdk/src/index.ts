@@ -175,6 +175,7 @@ export {
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
 export {
+	createStableInstance,
 	type HttpMethod,
 	type InstanceConfig,
 	type InstanceOptions,
@@ -182,6 +183,7 @@ export {
 	type RequestOptions,
 	resolveInstanceConfig,
 	resolveInstanceUrl,
+	type StableInstance,
 } from "./glide/config";
 export {
 	type GlideWriteError,
