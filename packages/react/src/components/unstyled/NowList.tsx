@@ -68,21 +68,37 @@ import {
 } from "@radix-ui/react-icons";
 import {
 	type AvailableColumn,
+	activeFilterCount,
 	type ChoiceDataOption,
+	cellText,
+	columnLabelText,
 	DEFAULT_LIST_FILTER_OPERATOR,
+	EMPTY_GROUP_LABEL,
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
+	filterChoiceOptions,
 	getListFilterOperator,
+	groupRecords,
 	type InstanceOptions,
-	isListFilterActive,
+	inferColumnFields,
 	LIST_FILTER_OPERATORS,
 	type ListFilter,
 	type ListFilterOperator,
 	type ListFilters,
 	type ListGroup,
 	type ListRecord,
+	learnGroupWindow,
+	listPageStats,
+	listStatusText,
+	mergeListColumns,
+	nextSort,
+	pageItems,
+	persistableColumnFields,
+	type RecordGroup,
 	recordMatchesFilters,
+	reorderVisible,
 	saveListColumns,
+	setListFilter,
 } from "@servicenow/ui-sdk";
 import React from "react";
 import { useGlideList } from "../../hooks/useGlideList";
@@ -217,14 +233,6 @@ const FILTER_DEBOUNCE_MS = 300;
 
 /** Hover/focus delay for every tooltip in the list. */
 const TOOLTIP_DELAY_MS = 300;
-
-/** Count the applied filters in a filter map (drives the toggle badge). */
-function activeFilterCount(filters: ListFilters | undefined): number {
-	if (!filters) return 0;
-	let count = 0;
-	for (const key in filters) if (isListFilterActive(filters[key])) count++;
-	return count;
-}
 
 /**
  * Props accepted in both modes.
@@ -519,12 +527,7 @@ function GlideBackedList(props: NowListTableProps) {
 	// to clear a column's filter.
 	function handleFilterChange(field: string, filter: ListFilter | null) {
 		setOffset(0);
-		setFilters((prev) => {
-			const next = { ...prev };
-			if (filter === null) delete next[field];
-			else next[field] = filter;
-			return next;
-		});
+		setFilters((prev) => setListFilter(prev, field, filter));
 	}
 
 	// Default the fetched field set to the declared columns so the request
@@ -593,15 +596,9 @@ function GlideBackedList(props: NowListTableProps) {
 	// default — once known it stays put, so the pager can step by groups rather
 	// than by `pageSize` (which is rows per group while grouped).
 	React.useEffect(() => {
-		if (
-			grouped &&
-			groupWindow == null &&
-			groups &&
-			groupCount != null &&
-			groupCount > groups.length
-		) {
-			setGroupWindow(groups.length);
-		}
+		if (!grouped) return;
+		const learned = learnGroupWindow(groupWindow, groups?.length, groupCount);
+		if (learned !== groupWindow) setGroupWindow(learned);
 	}, [grouped, groupWindow, groups, groupCount]);
 
 	// When the consumer hasn't sorted explicitly, follow (and display) the
@@ -613,58 +610,21 @@ function GlideBackedList(props: NowListTableProps) {
 	// explicit overrides but fill the label/sortability from the layout so an
 	// unlabelled column shows the gql label rather than the bare field name.
 	// With no `columns` prop, derive the column set entirely from the layout.
-	const layoutByField = React.useMemo(
-		() => new Map(layoutColumns.map((c) => [c.name, c])),
-		[layoutColumns],
+	// A selection saved in the "Edit columns" dialog picks which columns render
+	// and in what order, keeping the consumer's definition (`render`, `width`,
+	// …) for any field they declared.
+	const effectiveColumns = mergeListColumns(
+		columns,
+		layoutColumns,
+		personalizedFields,
 	);
-	const declaredByField = React.useMemo(
-		() => new Map((columns ?? []).map((c) => [c.field, c])),
-		[columns],
-	);
-	// A saved selection replaces which columns render and in what order, but
-	// keeps the consumer's definition (`render`, `width`, …) for any field they
-	// declared — rebuilding a bare `{ field }` would drop a custom cell.
-	const baseColumns = personalizedFields
-		? personalizedFields.map(
-				(field): NowListColumn => declaredByField.get(field) ?? { field },
-			)
-		: columns;
-	const effectiveColumns: NowListColumn[] | undefined = baseColumns?.length
-		? baseColumns.map((col) => {
-				const layout = layoutByField.get(col.field);
-				if (!layout) return col;
-				return {
-					...col,
-					label: col.label ?? layout.label,
-					sortable: col.sortable ?? layout.sortable,
-					groupable: col.groupable ?? layout.groupable,
-					internalType: layout.internalType,
-					isChoice: layout.isChoice,
-				};
-			})
-		: layoutColumns.length
-			? layoutColumns.map(
-					(c): NowListColumn => ({
-						field: c.name,
-						label: c.label,
-						sortable: c.sortable,
-						groupable: c.groupable,
-						internalType: c.internalType,
-						isChoice: c.isChoice,
-					}),
-				)
-			: undefined;
 
 	// The table's default order applies until the user sorts explicitly.
 	// Clicking a header then just toggles that field's direction — clicking a
 	// different field switches to it ascending — and resets to page 1.
 	function handleSort(field: string) {
 		setOffset(0);
-		setSort((prev) =>
-			prev && prev.field === field
-				? { field, dir: prev.dir === "asc" ? "desc" : "asc" }
-				: { field, dir: "asc" },
-		);
+		setSort((prev) => nextSort(prev, field));
 	}
 
 	// Runs the consumer's callback (if any), then — unless it called
@@ -704,9 +664,7 @@ function GlideBackedList(props: NowListTableProps) {
 		// A render-only column (e.g. an "actions" column with no backing table
 		// field) isn't known to the platform — drop it rather than PATCH a
 		// field name personalize_columns can't resolve.
-		const persistedFields = realFields
-			? fields.filter((field) => realFields.has(field))
-			: fields;
+		const persistedFields = persistableColumnFields(fields, realFields);
 		await saveListColumns({ table, view, fields: persistedFields, instance });
 		setPersonalizedFields(fields);
 		setColumnsDialogOpen(false);
@@ -758,20 +716,34 @@ function GlideBackedList(props: NowListTableProps) {
 	// usual and the stride is `pageSize`.
 	// Fall back to `groups?.length` (current page's group count) when the window
 	// hasn't been learned yet — that IS the window on the first page.
-	const groupsPerPage = grouped
-		? (groupWindow ?? groups?.length ?? 1)
-		: pageSize;
+	const {
+		pageStep,
+		count,
+		total: pagedTotal,
+	} = listPageStats({
+		pageSize,
+		recordCount: records.length,
+		total,
+		...(grouped
+			? {
+					grouped: {
+						groupsOnPage: groups?.length,
+						groupCount,
+						groupWindow,
+					},
+				}
+			: {}),
+	});
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset,
 				pageSize,
-				pageStep: groupsPerPage,
-				count: grouped ? (groups?.length ?? 0) : records.length,
-				total: grouped ? groupCount : total,
+				pageStep,
+				count,
+				total: pagedTotal,
 				pageSizeOptions,
 				grouped,
-				goToPage: (pageIndex) =>
-					setOffset(Math.max(0, pageIndex) * groupsPerPage),
+				goToPage: (pageIndex) => setOffset(Math.max(0, pageIndex) * pageStep),
 				onPageSize: (size) => {
 					setPageSize(size);
 					setOffset(0);
@@ -824,12 +796,7 @@ function DataList(props: NowListDataProps) {
 	// view (so grouping/paging see the filtered set).
 	const [filters, setFilters] = React.useState<ListFilters>({});
 	function handleFilterChange(field: string, filter: ListFilter | null) {
-		setFilters((prev) => {
-			const next = { ...prev };
-			if (filter === null) delete next[field];
-			else next[field] = filter;
-			return next;
-		});
+		setFilters((prev) => setListFilter(prev, field, filter));
 	}
 	const filtered = React.useMemo(
 		() =>
@@ -866,22 +833,6 @@ function ListSrStatus({ text }: { text: string }) {
 			{text}
 		</div>
 	);
-}
-
-/**
- * A count, deliberately not `emptyMessage` — that text is already on screen, and
- * repeating it here would put it in the accessibility tree twice. Empty for the
- * error state, whose visible element carries `role="alert"` and announces itself.
- */
-function listStatusText(
-	records: ListRecord[] | null,
-	total: number | undefined,
-): string {
-	if (records === null) return "Loading…";
-	if (records.length === 0) return "0 records";
-	return total != null
-		? `${records.length} of ${total} records`
-		: `${records.length} records`;
 }
 
 /* ─── presentation ─── */
@@ -926,46 +877,6 @@ type ListViewProps = NowListCommonProps & {
 	/** Open the "Edit columns" dialog (table mode only). Adds an "Edit columns" toolbar button. */
 	onEditColumns?: () => void;
 };
-
-/** A run of records sharing the same grouped-field value. */
-type RecordGroup = {
-	/** The raw field value — stable React key, even when the label is empty. */
-	key: string;
-	/** Header label: the field's display value (or "(empty)" when blank). */
-	label: React.ReactNode;
-	/** Total in the group. Server-side total when grouped server-side; else the
-	 *  count of loaded rows. */
-	count?: number;
-	records: ListRecord[];
-};
-
-const EMPTY_GROUP_LABEL = "(empty)";
-
-/**
- * Bucket records by a field's value, preserving first-seen order so groups
- * follow the active sort. Rows sharing a value are collected into one group
- * even when they aren't adjacent. The label is the field's display value.
- */
-function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
-	const groups: RecordGroup[] = [];
-	const byKey = new Map<string, RecordGroup>();
-	for (const record of records) {
-		const fv = record.fields[field];
-		const key = fv?.value ?? "";
-		let group = byKey.get(key);
-		if (!group) {
-			group = {
-				key,
-				label: (fv && (fv.displayValue || fv.value)) || EMPTY_GROUP_LABEL,
-				records: [],
-			};
-			byKey.set(key, group);
-			groups.push(group);
-		}
-		group.records.push(record);
-	}
-	return groups;
-}
 
 /**
  * Per-column header dropdown. Offers "Group by {label}", or "Ungroup by
@@ -1091,11 +1002,7 @@ function useChoiceFilterOptionsBatch(
 				if (cancelled) return;
 				const next: Record<string, ChoiceDataOption[] | null> = {};
 				for (const field of requestedFields) {
-					// The platform's "-- None --" placeholder represents a blank
-					// value — the unary `is empty` / `is not empty` operators already
-					// cover that, so only real values make the dropdown meaningful.
-					const real = (byField[field] ?? []).filter((c) => c.value !== "");
-					next[field] = real.length > 0 ? real : null;
+					next[field] = filterChoiceOptions(byField[field]);
 				}
 				setOptionsByField(next);
 			});
@@ -1452,7 +1359,9 @@ function ListView({
 	// The caption is arbitrary nodes, so the table takes its name by reference
 	// rather than as an `aria-label` string.
 	const captionId = React.useId();
-	const cols = columns?.length ? columns : inferColumns(records);
+	const cols = columns?.length
+		? columns
+		: inferColumnFields(records).map((field): NowListColumn => ({ field }));
 	const clickable = typeof onRowClick === "function";
 	const canSort = (col: NowListColumn) =>
 		!!onSort && col.sortable !== false && !!col.field;
@@ -2087,48 +1996,6 @@ const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
 	},
 );
 
-/**
- * Move every `field in moving` up (or down) past its nearest neighbor still
- * visible in `visibleFields` (the fields the search box hasn't hidden, in
- * their current relative order) — in one pass, so a contiguous moving block
- * travels together. Each swap physically relocates the moving field to sit
- * next to that neighbor in `fullOrder`, not just logically past it, so any
- * hidden fields in between shift out of the way instead of staying wedged
- * between the two.
- */
-function reorderVisible(
-	fullOrder: string[],
-	visibleFields: string[],
-	moving: ReadonlySet<string>,
-	direction: "up" | "down",
-): string[] {
-	const next = [...fullOrder];
-	const visible = [...visibleFields];
-
-	function moveNextTo(field: string, anchor: string, after: boolean) {
-		next.splice(next.indexOf(field), 1);
-		const anchorIndex = next.indexOf(anchor);
-		next.splice(after ? anchorIndex + 1 : anchorIndex, 0, field);
-	}
-
-	if (direction === "up") {
-		for (let i = 1; i < visible.length; i++) {
-			if (moving.has(visible[i]) && !moving.has(visible[i - 1])) {
-				moveNextTo(visible[i], visible[i - 1], false);
-				[visible[i - 1], visible[i]] = [visible[i], visible[i - 1]];
-			}
-		}
-	} else {
-		for (let i = visible.length - 2; i >= 0; i--) {
-			if (moving.has(visible[i]) && !moving.has(visible[i + 1])) {
-				moveNextTo(visible[i], visible[i + 1], true);
-				[visible[i], visible[i + 1]] = [visible[i + 1], visible[i]];
-			}
-		}
-	}
-	return next;
-}
-
 type EditColumnsDialogProps = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -2664,33 +2531,6 @@ function Pager({
 	);
 }
 
-/**
- * Page-number items with ellipsis gaps: all pages when ≤ 7, otherwise
- * first, last, the current page and its neighbours, with `gap` markers.
- * Indices are 0-based.
- *
- * Built with a plain loop rather than `Array.from({ length }, …)`: ServiceNow
- * classic UI pages load Prototype.js, whose non-spec `Array.from` ignores the
- * map function and would yield `[undefined, …]` (→ NaN page numbers).
- */
-function pageItems(current: number, totalPages: number): (number | "gap")[] {
-	if (totalPages <= 7) {
-		const all: (number | "gap")[] = [];
-		for (let i = 0; i < totalPages; i++) all.push(i);
-		return all;
-	}
-	const first = 0;
-	const last = totalPages - 1;
-	const lo = Math.max(first + 1, current - 1);
-	const hi = Math.min(last - 1, current + 1);
-	const items: (number | "gap")[] = [first];
-	if (lo > first + 1) items.push("gap");
-	for (let i = lo; i <= hi; i++) items.push(i);
-	if (hi < last - 1) items.push("gap");
-	items.push(last);
-	return items;
-}
-
 /* ─── helpers ─── */
 
 function cellContent(
@@ -2711,21 +2551,5 @@ function cellContent(
 	if (col.render) return col.render(record, list);
 	const typeRenderer = col.internalType && typeRenderers?.[col.internalType];
 	if (typeRenderer) return typeRenderer(record, col, list);
-	const fv = record.fields[col.field];
-	if (!fv) return "";
-	return col.raw ? fv.value : fv.displayValue || fv.value;
-}
-
-/** A string label for a column, for accessible names (falls back to the field). */
-function columnLabelText(col: NowListColumn): string {
-	return typeof col.label === "string" && col.label ? col.label : col.field;
-}
-
-/** Infer columns from the first row's fields when none were supplied (sys_id hidden). */
-function inferColumns(records: ListRecord[]): NowListColumn[] {
-	const first = records[0];
-	if (!first) return [];
-	return Object.keys(first.fields)
-		.filter((field) => field !== "sys_id")
-		.map((field) => ({ field }));
+	return cellText(record, col.field, col.raw);
 }

@@ -19,21 +19,15 @@
  */
 
 import {
+	createFormLoader,
+	type FormLoaderState,
 	type LoadGlideFormOptions,
-	type LoadGlideFormResult,
 	loadGlideForm,
 } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
-export type UseGlideFormState = {
-	/**
-	 * The loaded record. `null` until the first load succeeds, and again while a
-	 * new `table`, `sysId` or option loads.
-	 */
-	form: LoadGlideFormResult | null;
-	/** The last load or reload failure's message. */
-	error: string | null;
+export type UseGlideFormState = FormLoaderState & {
 	/**
 	 * Re-fetch the record and replace `form` in place. The current `form` stays
 	 * visible meanwhile. Never rejects: a failure sets `error`.
@@ -47,65 +41,26 @@ export function useGlideForm(
 	options?: LoadGlideFormOptions,
 ): UseGlideFormState {
 	const instance = useInstanceOptions();
-	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
-	// Stabilize options-by-content so a new object literal from the caller
-	// doesn't refire the effect unless the values actually changed.
-	const view = options?.view;
-	const query = options?.query;
-	const parentTable = options?.parentTable;
-	const parentRecordSysId = options?.parentRecordSysId;
-	const expandGlideVars = options?.expandGlideVars;
-	const skipRelatedListEval = options?.skipRelatedListEval;
-
-	const stableOptions = useMemo<LoadGlideFormOptions>(
-		() => ({
-			view,
-			query,
-			parentTable,
-			parentRecordSysId,
-			expandGlideVars,
-			skipRelatedListEval,
-		}),
-		[
-			view,
-			query,
-			parentTable,
-			parentRecordSysId,
-			expandGlideVars,
-			skipRelatedListEval,
-		],
-	);
-
+	// The SDK's loader compares options by value, so a new object literal from
+	// the caller doesn't reload unless the values actually changed.
+	const [loader] = useState(createFormLoader);
+	// The provider's instance wins, as it always has for this hook.
+	const { instance: _instance, ...loadOptions } = options ?? {};
 	useEffect(() => {
-		let cancelled = false;
-		setForm(null);
-		setError(null);
-		loadGlideForm(table, sysId ?? undefined, { ...stableOptions, instance })
-			.then((f) => {
-				if (!cancelled) setForm(f);
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [table, sysId, stableOptions, instance]);
+		loader.setInputs({
+			table,
+			sysId,
+			options: loadOptions,
+			instance,
+			load: loadGlideForm,
+		});
+	});
+	useEffect(() => () => loader.dispose(), [loader]);
 
-	const reload = useCallback(async () => {
-		try {
-			const f = await loadGlideForm(table, sysId ?? undefined, {
-				...stableOptions,
-				instance,
-			});
-			setForm(f);
-			setError(null);
-		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : String(e));
-		}
-	}, [table, sysId, stableOptions, instance]);
-
-	return { form, error, reload };
+	const state = useSyncExternalStore(
+		loader.subscribe,
+		loader.getState,
+		loader.getState,
+	);
+	return { ...state, reload: loader.reload };
 }

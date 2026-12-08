@@ -1,9 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@servicenow/ui-sdk", () => ({
-	fetchFormActions: vi.fn(),
-}));
+vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/ui-sdk")>();
+	return { ...actual, fetchFormActions: vi.fn() };
+});
 
 import { fetchFormActions } from "@servicenow/ui-sdk";
 import { useGlideActions } from "./useGlideActions";

@@ -12,8 +12,12 @@
  * conditions re-evaluate against the latest record state.
  */
 
-import { type FormActionsResult, fetchFormActions } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useState } from "react";
+import {
+	createFormActionsLoader,
+	type FormActionsLoaderState,
+	fetchFormActions,
+} from "@servicenow/ui-sdk";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideActionsOptions = {
@@ -30,16 +34,7 @@ export type UseGlideActionsOptions = {
 	enabled?: boolean;
 };
 
-export type UseGlideActionsState = {
-	/**
-	 * The action set. `null` until the first successful response and while
-	 * `enabled` is false. Kept during a refetch.
-	 */
-	actions: FormActionsResult | null;
-	/** True while a fetch is in flight. */
-	loading: boolean;
-	/** The last fetch failure's message. */
-	error: string | null;
+export type UseGlideActionsState = FormActionsLoaderState & {
 	/** Re-fetch. Never rejects: a failure sets `error`. */
 	reload: () => Promise<void>;
 };
@@ -51,63 +46,25 @@ export function useGlideActions(
 ): UseGlideActionsState {
 	const { view, query, encodedRecord, enabled = true } = options ?? {};
 	const instance = useInstanceOptions();
-	const [actions, setActions] = useState<FormActionsResult | null>(null);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
-	const load = useCallback(async () => {
-		if (!enabled) {
-			setActions(null);
-			return;
-		}
-		setLoading(true);
-		setError(null);
-		try {
-			const result = await fetchFormActions({
-				table,
-				sysId: sysId ?? undefined,
-				view,
-				query,
-				encodedRecord,
-				instance,
-			});
-			setActions(result);
-		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : String(e));
-		} finally {
-			setLoading(false);
-		}
-	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
-
+	const [loader] = useState(createFormActionsLoader);
 	useEffect(() => {
-		let cancelled = false;
-		if (!enabled) {
-			setActions(null);
-			return;
-		}
-		setLoading(true);
-		setError(null);
-		fetchFormActions({
+		loader.setInputs({
 			table,
-			sysId: sysId ?? undefined,
+			sysId,
 			view,
 			query,
 			encodedRecord,
+			enabled,
 			instance,
-		})
-			.then((result) => {
-				if (!cancelled) setActions(result);
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
+			fetch: fetchFormActions,
+		});
+	});
+	useEffect(() => () => loader.dispose(), [loader]);
 
-	return { actions, loading, error, reload: load };
+	const state = useSyncExternalStore(
+		loader.subscribe,
+		loader.getState,
+		loader.getState,
+	);
+	return { ...state, reload: loader.reload };
 }

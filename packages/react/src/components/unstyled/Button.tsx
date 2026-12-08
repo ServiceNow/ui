@@ -1,16 +1,14 @@
+import type { ActionVariant } from "@servicenow/ui-sdk";
 import React from "react";
 import { cx } from "../../lib/cx";
 
 /**
  * Visual emphasis of a button. One `primary` per view; `negative` for
  * destructive actions; `bare` for chrome that shouldn't compete with content.
+ * The SDK's `ActionVariant`, so a form action's `variant` is always a valid
+ * button variant.
  */
-export type ButtonVariant =
-	| "primary"
-	| "secondary"
-	| "tertiary"
-	| "negative"
-	| "bare";
+export type ButtonVariant = ActionVariant;
 
 /** Button height/padding scale. */
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";

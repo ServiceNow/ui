@@ -4,6 +4,8 @@ import {
 	isInvalid,
 	isReadOnly,
 	labelOf,
+	schemaValueOf,
+	valueString,
 } from "@servicenow/ui-sdk";
 import { useContext } from "react";
 import {
@@ -23,7 +25,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	// has no provider, which correctly leaves the dependent-choices hook inert.
 	const formCtx = useContext(FormContext);
 	const hint = hintOf(ctx);
-	const currentValue = ctx.value == null ? "" : String(ctx.value);
+	const currentValue = valueString(ctx.value);
 	// Dependent choice fields refresh their options when the controlling field
 	// changes; for a plain choice field this returns the schema's static set.
 	const { options } = useDependentChoices({
@@ -74,7 +76,7 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				<RadioGroup
 					name={ctx.name}
 					value={currentValue}
-					onValueChange={(v) => ctx.setValue(v)}
+					onValueChange={(v) => ctx.setValue(schemaValueOf(ctx.schema, v))}
 					required={ctx.required || undefined}
 					aria-required={showRequired || undefined}
 					aria-invalid={isInvalid(ctx) || undefined}

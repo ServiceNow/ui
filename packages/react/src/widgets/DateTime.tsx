@@ -1,4 +1,9 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import {
+	isDisabled,
+	isReadOnly,
+	placeholderOf,
+	toDateTimeLocal,
+} from "@servicenow/ui-sdk";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
@@ -6,8 +11,7 @@ import type { ReactWidget } from "../widget-types";
 export const datetimeWidget: ReactWidget = (ctx) => {
 	// Native <input type="datetime-local"> wants "YYYY-MM-DDTHH:MM[:SS]".
 	// If a Glide-shaped "YYYY-MM-DD HH:MM:SS" slips through, normalize the space.
-	const raw = (ctx.value as string | undefined) ?? "";
-	const display = raw.replace(" ", "T");
+	const display = toDateTimeLocal(ctx.value);
 
 	return (
 		<FieldWrapper ctx={ctx}>

@@ -4,6 +4,7 @@ import {
 	isInvalid,
 	isReadOnly,
 	labelOf,
+	toBoolean,
 } from "@servicenow/ui-sdk";
 import { Checkbox } from "../components/unstyled/Checkbox";
 import {
@@ -18,7 +19,7 @@ export const booleanWidget: ReactWidget = (ctx) => {
 
 function BooleanWidget({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	const hint = hintOf(ctx);
-	const checked = ctx.value === true || ctx.value === "true";
+	const checked = toBoolean(ctx.value);
 	const readOnly = isReadOnly(ctx);
 	const disabled = isDisabled(ctx);
 	const showRequired = !!ctx.required && !readOnly && !disabled;

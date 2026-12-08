@@ -11,13 +11,14 @@
  */
 
 import {
+	createReferenceLookup,
 	getReferenceQueryParams,
 	lookupReferences,
-	type ReferenceOption,
+	type ReferenceLookupState,
 	serializeReferenceChanges,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseReferenceLookupOptions = {
@@ -40,17 +41,9 @@ export type UseReferenceLookupOptions = {
 	limit?: number;
 };
 
-export type UseReferenceLookupResult = {
-	/** The current query text. */
-	search: string;
+export type UseReferenceLookupResult = ReferenceLookupState & {
 	/** Set the query. A blank value clears `options` without a request. */
 	setSearch: (value: string) => void;
-	/** Matches from the latest settled request. */
-	options: ReferenceOption[];
-	/** True from a non-blank `setSearch` until the latest request settles. */
-	loading: boolean;
-	/** The latest request's error message, or `null`. */
-	error: string | null;
 };
 
 export function useReferenceLookup({
@@ -63,71 +56,37 @@ export function useReferenceLookup({
 	limit,
 }: UseReferenceLookupOptions): UseReferenceLookupResult {
 	const instance = useInstanceOptions();
-	const [search, setSearch] = useState("");
-	const [options, setOptions] = useState<ReferenceOption[]>([]);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
-
 	const params = useMemo(() => getReferenceQueryParams(schema), [schema]);
-	// Serialize the live form values once per change; a stable string also lets
-	// it drive the effect's deps so editing a dependency refetches matches.
+	// Serialized once per change; the controller compares it by value, so
+	// editing a dependency refetches matches and nothing else does.
 	const serializedChanges = useMemo(
 		() => serializeReferenceChanges(formData),
 		[formData],
 	);
-	// Bumped on every request so a slow earlier response can't overwrite a
-	// newer one (last-write-wins by request id).
-	const reqId = useRef(0);
-
-	useEffect(() => {
-		const chars = search.trim();
-		if (!table || chars === "") {
-			setOptions([]);
-			setLoading(false);
-			setError(null);
-			return;
-		}
-
-		const id = ++reqId.current;
-		setLoading(true);
-		const timer = setTimeout(() => {
-			lookupReferences({
-				table,
-				field,
-				sysId,
-				chars,
-				limit,
-				params,
-				serializedChanges,
-				instance,
-			})
-				.then((opts) => {
-					if (id !== reqId.current) return;
-					setOptions(opts);
-					setError(null);
-				})
-				.catch((e: unknown) => {
-					if (id !== reqId.current) return;
-					setOptions([]);
-					setError(e instanceof Error ? e.message : String(e));
-				})
-				.finally(() => {
-					if (id === reqId.current) setLoading(false);
-				});
-		}, debounceMs);
-
-		return () => clearTimeout(timer);
-	}, [
-		search,
+	const inputs = {
 		table,
 		field,
 		sysId,
-		limit,
 		params,
 		serializedChanges,
+		limit,
 		debounceMs,
 		instance,
-	]);
+		lookup: lookupReferences,
+	};
 
-	return { search, setSearch, options, loading, error };
+	// The debounce / last-write-wins machinery is the SDK's; this binds it.
+	const [lookup] = useState(() => createReferenceLookup(inputs));
+	// Every commit: the controller ignores an equal set of inputs.
+	useEffect(() => {
+		lookup.setInputs(inputs);
+	});
+	useEffect(() => () => lookup.dispose(), [lookup]);
+
+	const state = useSyncExternalStore(
+		lookup.subscribe,
+		lookup.getState,
+		lookup.getState,
+	);
+	return { ...state, setSearch: lookup.setSearch };
 }

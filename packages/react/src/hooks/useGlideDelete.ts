@@ -19,17 +19,16 @@
  */
 
 import {
+	createRecordDeleter,
+	type DeleteStatus,
 	deleteRecord,
 	type GlideWriteError,
-	readSessionMessages,
-	toGlideWriteError,
 	type ValidationFormMessage,
 } from "@servicenow/ui-sdk";
-import { useCallback, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
-/** `"error"` lasts until the next `remove`. */
-export type DeleteStatus = "idle" | "deleting" | "error";
+export type { DeleteStatus };
 
 export type UseGlideDeleteResult = {
 	/**
@@ -50,22 +49,15 @@ export function useGlideDelete(
 	sysId: string,
 ): UseGlideDeleteResult {
 	const instance = useInstanceOptions();
-	const [status, setStatus] = useState<DeleteStatus>("idle");
-	const [error, setError] = useState<GlideWriteError | null>(null);
+	const inputs = { table, sysId, instance, remove: deleteRecord };
+	const [deleter] = useState(() => createRecordDeleter(inputs));
+	// Notifies nobody, so it's safe during render; `remove` stays stable.
+	deleter.setInputs(inputs);
 
-	const remove = useCallback(async () => {
-		setStatus("deleting");
-		setError(null);
-		try {
-			const body = await deleteRecord({ table, sysId, instance });
-			setStatus("idle");
-			return readSessionMessages(body);
-		} catch (e: unknown) {
-			setStatus("error");
-			setError(toGlideWriteError(e));
-			throw e;
-		}
-	}, [table, sysId, instance]);
-
-	return { remove, status, error };
+	const { status, error } = useSyncExternalStore(
+		deleter.subscribe,
+		deleter.getState,
+		deleter.getState,
+	);
+	return { remove: deleter.remove, status, error };
 }

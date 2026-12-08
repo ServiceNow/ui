@@ -39,40 +39,17 @@
  */
 
 import {
-	type FieldWriteError,
+	createRecordSubmitter,
 	type GlideWriteError,
 	type SaveRecordOptions,
+	type SubmitResult,
+	type SubmitStatus,
 	saveRecord,
-	toGlideWriteError,
-	type ValidationFormMessage,
 } from "@servicenow/ui-sdk";
-import { useCallback, useRef, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
-/** `"error"` lasts until the next `submit`. */
-export type SubmitStatus = "idle" | "saving" | "error";
-
-/** Result of a save. */
-export type SubmitResult = {
-	/** The new record's sys_id, on insert. Absent on update. */
-	sysId?: string;
-	/** `'partial'` when the server didn't keep every submitted value. */
-	status: "success" | "partial";
-	/**
-	 * Per-field reasons, keyed by field name, ready to merge into a form's
-	 * inline errors.
-	 */
-	fieldErrors: Record<string, string[]>;
-	/** The same reasons with their full detail (submitted vs. stored value). */
-	fieldWriteErrors: FieldWriteError[];
-	/** Stored values for the fields the server changed. */
-	serverValues: Record<string, string>;
-	/**
-	 * What the rules that ran said, via `gs.addInfoMessage`. Not a failure
-	 * signal: a rule may narrate a save it allowed.
-	 */
-	serverMessages: ValidationFormMessage[];
-};
+export type { SubmitResult, SubmitStatus };
 
 export type UseGlideSubmitResult = {
 	/**
@@ -94,56 +71,27 @@ export function useGlideSubmit(
 	options: SaveRecordOptions = {},
 ): UseGlideSubmitResult {
 	const instance = useInstanceOptions();
-	const [status, setStatus] = useState<SubmitStatus>("idle");
-	const [error, setError] = useState<GlideWriteError | null>(null);
+	const inputs = {
+		table,
+		sysId,
+		instance,
+		ignoreFields: options.ignoreFields,
+		baseline: options.baseline,
+		save: saveRecord,
+	};
+	const [submitter] = useState(() => createRecordSubmitter(inputs));
+	// Callers derive `ignoreFields` and `baseline` from a schema and a loaded
+	// record, so they hand over fresh objects every render. Handing them to the
+	// submitter during render (it notifies nobody) keeps `submit` stable, and
+	// is a deliberate choice over syncing in an effect: a `submit` fired in the
+	// same commit as a fresh `baseline` would otherwise read the previous
+	// render's inputs and compare against a stale record.
+	submitter.setInputs(inputs);
 
-	// Callers derive these from a schema and a loaded record, so they hand over
-	// fresh objects every render. Read them through a ref so `submit` keeps a
-	// stable identity instead of invalidating every consumer that depends on it.
-	//
-	// Assigning during render is a deliberate choice over syncing in an effect,
-	// not an oversight: a `submit` fired in the same commit as a fresh `baseline`
-	// would otherwise read the previous render's options and compare against a
-	// stale record. Nothing here depends on the assignment surviving a discarded
-	// render, so a re-run just writes the same value again.
-	const optionsRef = useRef(options);
-	optionsRef.current = options;
-
-	const submit = useCallback(
-		async (data: Record<string, unknown>): Promise<SubmitResult> => {
-			setStatus("saving");
-			setError(null);
-			try {
-				const { ignoreFields = [], baseline } = optionsRef.current;
-				const result = await saveRecord(table, sysId, data, {
-					ignoreFields,
-					...(baseline ? { baseline } : {}),
-					instance,
-				});
-				const fieldErrors: Record<string, string[]> = {};
-				for (const fe of result.fieldErrors) {
-					fieldErrors[fe.field] = [
-						...(fieldErrors[fe.field] ?? []),
-						fe.message,
-					];
-				}
-				setStatus("idle");
-				return {
-					...(result.sysId ? { sysId: result.sysId } : {}),
-					status: result.status,
-					fieldErrors,
-					fieldWriteErrors: result.fieldErrors,
-					serverValues: result.serverValues,
-					serverMessages: result.serverMessages,
-				};
-			} catch (e: unknown) {
-				setStatus("error");
-				setError(toGlideWriteError(e));
-				throw e;
-			}
-		},
-		[table, sysId, instance],
+	const { status, error } = useSyncExternalStore(
+		submitter.subscribe,
+		submitter.getState,
+		submitter.getState,
 	);
-
-	return { submit, status, error };
+	return { submit: submitter.submit, status, error };
 }

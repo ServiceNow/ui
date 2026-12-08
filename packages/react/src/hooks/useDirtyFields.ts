@@ -17,8 +17,8 @@
  * such choke point (data driven from outside the form).
  */
 
-import { useCallback, useMemo, useRef, useState } from "react";
-import { fieldsEqual } from "./useDirtyCheck";
+import { createDirtyTracker } from "@servicenow/ui-sdk";
+import { useMemo, useState, useSyncExternalStore } from "react";
 
 export type DirtyFields = {
 	/** Whether any field differs from the baseline. */
@@ -41,46 +41,23 @@ export type DirtyFields = {
 export function useDirtyFields(
 	initialBaseline: Record<string, unknown> = {},
 ): DirtyFields {
-	// A ref rather than state: the baseline is only ever read while folding in a
-	// change, so it doesn't need to drive a render of its own — and it keeps
-	// `markChanged`/`rebase` identity-stable, so callers can depend on them from
-	// an effect without re-running it every time the dirty set changes.
-	const baseline = useRef(initialBaseline);
-	const [dirtySet, setDirtySet] = useState<Record<string, true>>({});
-
-	const markChanged = useCallback((changes: Record<string, unknown>) => {
-		setDirtySet((prev) => {
-			let next: Record<string, true> | null = null;
-			for (const [name, value] of Object.entries(changes)) {
-				const dirty = !fieldsEqual(baseline.current[name], value);
-				// Already tracked the right way round — typing further into a field
-				// that's been dirty since the first keystroke lands here, and
-				// returning `prev` unchanged keeps it from re-rendering consumers.
-				if (dirty === name in prev) continue;
-				next ??= { ...prev };
-				if (dirty) next[name] = true;
-				else delete next[name];
-			}
-			return next ?? prev;
-		});
-	}, []);
-
-	const rebase = useCallback((values: Record<string, unknown>) => {
-		baseline.current = values;
-		// Guarded so a rebase that changes nothing (the common case — a reload of
-		// an untouched record) doesn't hand consumers a fresh empty object.
-		setDirtySet((prev) => (Object.keys(prev).length > 0 ? {} : prev));
-	}, []);
-
-	const dirtyFields = useMemo(() => Object.keys(dirtySet), [dirtySet]);
+	// The SDK's tracker keeps the baseline outside React state: it's only read
+	// while folding in a change, and keeping it there leaves `markChanged` /
+	// `rebase` identity-stable, so callers can depend on them from an effect.
+	const [tracker] = useState(() => createDirtyTracker(initialBaseline));
+	const { isDirty, dirtyFields } = useSyncExternalStore(
+		tracker.subscribe,
+		tracker.getState,
+		tracker.getState,
+	);
 
 	return useMemo(
 		() => ({
-			isDirty: dirtyFields.length > 0,
+			isDirty,
 			dirtyFields,
-			markChanged,
-			rebase,
+			markChanged: tracker.markChanged,
+			rebase: tracker.rebase,
 		}),
-		[dirtyFields, markChanged, rebase],
+		[isDirty, dirtyFields, tracker],
 	);
 }
