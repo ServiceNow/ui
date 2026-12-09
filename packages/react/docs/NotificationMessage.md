@@ -79,6 +79,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER children="Your changes were saved." attrs="heading:text=Saved" omit="autoDismiss dismissLabel" width="24rem" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NotificationMessage.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/NotificationMessage.props.generated.md -->
 ### `NotificationMessage`

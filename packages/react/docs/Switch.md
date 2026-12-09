@@ -40,6 +40,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER attrs="label:text='Email notifications' disabled:boolean defaultChecked:boolean" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Switch.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Switch.props.generated.md -->
 Also accepts every prop of the Radix `Switch.Root` primitive (from `@radix-ui/react-switch`).

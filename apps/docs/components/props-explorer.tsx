@@ -1,0 +1,397 @@
+"use client";
+
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import * as Icons from "@servicenow/ui-react/icons";
+import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock";
+import { type ComponentType, type ReactNode, useId, useState } from "react";
+import { ToolbarSelect } from "./playground/toolbar-select";
+import { PreviewFrame } from "./preview-frame";
+
+type Value = string | number | boolean | undefined;
+
+/**
+ * One control, as written by `scripts/sync-docs.mjs`: the component's own
+ * props come from `<Component>.controls.generated.json`, the rest from the
+ * page's `<!-- PROPS-EXPLORER … -->` marker. `default` is the component's own
+ * default, left out of the snippet; `initial` is a starting value the page
+ * chose, which the snippet shows.
+ */
+export type ExplorerControl = { name: string; initial?: Value } & (
+	| {
+			control: "select";
+			options: string[] | number[];
+			default?: string | number;
+	  }
+	| { control: "boolean"; default?: boolean }
+	| { control: "text"; default?: string }
+	| { control: "number"; default?: number }
+	| { control: "node" }
+);
+
+export type ExplorerSpec = {
+	component: string;
+	importPath: string;
+	/** The starting label, edited with the `children` text field. */
+	children?: string;
+	/** A box around the component, for one that fills its container. */
+	frame?: { width?: string; height?: string };
+	props: ExplorerControl[];
+};
+
+type Values = Record<string, Value>;
+
+const ICON_NAMES = Object.keys(Icons)
+	.filter((name) => name.endsWith("Icon"))
+	.sort();
+
+/** A `node` prop gets the icon search only when its name says it's an icon. */
+const isIconProp = (c: ExplorerControl) =>
+	c.control === "node" && /Icon$/.test(c.name);
+
+function initialValues(spec: ExplorerSpec): Values {
+	const values: Values = { children: spec.children ?? "" };
+	for (const c of spec.props) {
+		if (c.control === "node") values[c.name] = "";
+		else
+			values[c.name] =
+				c.initial ?? c.default ?? (c.control === "boolean" ? false : "");
+	}
+	return values;
+}
+
+function iconElement(name: unknown): ReactNode {
+	if (typeof name !== "string" || !ICON_NAMES.includes(name)) return undefined;
+	const Icon = (Icons as unknown as Record<string, ComponentType>)[name];
+	return <Icon />;
+}
+
+/** Props to render with: defaults dropped, icons resolved, empty text left out. */
+function renderProps(spec: ExplorerSpec, values: Values) {
+	const props: Record<string, unknown> = {};
+	for (const c of spec.props) {
+		const value = values[c.name];
+		if (c.control === "node") {
+			const icon = iconElement(value);
+			if (icon) props[c.name] = icon;
+		} else if (value !== "" && value !== undefined) {
+			props[c.name] = value;
+		}
+	}
+	return props;
+}
+
+/** The JSX a reader would write for the current values. */
+function snippetOf(spec: ExplorerSpec, values: Values): string {
+	const attrs: string[] = [];
+	const icons = new Set<string>();
+	for (const c of spec.props) {
+		const value = values[c.name];
+		if (c.control === "node") {
+			if (typeof value === "string" && ICON_NAMES.includes(value)) {
+				icons.add(value);
+				attrs.push(`${c.name}={<${value} />}`);
+			}
+			continue;
+		}
+		if (value === "" || value === undefined) continue;
+		if ("default" in c && value === c.default) continue;
+		if (value === true) attrs.push(c.name);
+		else if (typeof value === "string")
+			attrs.push(`${c.name}=${JSON.stringify(value)}`);
+		else attrs.push(`${c.name}={${value}}`);
+	}
+
+	const children = String(values.children ?? "");
+	const text = /[{}<>]/.test(children)
+		? `{${JSON.stringify(children)}}`
+		: children;
+	const open = [spec.component, ...attrs].join(" ");
+	const oneLine = children
+		? `<${open}>${text}</${spec.component}>`
+		: `<${open} />`;
+	// Props one per line once there are several, or the line gets long.
+	const jsx =
+		attrs.length <= 2 && oneLine.length <= 72
+			? oneLine
+			: attrs.length === 0
+				? `<${spec.component}>\n\t${text}\n</${spec.component}>`
+				: [
+						`<${spec.component}`,
+						...attrs.map((a) => `\t${a}`),
+						children ? `>\n\t${text}\n</${spec.component}>` : "/>",
+					].join("\n");
+
+	const imports = [
+		`import { ${spec.component} } from "${spec.importPath}";`,
+		...(icons.size
+			? [
+					`import { ${[...icons].sort().join(", ")} } from "@servicenow/ui-react/icons";`,
+				]
+			: []),
+	];
+	return `${imports.join("\n")}\n\n${jsx}`;
+}
+
+const FIELD =
+	"h-8 rounded-lg border bg-fd-secondary/50 px-2.5 text-sm text-fd-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring";
+
+export function TextControl({
+	label,
+	value,
+	onChange,
+	placeholder,
+	className = "w-36",
+}: {
+	label: string;
+	value: string;
+	onChange: (value: string) => void;
+	placeholder?: string;
+	className?: string;
+}) {
+	const id = useId();
+	return (
+		<div className="flex items-center gap-2">
+			<label htmlFor={id} className="text-sm text-fd-muted-foreground">
+				{label}
+			</label>
+			<input
+				id={id}
+				type="text"
+				value={value}
+				onChange={(event) => onChange(event.target.value)}
+				placeholder={placeholder}
+				className={`${FIELD} ${className}`}
+			/>
+		</div>
+	);
+}
+
+export function NumberControl({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: number | undefined;
+	onChange: (value: number | undefined) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="flex items-center gap-2">
+			<label htmlFor={id} className="text-sm text-fd-muted-foreground">
+				{label}
+			</label>
+			<input
+				id={id}
+				type="number"
+				value={value ?? ""}
+				onChange={(event) =>
+					onChange(
+						event.target.value === "" ? undefined : event.target.valueAsNumber,
+					)
+				}
+				className={`${FIELD} w-24`}
+			/>
+		</div>
+	);
+}
+
+export function BooleanControl({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: boolean;
+	onChange: (value: boolean) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="flex h-8 items-center gap-2">
+			<input
+				id={id}
+				type="checkbox"
+				checked={value}
+				onChange={(event) => onChange(event.target.checked)}
+				className="size-4 accent-fd-primary"
+			/>
+			<label htmlFor={id} className="text-sm text-fd-muted-foreground">
+				{label}
+			</label>
+		</div>
+	);
+}
+
+/** Searches every icon in `@servicenow/ui-react/icons`; empty means none. */
+function IconControl({
+	label,
+	value,
+	onChange,
+}: {
+	label: string;
+	value: string;
+	onChange: (value: string) => void;
+}) {
+	const id = useId();
+	return (
+		<Autocomplete.Root
+			items={ICON_NAMES}
+			value={value}
+			onValueChange={onChange}
+			limit={50}
+		>
+			<div className="flex items-center gap-2">
+				<label htmlFor={id} className="text-sm text-fd-muted-foreground">
+					{label}
+				</label>
+				<Autocomplete.Input
+					id={id}
+					placeholder="None"
+					className={`${FIELD} w-44`}
+				/>
+			</div>
+			<Autocomplete.Portal>
+				<Autocomplete.Positioner className="z-50 outline-none" sideOffset={6}>
+					<Autocomplete.Popup className="max-h-[min(var(--available-height),20rem)] w-[var(--anchor-width)] overflow-y-auto rounded-xl border bg-fd-popover p-1 text-sm text-fd-popover-foreground shadow-lg outline-none">
+						<Autocomplete.Empty className="px-2 py-1.5 text-fd-muted-foreground empty:hidden">
+							No matching icon.
+						</Autocomplete.Empty>
+						<Autocomplete.List>
+							{(name: string) => (
+								<Autocomplete.Item
+									key={name}
+									value={name}
+									className="flex cursor-default items-center gap-2 rounded-lg p-1.5 ps-2 outline-none select-none data-[highlighted]:bg-fd-accent data-[highlighted]:text-fd-accent-foreground"
+								>
+									<span aria-hidden="true">{iconElement(name)}</span>
+									{name}
+								</Autocomplete.Item>
+							)}
+						</Autocomplete.List>
+					</Autocomplete.Popup>
+				</Autocomplete.Positioner>
+			</Autocomplete.Portal>
+		</Autocomplete.Root>
+	);
+}
+
+/**
+ * A live preview with one control per simple prop, and the JSX for the
+ * current values. `component` is the component the spec describes.
+ */
+export function PropsExplorer({
+	spec,
+	component,
+}: {
+	spec: ExplorerSpec;
+	// `never` accepts any component, required props included; the spec says
+	// which props it gets.
+	component: ComponentType<never>;
+}) {
+	const Rendered = component as ComponentType<Record<string, unknown>>;
+	const [values, setValues] = useState(() => initialValues(spec));
+	const set = (name: string) => (value: Value) =>
+		setValues((current) => ({ ...current, [name]: value }));
+
+	const controls = spec.props.filter(
+		(c) => c.control !== "node" || isIconProp(c),
+	);
+	const children = String(values.children ?? "");
+
+	return (
+		<div className="not-prose my-6 overflow-hidden rounded-xl border">
+			<PreviewFrame>
+				<div className="flex items-center justify-center" style={spec.frame}>
+					{/* Remounted on every change, so `defaultChecked` and other
+					    uncontrolled starting values take effect. */}
+					<Rendered
+						key={JSON.stringify(values)}
+						{...renderProps({ ...spec, props: controls }, values)}
+					>
+						{children || undefined}
+					</Rendered>
+				</div>
+			</PreviewFrame>
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t bg-fd-card p-4">
+				{spec.children !== undefined && (
+					<TextControl
+						label="children"
+						value={children}
+						onChange={set("children")}
+					/>
+				)}
+				{controls.map((c) => {
+					const value = values[c.name];
+					switch (c.control) {
+						case "select":
+							return (
+								<ToolbarSelect
+									key={c.name}
+									label={c.name}
+									value={String(value)}
+									// Number options round-trip through their string label.
+									onChange={(next) =>
+										set(c.name)(
+											(c.options as (string | number)[]).find(
+												(o) => String(o) === next,
+											),
+										)
+									}
+									groups={[
+										{
+											options: c.options.map((o) => ({
+												value: String(o),
+												label: String(o),
+											})),
+										},
+									]}
+								/>
+							);
+						case "boolean":
+							return (
+								<BooleanControl
+									key={c.name}
+									label={c.name}
+									value={value === true}
+									onChange={set(c.name)}
+								/>
+							);
+						case "number":
+							return (
+								<NumberControl
+									key={c.name}
+									label={c.name}
+									value={typeof value === "number" ? value : undefined}
+									onChange={set(c.name)}
+								/>
+							);
+						case "text":
+							return (
+								<TextControl
+									key={c.name}
+									label={c.name}
+									value={String(value ?? "")}
+									onChange={set(c.name)}
+								/>
+							);
+						default:
+							return (
+								<IconControl
+									key={c.name}
+									label={c.name}
+									value={String(value ?? "")}
+									onChange={set(c.name)}
+								/>
+							);
+					}
+				})}
+			</div>
+			<div className="border-t [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0">
+				<DynamicCodeBlock
+					lang="tsx"
+					code={snippetOf({ ...spec, props: controls }, values)}
+				/>
+			</div>
+		</div>
+	);
+}

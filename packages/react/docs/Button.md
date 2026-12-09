@@ -22,50 +22,44 @@ For navigation, use an `<a>`. Users expect a link to respond to Enter and a butt
 <!-- The below code snippet is automatically added from ../examples/Button.example.tsx -->
 ```tsx
 import { Button } from "@servicenow/ui-react/Button";
-import { DownloadIcon, PlusIcon, TrashIcon } from "@servicenow/ui-react/icons";
+import {
+	DownloadIcon,
+	GearIcon,
+	PlusIcon,
+	TrashIcon,
+} from "@servicenow/ui-react/icons";
 
 export default function Example() {
 	return (
 		<div style={{ display: "grid", gap: 16 }}>
-			<div
-				style={{
-					display: "flex",
-					flexWrap: "wrap",
-					gap: 8,
-					alignItems: "center",
-				}}
-			>
-				<Button onClick={() => console.log("saved")}>Save</Button>
-				<Button variant="secondary">Cancel</Button>
-				<Button variant="tertiary" startIcon={<PlusIcon />}>
-					Add note
-				</Button>
-				<Button variant="negative" startIcon={<TrashIcon />}>
-					Delete
-				</Button>
-				<Button variant="bare" size="sm">
-					Skip
-				</Button>
-				<Button variant="bare" iconOnly aria-label="Delete attachment">
-					<TrashIcon />
-				</Button>
-				<Button disabled>Unavailable</Button>
+			{/* Variants. */}
+			<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+				<Button>Primary</Button>
+				<Button variant="secondary">Secondary</Button>
+				<Button variant="tertiary">Tertiary</Button>
+				<Button variant="negative">Negative</Button>
+				<Button variant="bare">Bare</Button>
+				<Button disabled>Disabled</Button>
 			</div>
 
-			{/* Sizes, and an icon after the label. */}
-			<div
-				style={{
-					display: "flex",
-					flexWrap: "wrap",
-					gap: 8,
-					alignItems: "center",
-				}}
-			>
+			{/* Sizes. */}
+			<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
 				<Button size="sm">Small</Button>
 				<Button size="md">Medium</Button>
 				<Button size="lg">Large</Button>
+			</div>
+
+			{/* Icons before or after the label, and an icon-only button. */}
+			<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+				<Button startIcon={<PlusIcon />}>Create item</Button>
 				<Button variant="secondary" endIcon={<DownloadIcon />}>
 					Export
+				</Button>
+				<Button variant="bare" iconOnly aria-label="Settings">
+					<GearIcon />
+				</Button>
+				<Button variant="negative" startIcon={<TrashIcon />}>
+					Delete
 				</Button>
 			</div>
 		</div>
@@ -75,6 +69,8 @@ export default function Example() {
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Props
+
+<!-- PROPS-EXPLORER children="Save" attrs="disabled:boolean type:button|submit|reset aria-label:text" -->
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Button.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Button.props.generated.md -->

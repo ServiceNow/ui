@@ -51,6 +51,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER attrs="label:text='Accept the terms' disabled:boolean defaultChecked:boolean" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Checkbox.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Checkbox.props.generated.md -->
 Also accepts every prop of the Radix `Checkbox.Root` primitive (from `@radix-ui/react-checkbox`).

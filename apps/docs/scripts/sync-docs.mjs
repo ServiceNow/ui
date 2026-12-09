@@ -8,7 +8,8 @@
  * The examples of the site's own pages, in examples/, are copied too.
  *
  * Output (gitignored): content/docs/<framework>/components/ and (guides)/,
- * generated/examples/ (site/ for the site's own), generated/versions.json (the latest major per
+ * generated/examples/ (site/ for the site's own; also the props explorer
+ * wrappers, <Component>Explorer.explorer.tsx), generated/versions.json (the latest major per
  * framework, for the version select), and generated/playground-examples.json
  * (the source of each live example, for "Open in Playground").
  */
@@ -115,6 +116,29 @@ const slug = (name) =>
 const EXAMPLE_BLOCK =
 	/<!-- MARKDOWN-AUTO-DOCS:START \(CODE:src=\.\.\/examples\/([\w.]+)\.example\.tsx\) -->[\s\S]*?(```tsx\n[\s\S]*?\n```)[\s\S]*?<!-- MARKDOWN-AUTO-DOCS:END -->/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
+/**
+ * `<!-- PROPS-EXPLORER children="Save" attrs="disabled:boolean type:a|b aria-label:text" -->`
+ * becomes a props explorer. The component's own props come from
+ * docs/generated/<Name>.controls.generated.json. The marker's attributes:
+ *
+ * - `attrs`: props to add, as `name:kind` with kind `boolean`, `text`,
+ *   `number` or `a|b|c` (a select). `=value` sets a starting value, in single
+ *   quotes if it has spaces (`label:text='Accept the terms'`), which the
+ *   snippet always shows. Without one, a boolean starts off and a select at
+ *   its first option, both treated as the component's default and left out
+ *   of the snippet; text and number start empty. A name the generated
+ *   controls already have replaces that control, e.g. `label:text` for a
+ *   `ReactNode` label.
+ * - `omit`: generated props to leave out, space-separated.
+ * - `children`: the starting text of a `children` text field.
+ * - `width`, `height`: CSS sizes for a box around the component, for one that
+ *   fills its container (a progress bar, a separator).
+ */
+const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([^>]*?)-->/g;
+/** `<!-- ICON-EXPLORER -->` becomes the searchable grid of every icon. */
+const ICON_EXPLORER_MARKER = /<!-- ICON-EXPLORER -->/g;
+const EXPLORER_ATTR = /([\w-]+):([^\s=]+)(?:=(?:'([^']*)'|(\S+)))?/g;
+const MARKER_ATTR = /([\w-]+)="([^"]*)"/g;
 /** `> [!NOTE]` and `> [!WARNING]`, which become Fumadocs callouts. */
 const GITHUB_ALERT = /^> \[!(NOTE|WARNING)\]\n((?:>.*\n?)+)/gm;
 /** `![alt](./anatomy/Dialog.svg)`, which becomes an inline `<AnatomyDiagram>`. */
@@ -211,8 +235,19 @@ function convert(framework, name, places, contentDir) {
 	const examples = new Set();
 	const usedStandIns = new Set();
 	const previews = [];
+	const explorers = [];
 	let body = bodyParts
 		.join("\n\n")
+		.replace(ICON_EXPLORER_MARKER, () => {
+			previews.push("<IconExplorer />");
+			return `@@PREVIEW_${previews.length - 1}@@`;
+		})
+		.replace(EXPLORER_MARKER, (_, attrs) => {
+			const explorer = writeExplorer(framework, name, attrs);
+			explorers.push(explorer);
+			previews.push(`<${explorer} />`);
+			return `@@PREVIEW_${previews.length - 1}@@`;
+		})
 		.replace(EXAMPLE_BLOCK, (_, example, code) => {
 			let preview;
 			let link = "";
@@ -262,6 +297,10 @@ function convert(framework, name, places, contentDir) {
 				`import ${componentName(e)} from "@/generated/examples/${framework}/${e}.example";`,
 		)
 		.join("\n");
+	const explorerImports = explorers.map(
+		(e) =>
+			`import ${e} from "@/generated/examples/${framework}/${e}.explorer";`,
+	);
 	const standInImport = usedStandIns.size
 		? `import { ${[...usedStandIns].join(", ")} } from "@/components/fixture-previews";`
 		: "";
@@ -292,9 +331,119 @@ function convert(framework, name, places, contentDir) {
 	mkdirSync(dirname(out), { recursive: true });
 	writeFileSync(
 		out,
-		`${frontmatter}\n\n${[imports, standInImport].filter(Boolean).join("\n")}\n\n${body}`,
+		`${frontmatter}\n\n${[imports, ...explorerImports, standInImport].filter(Boolean).join("\n")}\n\n${body}`,
 	);
 	return title;
+}
+
+/**
+ * Writes a client wrapper that renders the page's props explorer, and
+ * returns its JSX name. The page's MDX is a server component, so the
+ * component itself can't be passed from there.
+ */
+function writeExplorer(framework, name, markerAttrs) {
+	const attrs = Object.fromEntries(
+		[...markerAttrs.matchAll(MARKER_ATTR)].map(([, k, v]) => [k, v]),
+	);
+	const controlsFile = resolve(
+		pkgDir(framework),
+		"docs/generated",
+		`${name}.controls.generated.json`,
+	);
+	let generated;
+	try {
+		generated = JSON.parse(readFileSync(controlsFile, "utf8"));
+	} catch {
+		throw new Error(
+			`${name}.md: has a PROPS-EXPLORER marker but no docs/generated/${name}.controls.generated.json; run docs:generate`,
+		);
+	}
+	const attrsText = attrs.attrs ?? "";
+	const extra = [...attrsText.matchAll(EXPLORER_ATTR)].map(
+		([token, prop, kind, quoted, bare]) => {
+			const value = quoted ?? bare;
+			const initial = (v) => (value !== undefined ? { initial: v } : {});
+			if (kind === "boolean")
+				return {
+					name: prop,
+					control: "boolean",
+					default: false,
+					...initial(value === "true"),
+				};
+			if (kind === "text")
+				return { name: prop, control: "text", ...initial(value) };
+			if (kind === "number") {
+				const number = Number(value);
+				if (value !== undefined && Number.isNaN(number))
+					throw new Error(
+						`${name}.md: PROPS-EXPLORER attr "${token}" has a value that isn't a number`,
+					);
+				return { name: prop, control: "number", ...initial(number) };
+			}
+			if (kind.includes("|")) {
+				const options = kind.split("|");
+				if (value !== undefined && !options.includes(value))
+					throw new Error(
+						`${name}.md: PROPS-EXPLORER attr "${token}" starts at a value it doesn't list`,
+					);
+				return value !== undefined
+					? { name: prop, control: "select", options, initial: value }
+					: { name: prop, control: "select", options, default: options[0] };
+			}
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER attr "${token}" needs :boolean, :text, :number or :a|b|c`,
+			);
+		},
+	);
+	// Every token must parse, so a typo doesn't silently drop a control.
+	const leftover = attrsText.replace(EXPLORER_ATTR, "").trim();
+	if (leftover)
+		throw new Error(
+			`${name}.md: PROPS-EXPLORER attrs has text it can't read: "${leftover}"`,
+		);
+	const omit = new Set((attrs.omit ?? "").split(/\s+/).filter(Boolean));
+	for (const prop of omit)
+		if (!generated.props.some((c) => c.name === prop))
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER omits "${prop}", which isn't a generated control`,
+			);
+	const overrides = new Map(extra.map((c) => [c.name, c]));
+	const props = [
+		...generated.props
+			.filter((c) => !omit.has(c.name))
+			.map((c) => overrides.get(c.name) ?? c),
+		...extra.filter((c) => !generated.props.some((g) => g.name === c.name)),
+	];
+	const pkgName = JSON.parse(
+		readFileSync(resolve(pkgDir(framework), "package.json"), "utf8"),
+	).name;
+	const spec = {
+		component: generated.component,
+		importPath: `${pkgName}/${name}`,
+		...(attrs.children !== undefined ? { children: attrs.children } : {}),
+		...(attrs.width || attrs.height
+			? { frame: { width: attrs.width, height: attrs.height } }
+			: {}),
+		props,
+	};
+	const jsxName = `${generated.component}Explorer`;
+	writeFileSync(
+		resolve(generatedRoot, framework, `${jsxName}.explorer.tsx`),
+		[
+			`"use client";`,
+			"",
+			`import { ${generated.component} } from ${JSON.stringify(spec.importPath)};`,
+			`import { type ExplorerSpec, PropsExplorer } from "@/components/props-explorer";`,
+			"",
+			`const spec: ExplorerSpec = ${JSON.stringify(spec, null, "\t")};`,
+			"",
+			`export default function ${jsxName}() {`,
+			`\treturn <PropsExplorer spec={spec} component={${generated.component}} />;`,
+			"}",
+			"",
+		].join("\n"),
+	);
+	return jsxName;
 }
 
 /** Writes the sidebar: a meta.json for components/, (guides)/, and each folder in them. */
