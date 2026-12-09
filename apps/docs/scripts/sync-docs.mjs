@@ -65,7 +65,10 @@ const FRAMEWORKS = {
 		utilities: ["cx"],
 		guides: ["ImportPaths", "Styling", "Localization", "Accessibility"],
 		standIns: {
-			NowForm: "NowFormFixturePreview",
+			NowForm: {
+				preview: "NowFormTablePreview",
+				template: "incident-form",
+			},
 			NowList: { preview: "NowListTablePreview", template: "incident-list" },
 			// Call an instance.
 			FormMessages: null,
