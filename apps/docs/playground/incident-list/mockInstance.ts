@@ -153,8 +153,11 @@ function getListLayout(variables: ListVariables) {
 	let groupCount: number | undefined;
 	if (groupBy) {
 		const buckets = new Map<string, ListRecord[]>();
+		// Groups follow the requested direction when the list is sorted on the
+		// grouped field; the stable sort keeps the requested order within each.
+		const groupDesc = orderBy.find((o) => o.field === groupBy)?.desc ?? false;
 		for (const record of sortRecords(sorted, [
-			{ field: groupBy, desc: false },
+			{ field: groupBy, desc: groupDesc },
 		])) {
 			const key = raw(record, groupBy);
 			buckets.set(key, [...(buckets.get(key) ?? []), record]);
