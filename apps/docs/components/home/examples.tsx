@@ -18,6 +18,7 @@ import { Button as UnstyledButton } from "@servicenow/ui-react/unstyled/Button";
 import { Switch as UnstyledSwitch } from "@servicenow/ui-react/unstyled/Switch";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { track } from "@/lib/analytics";
 import { basePath } from "@/lib/base-path";
 import { useResetAfter } from "@/lib/use-reset-after";
 import {
@@ -326,6 +327,7 @@ export function AgentPrompt() {
 					onClick={async () => {
 						await navigator.clipboard.writeText(prompt);
 						setCopied(true);
+						track("agent_prompt_copied");
 					}}
 					aria-label={copied ? "Copied" : "Copy prompt"}
 				>

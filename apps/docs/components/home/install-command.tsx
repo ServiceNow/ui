@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useResetAfter } from "@/lib/use-reset-after";
 
 const command = "npm install @servicenow/ui-react";
@@ -10,6 +11,7 @@ export function InstallCommand() {
 	async function copy() {
 		await navigator.clipboard.writeText(command);
 		setCopied(true);
+		track("install_command_copied");
 	}
 
 	return (

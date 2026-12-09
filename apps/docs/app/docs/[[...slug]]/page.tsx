@@ -3,11 +3,11 @@ import {
 	DocsDescription,
 	DocsPage,
 	DocsTitle,
-	MarkdownCopyButton,
 } from "fumadocs-ui/layouts/notebook/page";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { MarkdownCopyButton } from "@/components/copy-buttons";
 import { DocsLink, getMDXComponents } from "@/components/mdx";
 import { withBasePath } from "@/lib/base-path";
 import { source } from "@/lib/source";
