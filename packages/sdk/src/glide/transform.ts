@@ -164,7 +164,8 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
  * `dictionary` attributes when an element has no field state. A field made
  * mandatory by a UI policy reports `dictionary.isMandatory: false`, so
  * without this it would never enter `required` and the form would show no
- * required indicator.
+ * required indicator. A field is also read-only when its dictionary
+ * `canWrite` (the field's write ACL for this record) is false.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -177,7 +178,13 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 	for (const el of layout.elementsData ?? []) {
 		const state = states.get(el.name);
 		const mandatory = state?.mandatory ?? el.dictionary.isMandatory;
-		const readOnly = (state?.readonly ?? false) || !!el.dictionary.sys_readonly;
+		// `canWrite` is the field's write ACL evaluated against this record. A
+		// field the user can't write must render read-only even when no UI
+		// policy sets it (e.g. a closed incident for a non-admin user).
+		const readOnly =
+			(state?.readonly ?? false) ||
+			!!el.dictionary.sys_readonly ||
+			el.dictionary.canWrite === false;
 		properties[el.name] = elementToProperty(el, readOnly);
 		if (mandatory && !readOnly) {
 			required.push(el.name);
