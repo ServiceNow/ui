@@ -233,10 +233,15 @@ function QueueWidget() {
 					aria-label="State"
 					className="nui-collage-pills"
 				>
-					<ToggleGroupItem value="all">All {incidents.length}</ToggleGroupItem>
+					<ToggleGroupItem value="all">
+						All <Badge size="xs">{incidents.length}</Badge>
+					</ToggleGroupItem>
 					{Object.entries(states).map(([value, s]) => (
 						<ToggleGroupItem key={value} value={value}>
-							{s.label} {incidents.filter((i) => i.state === value).length}
+							{s.label}{" "}
+							<Badge size="xs">
+								{incidents.filter((i) => i.state === value).length}
+							</Badge>
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
