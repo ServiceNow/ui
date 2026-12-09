@@ -22,6 +22,8 @@ export type ExplorerControl = {
 	name: string;
 	initial?: Value;
 	required?: boolean;
+	/** Set from `rules` while the current values bar the prop. */
+	disabled?: boolean;
 } & (
 	| {
 			control: "select";
@@ -34,14 +36,28 @@ export type ExplorerControl = {
 	| { control: "node" }
 );
 
+/**
+ * One variant of a union props type: while every prop in `when` has that
+ * value, the props in `excludes` are disabled and left out, and those in
+ * `requires` are never left out.
+ */
+export type ExplorerRule = {
+	when: Record<string, string | number | boolean>;
+	excludes?: string[];
+	requires?: string[];
+};
+
 export type ExplorerSpec = {
 	component: string;
 	importPath: string;
 	/** The starting label, edited with the `children` text field. */
 	children?: string;
+	/** While the boolean `when` is on, `children` is an icon, from `initial`. */
+	iconChildren?: { when: string; initial: string };
 	/** A box around the component, for one that fills its container. */
 	frame?: { width?: string; height?: string };
 	props: ExplorerControl[];
+	rules?: ExplorerRule[];
 };
 
 type Values = Record<string, Value>;
@@ -54,8 +70,12 @@ const ICON_NAMES = Object.keys(Icons)
 const isIconProp = (c: ExplorerControl) =>
 	c.control === "node" && /Icon$/.test(c.name);
 
+/** Where the icon picked for `iconChildren` is kept, apart from the text. */
+const ICON_CHILD = "children:icon";
+
 function initialValues(spec: ExplorerSpec): Values {
 	const values: Values = { children: spec.children ?? "" };
+	if (spec.iconChildren) values[ICON_CHILD] = spec.iconChildren.initial;
 	for (const c of spec.props) {
 		if (c.control === "node") values[c.name] = "";
 		else
@@ -71,6 +91,48 @@ function iconElement(name: unknown): ReactNode {
 	return <Icon />;
 }
 
+/** A control's value as the rules see it: an unset boolean is `false`. */
+const ruleValue = (c: ExplorerControl | undefined, value: Value) =>
+	c?.control === "boolean" ? value === true : value;
+
+/**
+ * The controls as the current values allow them: a prop barred by a matching
+ * rule is `disabled`, and one a matching rule requires is `required`.
+ */
+function applyRules(spec: ExplorerSpec, values: Values): ExplorerSpec {
+	const matching = (spec.rules ?? []).filter((rule) =>
+		Object.entries(rule.when).every(
+			([name, expected]) =>
+				ruleValue(
+					spec.props.find((c) => c.name === name),
+					values[name],
+				) === expected,
+		),
+	);
+	const excluded = new Set(matching.flatMap((r) => r.excludes ?? []));
+	const required = new Set(matching.flatMap((r) => r.requires ?? []));
+	return {
+		...spec,
+		props: spec.props.map((c) =>
+			excluded.has(c.name)
+				? { ...c, disabled: true }
+				: required.has(c.name)
+					? { ...c, required: true }
+					: c,
+		),
+	};
+}
+
+/** The icon `children` currently is, when `iconChildren` is on. */
+function iconChild(spec: ExplorerSpec, values: Values): string | undefined {
+	if (!spec.iconChildren || values[spec.iconChildren.when] !== true)
+		return undefined;
+	const name = values[ICON_CHILD];
+	return typeof name === "string" && ICON_NAMES.includes(name)
+		? name
+		: undefined;
+}
+
 /** Whether an empty value can be left out: only when the prop is optional. */
 const omitWhenEmpty = (c: ExplorerControl, value: Value) =>
 	(value === "" && !c.required) || value === undefined;
@@ -79,6 +141,7 @@ const omitWhenEmpty = (c: ExplorerControl, value: Value) =>
 function renderProps(spec: ExplorerSpec, values: Values) {
 	const props: Record<string, unknown> = {};
 	for (const c of spec.props) {
+		if (c.disabled) continue;
 		const value = values[c.name];
 		if (c.control === "node") {
 			const icon = iconElement(value);
@@ -95,6 +158,7 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 	const attrs: string[] = [];
 	const icons = new Set<string>();
 	for (const c of spec.props) {
+		if (c.disabled) continue;
 		const value = values[c.name];
 		if (c.control === "node") {
 			if (typeof value === "string" && ICON_NAMES.includes(value)) {
@@ -111,8 +175,10 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 		else attrs.push(`${c.name}={${value}}`);
 	}
 
-	const children = String(values.children ?? "");
-	const text = jsxText(children);
+	const icon = iconChild(spec, values);
+	if (icon) icons.add(icon);
+	const children = icon ? `<${icon} />` : String(values.children ?? "");
+	const text = icon ? children : jsxText(children);
 	const open = [spec.component, ...attrs].join(" ");
 	const oneLine = children
 		? `<${open}>${text}</${spec.component}>`
@@ -141,7 +207,25 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 }
 
 const FIELD =
-	"h-8 rounded-lg border bg-fd-secondary/50 px-2.5 text-sm text-fd-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring";
+	"h-8 rounded-lg border bg-fd-secondary/50 px-2.5 text-sm text-fd-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:opacity-50";
+
+/** A control's label, marked when the current values require the prop. */
+function ControlLabel({
+	htmlFor,
+	label,
+	required,
+}: {
+	htmlFor: string;
+	label: string;
+	required?: boolean;
+}) {
+	return (
+		<label htmlFor={htmlFor} className="text-sm text-fd-muted-foreground">
+			{label}
+			{required && <span aria-hidden="true"> *</span>}
+		</label>
+	);
+}
 
 export function TextControl({
 	label,
@@ -149,22 +233,26 @@ export function TextControl({
 	onChange,
 	placeholder,
 	className = "w-36",
+	disabled,
+	required,
 }: {
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
 	placeholder?: string;
 	className?: string;
+	disabled?: boolean;
+	required?: boolean;
 }) {
 	const id = useId();
 	return (
 		<div className="flex items-center gap-2">
-			<label htmlFor={id} className="text-sm text-fd-muted-foreground">
-				{label}
-			</label>
+			<ControlLabel htmlFor={id} label={label} required={required} />
 			<input
 				id={id}
 				type="text"
+				disabled={disabled}
+				required={required}
 				value={value}
 				onChange={(event) => onChange(event.target.value)}
 				placeholder={placeholder}
@@ -178,20 +266,24 @@ export function NumberControl({
 	label,
 	value,
 	onChange,
+	disabled,
+	required,
 }: {
 	label: string;
 	value: number | undefined;
 	onChange: (value: number | undefined) => void;
+	disabled?: boolean;
+	required?: boolean;
 }) {
 	const id = useId();
 	return (
 		<div className="flex items-center gap-2">
-			<label htmlFor={id} className="text-sm text-fd-muted-foreground">
-				{label}
-			</label>
+			<ControlLabel htmlFor={id} label={label} required={required} />
 			<input
 				id={id}
 				type="number"
+				disabled={disabled}
+				required={required}
 				value={value ?? ""}
 				onChange={(event) =>
 					onChange(
@@ -208,10 +300,12 @@ export function BooleanControl({
 	label,
 	value,
 	onChange,
+	disabled,
 }: {
 	label: string;
 	value: boolean;
 	onChange: (value: boolean) => void;
+	disabled?: boolean;
 }) {
 	const id = useId();
 	return (
@@ -219,9 +313,10 @@ export function BooleanControl({
 			<input
 				id={id}
 				type="checkbox"
+				disabled={disabled}
 				checked={value}
 				onChange={(event) => onChange(event.target.checked)}
-				className="size-4 accent-fd-primary"
+				className="size-4 accent-fd-primary disabled:opacity-50"
 			/>
 			<label htmlFor={id} className="text-sm text-fd-muted-foreground">
 				{label}
@@ -235,25 +330,29 @@ function IconControl({
 	label,
 	value,
 	onChange,
+	disabled,
+	required,
 }: {
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
+	disabled?: boolean;
+	required?: boolean;
 }) {
 	const id = useId();
 	return (
 		<Autocomplete.Root
+			disabled={disabled}
 			items={ICON_NAMES}
 			value={value}
 			onValueChange={onChange}
 			limit={50}
 		>
 			<div className="flex items-center gap-2">
-				<label htmlFor={id} className="text-sm text-fd-muted-foreground">
-					{label}
-				</label>
+				<ControlLabel htmlFor={id} label={label} required={required} />
 				<Autocomplete.Input
 					id={id}
+					required={required}
 					placeholder="None"
 					className={`${FIELD} w-44`}
 				/>
@@ -301,9 +400,13 @@ export function PropsExplorer({
 	const set = (name: string) => (value: Value) =>
 		setValues((current) => ({ ...current, [name]: value }));
 
-	const controls = spec.props.filter(
-		(c) => c.control !== "node" || isIconProp(c),
-	);
+	const allowed = applyRules(spec, values);
+	const shown = {
+		...allowed,
+		props: allowed.props.filter((c) => c.control !== "node" || isIconProp(c)),
+	};
+	const controls = shown.props;
+	const icon = iconChild(spec, values);
 	const children = String(values.children ?? "");
 
 	return (
@@ -314,19 +417,28 @@ export function PropsExplorer({
 					    uncontrolled starting values take effect. */}
 					<Rendered
 						key={JSON.stringify(values)}
-						{...renderProps({ ...spec, props: controls }, values)}
+						{...renderProps(shown, values)}
 					>
-						{children || undefined}
+						{icon ? iconElement(icon) : children || undefined}
 					</Rendered>
 				</div>
 			</PreviewFrame>
 			<div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t bg-fd-card p-4">
-				{spec.children !== undefined && (
-					<TextControl
+				{spec.iconChildren && values[spec.iconChildren.when] === true ? (
+					<IconControl
 						label="children"
-						value={children}
-						onChange={set("children")}
+						value={String(values[ICON_CHILD] ?? "")}
+						onChange={set(ICON_CHILD)}
+						required
 					/>
+				) : (
+					spec.children !== undefined && (
+						<TextControl
+							label="children"
+							value={children}
+							onChange={set("children")}
+						/>
+					)
 				)}
 				{controls.map((c) => {
 					const value = values[c.name];
@@ -336,6 +448,7 @@ export function PropsExplorer({
 								<ToolbarSelect
 									key={c.name}
 									label={c.name}
+									disabled={c.disabled}
 									value={String(value)}
 									// Number options round-trip through their string label.
 									onChange={(next) =>
@@ -360,6 +473,7 @@ export function PropsExplorer({
 								<BooleanControl
 									key={c.name}
 									label={c.name}
+									disabled={c.disabled}
 									value={value === true}
 									onChange={set(c.name)}
 								/>
@@ -369,6 +483,8 @@ export function PropsExplorer({
 								<NumberControl
 									key={c.name}
 									label={c.name}
+									disabled={c.disabled}
+									required={c.required}
 									value={typeof value === "number" ? value : undefined}
 									onChange={set(c.name)}
 								/>
@@ -378,6 +494,8 @@ export function PropsExplorer({
 								<TextControl
 									key={c.name}
 									label={c.name}
+									disabled={c.disabled}
+									required={c.required}
 									value={String(value ?? "")}
 									onChange={set(c.name)}
 								/>
@@ -387,6 +505,8 @@ export function PropsExplorer({
 								<IconControl
 									key={c.name}
 									label={c.name}
+									disabled={c.disabled}
+									required={c.required}
 									value={String(value ?? "")}
 									onChange={set(c.name)}
 								/>
@@ -395,10 +515,7 @@ export function PropsExplorer({
 				})}
 			</div>
 			<div className="border-t [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0">
-				<DynamicCodeBlock
-					lang="tsx"
-					code={snippetOf({ ...spec, props: controls }, values)}
-				/>
+				<DynamicCodeBlock lang="tsx" code={snippetOf(shown, values)} />
 			</div>
 		</div>
 	);

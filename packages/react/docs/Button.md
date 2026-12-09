@@ -70,19 +70,49 @@ export default function Example() {
 
 ## Props
 
-<!-- PROPS-EXPLORER children="Save" attrs="disabled:boolean type:button|submit|reset aria-label:text" -->
+<!-- PROPS-EXPLORER children="Save" iconChildren="iconOnly:GearIcon" attrs="disabled:boolean type:button|submit|reset" -->
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Button.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Button.props.generated.md -->
+### `Button`
+
+A labelled button, or with `iconOnly` a square icon button that needs an `aria-label`. The two can't mix.
+
+One of `ButtonLabelProps` or `ButtonIconOnlyProps`, documented below — the two are mutually exclusive.
+
+### `ButtonCommonProps`
+
+Props accepted by every button.
+
 Also accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from `@types/react`).
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `variant` | `ButtonVariant` | No | `"primary"` | Visual emphasis. |
 | `size` | `ButtonSize` | No | `"md"` | Height/padding scale. |
-| `iconOnly` | `boolean` | No | `false` | Render as a square icon button: equal padding, no text gap. Pass a single icon as `children` and set an `aria-label`. |
+
+### `ButtonLabelProps`
+
+A button with a text label, and optionally an icon on either side.
+
+Also accepts every prop of `ButtonCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `iconOnly` | `false` | No | `false` | Set `true` for a square icon button; see `ButtonIconOnlyProps`. |
 | `startIcon` | `React.ReactNode` | No | - | Icon rendered before the label. |
 | `endIcon` | `React.ReactNode` | No | - | Icon rendered after the label. |
+
+### `ButtonIconOnlyProps`
+
+A square button with an icon as `children` and no visible label, so `aria-label` is required. It has no `startIcon` or `endIcon`.
+
+Also accepts every prop of `ButtonCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `iconOnly` | `true` | Yes | - | Render as a square icon button: equal padding, no text gap. |
+| `aria-label` | `string` | Yes | - | The button's accessible name, since it has no visible label. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `className`, `ref` (an `HTMLButtonElement`) and rest props go on the `<button>`. The element has the classes `ds-button`, `ds-button--{variant}` and `ds-button--{size}`, plus `ds-button--icon` when `iconOnly` is set.

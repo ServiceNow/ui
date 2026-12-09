@@ -411,6 +411,18 @@ type Control = { required?: true } & (
 );
 
 /**
+ * While every prop in `when` has that value, the props in `excludes` can't be
+ * set and those in `requires` must be. One per variant of a union props type
+ * (`type XProps = A | B`), from the variant's literal-typed props (`when`),
+ * its `prop?: never` (`excludes`) and the props only it requires.
+ */
+type Rule = {
+	when: Record<string, string | number | boolean>;
+	excludes?: string[];
+	requires?: string[];
+};
+
+/**
  * Every type alias this package exports, by name, so a prop typed with an
  * alias from another module (`size?: InputSize` in Typeahead) still resolves.
  * The split runs TypeDoc once per module, so an id only means something in its
@@ -510,6 +522,107 @@ function controlOf(member: Node, module: Node): Control | undefined {
 }
 
 /**
+ * The props one variant of a union props type declares, following this
+ * module's own interfaces and aliases through intersections. What the variant
+ * pulls in from React or Radix is left out, as in the props table.
+ */
+function variantMembers(type: any, module: Node): Node[] {
+	if (type?.type === "reference" && typeof type.target === "number") {
+		const local = module.children?.find((c) => c.id === type.target);
+		if (!local) return [];
+		return local.type ? variantMembers(local.type, module) : membersOf(local);
+	}
+	if (type?.type === "intersection")
+		return (type.types ?? []).flatMap((t: any) => variantMembers(t, module));
+	if (type?.type === "reflection") return intersectionMembers(type);
+	return [];
+}
+
+const isNever = (m: Node) =>
+	m.type?.type === "intrinsic" && m.type?.name === "never";
+
+/** A prop typed as one literal (`iconOnly: true`), which picks its variant. */
+function literalOf(m: Node): string | number | boolean | undefined {
+	const value = m.type?.type === "literal" ? m.type.value : undefined;
+	return ["string", "number", "boolean"].includes(typeof value)
+		? value
+		: undefined;
+}
+
+/**
+ * Controls and rules for a union props type. A prop gets a control if any
+ * variant lets it be set, and is required only if every variant requires it.
+ * A prop that is a boolean literal in each variant (`iconOnly?: false` in one,
+ * `iconOnly: true` in the other) is a boolean.
+ */
+function unionControls(
+	union: any[],
+	module: Node,
+): { props: Control[]; rules: Rule[] } {
+	const variants = union.map((t) => variantMembers(t, module));
+	const names = [...new Set(variants.flat().map((m) => m.name))];
+	const props: Control[] = [];
+	for (const name of names) {
+		const declared = variants
+			.map((members) => members.find((m) => m.name === name))
+			.filter((m): m is Node => m !== undefined && !isNever(m));
+		if (declared.length === 0) continue;
+		const booleans = declared.every((m) => typeof literalOf(m) === "boolean");
+		const fallback = declared.map(defaultValueOf).find((d) => d !== undefined);
+		const control: Control | undefined = booleans
+			? {
+					name,
+					control: "boolean",
+					...(typeof fallback === "boolean" ? { default: fallback } : {}),
+				}
+			: controlOf(declared[0], module);
+		if (!control) continue;
+		const required = variants.every((members) =>
+			members.some(
+				(m) => m.name === name && !isNever(m) && !m.flags?.isOptional,
+			),
+		);
+		props.push(required ? { ...control, required: true } : control);
+	}
+	const controlled = new Set(props.map((c) => c.name));
+	const alwaysRequired = new Set(
+		props.filter((c) => c.required).map((c) => c.name),
+	);
+	const rules: Rule[] = [];
+	for (const members of variants) {
+		const when = Object.fromEntries(
+			members.flatMap((m) => {
+				const value = literalOf(m);
+				return value !== undefined && controlled.has(m.name)
+					? [[m.name, value]]
+					: [];
+			}),
+		);
+		const excludes = members
+			.filter((m) => isNever(m) && controlled.has(m.name))
+			.map((m) => m.name);
+		const requires = members
+			.filter(
+				(m) =>
+					!isNever(m) &&
+					!m.flags?.isOptional &&
+					!(m.name in when) &&
+					controlled.has(m.name) &&
+					!alwaysRequired.has(m.name),
+			)
+			.map((m) => m.name);
+		if (Object.keys(when).length === 0) continue;
+		if (excludes.length === 0 && requires.length === 0) continue;
+		rules.push({
+			when,
+			...(excludes.length ? { excludes } : {}),
+			...(requires.length ? { requires } : {}),
+		});
+	}
+	return { props, rules };
+}
+
+/**
  * Controls for the module's component of the same name, from its own props.
  * Undefined when the module has no such component and props type.
  */
@@ -517,6 +630,14 @@ function renderControls(module: Node, moduleName: string): string | undefined {
 	const children = module.children ?? [];
 	const propsType = children.find((c) => c.name === `${moduleName}Props`);
 	if (!propsType) return undefined;
+	if (propsType.type?.type === "union") {
+		const { props, rules } = unionControls(propsType.type.types ?? [], module);
+		return `${JSON.stringify(
+			{ component: moduleName, props, ...(rules.length ? { rules } : {}) },
+			null,
+			"\t",
+		)}\n`;
+	}
 	const props = membersOf(propsType)
 		.map((m) => {
 			const control = controlOf(m, module);

@@ -131,8 +131,16 @@ const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
  *   `ReactNode` label.
  * - `omit`: generated props to leave out, space-separated.
  * - `children`: the starting text of a `children` text field.
+ * - `iconChildren`: `prop:Icon`. While the boolean `prop` is on, `children` is
+ *   an icon picked from the icon set, starting at `Icon`
+ *   (`iconChildren="iconOnly:GearIcon"`).
  * - `width`, `height`: CSS sizes for a box around the component, for one that
  *   fills its container (a progress bar, a separator).
+ *
+ * A union props type (`type XProps = A | B`) also brings rules from its
+ * variants: while a variant's literal props are set (`iconOnly: true`), the
+ * explorer disables the props it bars with `?: never` and keeps the props it
+ * requires in the snippet.
  */
 const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([^>]*?)-->/g;
 /** `<!-- ICON-EXPLORER -->` becomes the searchable grid of every icon. */
@@ -363,13 +371,18 @@ function writeExplorer(framework, name, markerAttrs) {
 		([token, prop, kind, quoted, bare]) => {
 			const value = quoted ?? bare;
 			const initial = (v) => (value !== undefined ? { initial: v } : {});
-			if (kind === "boolean")
+			if (kind === "boolean") {
+				if (value !== undefined && value !== "true" && value !== "false")
+					throw new Error(
+						`${name}.md: PROPS-EXPLORER attr "${token}" has a value that isn't true or false`,
+					);
 				return {
 					name: prop,
 					control: "boolean",
 					default: false,
 					...initial(value === "true"),
 				};
+			}
 			if (kind === "text")
 				return { name: prop, control: "text", ...initial(value) };
 			if (kind === "number") {
@@ -422,6 +435,31 @@ function writeExplorer(framework, name, markerAttrs) {
 			),
 		...extra.filter((c) => !generated.props.some((g) => g.name === c.name)),
 	];
+	const names = new Set(props.map((c) => c.name));
+	const rules = (generated.rules ?? []).map((rule) => {
+		for (const prop of rule.requires ?? [])
+			if (!names.has(prop))
+				throw new Error(
+					`${name}.md: PROPS-EXPLORER omits "${prop}", which ${generated.component} requires when ${JSON.stringify(rule.when)}`,
+				);
+		// A rule only matters while its props have controls.
+		return {
+			...rule,
+			...(rule.excludes
+				? { excludes: rule.excludes.filter((p) => names.has(p)) }
+				: {}),
+		};
+	});
+	let iconChildren;
+	if (attrs.iconChildren !== undefined) {
+		const [when, initial] = attrs.iconChildren.split(":");
+		const control = props.find((c) => c.name === when);
+		if (control?.control !== "boolean" || !initial)
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER iconChildren="${attrs.iconChildren}" needs a boolean control and an icon, as "prop:Icon"`,
+			);
+		iconChildren = { when, initial };
+	}
 	const pkgName = JSON.parse(
 		readFileSync(resolve(pkgDir(framework), "package.json"), "utf8"),
 	).name;
@@ -429,10 +467,12 @@ function writeExplorer(framework, name, markerAttrs) {
 		component: generated.component,
 		importPath: `${pkgName}/${name}`,
 		...(attrs.children !== undefined ? { children: attrs.children } : {}),
+		...(iconChildren ? { iconChildren } : {}),
 		...(attrs.width || attrs.height
 			? { frame: { width: attrs.width, height: attrs.height } }
 			: {}),
 		props,
+		...(rules.length ? { rules } : {}),
 	};
 	const jsxName = `${generated.component}Explorer`;
 	writeFileSync(
