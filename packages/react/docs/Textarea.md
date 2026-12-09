@@ -61,7 +61,7 @@ export default function Example() {
 
 ## Props
 
-<!-- PROPS-EXPLORER attrs="placeholder:text='Add a comment' rows:number=3 disabled:boolean" width="20rem" -->
+<!-- PROPS-EXPLORER attrs="placeholder:text='Add a comment' aria-label:text=Comment rows:number=3 disabled:boolean" width="20rem" -->
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Textarea.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Textarea.props.generated.md -->

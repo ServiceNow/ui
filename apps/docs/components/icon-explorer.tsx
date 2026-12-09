@@ -3,6 +3,7 @@
 import * as Icons from "@servicenow/ui-react/icons";
 import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock";
 import { type ComponentType, type SVGAttributes, useState } from "react";
+import { jsxStringAttr } from "@/lib/jsx-snippet";
 import { BooleanControl, NumberControl, TextControl } from "./props-explorer";
 
 type IconComponent = ComponentType<
@@ -48,7 +49,7 @@ function snippetOf(name: string, settings: Settings): string {
 	const attrs = iconProps(settings).map(([prop, value]) =>
 		typeof value === "number"
 			? `${prop}={${value}}`
-			: `${prop}=${JSON.stringify(value)}`,
+			: jsxStringAttr(prop, value),
 	);
 	const oneLine = `<${[name, ...attrs].join(" ")} />`;
 	const jsx =

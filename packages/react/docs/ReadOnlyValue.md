@@ -48,8 +48,6 @@ export default function Example() {
 
 ## Props
 
-<!-- PROPS-EXPLORER attrs="value:text=INC0010001" width="16rem" -->
-
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/ReadOnlyValue.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/ReadOnlyValue.props.generated.md -->
 | Prop | Type | Required | Default | Description |

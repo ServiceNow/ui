@@ -397,7 +397,7 @@ function renderProps(module: Node, moduleName: string): string {
 /** Pages that ask for a props explorer, with `<!-- PROPS-EXPLORER … -->`. */
 const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b/;
 
-type Control =
+type Control = { required?: true } & (
 	| {
 			name: string;
 			control: "select";
@@ -407,7 +407,8 @@ type Control =
 	| { name: string; control: "boolean"; default?: boolean }
 	| { name: string; control: "text"; default?: string }
 	| { name: string; control: "number"; default?: number }
-	| { name: string; control: "node" };
+	| { name: string; control: "node" }
+);
 
 /**
  * Every type alias this package exports, by name, so a prop typed with an
@@ -517,7 +518,13 @@ function renderControls(module: Node, moduleName: string): string | undefined {
 	const propsType = children.find((c) => c.name === `${moduleName}Props`);
 	if (!propsType) return undefined;
 	const props = membersOf(propsType)
-		.map((m) => controlOf(m, module))
+		.map((m) => {
+			const control = controlOf(m, module);
+			// Required props are never dropped from the preview or snippet.
+			return control && !m.flags?.isOptional
+				? { ...control, required: true as const }
+				: control;
+		})
 		.filter((c): c is Control => c !== undefined);
 	return `${JSON.stringify({ component: moduleName, props }, null, "\t")}\n`;
 }

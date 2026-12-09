@@ -72,7 +72,7 @@ export default function Example() {
 
 ## Props
 
-<!-- PROPS-EXPLORER attrs="value:number=60" width="20rem" -->
+<!-- PROPS-EXPLORER attrs="value:number=60 aria-label:text='Upload progress'" width="20rem" -->
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Progress.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Progress.props.generated.md -->

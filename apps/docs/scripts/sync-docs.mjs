@@ -411,7 +411,15 @@ function writeExplorer(framework, name, markerAttrs) {
 	const props = [
 		...generated.props
 			.filter((c) => !omit.has(c.name))
-			.map((c) => overrides.get(c.name) ?? c),
+			// A replacement keeps whether the prop is required.
+			.map((c) =>
+				overrides.has(c.name)
+					? {
+							...overrides.get(c.name),
+							...(c.required ? { required: true } : {}),
+						}
+					: c,
+			),
 		...extra.filter((c) => !generated.props.some((g) => g.name === c.name)),
 	];
 	const pkgName = JSON.parse(

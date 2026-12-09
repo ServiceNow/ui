@@ -4,6 +4,7 @@ import { Autocomplete } from "@base-ui/react/autocomplete";
 import * as Icons from "@servicenow/ui-react/icons";
 import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock";
 import { type ComponentType, type ReactNode, useId, useState } from "react";
+import { jsxStringAttr, jsxText } from "@/lib/jsx-snippet";
 import { ToolbarSelect } from "./playground/toolbar-select";
 import { PreviewFrame } from "./preview-frame";
 
@@ -14,9 +15,14 @@ type Value = string | number | boolean | undefined;
  * props come from `<Component>.controls.generated.json`, the rest from the
  * page's `<!-- PROPS-EXPLORER … -->` marker. `default` is the component's own
  * default, left out of the snippet; `initial` is a starting value the page
- * chose, which the snippet shows.
+ * chose, which the snippet shows. A `required` prop is never left out, so an
+ * emptied required text field stays as `""`.
  */
-export type ExplorerControl = { name: string; initial?: Value } & (
+export type ExplorerControl = {
+	name: string;
+	initial?: Value;
+	required?: boolean;
+} & (
 	| {
 			control: "select";
 			options: string[] | number[];
@@ -65,7 +71,11 @@ function iconElement(name: unknown): ReactNode {
 	return <Icon />;
 }
 
-/** Props to render with: defaults dropped, icons resolved, empty text left out. */
+/** Whether an empty value can be left out: only when the prop is optional. */
+const omitWhenEmpty = (c: ExplorerControl, value: Value) =>
+	(value === "" && !c.required) || value === undefined;
+
+/** Props to render with: icons resolved, empty optional values left out. */
 function renderProps(spec: ExplorerSpec, values: Values) {
 	const props: Record<string, unknown> = {};
 	for (const c of spec.props) {
@@ -73,7 +83,7 @@ function renderProps(spec: ExplorerSpec, values: Values) {
 		if (c.control === "node") {
 			const icon = iconElement(value);
 			if (icon) props[c.name] = icon;
-		} else if (value !== "" && value !== undefined) {
+		} else if (!omitWhenEmpty(c, value)) {
 			props[c.name] = value;
 		}
 	}
@@ -93,18 +103,16 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 			}
 			continue;
 		}
-		if (value === "" || value === undefined) continue;
+		if (omitWhenEmpty(c, value)) continue;
 		if ("default" in c && value === c.default) continue;
 		if (value === true) attrs.push(c.name);
 		else if (typeof value === "string")
-			attrs.push(`${c.name}=${JSON.stringify(value)}`);
+			attrs.push(jsxStringAttr(c.name, value));
 		else attrs.push(`${c.name}={${value}}`);
 	}
 
 	const children = String(values.children ?? "");
-	const text = /[{}<>]/.test(children)
-		? `{${JSON.stringify(children)}}`
-		: children;
+	const text = jsxText(children);
 	const open = [spec.component, ...attrs].join(" ");
 	const oneLine = children
 		? `<${open}>${text}</${spec.component}>`
