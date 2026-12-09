@@ -19,7 +19,10 @@ import { withBasePath } from "@/lib/base-path";
 
 export default function TrackedSearchDialog(props: SharedProps) {
 	const search = useStaticSearch({ from: withBasePath("/api/search") });
-	const results = search.data?.items ?? [];
+	// Fumadocs groups matching table rows into one item; each row is its own result.
+	const results = (search.data?.items ?? []).flatMap((item) =>
+		item.type === "table" ? item.rows : [item],
+	);
 	const query = search.search.trim();
 	// The dialog reopens with the last query, which isn't a new search.
 	const settled = useRef("");
