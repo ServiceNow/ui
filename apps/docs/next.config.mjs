@@ -31,6 +31,8 @@ export default (phase) => {
 		// .md files instead.
 		return withMDX({
 			...config,
+			// Pages named *.dev.tsx exist only on the dev server.
+			pageExtensions: ["dev.tsx", "mdx", "md", "jsx", "js", "tsx", "ts"],
 			async rewrites() {
 				return [
 					{

@@ -5,6 +5,7 @@ import type { ComponentProps } from "react";
 import { withBasePath } from "@/lib/base-path";
 import { AnatomyDiagram } from "./anatomy-diagram";
 import { ComponentPreview } from "./component-preview";
+import { TrackedCodeBlock } from "./copy-buttons";
 
 const SITE_FILE = /^\/[^?#]*\.[a-z0-9]+(?:[?#]|$)/i;
 
@@ -20,6 +21,7 @@ export function getMDXComponents(components?: MDXComponents) {
 	return {
 		...defaultMdxComponents,
 		a: DocsLink,
+		pre: TrackedCodeBlock,
 		Tab,
 		Tabs,
 		AnatomyDiagram,

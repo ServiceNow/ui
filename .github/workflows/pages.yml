@@ -45,6 +45,9 @@ jobs:
 
       - name: Build docs
         run: pnpm --filter @servicenow/ui-docs build
+        env:
+          NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+          NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
 
       - name: Assemble site
         run: |

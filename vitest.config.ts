@@ -5,6 +5,7 @@ export default defineConfig({
 		projects: [
 			"packages/sdk/vitest.config.ts",
 			"packages/react/vitest.config.ts",
+			"apps/docs/vitest.config.ts",
 		],
 		coverage: {
 			provider: "istanbul",

@@ -6,12 +6,14 @@ import {
 	type RefObject,
 	type SetStateAction,
 	useEffect,
+	useEffectEvent,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import builtIns from "@/generated/playground.json";
 import docExamples from "@/generated/playground-examples.json";
+import { track } from "@/lib/analytics";
 import { resolveExternal } from "@/lib/playground/modules";
 import {
 	type Build,
@@ -22,6 +24,8 @@ import {
 	PlaygroundError,
 	SOURCE_URL,
 } from "@/lib/playground/runtime";
+import { EXAMPLE, MINE, templateInfo } from "@/lib/playground/template-info";
+import { useMountEffect } from "@/lib/use-mount-effect";
 import { useResetAfter } from "@/lib/use-reset-after";
 import { CodeEditor } from "./code-editor";
 import { ErrorPanel, PreviewBoundary } from "./preview";
@@ -36,7 +40,6 @@ type Template = {
 };
 
 const BUILT_IN = builtIns as unknown as Template[];
-const EXAMPLE = "example:";
 type Density = "normal" | "comfy" | "cozy";
 const DENSITY_GROUPS: SelectGroup[] = [
 	{
@@ -83,6 +86,22 @@ function exampleTemplate(name: string | null): Template | null {
 		entry: ENTRY,
 		files: { [ENTRY]: code },
 	};
+}
+
+const MAX_MESSAGE = 300;
+
+/** Build errors in edited code are mostly mid-typing, so only unedited ones count. */
+function reportError(
+	stage: "build" | "render",
+	message: string,
+	{ slug, edited }: { slug: string; edited: boolean },
+) {
+	if (stage === "build" && edited) return;
+	track("playground_error", {
+		...templateInfo(slug),
+		stage,
+		message: edited ? undefined : message.slice(0, MAX_MESSAGE),
+	});
 }
 
 /** Your templates live in this browser only. */
@@ -144,6 +163,7 @@ export default function Playground({
 	// templates save every edit.
 	const [edits, setEdits] = useState<Record<string, Files>>({});
 	const files = own ? own.files : (edits[slug] ?? template.files);
+	const edited = Boolean(own || edits[slug]);
 	const [activeFile, setActiveFile] = useState(template.entry);
 	const [confirmDelete, setConfirmDelete] = useResetAfter(3000);
 	const [density, setDensity] = useState<Density>("normal");
@@ -162,6 +182,17 @@ export default function Playground({
 	useEffect(() => {
 		if (mine !== loaded.current) saveMine(mine);
 	}, [mine]);
+
+	useMountEffect(() => {
+		track("template_opened", {
+			...templateInfo(slug),
+			source: docExample || requested === slug ? "link" : "default",
+		});
+	});
+
+	const onBuildError = useEffectEvent((message: string) =>
+		reportError("build", message, { slug, edited }),
+	);
 
 	const groups: SelectGroup[] = [
 		...(docExample
@@ -219,6 +250,7 @@ export default function Playground({
 						? error
 						: new PlaygroundError(String(error));
 				setResult((prev) => ({ ...prev, error: failure }));
+				onBuildError(failure.message);
 			}
 		}, 250);
 		return () => clearTimeout(timer);
@@ -283,7 +315,7 @@ export default function Playground({
 
 	const addTemplate = (title: string, from: Files) => {
 		const created: Template = {
-			slug: `mine-${Date.now().toString(36)}`,
+			slug: `${MINE}${Date.now().toString(36)}`,
 			title: uniqueTitle(title),
 			description: "",
 			entry: ENTRY,
@@ -324,12 +356,15 @@ export default function Playground({
 			App && (
 				<PreviewBoundary
 					key={result.id}
-					onError={(error) => userConsole.error(error)}
+					onError={(error) => {
+						userConsole.error(error);
+						reportError("render", error.message, { slug, edited });
+					}}
 				>
 					<App />
 				</PreviewBoundary>
 			),
-		[App, result.id, userConsole],
+		[App, result.id, userConsole, slug, edited],
 	);
 
 	return (
@@ -338,7 +373,10 @@ export default function Playground({
 				<ToolbarSelect
 					label="Template"
 					value={slug}
-					onChange={selectTemplate}
+					onChange={(next) => {
+						selectTemplate(next);
+						track("template_opened", { ...templateInfo(next), source: "menu" });
+					}}
 					groups={groups}
 				/>
 				{own ? (
@@ -378,7 +416,10 @@ export default function Playground({
 				<button
 					type="button"
 					className="nui-pg-button"
-					onClick={() => addTemplate("Untitled", BLANK)}
+					onClick={() => {
+						addTemplate("Untitled", BLANK);
+						track("template_created", { from: "blank" });
+					}}
 				>
 					New
 				</button>
@@ -387,7 +428,10 @@ export default function Playground({
 					className="nui-pg-button"
 					aria-label="Clone into a new template"
 					title="Clone into a new template"
-					onClick={() => addTemplate(`${template.title} copy`, files)}
+					onClick={() => {
+						addTemplate(`${template.title} copy`, files);
+						track("template_created", { from: "clone", ...templateInfo(slug) });
+					}}
 				>
 					Clone
 				</button>

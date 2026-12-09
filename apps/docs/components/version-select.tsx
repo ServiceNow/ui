@@ -9,6 +9,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Check, ChevronsUpDown } from "@/components/icons";
+import { track } from "@/lib/analytics";
 import type { Version } from "@/lib/versions";
 
 type Props = {
@@ -32,7 +33,7 @@ export function VersionSelect({ versions, urls, defaultFramework }: Props) {
 		? segments.slice(1)
 		: segments;
 	const options = framework ? versions[framework] : undefined;
-	if (!options) return null;
+	if (!framework || !options) return null;
 	const current = archived ? segments[0] : options[0].major;
 
 	const hrefFor = (target: Version) => {
@@ -59,7 +60,15 @@ export function VersionSelect({ versions, urls, defaultFramework }: Props) {
 						<Link
 							key={version.major}
 							href={hrefFor(version)}
-							onClick={() => setOpen(false)}
+							onClick={() => {
+								setOpen(false);
+								if (!active)
+									track("version_switched", {
+										framework,
+										from: current,
+										to: version.major,
+									});
+							}}
 							aria-current={active ? "true" : undefined}
 							className="flex items-center gap-2 rounded-lg p-1.5 text-sm hover:bg-fd-accent hover:text-fd-accent-foreground"
 						>
