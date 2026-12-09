@@ -70,7 +70,7 @@ export default function Example() {
 
 ## Props
 
-<!-- PROPS-EXPLORER children="Save" iconChildren="iconOnly:GearIcon" attrs="disabled:boolean type:button|submit|reset" -->
+<!-- PROPS-EXPLORER children="Save" iconChildren="iconOnly:GearIcon" attrs="disabled:boolean type:button|submit|reset aria-label:text=Settings" -->
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Button.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Button.props.generated.md -->

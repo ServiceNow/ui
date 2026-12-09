@@ -76,13 +76,16 @@ const ICON_CHILD = "children:icon";
 function initialValues(spec: ExplorerSpec): Values {
 	const values: Values = { children: spec.children ?? "" };
 	if (spec.iconChildren) values[ICON_CHILD] = spec.iconChildren.initial;
+	// A prop only a rule requires starts empty, and gets its starting value
+	// once that rule applies.
+	const ruled = new Set((spec.rules ?? []).flatMap((r) => r.requires ?? []));
 	for (const c of spec.props) {
-		if (c.control === "node") values[c.name] = "";
+		if (c.control === "node" || ruled.has(c.name)) values[c.name] = "";
 		else
 			values[c.name] =
 				c.initial ?? c.default ?? (c.control === "boolean" ? false : "");
 	}
-	return values;
+	return seedRequired(spec, undefined, values);
 }
 
 function iconElement(name: unknown): ReactNode {
@@ -99,15 +102,46 @@ const ruleValue = (c: ExplorerControl | undefined, value: Value) =>
  * The controls as the current values allow them: a prop barred by a matching
  * rule is `disabled`, and one a matching rule requires is `required`.
  */
+const matches = (spec: ExplorerSpec, rule: ExplorerRule, values: Values) =>
+	Object.entries(rule.when).every(
+		([name, expected]) =>
+			ruleValue(
+				spec.props.find((c) => c.name === name),
+				values[name],
+			) === expected,
+	);
+
+/**
+ * Fills in a rule's required props when it starts to apply, and clears them
+ * when it stops. While a rule starts to apply, each empty prop it requires
+ * gets its starting value, so turning on `iconOnly` names the button. When it
+ * stops, a prop still at that value is emptied, so the label button doesn't
+ * keep an `aria-label` that hides its text. A value the reader typed stays.
+ */
+function seedRequired(
+	spec: ExplorerSpec,
+	// Undefined at the start, when no rule applied before.
+	previous: Values | undefined,
+	values: Values,
+): Values {
+	const next = { ...values };
+	for (const rule of spec.rules ?? []) {
+		const now = matches(spec, rule, values);
+		const before = previous !== undefined && matches(spec, rule, previous);
+		if (now === before) continue;
+		for (const name of rule.requires ?? []) {
+			const initial = spec.props.find((c) => c.name === name)?.initial;
+			if (initial === undefined) continue;
+			if (now && (next[name] ?? "") === "") next[name] = initial;
+			else if (!now && next[name] === initial) next[name] = "";
+		}
+	}
+	return next;
+}
+
 function applyRules(spec: ExplorerSpec, values: Values): ExplorerSpec {
 	const matching = (spec.rules ?? []).filter((rule) =>
-		Object.entries(rule.when).every(
-			([name, expected]) =>
-				ruleValue(
-					spec.props.find((c) => c.name === name),
-					values[name],
-				) === expected,
-		),
+		matches(spec, rule, values),
 	);
 	const excluded = new Set(matching.flatMap((r) => r.excludes ?? []));
 	const required = new Set(matching.flatMap((r) => r.requires ?? []));
@@ -398,7 +432,9 @@ export function PropsExplorer({
 	const Rendered = component as ComponentType<Record<string, unknown>>;
 	const [values, setValues] = useState(() => initialValues(spec));
 	const set = (name: string) => (value: Value) =>
-		setValues((current) => ({ ...current, [name]: value }));
+		setValues((current) =>
+			seedRequired(spec, current, { ...current, [name]: value }),
+		);
 
 	const allowed = applyRules(spec, values);
 	const shown = {

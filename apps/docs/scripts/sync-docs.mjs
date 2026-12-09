@@ -140,7 +140,9 @@ const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
  * A union props type (`type XProps = A | B`) also brings rules from its
  * variants: while a variant's literal props are set (`iconOnly: true`), the
  * explorer disables the props it bars with `?: never` and keeps the props it
- * requires in the snippet.
+ * requires in the snippet. A prop only a rule requires starts empty, and gets
+ * its `attrs` starting value when the rule starts to apply
+ * (`aria-label:text=Settings` names the button once `iconOnly` is on).
  */
 const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([^>]*?)-->/g;
 /** `<!-- ICON-EXPLORER -->` becomes the searchable grid of every icon. */
