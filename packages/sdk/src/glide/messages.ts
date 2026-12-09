@@ -7,7 +7,7 @@
  * through {@link stripMessageHtml} first.
  */
 
-import { stripHtml } from "string-strip-html";
+import { decodeHTML } from "entities";
 import type { ValidationFormMessage } from "../validation/engine";
 
 /**
@@ -52,8 +52,73 @@ export function toMessageLevel(
  * @category Form API
  */
 export function stripMessageHtml(html: string): string {
-	return stripHtml(html).result;
+	return decodeHTML(html)
+		.replace(NON_TEXT, "<hr>")
+		.replace(
+			TAG_RUN,
+			(run, before, tags, after, offset: number, all: string) => {
+				// At either end of the text or of a line, a tag leaves nothing behind.
+				const atEdge =
+					offset === 0 || /^\n?$/.test(all.charAt(offset + run.length));
+				if (atEdge) return "";
+				const separates =
+					before !== "" ||
+					after !== "" ||
+					[...tags.matchAll(TAG_NAME)].some(
+						([, name]) => !INLINE_TAGS.has(name.toLowerCase()),
+					);
+				return separates ? " " : "";
+			},
+		)
+		.replace(/\n[ \t]+/g, "\n")
+		.trim();
 }
+
+/**
+ * Tags whose text runs into its neighbours when rendered (`x<b>y</b>` reads
+ * "xy"). Any other tag, such as `<br>`, `<p>` or `<li>`, separates words.
+ */
+const INLINE_TAGS = new Set([
+	"a",
+	"abbr",
+	"b",
+	"bdi",
+	"bdo",
+	"cite",
+	"code",
+	"data",
+	"dfn",
+	"em",
+	"font",
+	"i",
+	"img",
+	"kbd",
+	"mark",
+	"q",
+	"s",
+	"samp",
+	"small",
+	"span",
+	"strong",
+	"sub",
+	"sup",
+	"time",
+	"u",
+	"var",
+	"wbr",
+]);
+
+/** `<script>` and `<style>` with their content, and comments: none of it is text. */
+const NON_TEXT = /<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi;
+
+/**
+ * A run of tags with the spaces or tabs on either side. A tag starts `<name` or
+ * `</name`, so a bare `<` in prose ("< 1000") stays. A tag left open runs to the
+ * end of the text.
+ */
+const TAG_RUN = /([ \t]*)((?:<\/?[a-z][^<>]*(?:>|$))+)([ \t]*)/gi;
+
+const TAG_NAME = /<\/?([a-z][a-z0-9-]*)/gi;
 
 /**
  * Default `stripMarkup`: server text may carry markup unless opted out.
