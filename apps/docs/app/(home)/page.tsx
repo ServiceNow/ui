@@ -91,10 +91,10 @@ export default function HomePage() {
 					example={<ListExample />}
 				>
 					<p>
-						Point NowForm or NowList at a table and it loads the fields and
-						records from the instance your app runs on. NowForm renders the form
-						and saves changes back to the record. NowList shows the records with
-						filters and a pager. Both also run on a schema or data you pass in.
+						Point NowForm and NowList at a table, and they load its fields and
+						records from the instance your app runs on, or from a schema and
+						data you pass in. NowForm edits a record and saves the changes back.
+						NowList shows records with filters and a pager.
 					</p>
 				</Row>
 

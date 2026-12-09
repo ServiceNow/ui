@@ -29,19 +29,6 @@ Read %SITE_URL%/llms.txt before you write code with
 each component you use and follow its examples.
 ```
 
-### The docs are in your `node_modules`
-
-`@servicenow/ui-react` ships its component and guide pages as Markdown, so an
-agent can read them offline and at the version you installed:
-
-```text
-node_modules/@servicenow/ui-react/docs/
-```
-
-Each component page has a worked example that is typechecked against the
-source, a props table generated from the source's JSDoc, and notes on when to
-use something else.
-
 ## Add the rules to your project
 
 Most agents read a project file on every run, such as `AGENTS.md` or
@@ -73,8 +60,9 @@ components. Each one links to the page that explains it.
 - **Styled or unstyled.** Pick one build per component. The unstyled build
   keeps the behavior and the `ds-*` class names and drops the CSS. See
   [Styling](/docs/react/styling).
-- **Records.** `NowForm` and `NowList` already fetch, render and save. An agent
-  that builds a form from primitives has to redo all of that.
+- **Records.** `NowForm` fetches, renders and saves a record. `NowList` fetches
+  and shows records with filters and paging. An agent that builds either from
+  primitives has to redo all of that.
 - **Accessibility.** The components handle focus and keyboard behavior. Labels
   and names are still yours. See [Accessibility](/docs/react/accessibility).
 
