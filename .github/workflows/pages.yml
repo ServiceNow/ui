@@ -19,6 +19,10 @@ jobs:
   build:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    # Read-only: "pages: read" looks up the Pages URL the site is served from.
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,16 +42,31 @@ jobs:
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
 
+      # The site's sub-path comes from the Pages URL: none on a host of its own,
+      # /ui once it's served at servicenow.github.io/ui. Without the URL, the
+      # build uses the root and the docs' default public address.
+      - name: Resolve Pages URL
+        run: |
+          pages_url="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null || true)"
+          if [[ -n "$pages_url" ]]; then
+            base_path="$(node -e 'console.log(new URL(process.argv[1]).pathname.replace(/\/+$/, ""))' "$pages_url")"
+            echo "PAGES_BASE_PATH=$base_path" >> "$GITHUB_ENV"
+            echo "DOCS_SITE_URL=${pages_url%/}" >> "$GITHUB_ENV"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       - name: Build React Storybook
         run: pnpm --filter @servicenow/ui-react build-storybook
         env:
-          SB_BASE: /react/
+          SB_BASE: ${{ env.PAGES_BASE_PATH }}/react/
 
       - name: Build docs
         run: pnpm --filter @servicenow/ui-docs build
         env:
           NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
           NEXT_PUBLIC_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
+          DOCS_BASE_PATH: ${{ env.PAGES_BASE_PATH }}
 
       - name: Assemble site
         run: |

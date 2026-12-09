@@ -5,6 +5,7 @@
 	"pages": [
 		"index",
 		"getting-started",
+		"ai-development",
 		"...(guides)",
 		"showcase",
 		"...components"

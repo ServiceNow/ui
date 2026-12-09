@@ -18,9 +18,6 @@ import { Button as UnstyledButton } from "@servicenow/ui-react/unstyled/Button";
 import { Switch as UnstyledSwitch } from "@servicenow/ui-react/unstyled/Switch";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { track } from "@/lib/analytics";
-import { basePath } from "@/lib/base-path";
-import { useResetAfter } from "@/lib/use-reset-after";
 import {
 	listColumns,
 	listRecords,
@@ -273,76 +270,6 @@ export function ThemeExample() {
 				>
 					<SampleChange idPrefix="home-theme" />
 				</div>
-			</div>
-		</div>
-	);
-}
-
-/** Lucide `bot` (lucide-static v0.460.0, ISC License, Copyright (c) Lucide
- * Contributors 2022). */
-function RobotIcon() {
-	return (
-		<svg
-			width="15"
-			height="15"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			aria-hidden="true"
-		>
-			<path d="M12 8V4H8" />
-			<rect width="16" height="12" x="4" y="8" rx="2" />
-			<path d="M2 14h2" />
-			<path d="M20 14h2" />
-			<path d="M15 13v2" />
-			<path d="M9 13v2" />
-		</svg>
-	);
-}
-
-export function AgentPrompt() {
-	const [origin, setOrigin] = useState("");
-	const [copied, setCopied] = useResetAfter(2000);
-
-	useEffect(() => setOrigin(window.location.origin), []);
-
-	const prompt = `Read ${origin}${basePath}/llms.txt before you write code with @servicenow/ui-react. It links every docs page as Markdown. Open the page for each component you use and follow its examples.`;
-
-	return (
-		<div className="nui-home-agent">
-			<p>Using a coding agent? Give it this prompt:</p>
-			<div className="nui-home-install nui-home-agent-row">
-				<code>
-					{/* Hidden until the site's address is known, so the link doesn't
-					    change under the reader. */}
-					<span style={origin ? undefined : { visibility: "hidden" }}>
-						{prompt}
-					</span>
-				</code>
-				<button
-					type="button"
-					onClick={async () => {
-						await navigator.clipboard.writeText(prompt);
-						setCopied(true);
-						track("agent_prompt_copied");
-					}}
-					aria-label={copied ? "Copied" : "Copy prompt"}
-				>
-					<span aria-hidden="true" data-shown={!copied}>
-						Copy prompt
-					</span>
-					<span
-						aria-hidden="true"
-						data-shown={copied}
-						className="nui-home-beep"
-					>
-						<RobotIcon />
-						Beep boop, copied!
-					</span>
-				</button>
 			</div>
 		</div>
 	);
