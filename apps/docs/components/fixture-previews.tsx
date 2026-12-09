@@ -2,28 +2,26 @@
 
 /**
  * Stand-ins for examples that fetch from an instance, which this site lacks.
- * They render the same components on Storybook's sample data
- * (packages/react/.storybook/static-examples.tsx). scripts/sync-docs.mjs maps
- * examples to them through `standIns`.
+ * NowForm renders on Storybook's sample data
+ * (packages/react/.storybook/static-examples.tsx). NowList runs the example
+ * itself against the in-memory instance of the "incident-list" playground
+ * template.
+ * scripts/sync-docs.mjs maps examples to them through `standIns`.
  */
 import { NowForm } from "@servicenow/ui-react/NowForm";
-import { NowList } from "@servicenow/ui-react/NowList";
 import { useState } from "react";
-import {
-	listColumns,
-	listRecords,
-	sysUserFixture,
-} from "../../../packages/react/src/stories/fixtures";
+import { sysUserFixture } from "../../../packages/react/src/stories/fixtures";
+import IncidentList from "../playground/incident-list/App";
+
+const noticeStyle = {
+	margin: "0 0 12px",
+	fontSize: 13,
+	color: "var(--ds-text-secondary)",
+};
 
 function SampleDataNotice({ mode }: { mode: string }) {
 	return (
-		<p
-			style={{
-				margin: "0 0 12px",
-				fontSize: 13,
-				color: "var(--ds-text-secondary)",
-			}}
-		>
+		<p style={noticeStyle}>
 			This site has no ServiceNow instance, so the preview runs in{" "}
 			<strong>{mode}</strong> on sample data. The Code tab shows the table-mode
 			example, which works as written inside a now-sdk app.
@@ -49,15 +47,16 @@ export function NowFormFixturePreview() {
 	);
 }
 
-export function NowListFixturePreview() {
+export function NowListTablePreview() {
 	return (
 		<div style={{ width: "100%" }}>
-			<SampleDataNotice mode="data mode" />
-			<NowList
-				records={listRecords}
-				columns={listColumns}
-				caption="Open incidents"
-			/>
+			<p style={noticeStyle}>
+				This site has no ServiceNow instance, so the preview runs the example in{" "}
+				<strong>table mode</strong> against a mocked instance in the browser.
+				Paging, sorting, filtering, and grouping go through it as requests, the
+				way they would reach the platform.
+			</p>
+			<IncidentList />
 		</div>
 	);
 }

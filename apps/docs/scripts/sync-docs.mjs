@@ -32,7 +32,8 @@ import { fileURLToPath } from "node:url";
  * sidebar order after Getting started.
  *
  * `standIns` covers examples that need an instance: a name renders that export
- * of components/fixture-previews.tsx, `null` shows only the code.
+ * of components/fixture-previews.tsx, `null` shows only the code. As
+ * `{ preview, template }`, "Open in Playground" opens that playground/ template.
  */
 const FRAMEWORKS = {
 	react: {
@@ -64,7 +65,7 @@ const FRAMEWORKS = {
 		guides: ["ImportPaths", "Styling", "Localization", "Accessibility"],
 		standIns: {
 			NowForm: "NowFormFixturePreview",
-			NowList: "NowListFixturePreview",
+			NowList: { preview: "NowListTablePreview", template: "incident-list" },
 			// Call an instance.
 			FormMessages: null,
 			NowField: null,
@@ -214,20 +215,23 @@ function convert(framework, name, places, contentDir) {
 		.join("\n\n")
 		.replace(EXAMPLE_BLOCK, (_, example, code) => {
 			let preview;
+			let link = "";
 			if (example in standIns) {
-				preview = standIns[example];
+				const standIn = standIns[example];
+				preview = standIn?.preview ?? standIn;
 				if (preview) usedStandIns.add(preview);
+				// A stand-in runs its example on a playground template, if any.
+				if (standIn?.template)
+					link = ` template=${JSON.stringify(standIn.template)}`;
 			} else {
 				examples.add(example);
 				preview = componentName(example);
+				// Only examples that run as written open in the playground as is.
+				link = ` playground=${JSON.stringify(example)}`;
 			}
-			// Only examples that run as written can open in the playground.
-			const playground = examples.has(example)
-				? ` playground=${JSON.stringify(example)}`
-				: "";
 			previews.push(
 				preview
-					? `<ComponentPreview preview={<${preview} />}${playground}>\n\n${code}\n\n</ComponentPreview>`
+					? `<ComponentPreview preview={<${preview} />}${link}>\n\n${code}\n\n</ComponentPreview>`
 					: code,
 			);
 			return `@@PREVIEW_${previews.length - 1}@@`;

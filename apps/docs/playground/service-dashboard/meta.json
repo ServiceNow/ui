@@ -1,5 +1,5 @@
 {
 	"title": "Service dashboard",
 	"description": "KPI cards, a bar chart in plain CSS, SLA progress and tabs over the same data.",
-	"order": 3
+	"order": 4
 }
