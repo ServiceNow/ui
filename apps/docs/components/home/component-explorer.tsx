@@ -32,6 +32,7 @@ import {
 	SelectValue,
 } from "@servicenow/ui-react/Select";
 import { Switch } from "@servicenow/ui-react/Switch";
+import { Textarea } from "@servicenow/ui-react/Textarea";
 import { ToggleGroup, ToggleGroupItem } from "@servicenow/ui-react/Toggle";
 import Link from "next/link";
 import { useState } from "react";
@@ -259,9 +260,73 @@ function QueueWidget() {
 }
 
 const approvals = [
-	{ id: "a1", title: "Design suite license", from: "Beth Anglin", sla: 72 },
-	{ id: "a2", title: "Standing desk", from: "Lucius Bagnoli", sla: 91 },
+	{
+		id: "a1",
+		title: "Design suite license",
+		from: "Beth Anglin",
+		cost: "$660 a year",
+		reason: "Needed to edit the brand assets for the spring launch.",
+		sla: 72,
+	},
+	{
+		id: "a2",
+		title: "Standing desk",
+		from: "Lucius Bagnoli",
+		cost: "$540",
+		reason: "Recommended after an ergonomics review.",
+		sla: 91,
+	},
 ];
+
+type Approval = (typeof approvals)[number];
+
+function ApprovalDialog({
+	approval,
+	onDecide,
+}: {
+	approval: Approval;
+	onDecide: (approved: boolean) => void;
+}) {
+	const commentId = `collage-comment-${approval.id}`;
+	return (
+		<Dialog>
+			<DialogTrigger asChild>
+				<Button size="sm" variant="secondary">
+					View
+				</Button>
+			</DialogTrigger>
+			<DialogContent>
+				<DialogTitle>{approval.title}</DialogTitle>
+				<DialogDescription>
+					Requested by {approval.from}. Approve it to send it to fulfillment.
+				</DialogDescription>
+				<div className="nui-collage-stack">
+					<dl className="nui-collage-details">
+						<dt>Cost</dt>
+						<dd>{approval.cost}</dd>
+						<dt>Reason</dt>
+						<dd>{approval.reason}</dd>
+						<dt>SLA</dt>
+						<dd>{approval.sla}% elapsed</dd>
+					</dl>
+					<Field label="Comment" htmlFor={commentId}>
+						<Textarea id={commentId} rows={3} placeholder="Optional" />
+					</Field>
+				</div>
+				<DialogFooter>
+					<DialogClose asChild>
+						<Button variant="secondary" onClick={() => onDecide(false)}>
+							Reject
+						</Button>
+					</DialogClose>
+					<DialogClose asChild>
+						<Button onClick={() => onDecide(true)}>Approve</Button>
+					</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
 
 function ApprovalsWidget() {
 	const [decided, setDecided] = useState<Record<string, boolean>>({});
@@ -291,23 +356,12 @@ function ApprovalsWidget() {
 								/>
 								<div className="nui-collage-actions">
 									{decision === undefined ? (
-										<>
-											<Button
-												size="sm"
-												onClick={() => setDecided({ ...decided, [a.id]: true })}
-											>
-												Approve
-											</Button>
-											<Button
-												size="sm"
-												variant="secondary"
-												onClick={() =>
-													setDecided({ ...decided, [a.id]: false })
-												}
-											>
-												Reject
-											</Button>
-										</>
+										<ApprovalDialog
+											approval={a}
+											onDecide={(approved) =>
+												setDecided({ ...decided, [a.id]: approved })
+											}
+										/>
 									) : (
 										<>
 											<Badge tone={decision ? "positive" : "negative"} dot>

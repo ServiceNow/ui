@@ -520,6 +520,22 @@
 	gap: 0.5rem;
 }
 
+.nui-collage-details {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: 0.375rem 1rem;
+	margin: 0;
+	font-size: 0.875rem;
+}
+
+.nui-collage-details dt {
+	color: var(--ds-text-tertiary);
+}
+
+.nui-collage-details dd {
+	margin: 0;
+}
+
 .nui-collage-actions {
 	display: flex;
 	gap: 0.5rem;
@@ -545,27 +561,34 @@
 		padding: 1.5rem;
 	}
 
+	/* The request form sits under the catalog, so the catalog no longer
+	   stretches to the height of the two widgets beside it. */
 	.nui-collage {
 		grid-template-columns: repeat(6, minmax(0, 1fr));
+		grid-template-areas:
+			"a a a a b b"
+			"d d e e c c";
 		gap: 1.25rem;
 	}
 
 	.nui-collage-a {
-		grid-column: span 4;
-		grid-row: span 2;
+		grid-area: a;
 	}
 
 	.nui-collage-b {
-		grid-column: span 2;
+		grid-area: b;
 	}
 
 	.nui-collage-c {
-		grid-column: span 2;
+		grid-area: c;
 	}
 
-	.nui-collage-d,
+	.nui-collage-d {
+		grid-area: d;
+	}
+
 	.nui-collage-e {
-		grid-column: span 3;
+		grid-area: e;
 	}
 
 	.nui-collage-toolbar {

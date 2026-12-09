@@ -85,8 +85,6 @@ export default function HomePage() {
 					</div>
 				</section>
 
-				<ComponentExplorer />
-
 				<Row
 					title="Connect forms and lists to your instance"
 					href="/docs/react/components/now-list"
@@ -99,6 +97,8 @@ export default function HomePage() {
 						filters and a pager. Both also run on a schema or data you pass in.
 					</p>
 				</Row>
+
+				<ComponentExplorer />
 
 				<Row
 					flip
