@@ -2,11 +2,11 @@
 
 import { track } from "@/lib/analytics";
 import { useResetAfter } from "@/lib/use-reset-after";
-
-const command = "npm install @servicenow/ui-react";
+import { useFramework } from "./framework";
 
 export function InstallCommand() {
 	const [copied, setCopied] = useResetAfter(2000);
+	const command = `npm install ${useFramework().framework.pkg}`;
 
 	async function copy() {
 		await navigator.clipboard.writeText(command);

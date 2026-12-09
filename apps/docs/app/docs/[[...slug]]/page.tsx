@@ -10,16 +10,15 @@ import { notFound, redirect } from "next/navigation";
 import { MarkdownCopyButton } from "@/components/copy-buttons";
 import { DocsLink, getMDXComponents } from "@/components/mdx";
 import { withBasePath } from "@/lib/base-path";
+import { defaultFramework } from "@/lib/frameworks";
 import { source } from "@/lib/source";
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
-/** Framework that `/docs` redirects to. */
-const defaultFramework = "react";
-
 export default async function Page(props: Props) {
 	const params = await props.params;
-	if (!params.slug?.length) redirect(`/docs/${defaultFramework}`);
+	// `/docs` redirects to the same framework the front page starts on.
+	if (!params.slug?.length) redirect(`/docs/${defaultFramework.id}`);
 	const page = source.getPage(params.slug);
 	if (!page) notFound();
 

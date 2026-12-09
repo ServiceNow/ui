@@ -3,7 +3,7 @@ import type { Destination } from "./outbound";
 import type { TemplateKind } from "./playground/template-info";
 
 type Events = {
-	agent_prompt_copied: undefined;
+	agent_prompt_copied: { prompt: string };
 	install_command_copied: undefined;
 	markdown_copied: undefined;
 	code_copied: { title?: string };

@@ -18,10 +18,18 @@ export function MarkdownCopyButton(
 	);
 }
 
-/** Fumadocs' default `pre`. Its only button is Copy. */
-export function TrackedCodeBlock(props: ComponentProps<"pre">) {
+/** Fumadocs' default `pre`. Its only button is Copy. A block written with
+ * `prompt="name"` (see source.config.ts) is an AI prompt. */
+export function TrackedCodeBlock(
+	props: ComponentProps<"pre"> & { "data-prompt"?: string },
+) {
 	const onClick = (event: MouseEvent) => {
 		if (!(event.target as Element).closest("button")) return;
+		const prompt = props["data-prompt"];
+		if (prompt) {
+			track("agent_prompt_copied", { prompt });
+			return;
+		}
 		track("code_copied", {
 			title: typeof props.title === "string" ? props.title : undefined,
 		});

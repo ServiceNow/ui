@@ -5,6 +5,12 @@ description: Set up a now-sdk app and render your first component.
 
 import GettingStarted from "@/generated/examples/site/GettingStarted.example";
 
+<Callout type="info" title="Set this up with an AI assistant">
+  A coding agent can do steps 2 and 3 for you. Give it the prompts below, and
+  see [Build with AI](/docs/react/ai-development) for how to point it at these
+  docs and keep it on track.
+</Callout>
+
 ## Prerequisites
 
 - Node.js 22.22 or later.
@@ -46,6 +52,18 @@ code, the part that renders in the browser.
 React 19 (`react` and `react-dom`) is a peer dependency. Install it too if
 your app doesn't have it yet.
 
+Or ask your AI assistant to do it:
+
+```text prompt="install"
+Install @servicenow/ui-react in this now-sdk app with the package manager the
+project already uses. React 19 (react and react-dom) is a peer dependency, so
+add it if the app doesn't have it. Then read %SITE_URL%/llms.txt so
+you know how to use the components.
+```
+
+For the instructions to keep in your project's `AGENTS.md`, see
+[Add the rules to your project](/docs/react/ai-development#add-the-rules-to-your-project).
+
 ## 3. Build a small screen
 
 Import each component from its own entry. Styles load with the import, so
@@ -56,6 +74,17 @@ there is no stylesheet to add.
 <include>../../../examples/GettingStarted.example.tsx</include>
 
 </ComponentPreview>
+
+Or have your AI assistant build it:
+
+```text prompt="first-screen"
+Using @servicenow/ui-react, build a screen that shows an incident form. Import
+each component from its own entry, such as @servicenow/ui-react/Button. Open
+the docs page for every component you use and follow its example.
+```
+
+For more prompts and what to check afterwards, see
+[Build with AI](/docs/react/ai-development).
 
 ## 4. Work with records
 
