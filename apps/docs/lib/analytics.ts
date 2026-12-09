@@ -31,7 +31,7 @@ type Events = {
 	};
 };
 
-/** Does nothing until PostHog is set up, as in local dev and PR previews. */
+/** Does nothing until PostHog is set up, as in PR previews. */
 export function track<E extends keyof Events>(
 	event: E,
 	...[properties]: Events[E] extends undefined ? [] : [Events[E]]
