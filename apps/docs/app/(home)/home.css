@@ -466,6 +466,13 @@
 	gap: 0.75rem;
 }
 
+/* Narrow cards put the button under the badge instead of clipping it. Two
+   classes, so this wins over the footer's own row styles. */
+.nui-collage-item .nui-collage-item-footer {
+	flex-wrap: wrap;
+	row-gap: 0.5rem;
+}
+
 .nui-collage-pills {
 	flex-wrap: wrap;
 	margin-bottom: 0.75rem;

@@ -144,7 +144,7 @@ function CatalogWidget() {
 										<CardSubtitle>{item.text}</CardSubtitle>
 									</div>
 								</CardHeader>
-								<CardFooter>
+								<CardFooter className="nui-collage-item-footer">
 									<Badge tone={item.tone} dot>
 										{item.tag}
 									</Badge>
