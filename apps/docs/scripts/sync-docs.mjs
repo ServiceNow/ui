@@ -456,12 +456,13 @@ function writeExplorer(framework, name, markerAttrs) {
 	const props = [
 		...generated.props
 			.filter((c) => !omit.has(c.name))
-			// A replacement keeps whether the prop is required.
+			// A replacement keeps whether the prop is required and its JSDoc.
 			.map((c) =>
 				overrides.has(c.name)
 					? {
 							...overrides.get(c.name),
 							...(c.required ? { required: true } : {}),
+							...(c.description ? { description: c.description } : {}),
 						}
 					: c,
 			),
