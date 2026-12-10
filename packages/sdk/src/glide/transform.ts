@@ -179,8 +179,8 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 		const state = states.get(el.name);
 		const mandatory = state?.mandatory ?? el.dictionary.isMandatory;
 		// `canWrite` is the field's write ACL evaluated against this record. A
-		// field the user can't write must render read-only even when no UI
-		// policy sets it (e.g. a closed incident for a non-admin user).
+		// field the user can't write must render read-only even when nothing
+		// else sets it (e.g. a closed incident for a non-admin user).
 		const readOnly =
 			(state?.readonly ?? false) ||
 			!!el.dictionary.sys_readonly ||
