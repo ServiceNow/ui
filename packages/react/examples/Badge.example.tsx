@@ -2,7 +2,14 @@ import { Badge } from "@servicenow/ui-react/Badge";
 
 export default function Example() {
 	return (
-		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+		<div
+			style={{
+				display: "flex",
+				flexWrap: "wrap",
+				gap: 8,
+				alignItems: "center",
+			}}
+		>
 			<Badge>Draft</Badge>
 			<Badge tone="accent">New</Badge>
 			<Badge tone="positive" dot>

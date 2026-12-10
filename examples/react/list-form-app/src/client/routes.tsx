@@ -109,20 +109,14 @@ export type RoutePages = {
 export type CreateRoutePagesOptions = {
 	/** Styled or unstyled component set. */
 	ui: UiKit;
-	/** URL prefix for navigation, defaults to `""`. */
-	basePath?: string;
 };
 
 /**
  * Build the three list-form pages for one styling variant. Call once at module
  * scope so the returned components have stable identities.
  */
-export function createRoutePages({
-	ui,
-	basePath = "",
-}: CreateRoutePagesOptions): RoutePages {
+export function createRoutePages({ ui }: CreateRoutePagesOptions): RoutePages {
 	const { Button, NowList, NowForm, NowFormActions, NowFormProvider } = ui;
-	const path = (p: string) => `${basePath}${p}`;
 
 	/** `#/` and `#/list/:table` — browse a table and drill into a row. */
 	function ListPage() {
@@ -135,9 +129,7 @@ export function createRoutePages({
 					{/* The "+ New" action lives in the sticky header, beside the toggle. */}
 					<Button
 						className="lf__spacer"
-						onClick={() =>
-							navigate(path(`/create/${encodeURIComponent(table)}`))
-						}
+						onClick={() => navigate(`/create/${encodeURIComponent(table)}`)}
 					>
 						+ New {table}
 					</Button>
@@ -149,9 +141,7 @@ export function createRoutePages({
 						defaultLimit={10}
 						emptyMessage={`No records in ${table}.`}
 						onRowClick={(record: ListRecord) =>
-							navigate(
-								path(`/record/${encodeURIComponent(table)}/${record.sysId}`),
-							)
+							navigate(`/record/${encodeURIComponent(table)}/${record.sysId}`)
 						}
 					/>
 				</main>
@@ -163,8 +153,7 @@ export function createRoutePages({
 	function RecordPage() {
 		const navigate = useNavigate();
 		const { table = "", sysId = "" } = useParams();
-		const backToList = () =>
-			navigate(path(`/list/${encodeURIComponent(table)}`));
+		const backToList = () => navigate(`/list/${encodeURIComponent(table)}`);
 
 		return (
 			// Scopes the header to the form below, for both <NowFormActions>
@@ -204,8 +193,7 @@ export function createRoutePages({
 	function NewRecordPage() {
 		const navigate = useNavigate();
 		const { table = DEFAULT_TABLE } = useParams();
-		const backToList = () =>
-			navigate(path(`/list/${encodeURIComponent(table)}`));
+		const backToList = () => navigate(`/list/${encodeURIComponent(table)}`);
 
 		return (
 			<NowFormProvider>
@@ -222,9 +210,7 @@ export function createRoutePages({
 						<NowForm
 							table={table}
 							onCreated={(newSysId) =>
-								navigate(
-									path(`/record/${encodeURIComponent(table)}/${newSysId}`),
-								)
+								navigate(`/record/${encodeURIComponent(table)}/${newSysId}`)
 							}
 							actions={{ cancel: { onCancel: backToList }, hideActions: true }}
 						/>

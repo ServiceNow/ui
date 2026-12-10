@@ -9,6 +9,10 @@ the docs site's Showcase page and component pages embed. To change what a
 section shows, edit the example there. The section ids and descriptions match
 the docs Showcase page.
 
+This app is a smoke test of every component on a real instance, not a starter
+template. It imports the examples by relative path, so it only builds inside
+this monorepo.
+
 `Showcase.tsx` lists the sections and `app.tsx` renders it. The page chrome
 (`.showcase`, `.section`) is defined in `app.css` and reads the library's
 `--ds-*` design tokens, so it re-themes together with the components.
