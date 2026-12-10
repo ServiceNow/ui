@@ -27,7 +27,14 @@ import { DownloadIcon, PlusIcon, TrashIcon } from "@servicenow/ui-react/icons";
 export default function Example() {
 	return (
 		<div style={{ display: "grid", gap: 16 }}>
-			<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+			<div
+				style={{
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 8,
+					alignItems: "center",
+				}}
+			>
 				<Button onClick={() => console.log("saved")}>Save</Button>
 				<Button variant="secondary">Cancel</Button>
 				<Button variant="tertiary" startIcon={<PlusIcon />}>
@@ -46,7 +53,14 @@ export default function Example() {
 			</div>
 
 			{/* Sizes, and an icon after the label. */}
-			<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+			<div
+				style={{
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 8,
+					alignItems: "center",
+				}}
+			>
 				<Button size="sm">Small</Button>
 				<Button size="md">Medium</Button>
 				<Button size="lg">Large</Button>

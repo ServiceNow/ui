@@ -26,7 +26,14 @@ import {
 
 export default function Example() {
 	return (
-		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+		<div
+			style={{
+				display: "flex",
+				flexWrap: "wrap",
+				gap: 8,
+				alignItems: "center",
+			}}
+		>
 			{/* Beside a label: the label names the button. */}
 			<Button variant="secondary" startIcon={<PlusIcon />}>
 				Add note
