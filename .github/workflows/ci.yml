@@ -73,12 +73,12 @@ jobs:
           retention-days: 1
 
   # Continuous preview releases via https://pkg.pr.new (requires the pkg.pr.new GitHub App).
-  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push/PR once build and test pass;
+  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push/PR once build and all tests pass;
   # workspace: deps are rewritten to the matching preview URLs, and a comment with install
   # commands is posted on PRs. It reuses the package builds from the build job instead of
   # installing and rebuilding.
   preview:
-    needs: [versions, build, test]
+    needs: [versions, build, test, test-interaction]
     runs-on: ubuntu-latest
 
     steps:
@@ -102,7 +102,45 @@ jobs:
       - name: Publish preview packages
         run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm './packages/*'
 
+  # Unit tests (jsdom/node) with coverage. The Storybook browser tests run in
+  # test-interaction, so this job doesn't install Playwright.
   test:
+    needs: versions
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - ${{ needs.versions.outputs.nvmrc }}
+          - ${{ needs.versions.outputs.node-latest-even }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm -r --filter './packages/*' build:ci
+
+      - name: Test
+        run: pnpm run ci:test:unit
+
+      - name: Post coverage comment
+        uses: davelosert/vitest-coverage-report-action@v2
+
+  test-interaction:
     needs: versions
     runs-on: ubuntu-latest
 
@@ -154,7 +192,4 @@ jobs:
         run: pnpm --filter @servicenow/ui-react exec playwright install-deps chromium
 
       - name: Test
-        run: pnpm run ci:test
-
-      - name: Post coverage comment
-        uses: davelosert/vitest-coverage-report-action@v2
+        run: pnpm run ci:test:interaction
