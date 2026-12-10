@@ -102,8 +102,9 @@ jobs:
       - name: Publish preview packages
         run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm './packages/*'
 
-  # Unit tests (jsdom/node) with coverage. The Storybook browser tests run in
-  # test-interaction, so this job doesn't install Playwright.
+  # Unit tests (jsdom/node) with coverage, split into two shards per Node version.
+  # The Storybook browser tests run in test-interaction, so this job doesn't install
+  # Playwright. The coverage job merges the .nvmrc shards' reports and posts the comment.
   test:
     needs: versions
     runs-on: ubuntu-latest
@@ -114,6 +115,7 @@ jobs:
         node-version:
           - ${{ needs.versions.outputs.nvmrc }}
           - ${{ needs.versions.outputs.node-latest-even }}
+        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -135,7 +137,46 @@ jobs:
         run: pnpm -r --filter './packages/*' build:ci
 
       - name: Test
-        run: pnpm run ci:test:unit
+        run: pnpm run ci:test:unit --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob
+
+      - name: Upload shard report
+        if: matrix.node-version == needs.versions.outputs.nvmrc
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: .vitest-reports/*
+          include-hidden-files: true
+          retention-days: 1
+
+  coverage:
+    needs: [versions, test]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.versions.outputs.nvmrc }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download shard reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vitest-blob-*
+          path: .vitest-reports
+          merge-multiple: true
+
+      - name: Merge reports and coverage
+        run: pnpm run ci:test:merge-coverage
 
       - name: Post coverage comment
         uses: davelosert/vitest-coverage-report-action@v2
