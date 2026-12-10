@@ -149,6 +149,14 @@ const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([\s\S]*?)-->/g;
 const ICON_EXPLORER_MARKER = /<!-- ICON-EXPLORER -->/g;
 const EXPLORER_ATTR = /([\w-]+):([^\s=]+)(?:=(?:'([^']*)'|(\S+)))?/g;
 const MARKER_ATTR = /([\w-]+)="([^"]*)"/g;
+const MARKER_KEYS = new Set([
+	"attrs",
+	"omit",
+	"children",
+	"iconChildren",
+	"width",
+	"height",
+]);
 /** `> [!NOTE]` and `> [!WARNING]`, which become Fumadocs callouts. */
 const GITHUB_ALERT = /^> \[!(NOTE|WARNING)\]\n((?:>.*\n?)+)/gm;
 /** `![alt](./anatomy/Dialog.svg)`, which becomes an inline `<AnatomyDiagram>`. */
@@ -363,6 +371,20 @@ function writeExplorer(framework, name, markerAttrs) {
 	const attrs = Object.fromEntries(
 		[...markerAttrs.matchAll(MARKER_ATTR)].map(([, k, v]) => [k, v]),
 	);
+	// A typo like `atrs=` would otherwise drop its controls without a trace.
+	for (const key of Object.keys(attrs)) {
+		if (!MARKER_KEYS.has(key)) {
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER has an unknown attribute "${key}"; expected one of ${[...MARKER_KEYS].join(", ")}`,
+			);
+		}
+	}
+	const unparsed = markerAttrs.replace(MARKER_ATTR, "").trim();
+	if (unparsed) {
+		throw new Error(
+			`${name}.md: PROPS-EXPLORER has text it can't read: "${unparsed}"`,
+		);
+	}
 	const controlsFile = resolve(
 		pkgDir(framework),
 		"docs/generated",
