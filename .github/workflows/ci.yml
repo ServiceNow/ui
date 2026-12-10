@@ -167,8 +167,26 @@ jobs:
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
 
+      # Cache the downloaded browser by Playwright version; on a hit only the
+      # system dependencies are installed.
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @servicenow/ui-react exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
       - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @servicenow/ui-react exec playwright install --with-deps chromium
+
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @servicenow/ui-react exec playwright install-deps chromium
 
       # Coverage is collected and reported on the .nvmrc version only; the other
       # version runs the same tests without instrumentation.
