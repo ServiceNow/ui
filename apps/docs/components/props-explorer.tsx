@@ -2,8 +2,14 @@
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import * as Icons from "@servicenow/ui-react/icons";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@servicenow/ui-react/Popover";
 import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock";
 import { type ComponentType, type ReactNode, useId, useState } from "react";
+import { renderInlineMarkdown } from "@/lib/inline-markdown";
 import { jsxStringAttr, jsxText } from "@/lib/jsx-snippet";
 import { ToolbarSelect } from "./playground/toolbar-select";
 import { PreviewFrame } from "./preview-frame";
@@ -260,18 +266,46 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 const FIELD =
 	"h-8 rounded-lg border bg-fd-secondary/50 px-2.5 text-sm text-fd-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:opacity-50";
 
-/** A control's label, marked when the current values require the prop. */
-/** Wraps a control so hovering it shows the prop's JSDoc summary. */
-function hint(c: ExplorerControl, control: ReactNode): ReactNode {
-	return c.description ? (
-		<span key={c.name} title={c.description} className="contents">
-			{control}
-		</span>
-	) : (
-		control
+/** A prop's name and its JSDoc summary, shown in the popover. */
+function PropDoc({ c }: { c: ExplorerControl }) {
+	return (
+		<>
+			<code className="font-mono font-medium">{c.name}</code>
+			<p className="mt-1">
+				{c.description ? renderInlineMarkdown(c.description) : null}
+			</p>
+		</>
 	);
 }
 
+/**
+ * Adds an info button before a control that opens the prop's JSDoc summary in
+ * a popover.
+ */
+function hint(c: ExplorerControl, control: ReactNode): ReactNode {
+	if (!c.description) return control;
+	return (
+		<span key={c.name} className="inline-flex items-center gap-1">
+			<Popover>
+				<PopoverTrigger asChild>
+					<button
+						type="button"
+						aria-label={`About ${c.name}`}
+						className="inline-flex size-5 items-center justify-center rounded-full text-fd-muted-foreground outline-none hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring"
+					>
+						<Icons.InfoCircledIcon aria-hidden="true" />
+					</button>
+				</PopoverTrigger>
+				<PopoverContent side="top" className="max-w-xs text-sm">
+					<PropDoc c={c} />
+				</PopoverContent>
+			</Popover>
+			{control}
+		</span>
+	);
+}
+
+/** A control's label, marked when the current values require the prop. */
 function ControlLabel({
 	htmlFor,
 	label,
