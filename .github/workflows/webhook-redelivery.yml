@@ -11,14 +11,15 @@
 #
 # A tag push runs the workflows of the *tagged commit*, so a tag is covered only if the tagged commit has this file.
 # The Jenkins job (on dev/ui-components' master only) starts for release tag pushes: its filter is
-# ^refs/tags/(rehearsal-)?v[0-9][0-9A-Za-z.+-]* (?!0{40}$)[0-9a-f]{40}$ against "<ref> <after>", so a tag delete (an
-# all-zero "after") starts no build. Only the release tags (v*) are covered here, since a lost rehearsal webhook can be
-# re-run by hand. Tag deletions don't run push workflows, so only created or moved tags are covered.
+# ^refs/tags/(rehearsal-|internal-)?v[0-9][0-9A-Za-z.+-]* (?!0{40}$)[0-9a-f]{40}$ against "<ref> <after>", so a tag
+# delete (an all-zero "after") starts no build. Every kind of release tag the job takes is covered here: v* (releases),
+# internal-v* (internal builds on Nexus only) and rehearsal-v* (rehearsals of the release job). Tag deletions don't run
+# push workflows, so only created or moved tags are covered.
 name: Webhook redelivery
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'internal-v*', 'rehearsal-v*']
 
 permissions: {}
 
