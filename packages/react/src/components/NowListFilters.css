@@ -116,10 +116,12 @@
 /* The leading gutter stays mounted while filters are enabled. When it only
    exists for the filter row's "Clear all filters" button and the row is hidden,
    the table gets `data-gutter-collapsed`: the gutter cells drop their inline
-   padding and the (fixed-width) button narrows to zero, so the column narrows
-   smoothly instead of the other columns jumping sideways. A 0fr/1fr column
-   track doesn't work here: inside an auto-sized table cell it resolves to the
-   item's minimum width and clips the button even while open. */
+   padding and their `width: 1%` (from NowList.css, which would otherwise leave
+   a blank percentage-width column), and the (fixed-width) button narrows to
+   zero, so the column narrows smoothly instead of the other columns jumping
+   sideways. A 0fr/1fr column track doesn't work here: inside an auto-sized
+   table cell it resolves to the item's minimum width and clips the button
+   even while open. */
 .ds-list__table .ds-list__gutter-th,
 .ds-list__table .ds-list__gutter-cell {
 	transition:
@@ -127,11 +129,13 @@
 		padding-right var(--ds-duration-normal) var(--ds-easing-standard),
 		padding-top var(--ds-duration-normal) var(--ds-easing-standard),
 		padding-bottom var(--ds-duration-normal) var(--ds-easing-standard),
-		border-bottom-width var(--ds-duration-normal) var(--ds-easing-standard);
+		border-bottom-width var(--ds-duration-normal) var(--ds-easing-standard),
+		width var(--ds-duration-normal) var(--ds-easing-standard);
 }
 
 .ds-list__table[data-gutter-collapsed] .ds-list__gutter-th,
 .ds-list__table[data-gutter-collapsed] .ds-list__gutter-cell {
+	width: 0;
 	padding-left: 0;
 	padding-right: 0;
 }
