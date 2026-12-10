@@ -170,8 +170,11 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm --filter @servicenow/ui-react exec playwright install --with-deps chromium
 
+      # Coverage is collected and reported on the .nvmrc version only; the other
+      # version runs the same tests without instrumentation.
       - name: Test
-        run: pnpm run ci:test
+        run: pnpm run ${{ matrix.node-version == needs.versions.outputs.nvmrc && 'ci:test' || 'ci:test:no-coverage' }}
 
       - name: Post coverage comment
+        if: matrix.node-version == needs.versions.outputs.nvmrc
         uses: davelosert/vitest-coverage-report-action@v2
