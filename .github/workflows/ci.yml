@@ -136,8 +136,12 @@ jobs:
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
 
+      # Standard runners for internal repos have 2 vCPUs, and vitest defaults to one
+      # worker fewer than the CPU count, which would leave one core idle.
       - name: Test
-        run: pnpm run ci:test:unit --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob
+        run: |
+          echo "CPUs: $(nproc)"
+          pnpm run ci:test:unit --shard=${{ matrix.shard }}/2 --maxWorkers=2 --reporter=default --reporter=blob
 
       - name: Upload shard report
         if: matrix.node-version == needs.versions.outputs.nvmrc
