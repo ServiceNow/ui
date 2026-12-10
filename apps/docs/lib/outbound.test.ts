@@ -21,4 +21,22 @@ describe("outboundLink", () => {
 	])("ignores %s", (href) => {
 		expect(outboundLink(href, origin)).toBeNull();
 	});
+
+	describe("under a base path", () => {
+		const site = "https://servicenow.github.io/ui";
+
+		it.each([
+			["https://servicenow.github.io/sdk/", "now-sdk-docs"],
+			["https://servicenow.github.io/uikit/", "other"],
+		])("sorts %s as %s", (href, destination) => {
+			expect(outboundLink(href, site)).toEqual({ url: href, destination });
+		});
+
+		it.each([
+			"https://servicenow.github.io/ui",
+			"https://servicenow.github.io/ui/docs/react/",
+		])("ignores %s", (href) => {
+			expect(outboundLink(href, site)).toBeNull();
+		});
+	});
 });

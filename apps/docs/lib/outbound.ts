@@ -1,12 +1,22 @@
 export type Destination = "github" | "now-sdk-docs" | "other";
 
+/** `site` is where the docs are served: the origin plus any base path. */
 export function outboundLink(
 	href: string,
-	origin: string,
+	site: string,
 ): { url: string; destination: Destination } | null {
-	const url = new URL(href, origin);
-	if (url.origin === origin || !/^https?:$/.test(url.protocol)) return null;
+	const root = new URL(site);
+	const url = new URL(href, root);
+	if (!/^https?:$/.test(url.protocol) || isOnSite(url, root)) return null;
 	return { url: url.href, destination: destinationOf(url) };
+}
+
+function isOnSite(url: URL, root: URL) {
+	const base = root.pathname.replace(/\/$/, "");
+	return (
+		url.origin === root.origin &&
+		(!base || url.pathname === base || url.pathname.startsWith(`${base}/`))
+	);
 }
 
 function destinationOf({ hostname, pathname }: URL): Destination {

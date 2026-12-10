@@ -9,7 +9,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { MarkdownCopyButton } from "@/components/copy-buttons";
 import { DocsLink, getMDXComponents } from "@/components/mdx";
-import { withBasePath } from "@/lib/base-path";
 import { defaultFramework } from "@/lib/frameworks";
 import { source } from "@/lib/source";
 
@@ -35,7 +34,7 @@ export default async function Page(props: Props) {
 				{page.data.description}
 			</DocsDescription>
 			<div className="flex flex-row gap-2 items-center border-b pb-6">
-				<MarkdownCopyButton markdownUrl={withBasePath(`${page.url}.md`)} />
+				<MarkdownCopyButton markdownUrl={`${page.url}.md`} />
 			</div>
 			<DocsBody>
 				<MDX

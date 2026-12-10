@@ -21,7 +21,7 @@ jobs:
   build:
     if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    # Read-only: "pages: read" looks up the Pages URL for DOCS_SITE_URL.
+    # Read-only: "pages: read" looks up the Pages URL the preview is served under.
     permissions:
       contents: read
       pages: read
@@ -44,12 +44,15 @@ jobs:
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
 
-      # Prompts in the docs name the site's address. Point them at this preview.
-      # Without the Pages URL, the build falls back to the public address.
+      # The preview sits under the site's sub-path (/ui at servicenow.github.io/ui),
+      # and prompts in the docs name its address. Without the Pages URL, the build
+      # falls back to the root and the public address.
       - name: Resolve preview URL
         run: |
           pages_url="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null || true)"
           if [[ -n "$pages_url" ]]; then
+            base_path="$(node -e 'console.log(new URL(process.argv[1]).pathname.replace(/\/+$/, ""))' "$pages_url")"
+            echo "PAGES_BASE_PATH=$base_path" >> "$GITHUB_ENV"
             echo "DOCS_SITE_URL=${pages_url%/}/pr-preview/pr-$PR_NUMBER" >> "$GITHUB_ENV"
           fi
         env:
@@ -58,7 +61,7 @@ jobs:
       - name: Build docs
         run: pnpm --filter @servicenow/ui-docs build
         env:
-          DOCS_BASE_PATH: /pr-preview/pr-${{ github.event.pull_request.number }}
+          DOCS_BASE_PATH: ${{ env.PAGES_BASE_PATH }}/pr-preview/pr-${{ github.event.pull_request.number }}
 
       - name: Upload docs
         uses: actions/upload-artifact@v4
