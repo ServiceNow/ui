@@ -6,9 +6,9 @@
  */
 
 /** Characters that make a quoted attribute invalid or change its meaning. */
-const UNSAFE_ATTR = /["&{}\n\r]/;
+const UNSAFE_ATTR = /["&{}\n\r\t]/;
 /** Characters that make text children invalid or change their meaning. */
-const UNSAFE_TEXT = /[{}<>&\n\r]|^\s|\s$/;
+const UNSAFE_TEXT = /[{}<>&\n\r\t]|^\s|\s$/;
 
 /** `name="value"`, or `name={"value"}` when the value can't be quoted as is. */
 export function jsxStringAttr(name: string, value: string): string {

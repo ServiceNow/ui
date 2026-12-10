@@ -10,6 +10,7 @@ describe("jsxStringAttr", () => {
 		["Fish &amp; chips", 'aria-label={"Fish &amp; chips"}'],
 		["{x}", 'aria-label={"{x}"}'],
 		["two\nlines", 'aria-label={"two\\nlines"}'],
+		["a\tb", 'aria-label={"a\\tb"}'],
 	])("writes %j as %s", (value, expected) => {
 		expect(jsxStringAttr("aria-label", value)).toBe(expected);
 	});
@@ -24,6 +25,7 @@ describe("jsxText", () => {
 		["{x}", '{"{x}"}'],
 		["Fish &amp; chips", '{"Fish &amp; chips"}'],
 		["two\nlines", '{"two\\nlines"}'],
+		["Save\tchanges", '{"Save\\tchanges"}'],
 		[" padded", '{" padded"}'],
 		["padded ", '{"padded "}'],
 	])("writes %j as %s", (text, expected) => {

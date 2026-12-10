@@ -22,6 +22,8 @@ export type ExplorerControl = {
 	name: string;
 	initial?: Value;
 	required?: boolean;
+	/** The prop's JSDoc summary, shown as a tooltip on its control. */
+	description?: string;
 	/** Set from `rules` while the current values bar the prop. */
 	disabled?: boolean;
 } & (
@@ -157,10 +159,14 @@ function applyRules(spec: ExplorerSpec, values: Values): ExplorerSpec {
 	};
 }
 
+/** Whether `children` is an icon rather than text, even if none is picked yet. */
+function iconChildMode(spec: ExplorerSpec, values: Values): boolean {
+	return !!spec.iconChildren && values[spec.iconChildren.when] === true;
+}
+
 /** The icon `children` currently is, when `iconChildren` is on. */
 function iconChild(spec: ExplorerSpec, values: Values): string | undefined {
-	if (!spec.iconChildren || values[spec.iconChildren.when] !== true)
-		return undefined;
+	if (!iconChildMode(spec, values)) return undefined;
 	const name = values[ICON_CHILD];
 	return typeof name === "string" && ICON_NAMES.includes(name)
 		? name
@@ -171,12 +177,16 @@ function iconChild(spec: ExplorerSpec, values: Values): string | undefined {
 const omitWhenEmpty = (c: ExplorerControl, value: Value) =>
 	(value === "" && !c.required) || value === undefined;
 
+/** A required number can't be left out, so an emptied one counts as 0. */
+const filled = (c: ExplorerControl, value: Value): Value =>
+	c.required && c.control === "number" && value === undefined ? 0 : value;
+
 /** Props to render with: icons resolved, empty optional values left out. */
 function renderProps(spec: ExplorerSpec, values: Values) {
 	const props: Record<string, unknown> = {};
 	for (const c of spec.props) {
 		if (c.disabled) continue;
-		const value = values[c.name];
+		const value = filled(c, values[c.name]);
 		if (c.control === "node") {
 			const icon = iconElement(value);
 			if (icon) props[c.name] = icon;
@@ -193,7 +203,7 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 	const icons = new Set<string>();
 	for (const c of spec.props) {
 		if (c.disabled) continue;
-		const value = values[c.name];
+		const value = filled(c, values[c.name]);
 		if (c.control === "node") {
 			if (typeof value === "string" && ICON_NAMES.includes(value)) {
 				icons.add(value);
@@ -211,8 +221,15 @@ function snippetOf(spec: ExplorerSpec, values: Values): string {
 
 	const icon = iconChild(spec, values);
 	if (icon) icons.add(icon);
-	const children = icon ? `<${icon} />` : String(values.children ?? "");
-	const text = icon ? children : jsxText(children);
+	// In icon mode an empty or unresolved icon renders no children, never the
+	// hidden text label.
+	const iconMode = iconChildMode(spec, values);
+	const children = iconMode
+		? icon
+			? `<${icon} />`
+			: ""
+		: String(values.children ?? "");
+	const text = iconMode ? children : jsxText(children);
 	const open = [spec.component, ...attrs].join(" ");
 	const oneLine = children
 		? `<${open}>${text}</${spec.component}>`
@@ -244,6 +261,17 @@ const FIELD =
 	"h-8 rounded-lg border bg-fd-secondary/50 px-2.5 text-sm text-fd-secondary-foreground outline-none focus-visible:ring-2 focus-visible:ring-fd-ring disabled:opacity-50";
 
 /** A control's label, marked when the current values require the prop. */
+/** Wraps a control so hovering it shows the prop's JSDoc summary. */
+function hint(c: ExplorerControl, control: ReactNode): ReactNode {
+	return c.description ? (
+		<span key={c.name} title={c.description} className="contents">
+			{control}
+		</span>
+	) : (
+		control
+	);
+}
+
 function ControlLabel({
 	htmlFor,
 	label,
@@ -444,6 +472,7 @@ export function PropsExplorer({
 	const controls = shown.props;
 	const icon = iconChild(spec, values);
 	const children = String(values.children ?? "");
+	const iconMode = iconChildMode(spec, values);
 
 	return (
 		<div className="not-prose my-6 overflow-hidden rounded-xl border">
@@ -455,12 +484,16 @@ export function PropsExplorer({
 						key={JSON.stringify(values)}
 						{...renderProps(shown, values)}
 					>
-						{icon ? iconElement(icon) : children || undefined}
+						{iconMode
+							? icon
+								? iconElement(icon)
+								: undefined
+							: children || undefined}
 					</Rendered>
 				</div>
 			</PreviewFrame>
 			<div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t bg-fd-card p-4">
-				{spec.iconChildren && values[spec.iconChildren.when] === true ? (
+				{iconMode ? (
 					<IconControl
 						label="children"
 						value={String(values[ICON_CHILD] ?? "")}
@@ -476,79 +509,84 @@ export function PropsExplorer({
 						/>
 					)
 				)}
-				{controls.map((c) => {
-					const value = values[c.name];
-					switch (c.control) {
-						case "select":
-							return (
-								<ToolbarSelect
-									key={c.name}
-									label={c.name}
-									disabled={c.disabled}
-									value={String(value)}
-									// Number options round-trip through their string label.
-									onChange={(next) =>
-										set(c.name)(
-											(c.options as (string | number)[]).find(
-												(o) => String(o) === next,
-											),
-										)
-									}
-									groups={[
-										{
-											options: c.options.map((o) => ({
-												value: String(o),
-												label: String(o),
-											})),
-										},
-									]}
-								/>
-							);
-						case "boolean":
-							return (
-								<BooleanControl
-									key={c.name}
-									label={c.name}
-									disabled={c.disabled}
-									value={value === true}
-									onChange={set(c.name)}
-								/>
-							);
-						case "number":
-							return (
-								<NumberControl
-									key={c.name}
-									label={c.name}
-									disabled={c.disabled}
-									required={c.required}
-									value={typeof value === "number" ? value : undefined}
-									onChange={set(c.name)}
-								/>
-							);
-						case "text":
-							return (
-								<TextControl
-									key={c.name}
-									label={c.name}
-									disabled={c.disabled}
-									required={c.required}
-									value={String(value ?? "")}
-									onChange={set(c.name)}
-								/>
-							);
-						default:
-							return (
-								<IconControl
-									key={c.name}
-									label={c.name}
-									disabled={c.disabled}
-									required={c.required}
-									value={String(value ?? "")}
-									onChange={set(c.name)}
-								/>
-							);
-					}
-				})}
+				{controls.map((c) =>
+					hint(
+						c,
+						((): ReactNode => {
+							const value = values[c.name];
+							switch (c.control) {
+								case "select":
+									return (
+										<ToolbarSelect
+											key={c.name}
+											label={c.name}
+											disabled={c.disabled}
+											value={String(value)}
+											// Number options round-trip through their string label.
+											onChange={(next) =>
+												set(c.name)(
+													(c.options as (string | number)[]).find(
+														(o) => String(o) === next,
+													),
+												)
+											}
+											groups={[
+												{
+													options: c.options.map((o) => ({
+														value: String(o),
+														label: String(o),
+													})),
+												},
+											]}
+										/>
+									);
+								case "boolean":
+									return (
+										<BooleanControl
+											key={c.name}
+											label={c.name}
+											disabled={c.disabled}
+											value={value === true}
+											onChange={set(c.name)}
+										/>
+									);
+								case "number":
+									return (
+										<NumberControl
+											key={c.name}
+											label={c.name}
+											disabled={c.disabled}
+											required={c.required}
+											value={typeof value === "number" ? value : undefined}
+											onChange={set(c.name)}
+										/>
+									);
+								case "text":
+									return (
+										<TextControl
+											key={c.name}
+											label={c.name}
+											disabled={c.disabled}
+											required={c.required}
+											value={String(value ?? "")}
+											onChange={set(c.name)}
+										/>
+									);
+								default:
+									return (
+										<IconControl
+											key={c.name}
+											label={c.name}
+											disabled={c.disabled}
+											required={c.required}
+											value={String(value ?? "")}
+											onChange={set(c.name)}
+										/>
+									);
+							}
+						})(),
+					),
+				)}
 			</div>
 			<div className="border-t [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0">
 				<DynamicCodeBlock lang="tsx" code={snippetOf(shown, values)} />

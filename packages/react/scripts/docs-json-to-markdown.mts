@@ -397,7 +397,7 @@ function renderProps(module: Node, moduleName: string): string {
 /** Pages that ask for a props explorer, with `<!-- PROPS-EXPLORER … -->`. */
 const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b/;
 
-type Control = { required?: true } & (
+type Control = { required?: true; description?: string } & (
 	| {
 			name: string;
 			control: "select";
@@ -577,6 +577,8 @@ function unionControls(
 				}
 			: controlOf(declared[0], module);
 		if (!control) continue;
+		const description = declared.map(summaryOf).find(Boolean);
+		if (description) control.description = description;
 		const required = variants.every((members) =>
 			members.some(
 				(m) => m.name === name && !isNever(m) && !m.flags?.isOptional,
@@ -641,6 +643,8 @@ function renderControls(module: Node, moduleName: string): string | undefined {
 	const props = membersOf(propsType)
 		.map((m) => {
 			const control = controlOf(m, module);
+			const description = summaryOf(m);
+			if (control && description) control.description = description;
 			// Required props are never dropped from the preview or snippet.
 			return control && !m.flags?.isOptional
 				? { ...control, required: true as const }

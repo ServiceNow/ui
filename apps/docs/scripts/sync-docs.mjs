@@ -144,7 +144,7 @@ const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
  * its `attrs` starting value when the rule starts to apply
  * (`aria-label:text=Settings` names the button once `iconOnly` is on).
  */
-const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([^>]*?)-->/g;
+const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([\s\S]*?)-->/g;
 /** `<!-- ICON-EXPLORER -->` becomes the searchable grid of every icon. */
 const ICON_EXPLORER_MARKER = /<!-- ICON-EXPLORER -->/g;
 const EXPLORER_ATTR = /([\w-]+):([^\s=]+)(?:=(?:'([^']*)'|(\S+)))?/g;
@@ -253,6 +253,10 @@ function convert(framework, name, places, contentDir) {
 			return `@@PREVIEW_${previews.length - 1}@@`;
 		})
 		.replace(EXPLORER_MARKER, (_, attrs) => {
+			if (explorers.length > 0)
+				throw new Error(
+					`${name}.md: has more than one PROPS-EXPLORER marker, which would write the same wrapper twice`,
+				);
 			const explorer = writeExplorer(framework, name, attrs);
 			explorers.push(explorer);
 			previews.push(`<${explorer} />`);
@@ -290,6 +294,10 @@ function convert(framework, name, places, contentDir) {
 		previews.push(`<AnatomyDiagram svg={${JSON.stringify(svg)}} />`);
 		return `@@PREVIEW_${previews.length - 1}@@`;
 	});
+	// A marker the patterns missed would be stripped as a plain comment.
+	const missed = body.match(/<!-- (?:PROPS|ICON)-EXPLORER[^\n]*/);
+	if (missed)
+		throw new Error(`${name}.md: can't read the marker "${missed[0]}"`);
 	body = body.replace(HTML_COMMENT, "");
 	body = body.replace(RELATIVE_LINK, (_, text, target, hash = "") =>
 		places.has(target) ? `[${text}](${places.get(target).url}${hash})` : text,
@@ -389,9 +397,9 @@ function writeExplorer(framework, name, markerAttrs) {
 				return { name: prop, control: "text", ...initial(value) };
 			if (kind === "number") {
 				const number = Number(value);
-				if (value !== undefined && Number.isNaN(number))
+				if (value !== undefined && !Number.isFinite(number))
 					throw new Error(
-						`${name}.md: PROPS-EXPLORER attr "${token}" has a value that isn't a number`,
+						`${name}.md: PROPS-EXPLORER attr "${token}" has a value that isn't a finite number`,
 					);
 				return { name: prop, control: "number", ...initial(number) };
 			}
