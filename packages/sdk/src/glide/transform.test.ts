@@ -210,6 +210,48 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		expect((schema.properties?.user_name as any).readOnly).toBe(true);
 	});
 
+	it("marks a field the user can't write (canWrite: false) as readOnly and not required", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "user_name",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						canWrite: false,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.user_name as any).readOnly).toBe(true);
+		expect(schema.required ?? []).not.toContain("user_name");
+	});
+
+	it("leaves a field the user can write (canWrite: true) editable and required", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "user_name",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						canWrite: true,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.user_name as any).readOnly).toBeFalsy();
+		expect(schema.required ?? []).toContain("user_name");
+	});
+
 	it("adds a field to required when isMandatory is true and not read-only", () => {
 		const modified: FormLayout = {
 			...layout,
