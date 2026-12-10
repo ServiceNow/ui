@@ -38,7 +38,6 @@ on staged files and stages any fixes it makes.
 | `pnpm check` | Format and lint with Biome, and apply safe fixes. |
 | `pnpm test` | Run unit and interaction tests. |
 | `pnpm ci` | Run the build, typecheck, lint, and docs check (no tests). |
-| `pnpm ci:checks` | Run the typecheck, lint, and docs check without building (needs the packages built). |
 
 ## Running things locally
 
