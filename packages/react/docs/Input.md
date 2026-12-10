@@ -73,6 +73,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER attrs="placeholder:text=Search aria-label:text=Search disabled:boolean" width="16rem" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Input.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Input.props.generated.md -->
 ### `Input`

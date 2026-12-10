@@ -72,6 +72,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER attrs="value:number=60 aria-label:text='Upload progress'" width="20rem" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Progress.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Progress.props.generated.md -->
 Also accepts every prop of the Radix `Progress.Root` primitive (from `@radix-ui/react-progress`).

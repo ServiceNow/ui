@@ -37,6 +37,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER children="Page title" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Heading.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Heading.props.generated.md -->
 Also accepts every prop of `React.HTMLAttributes<HTMLHeadingElement>` (from `@types/react`).

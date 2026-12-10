@@ -40,26 +40,21 @@ const PHOTO = `data:image/svg+xml,${encodeURIComponent(
 
 export default function Example() {
 	return (
-		<div
-			style={{
-				display: "flex",
-				flexWrap: "wrap",
-				gap: 8,
-				alignItems: "center",
-			}}
-		>
+		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+			{/* No image, initials only. The name is beside it, so no alt text. */}
+			<Avatar fallback="BB" size="sm" />
+
 			{/* Image, with initials shown until it loads. */}
 			<Avatar src={PHOTO} alt="Abel Tuter" fallback="AT" />
 
 			{/* This image doesn't exist, so the initials stay. */}
 			<Avatar src="/missing-avatar.png" alt="Beth Anglin" fallback="BA" />
 
-			{/* No image, initials only. The name is beside it, so no alt text. */}
-			<Avatar fallback="BB" size="sm" />
-			<Avatar fallback="CC" size="lg" />
-
 			{/* Unknown user. */}
 			<Avatar fallback={<PersonIcon />} />
+
+			{/* Initials only, large. */}
+			<Avatar fallback="CC" size="lg" />
 		</div>
 	);
 }
@@ -67,6 +62,8 @@ export default function Example() {
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Props
+
+<!-- PROPS-EXPLORER attrs="fallback:text=AB" -->
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Avatar.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Avatar.props.generated.md -->

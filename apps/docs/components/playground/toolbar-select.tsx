@@ -14,16 +14,19 @@ export function ToolbarSelect({
 	value,
 	onChange,
 	groups,
+	disabled,
 }: {
 	label: string;
 	value: string;
 	onChange: (value: string) => void;
 	groups: SelectGroup[];
+	disabled?: boolean;
 }) {
 	const items = groups.flatMap((group) => group.options);
 
 	return (
 		<Select.Root
+			disabled={disabled}
 			value={value}
 			items={items}
 			onValueChange={(next) => next !== null && onChange(next)}
@@ -32,7 +35,7 @@ export function ToolbarSelect({
 				<Select.Label className="text-sm text-fd-muted-foreground">
 					{label}
 				</Select.Label>
-				<Select.Trigger className="flex h-8 min-w-32 items-center justify-between gap-2 rounded-lg border bg-fd-secondary/50 ps-2.5 pe-2 text-sm font-medium text-fd-secondary-foreground transition-colors hover:bg-fd-accent data-[popup-open]:bg-fd-accent data-[popup-open]:text-fd-accent-foreground">
+				<Select.Trigger className="flex h-8 min-w-32 items-center justify-between gap-2 rounded-lg border bg-fd-secondary/50 ps-2.5 pe-2 text-sm font-medium text-fd-secondary-foreground transition-colors hover:bg-fd-accent data-[disabled]:opacity-50 data-[disabled]:hover:bg-fd-secondary/50 data-[popup-open]:bg-fd-accent data-[popup-open]:text-fd-accent-foreground">
 					<Select.Value />
 					<Select.Icon className="text-fd-muted-foreground">
 						<ChevronsUpDown />
