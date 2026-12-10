@@ -141,7 +141,7 @@ Notes on props:
 <!-- The below content is automatically added from ./generated/Typeahead.types.generated.md -->
 ### `TypeaheadOption`
 
-Typeahead: a single-select combobox. A text input surfaces an asynchronous list of options as the user types, with keyboard navigation. It owns the interaction state (open / highlighted option / whether the user has started typing) and the display swap between the current selection's label and the live search text. Data is the caller's job: feed `options` (plus `loading` / `error`) and react to `onSearch` to fetch them. Built from the design-system primitives: `ds-input` for the field, and a popover surface + rows that mirror the Select component (so the two pickers look identical in both default and DaisyUI modes), rather than Radix Popover, whose focus-trapping fights the combobox model (focus must stay in the input while the list is open).
+Typeahead: a single-select combobox. A text input surfaces an asynchronous list of options as the user types, with keyboard navigation. It owns the interaction state (open / highlighted option / whether the user has started typing) and the display swap between the current selection's label and the live search text. Data is the caller's job: feed `options` (plus `loading` / `error`) and react to `onSearch` to fetch them. Built from the design-system primitives: `ds-input` for the field, and a popover surface + rows that mirror the Select component (so the two pickers look identical), rather than Radix Popover, whose focus-trapping fights the combobox model (focus must stay in the input while the list is open).
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |

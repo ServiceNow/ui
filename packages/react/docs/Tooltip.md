@@ -38,7 +38,14 @@ export default function Example() {
 	return (
 		// One provider per app (or per region) sets the shared open/close timing.
 		<TooltipProvider delayDuration={300}>
-			<div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+			<div
+				style={{
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 12,
+					alignItems: "center",
+				}}
+			>
 				<Tooltip>
 					<TooltipTrigger asChild>
 						<Button variant="bare" iconOnly aria-label="About priority">

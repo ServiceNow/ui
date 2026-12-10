@@ -1,0 +1,35 @@
+{
+	"name": "component-showcase-app",
+	"version": "0.0.1",
+	"description": "now-sdk app that showcases every @servicenow/ui-react primitive on a single UI page.",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@9.0.0",
+	"engines": {
+		"node": ">=22.22.0"
+	},
+	"imports": {
+		"#now:*": "./@types/servicenow/fluent/*/index.js"
+	},
+	"scripts": {
+		"build": "now-sdk build",
+		"build:ci": "now-sdk build --frozenKeys",
+		"deploy": "now-sdk install",
+		"transform": "now-sdk transform",
+		"types": "now-sdk dependencies",
+		"dev": "now-sdk run dev"
+	},
+	"dependencies": {
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"@servicenow/ui-react": "workspace:*"
+	},
+	"devDependencies": {
+		"@servicenow/sdk": "catalog:",
+		"@servicenow/glide": "catalog:",
+		"@servicenow/isomorphic-rollup": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:"
+	}
+}

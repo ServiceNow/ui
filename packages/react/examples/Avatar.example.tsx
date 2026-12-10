@@ -15,7 +15,14 @@ const PHOTO = `data:image/svg+xml,${encodeURIComponent(
 
 export default function Example() {
 	return (
-		<div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+		<div
+			style={{
+				display: "flex",
+				flexWrap: "wrap",
+				gap: 8,
+				alignItems: "center",
+			}}
+		>
 			{/* Image, with initials shown until it loads. */}
 			<Avatar src={PHOTO} alt="Abel Tuter" fallback="AT" />
 
