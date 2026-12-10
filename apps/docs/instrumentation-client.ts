@@ -1,5 +1,6 @@
 import posthog from "posthog-js";
 import { track } from "@/lib/analytics";
+import { basePath } from "@/lib/base-path";
 import { DEV_PAGE, recordDevEvent } from "@/lib/dev-events";
 import { engagementCounter } from "@/lib/engagement";
 import { outboundLink } from "@/lib/outbound";
@@ -59,6 +60,6 @@ function trackOutboundLink(event: MouseEvent) {
 	if (event.type === "auxclick" && event.button !== 1) return;
 	const link = (event.target as Element | null)?.closest?.("a[href]");
 	if (!(link instanceof HTMLAnchorElement)) return;
-	const outbound = outboundLink(link.href, window.location.origin);
+	const outbound = outboundLink(link.href, window.location.origin + basePath);
 	if (outbound) track("outbound_link_clicked", outbound);
 }
