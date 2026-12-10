@@ -6,6 +6,7 @@ import { withBasePath } from "@/lib/base-path";
 import { AnatomyDiagram } from "./anatomy-diagram";
 import { ComponentPreview } from "./component-preview";
 import { TrackedCodeBlock } from "./copy-buttons";
+import { IconExplorer } from "./icon-explorer";
 
 const SITE_FILE = /^\/[^?#]*\.[a-z0-9]+(?:[?#]|$)/i;
 
@@ -26,6 +27,7 @@ export function getMDXComponents(components?: MDXComponents) {
 		Tabs,
 		AnatomyDiagram,
 		ComponentPreview,
+		IconExplorer,
 		...components,
 	} satisfies MDXComponents;
 }

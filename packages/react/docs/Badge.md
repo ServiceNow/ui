@@ -53,6 +53,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER children="New" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Badge.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Badge.props.generated.md -->
 Also accepts every prop of `React.HTMLAttributes<HTMLSpanElement>` (from `@types/react`).

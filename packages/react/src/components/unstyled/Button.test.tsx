@@ -55,7 +55,11 @@ describe("Button", () => {
 		});
 
 		it("applies icon class when iconOnly is true", () => {
-			render(<Button iconOnly>Click me</Button>);
+			render(
+				<Button iconOnly aria-label="Settings">
+					<svg />
+				</Button>,
+			);
 			expect(screen.getByRole("button")).toHaveClass("ds-button--icon");
 		});
 

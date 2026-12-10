@@ -59,6 +59,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER attrs="orientation:horizontal|vertical decorative:boolean" width="16rem" height="4rem" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Separator.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Separator.props.generated.md -->
 A rule between groups of content. Set `orientation="vertical"` for a divider inside a row, and `decorative` when it carries no semantic meaning (so it's hidden from assistive technology).

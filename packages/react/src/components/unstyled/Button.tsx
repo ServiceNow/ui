@@ -15,7 +15,8 @@ export type ButtonVariant =
 /** Button height/padding scale. */
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-export interface ButtonProps
+/** Props accepted by every button. */
+export interface ButtonCommonProps
 	extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 	/**
 	 * Visual emphasis.
@@ -27,17 +28,39 @@ export interface ButtonProps
 	 * @default "md"
 	 */
 	size?: ButtonSize;
+}
+
+/** A button with a text label, and optionally an icon on either side. */
+export type ButtonLabelProps = ButtonCommonProps & {
 	/**
-	 * Render as a square icon button: equal padding, no text gap. Pass a single
-	 * icon as `children` and set an `aria-label`.
+	 * Set `true` for a square icon button; see `ButtonIconOnlyProps`.
 	 * @default false
 	 */
-	iconOnly?: boolean;
+	iconOnly?: false;
 	/** Icon rendered before the label. */
 	startIcon?: React.ReactNode;
 	/** Icon rendered after the label. */
 	endIcon?: React.ReactNode;
-}
+};
+
+/**
+ * A square button with an icon as `children` and no visible label, so
+ * `aria-label` is required. It has no `startIcon` or `endIcon`.
+ */
+export type ButtonIconOnlyProps = ButtonCommonProps & {
+	/** Render as a square icon button: equal padding, no text gap. */
+	iconOnly: true;
+	/** The button's accessible name, since it has no visible label. */
+	"aria-label": string;
+	startIcon?: never;
+	endIcon?: never;
+};
+
+/**
+ * A labelled button, or with `iconOnly` a square icon button that needs an
+ * `aria-label`. The two can't mix.
+ */
+export type ButtonProps = ButtonLabelProps | ButtonIconOnlyProps;
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 	function Button(

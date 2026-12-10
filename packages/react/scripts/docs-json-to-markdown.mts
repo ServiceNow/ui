@@ -5,6 +5,10 @@
  *
  *   docs/generated/<Module>.props.generated.md   — a table per exported *Props
  *   docs/generated/<Module>.types.generated.md   — the module's other types
+ *   docs/generated/<Module>.controls.generated.json — the props explorer's
+ *     controls, only for a page with a `<!-- PROPS-EXPLORER … -->` marker. Read
+ *     by the docs site's sync-docs, which runs `docs:typedoc` first (it's
+ *     gitignored like the rest of docs/generated/).
  *
  * Props tables list *own* members only. Whatever a props type extends (a React
  * attribute set, a Radix primitive's props) is reported as a one-line
@@ -23,10 +27,12 @@ import {
 	mkdirSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
 import {
+	defaultOf,
 	formatType,
 	intersectionMembers,
 	isFunctionNode,
@@ -44,6 +50,7 @@ import { radixPropsOf, radixPropsRows } from "./radix-props.mts";
 const OWN_PACKAGE = "@servicenow/ui-react";
 const TYPEDOC_DIR = "./docs/typedoc";
 const OUTPUT_DIR = "./docs/generated";
+const DOCS_DIR = "./docs";
 
 /* ────────────────────────── structure helpers ────────────────────────── */
 
@@ -385,6 +392,268 @@ function renderProps(module: Node, moduleName: string): string {
 	return sections.map((s) => `### \`${s.heading}\`\n\n${s.body}`).join("\n");
 }
 
+/* ──────────────────────────── props explorer ──────────────────────────── */
+
+/** Pages that ask for a props explorer, with `<!-- PROPS-EXPLORER … -->`. */
+const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b/;
+
+type Control = { required?: true; description?: string } & (
+	| {
+			name: string;
+			control: "select";
+			options: string[] | number[];
+			default?: string | number;
+	  }
+	| { name: string; control: "boolean"; default?: boolean }
+	| { name: string; control: "text"; default?: string }
+	| { name: string; control: "number"; default?: number }
+	| { name: string; control: "node" }
+);
+
+/**
+ * While every prop in `when` has that value, the props in `excludes` can't be
+ * set and those in `requires` must be. One per variant of a union props type
+ * (`type XProps = A | B`), from the variant's literal-typed props (`when`),
+ * its `prop?: never` (`excludes`) and the props only it requires.
+ */
+type Rule = {
+	when: Record<string, string | number | boolean>;
+	excludes?: string[];
+	requires?: string[];
+};
+
+/**
+ * Every type alias this package exports, by name, so a prop typed with an
+ * alias from another module (`size?: InputSize` in Typeahead) still resolves.
+ * The split runs TypeDoc once per module, so an id only means something in its
+ * own module's JSON.
+ */
+const aliasesByName = new Map<string, Node>();
+
+/** The `@default` tag as a JSON value (`"primary"` → `primary`), if it parses. */
+function defaultValueOf(node: Node): unknown {
+	const raw = defaultOf(node).replace(/^`|`$/g, "");
+	if (raw === "-") return undefined;
+	try {
+		return JSON.parse(raw);
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * One props explorer control per own prop whose type is simple: a union of
+ * string or of number literals (a select), `boolean` (a toggle), `string` (a
+ * text field), `number` (a number field) or `React.ReactNode` (left to the
+ * site to pick). Other types get no control, and neither does `className`,
+ * which only matters to a reader's own CSS. A reference to one of this
+ * package's aliases is followed once, in this module or another.
+ */
+function controlOf(member: Node, module: Node): Control | undefined {
+	if (member.name === "className") return undefined;
+	let type = member.type;
+	if (type?.type === "reference" && typeof type.target === "number") {
+		const local = module.children?.find(
+			(c) => c.id === type.target && c.name === type.name,
+		);
+		type = (local ?? aliasesByName.get(type.name))?.type ?? type;
+	}
+	const fallback = defaultValueOf(member);
+	const { name } = member;
+
+	if (type?.type === "union") {
+		const literals = (type.types ?? []).filter(
+			(t: any) => !(t.type === "intrinsic" && t.name === "undefined"),
+		);
+		if (
+			literals.length > 0 &&
+			literals.every(
+				(t: any) => t.type === "literal" && typeof t.value === "string",
+			)
+		) {
+			const options = literals.map((t: any) => t.value as string);
+			return {
+				name,
+				control: "select",
+				options,
+				...(typeof fallback === "string" ? { default: fallback } : {}),
+			};
+		}
+		if (
+			literals.length > 0 &&
+			literals.every(
+				(t: any) => t.type === "literal" && typeof t.value === "number",
+			)
+		) {
+			const options = literals.map((t: any) => t.value as number);
+			return {
+				name,
+				control: "select",
+				options,
+				...(typeof fallback === "number" ? { default: fallback } : {}),
+			};
+		}
+	}
+	if (type?.type === "intrinsic" && type.name === "boolean") {
+		return {
+			name,
+			control: "boolean",
+			...(typeof fallback === "boolean" ? { default: fallback } : {}),
+		};
+	}
+	if (type?.type === "intrinsic" && type.name === "string") {
+		return {
+			name,
+			control: "text",
+			...(typeof fallback === "string" ? { default: fallback } : {}),
+		};
+	}
+	if (type?.type === "intrinsic" && type.name === "number") {
+		return {
+			name,
+			control: "number",
+			...(typeof fallback === "number" ? { default: fallback } : {}),
+		};
+	}
+	if (type?.type === "reference" && referenceName(type) === "React.ReactNode") {
+		return { name, control: "node" };
+	}
+	return undefined;
+}
+
+/**
+ * The props one variant of a union props type declares, following this
+ * module's own interfaces and aliases through intersections. What the variant
+ * pulls in from React or Radix is left out, as in the props table.
+ */
+function variantMembers(type: any, module: Node): Node[] {
+	if (type?.type === "reference" && typeof type.target === "number") {
+		const local = module.children?.find((c) => c.id === type.target);
+		if (!local) return [];
+		return local.type ? variantMembers(local.type, module) : membersOf(local);
+	}
+	if (type?.type === "intersection")
+		return (type.types ?? []).flatMap((t: any) => variantMembers(t, module));
+	if (type?.type === "reflection") return intersectionMembers(type);
+	return [];
+}
+
+const isNever = (m: Node) =>
+	m.type?.type === "intrinsic" && m.type?.name === "never";
+
+/** A prop typed as one literal (`iconOnly: true`), which picks its variant. */
+function literalOf(m: Node): string | number | boolean | undefined {
+	const value = m.type?.type === "literal" ? m.type.value : undefined;
+	return ["string", "number", "boolean"].includes(typeof value)
+		? value
+		: undefined;
+}
+
+/**
+ * Controls and rules for a union props type. A prop gets a control if any
+ * variant lets it be set, and is required only if every variant requires it.
+ * A prop that is a boolean literal in each variant (`iconOnly?: false` in one,
+ * `iconOnly: true` in the other) is a boolean.
+ */
+function unionControls(
+	union: any[],
+	module: Node,
+): { props: Control[]; rules: Rule[] } {
+	const variants = union.map((t) => variantMembers(t, module));
+	const names = [...new Set(variants.flat().map((m) => m.name))];
+	const props: Control[] = [];
+	for (const name of names) {
+		const declared = variants
+			.map((members) => members.find((m) => m.name === name))
+			.filter((m): m is Node => m !== undefined && !isNever(m));
+		if (declared.length === 0) continue;
+		const booleans = declared.every((m) => typeof literalOf(m) === "boolean");
+		const fallback = declared.map(defaultValueOf).find((d) => d !== undefined);
+		const control: Control | undefined = booleans
+			? {
+					name,
+					control: "boolean",
+					...(typeof fallback === "boolean" ? { default: fallback } : {}),
+				}
+			: controlOf(declared[0], module);
+		if (!control) continue;
+		const description = declared.map(summaryOf).find(Boolean);
+		if (description) control.description = description;
+		const required = variants.every((members) =>
+			members.some(
+				(m) => m.name === name && !isNever(m) && !m.flags?.isOptional,
+			),
+		);
+		props.push(required ? { ...control, required: true } : control);
+	}
+	const controlled = new Set(props.map((c) => c.name));
+	const alwaysRequired = new Set(
+		props.filter((c) => c.required).map((c) => c.name),
+	);
+	const rules: Rule[] = [];
+	for (const members of variants) {
+		const when = Object.fromEntries(
+			members.flatMap((m) => {
+				const value = literalOf(m);
+				return value !== undefined && controlled.has(m.name)
+					? [[m.name, value]]
+					: [];
+			}),
+		);
+		const excludes = members
+			.filter((m) => isNever(m) && controlled.has(m.name))
+			.map((m) => m.name);
+		const requires = members
+			.filter(
+				(m) =>
+					!isNever(m) &&
+					!m.flags?.isOptional &&
+					!(m.name in when) &&
+					controlled.has(m.name) &&
+					!alwaysRequired.has(m.name),
+			)
+			.map((m) => m.name);
+		if (Object.keys(when).length === 0) continue;
+		if (excludes.length === 0 && requires.length === 0) continue;
+		rules.push({
+			when,
+			...(excludes.length ? { excludes } : {}),
+			...(requires.length ? { requires } : {}),
+		});
+	}
+	return { props, rules };
+}
+
+/**
+ * Controls for the module's component of the same name, from its own props.
+ * Undefined when the module has no such component and props type.
+ */
+function renderControls(module: Node, moduleName: string): string | undefined {
+	const children = module.children ?? [];
+	const propsType = children.find((c) => c.name === `${moduleName}Props`);
+	if (!propsType) return undefined;
+	if (propsType.type?.type === "union") {
+		const { props, rules } = unionControls(propsType.type.types ?? [], module);
+		return `${JSON.stringify(
+			{ component: moduleName, props, ...(rules.length ? { rules } : {}) },
+			null,
+			"\t",
+		)}\n`;
+	}
+	const props = membersOf(propsType)
+		.map((m) => {
+			const control = controlOf(m, module);
+			const description = summaryOf(m);
+			if (control && description) control.description = description;
+			// Required props are never dropped from the preview or snippet.
+			return control && !m.flags?.isOptional
+				? { ...control, required: true as const }
+				: control;
+		})
+		.filter((c): c is Control => c !== undefined);
+	return `${JSON.stringify({ component: moduleName, props }, null, "\t")}\n`;
+}
+
 /** Types fragment for one module — everything that isn't a Props type or callable. */
 function renderTypes(module: Node, moduleName: string): string {
 	return renderTypesSection(
@@ -409,6 +678,14 @@ const files = readdirSync(TYPEDOC_DIR)
 	.filter((f) => f.endsWith(".json") && f !== "documentation.json")
 	.sort();
 
+for (const file of files) {
+	const doc = JSON.parse(readFileSync(join(TYPEDOC_DIR, file), "utf-8"));
+	const module: Node = doc.children?.[0] ?? doc;
+	for (const child of module.children ?? []) {
+		if (child.kind === KIND.typeAlias) aliasesByName.set(child.name, child);
+	}
+}
+
 console.log(`Converting ${files.length} TypeDoc modules to markdown...\n`);
 
 let failed = 0;
@@ -429,6 +706,25 @@ for (const file of files) {
 			renderTypes(module, moduleName),
 			"utf-8",
 		);
+
+		const page = join(DOCS_DIR, `${moduleName}.md`);
+		const controlsFile = join(
+			OUTPUT_DIR,
+			`${moduleName}.controls.generated.json`,
+		);
+		const wantsExplorer =
+			existsSync(page) && EXPLORER_MARKER.test(readFileSync(page, "utf-8"));
+		const controls = wantsExplorer
+			? renderControls(module, moduleName)
+			: undefined;
+		if (wantsExplorer && !controls) {
+			throw new Error(
+				`${moduleName}.md asks for a props explorer, but there is no ${moduleName}Props`,
+			);
+		}
+		if (controls) writeFileSync(controlsFile, controls, "utf-8");
+		else rmSync(controlsFile, { force: true });
+
 		console.log(`  ✓ ${moduleName}`);
 	} catch (error) {
 		failed++;

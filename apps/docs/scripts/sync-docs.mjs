@@ -8,7 +8,8 @@
  * The examples of the site's own pages, in examples/, are copied too.
  *
  * Output (gitignored): content/docs/<framework>/components/ and (guides)/,
- * generated/examples/ (site/ for the site's own), generated/versions.json (the latest major per
+ * generated/examples/ (site/ for the site's own; also the props explorer
+ * wrappers, <Component>Explorer.explorer.tsx), generated/versions.json (the latest major per
  * framework, for the version select), and generated/playground-examples.json
  * (the source of each live example, for "Open in Playground").
  */
@@ -115,6 +116,47 @@ const slug = (name) =>
 const EXAMPLE_BLOCK =
 	/<!-- MARKDOWN-AUTO-DOCS:START \(CODE:src=\.\.\/examples\/([\w.]+)\.example\.tsx\) -->[\s\S]*?(```tsx\n[\s\S]*?\n```)[\s\S]*?<!-- MARKDOWN-AUTO-DOCS:END -->/g;
 const HTML_COMMENT = /<!--[\s\S]*?-->\n?/g;
+/**
+ * `<!-- PROPS-EXPLORER children="Save" attrs="disabled:boolean type:a|b aria-label:text" -->`
+ * becomes a props explorer. The component's own props come from
+ * docs/generated/<Name>.controls.generated.json. The marker's attributes:
+ *
+ * - `attrs`: props to add, as `name:kind` with kind `boolean`, `text`,
+ *   `number` or `a|b|c` (a select). `=value` sets a starting value, in single
+ *   quotes if it has spaces (`label:text='Accept the terms'`), which the
+ *   snippet always shows. Without one, a boolean starts off and a select at
+ *   its first option, both treated as the component's default and left out
+ *   of the snippet; text and number start empty. A name the generated
+ *   controls already have replaces that control, e.g. `label:text` for a
+ *   `ReactNode` label.
+ * - `omit`: generated props to leave out, space-separated.
+ * - `children`: the starting text of a `children` text field.
+ * - `iconChildren`: `prop:Icon`. While the boolean `prop` is on, `children` is
+ *   an icon picked from the icon set, starting at `Icon`
+ *   (`iconChildren="iconOnly:GearIcon"`).
+ * - `width`, `height`: CSS sizes for a box around the component, for one that
+ *   fills its container (a progress bar, a separator).
+ *
+ * A union props type (`type XProps = A | B`) also brings rules from its
+ * variants: while a variant's literal props are set (`iconOnly: true`), the
+ * explorer disables the props it bars with `?: never` and keeps the props it
+ * requires in the snippet. A prop only a rule requires starts empty, and gets
+ * its `attrs` starting value when the rule starts to apply
+ * (`aria-label:text=Settings` names the button once `iconOnly` is on).
+ */
+const EXPLORER_MARKER = /<!-- PROPS-EXPLORER\b([\s\S]*?)-->/g;
+/** `<!-- ICON-EXPLORER -->` becomes the searchable grid of every icon. */
+const ICON_EXPLORER_MARKER = /<!-- ICON-EXPLORER -->/g;
+const EXPLORER_ATTR = /([\w-]+):([^\s=]+)(?:=(?:'([^']*)'|(\S+)))?/g;
+const MARKER_ATTR = /([\w-]+)="([^"]*)"/g;
+const MARKER_KEYS = new Set([
+	"attrs",
+	"omit",
+	"children",
+	"iconChildren",
+	"width",
+	"height",
+]);
 /** `> [!NOTE]` and `> [!WARNING]`, which become Fumadocs callouts. */
 const GITHUB_ALERT = /^> \[!(NOTE|WARNING)\]\n((?:>.*\n?)+)/gm;
 /** `![alt](./anatomy/Dialog.svg)`, which becomes an inline `<AnatomyDiagram>`. */
@@ -211,8 +253,23 @@ function convert(framework, name, places, contentDir) {
 	const examples = new Set();
 	const usedStandIns = new Set();
 	const previews = [];
+	const explorers = [];
 	let body = bodyParts
 		.join("\n\n")
+		.replace(ICON_EXPLORER_MARKER, () => {
+			previews.push("<IconExplorer />");
+			return `@@PREVIEW_${previews.length - 1}@@`;
+		})
+		.replace(EXPLORER_MARKER, (_, attrs) => {
+			if (explorers.length > 0)
+				throw new Error(
+					`${name}.md: has more than one PROPS-EXPLORER marker, which would write the same wrapper twice`,
+				);
+			const explorer = writeExplorer(framework, name, attrs);
+			explorers.push(explorer);
+			previews.push(`<${explorer} />`);
+			return `@@PREVIEW_${previews.length - 1}@@`;
+		})
 		.replace(EXAMPLE_BLOCK, (_, example, code) => {
 			let preview;
 			let link = "";
@@ -245,6 +302,10 @@ function convert(framework, name, places, contentDir) {
 		previews.push(`<AnatomyDiagram svg={${JSON.stringify(svg)}} />`);
 		return `@@PREVIEW_${previews.length - 1}@@`;
 	});
+	// A marker the patterns missed would be stripped as a plain comment.
+	const missed = body.match(/<!-- (?:PROPS|ICON)-EXPLORER[^\n]*/);
+	if (missed)
+		throw new Error(`${name}.md: can't read the marker "${missed[0]}"`);
 	body = body.replace(HTML_COMMENT, "");
 	body = body.replace(RELATIVE_LINK, (_, text, target, hash = "") =>
 		places.has(target) ? `[${text}](${places.get(target).url}${hash})` : text,
@@ -262,6 +323,10 @@ function convert(framework, name, places, contentDir) {
 				`import ${componentName(e)} from "@/generated/examples/${framework}/${e}.example";`,
 		)
 		.join("\n");
+	const explorerImports = explorers.map(
+		(e) =>
+			`import ${e} from "@/generated/examples/${framework}/${e}.explorer";`,
+	);
 	const standInImport = usedStandIns.size
 		? `import { ${[...usedStandIns].join(", ")} } from "@/components/fixture-previews";`
 		: "";
@@ -292,9 +357,174 @@ function convert(framework, name, places, contentDir) {
 	mkdirSync(dirname(out), { recursive: true });
 	writeFileSync(
 		out,
-		`${frontmatter}\n\n${[imports, standInImport].filter(Boolean).join("\n")}\n\n${body}`,
+		`${frontmatter}\n\n${[imports, ...explorerImports, standInImport].filter(Boolean).join("\n")}\n\n${body}`,
 	);
 	return title;
+}
+
+/**
+ * Writes a client wrapper that renders the page's props explorer, and
+ * returns its JSX name. The page's MDX is a server component, so the
+ * component itself can't be passed from there.
+ */
+function writeExplorer(framework, name, markerAttrs) {
+	const attrs = Object.fromEntries(
+		[...markerAttrs.matchAll(MARKER_ATTR)].map(([, k, v]) => [k, v]),
+	);
+	// A typo like `atrs=` would otherwise drop its controls without a trace.
+	for (const key of Object.keys(attrs)) {
+		if (!MARKER_KEYS.has(key)) {
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER has an unknown attribute "${key}"; expected one of ${[...MARKER_KEYS].join(", ")}`,
+			);
+		}
+	}
+	const unparsed = markerAttrs.replace(MARKER_ATTR, "").trim();
+	if (unparsed) {
+		throw new Error(
+			`${name}.md: PROPS-EXPLORER has text it can't read: "${unparsed}"`,
+		);
+	}
+	const controlsFile = resolve(
+		pkgDir(framework),
+		"docs/generated",
+		`${name}.controls.generated.json`,
+	);
+	let generated;
+	try {
+		generated = JSON.parse(readFileSync(controlsFile, "utf8"));
+	} catch {
+		throw new Error(
+			`${name}.md: has a PROPS-EXPLORER marker but no docs/generated/${name}.controls.generated.json; run docs:generate`,
+		);
+	}
+	const attrsText = attrs.attrs ?? "";
+	const extra = [...attrsText.matchAll(EXPLORER_ATTR)].map(
+		([token, prop, kind, quoted, bare]) => {
+			const value = quoted ?? bare;
+			const initial = (v) => (value !== undefined ? { initial: v } : {});
+			if (kind === "boolean") {
+				if (value !== undefined && value !== "true" && value !== "false")
+					throw new Error(
+						`${name}.md: PROPS-EXPLORER attr "${token}" has a value that isn't true or false`,
+					);
+				return {
+					name: prop,
+					control: "boolean",
+					default: false,
+					...initial(value === "true"),
+				};
+			}
+			if (kind === "text")
+				return { name: prop, control: "text", ...initial(value) };
+			if (kind === "number") {
+				const number = Number(value);
+				if (value !== undefined && !Number.isFinite(number))
+					throw new Error(
+						`${name}.md: PROPS-EXPLORER attr "${token}" has a value that isn't a finite number`,
+					);
+				return { name: prop, control: "number", ...initial(number) };
+			}
+			if (kind.includes("|")) {
+				const options = kind.split("|");
+				if (value !== undefined && !options.includes(value))
+					throw new Error(
+						`${name}.md: PROPS-EXPLORER attr "${token}" starts at a value it doesn't list`,
+					);
+				return value !== undefined
+					? { name: prop, control: "select", options, initial: value }
+					: { name: prop, control: "select", options, default: options[0] };
+			}
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER attr "${token}" needs :boolean, :text, :number or :a|b|c`,
+			);
+		},
+	);
+	// Every token must parse, so a typo doesn't silently drop a control.
+	const leftover = attrsText.replace(EXPLORER_ATTR, "").trim();
+	if (leftover)
+		throw new Error(
+			`${name}.md: PROPS-EXPLORER attrs has text it can't read: "${leftover}"`,
+		);
+	const omit = new Set((attrs.omit ?? "").split(/\s+/).filter(Boolean));
+	for (const prop of omit)
+		if (!generated.props.some((c) => c.name === prop))
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER omits "${prop}", which isn't a generated control`,
+			);
+	const overrides = new Map(extra.map((c) => [c.name, c]));
+	const props = [
+		...generated.props
+			.filter((c) => !omit.has(c.name))
+			// A replacement keeps whether the prop is required and its JSDoc.
+			.map((c) =>
+				overrides.has(c.name)
+					? {
+							...overrides.get(c.name),
+							...(c.required ? { required: true } : {}),
+							...(c.description ? { description: c.description } : {}),
+						}
+					: c,
+			),
+		...extra.filter((c) => !generated.props.some((g) => g.name === c.name)),
+	];
+	const names = new Set(props.map((c) => c.name));
+	const rules = (generated.rules ?? []).map((rule) => {
+		for (const prop of rule.requires ?? [])
+			if (!names.has(prop))
+				throw new Error(
+					`${name}.md: PROPS-EXPLORER omits "${prop}", which ${generated.component} requires when ${JSON.stringify(rule.when)}`,
+				);
+		// A rule only matters while its props have controls.
+		return {
+			...rule,
+			...(rule.excludes
+				? { excludes: rule.excludes.filter((p) => names.has(p)) }
+				: {}),
+		};
+	});
+	let iconChildren;
+	if (attrs.iconChildren !== undefined) {
+		const [when, initial] = attrs.iconChildren.split(":");
+		const control = props.find((c) => c.name === when);
+		if (control?.control !== "boolean" || !initial)
+			throw new Error(
+				`${name}.md: PROPS-EXPLORER iconChildren="${attrs.iconChildren}" needs a boolean control and an icon, as "prop:Icon"`,
+			);
+		iconChildren = { when, initial };
+	}
+	const pkgName = JSON.parse(
+		readFileSync(resolve(pkgDir(framework), "package.json"), "utf8"),
+	).name;
+	const spec = {
+		component: generated.component,
+		importPath: `${pkgName}/${name}`,
+		...(attrs.children !== undefined ? { children: attrs.children } : {}),
+		...(iconChildren ? { iconChildren } : {}),
+		...(attrs.width || attrs.height
+			? { frame: { width: attrs.width, height: attrs.height } }
+			: {}),
+		props,
+		...(rules.length ? { rules } : {}),
+	};
+	const jsxName = `${generated.component}Explorer`;
+	writeFileSync(
+		resolve(generatedRoot, framework, `${jsxName}.explorer.tsx`),
+		[
+			`"use client";`,
+			"",
+			`import { ${generated.component} } from ${JSON.stringify(spec.importPath)};`,
+			`import { type ExplorerSpec, PropsExplorer } from "@/components/props-explorer";`,
+			"",
+			`const spec: ExplorerSpec = ${JSON.stringify(spec, null, "\t")};`,
+			"",
+			`export default function ${jsxName}() {`,
+			`\treturn <PropsExplorer spec={spec} component={${generated.component}} />;`,
+			"}",
+			"",
+		].join("\n"),
+	);
+	return jsxName;
 }
 
 /** Writes the sidebar: a meta.json for components/, (guides)/, and each folder in them. */

@@ -76,6 +76,8 @@ export default function Example() {
 
 ## Props
 
+<!-- PROPS-EXPLORER children="Bold" attrs="defaultPressed:boolean disabled:boolean" -->
+
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Toggle.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Toggle.props.generated.md -->
 ### `Toggle`
