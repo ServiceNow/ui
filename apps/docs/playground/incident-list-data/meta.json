@@ -1,5 +1,5 @@
 {
 	"title": "Incident list (data mode)",
 	"description": "The same incidents passed to NowList as rows: filtering and grouping run in the browser, and there is no sorting or pager.",
-	"order": 2
+	"order": 3
 }
