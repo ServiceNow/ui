@@ -17,7 +17,7 @@
 		"ci:checks": "pnpm typecheck && pnpm lint && pnpm docs:check",
 		"ci:test": "vitest run --coverage && pnpm -r --if-present run test:interaction",
 		"ci:test:no-coverage": "vitest run && pnpm -r --if-present run test:interaction",
-		"typecheck": "pnpm -r --if-present typecheck",
+		"typecheck": "pnpm -r --if-present --no-sort typecheck",
 		"docs:check": "pnpm -r --filter \"./packages/*\" --if-present docs:check",
 		"lint": "biome lint .",
 		"format": "biome format --write .",
