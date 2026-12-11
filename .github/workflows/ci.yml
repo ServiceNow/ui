@@ -273,3 +273,17 @@ jobs:
 
       - name: Test
         run: pnpm run ci:test:interaction
+
+  # Single check for the branch ruleset to require. It fails when any build or test
+  # job fails, is cancelled or is skipped, so splitting jobs can't leave the required
+  # check green. publish-package-preview is left out so a pkg.pr.new outage doesn't
+  # block merges.
+  ci-passed:
+    if: always()
+    needs: [node-versions, build, build-docs-and-examples, test-unit, coverage-report, test-interaction]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fail if any job did not succeed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
