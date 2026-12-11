@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  versions:
+  node-versions:
     runs-on: ubuntu-latest
     outputs:
       nvmrc: ${{ steps.nvmrc.outputs.version }}
@@ -35,15 +35,15 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: versions
+    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         node-version:
-          - ${{ needs.versions.outputs.nvmrc }}
-          - ${{ needs.versions.outputs.node-latest-even }}
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
 
     steps:
       - name: Checkout
@@ -61,15 +61,60 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build, typecheck, lint
-        run: pnpm run ci
+      # The docs site and example apps are built in the build-docs-and-examples job,
+      # so this job builds only the packages before running the checks.
+      # `pnpm ci` still runs everything.
+      - name: Build packages
+        run: pnpm -r --filter './packages/*' build:ci
+
+      - name: Typecheck, lint, docs check
+        run: pnpm run ci:checks
+
+      - name: Upload package builds for publish-package-preview
+        if: matrix.node-version == needs.node-versions.outputs.nvmrc
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-dist
+          path: packages/*/dist
+          retention-days: 1
+
+  build-docs-and-examples:
+    needs: node-versions
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages, docs site and examples
+        run: pnpm run build:ci
 
   # Continuous preview releases via https://pkg.pr.new (requires the pkg.pr.new GitHub App).
-  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push/PR once build and test pass;
+  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push/PR once build and all tests pass;
   # workspace: deps are rewritten to the matching preview URLs, and a comment with install
-  # commands is posted on PRs.
-  preview:
-    needs: [versions, build, test]
+  # commands is posted on PRs. It reuses the package builds from the build job instead of
+  # installing and rebuilding.
+  publish-package-preview:
+    needs: [node-versions, build, build-docs-and-examples, test-unit, test-interaction]
     runs-on: ubuntu-latest
 
     steps:
@@ -82,28 +127,32 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ needs.versions.outputs.nvmrc }}
-          cache: pnpm
+          node-version: ${{ needs.node-versions.outputs.nvmrc }}
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build packages
-        run: pnpm -r --filter './packages/*' build:ci
+      - name: Download package builds
+        uses: actions/download-artifact@v4
+        with:
+          name: package-dist
+          path: packages
 
       - name: Publish preview packages
         run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm './packages/*'
 
-  test:
-    needs: versions
+  # Unit tests (jsdom/node) with coverage, split into two shards per Node version.
+  # The Storybook browser tests run in test-interaction, so this job doesn't install
+  # Playwright. The coverage-report job merges the .nvmrc shards' reports and posts the comment.
+  test-unit:
+    name: test-unit (Node ${{ matrix.node-version }}, shard ${{ matrix.shard }}/2)
+    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         node-version:
-          - ${{ needs.versions.outputs.nvmrc }}
-          - ${{ needs.versions.outputs.node-latest-even }}
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
+        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -124,11 +173,117 @@ jobs:
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
 
-      - name: Install Playwright Chromium
-        run: pnpm --filter @servicenow/ui-react exec playwright install --with-deps chromium
-
+      # Standard runners for internal repos have 2 vCPUs, and vitest defaults to one
+      # worker fewer than the CPU count, which would leave one core idle.
       - name: Test
-        run: pnpm run ci:test
+        run: pnpm run ci:test:unit --shard=${{ matrix.shard }}/2 --maxWorkers=2 --reporter=default --reporter=blob
+
+      - name: Upload shard report
+        if: matrix.node-version == needs.node-versions.outputs.nvmrc
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: .vitest-reports/*
+          include-hidden-files: true
+          retention-days: 1
+
+  coverage-report:
+    needs: [node-versions, test-unit]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ needs.node-versions.outputs.nvmrc }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download shard reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: vitest-blob-*
+          path: .vitest-reports
+          merge-multiple: true
+
+      - name: Merge reports and coverage
+        run: pnpm run ci:test:merge-coverage
 
       - name: Post coverage comment
         uses: davelosert/vitest-coverage-report-action@v2
+
+  test-interaction:
+    needs: node-versions
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version:
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm -r --filter './packages/*' build:ci
+
+      # Cache the downloaded browser by Playwright version; on a hit only the
+      # system dependencies are installed.
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @servicenow/ui-react exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter @servicenow/ui-react exec playwright install --with-deps chromium
+
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @servicenow/ui-react exec playwright install-deps chromium
+
+      - name: Test
+        run: pnpm run ci:test:interaction
+
+  # Single check for the branch ruleset to require. It fails when any build or test
+  # job fails, is cancelled or is skipped, so splitting jobs can't leave the required
+  # check green. publish-package-preview is left out so a pkg.pr.new outage doesn't
+  # block merges.
+  ci-passed:
+    if: always()
+    needs: [node-versions, build, build-docs-and-examples, test-unit, coverage-report, test-interaction]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fail if any job did not succeed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1

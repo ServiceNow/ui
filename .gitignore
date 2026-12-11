@@ -9,6 +9,7 @@ build/
 .idea/
 target/
 coverage/*
+.vitest-reports/
 packages/**/coverage/*
 storybook-static/
 packages/**/storybook-static/
