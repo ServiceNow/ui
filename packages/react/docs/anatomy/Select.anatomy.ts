@@ -85,14 +85,6 @@ export default defineAnatomy({
 			anchor: { x: value.x, y: 86 },
 		},
 		{
-			name: "chevron",
-			kind: "built-in",
-			parent: "SelectTrigger",
-			element: "span",
-			className: "ds-select-trigger__icon",
-			note: "Down arrow that `SelectTrigger` renders after its children. Don't add your own.",
-		},
-		{
 			name: "SelectContent",
 			kind: "export",
 			parent: "Select",
@@ -104,14 +96,6 @@ export default defineAnatomy({
 			box: content,
 			label: "right",
 			anchor: { x: content.x + content.w, y: 128 },
-		},
-		{
-			name: "viewport",
-			kind: "built-in",
-			parent: "SelectContent",
-			element: "div",
-			className: "ds-select-viewport",
-			note: "Scrolls the items with a plain scrollbar after 10 rows.",
 		},
 		{
 			name: "SelectGroup",
@@ -148,14 +132,6 @@ export default defineAnatomy({
 			box: selected,
 			label: "left",
 			anchor: { x: selected.x, y: 222 },
-		},
-		{
-			name: "check indicator",
-			kind: "built-in",
-			parent: "SelectItem",
-			element: "span",
-			className: "ds-select-item__indicator",
-			note: "A check at the trailing edge. It renders only on the selected item.",
 		},
 		{
 			name: "SelectSeparator",

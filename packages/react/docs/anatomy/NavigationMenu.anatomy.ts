@@ -102,14 +102,6 @@ export default defineAnatomy({
 			anchor: { x: trigger.x + trigger.w, y: 88 },
 		},
 		{
-			name: "caret",
-			kind: "built-in",
-			parent: "NavigationMenuTrigger",
-			element: "svg",
-			className: "ds-nav-trigger__caret",
-			note: "Chevron appended after the trigger's `children`. It rotates while the panel is open.",
-		},
-		{
 			name: "NavigationMenuViewport",
 			kind: "export",
 			parent: "NavigationMenu",

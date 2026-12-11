@@ -67,11 +67,10 @@ export default function Example() {
 ```text
 <Popover>
   <PopoverTrigger />
-  <PopoverAnchor />                    optional
-  <PopoverContent>                     controlled by PopoverTrigger (aria-controls)
-    <svg class="ds-popper-arrow" />    rendered for you
-    <PopoverHeader />                  optional
-    <PopoverClose />                   optional
+  <PopoverAnchor />      optional
+  <PopoverContent>       controlled by PopoverTrigger (aria-controls)
+    <PopoverHeader />    optional
+    <PopoverClose />     optional
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

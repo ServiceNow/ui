@@ -73,7 +73,6 @@ export default function Example() {
 <AlertDialog>
   <AlertDialogTrigger />            optional
   <AlertDialogContent>              controlled by AlertDialogTrigger (aria-controls)
-    <div class="ds-overlay" />      rendered for you
     <AlertDialogHeader>             optional
       <AlertDialogTitle />          required · names AlertDialogContent (aria-labelledby)
       <AlertDialogDescription />    required · describes AlertDialogContent (aria-describedby)

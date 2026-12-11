@@ -62,11 +62,9 @@ export default function Example() {
 
 ```text
 <Accordion>
-  <AccordionItem>                                      required
-    <AccordionTrigger>                                 required · names AccordionContent (aria-labelledby)
-      <svg class="ds-accordion-trigger__chevron" />    rendered for you
-    <AccordionContent>                                 required · controlled by AccordionTrigger (aria-controls)
-      <div class="ds-accordion-content__inner" />      rendered for you
+  <AccordionItem>           required
+    <AccordionTrigger />    required · names AccordionContent (aria-labelledby)
+    <AccordionContent />    required · controlled by AccordionTrigger (aria-controls)
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

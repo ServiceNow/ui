@@ -93,21 +93,18 @@ export default function Example() {
 
 ```text
 <DropdownMenu>
-  <DropdownMenuTrigger />                              names DropdownMenuContent (aria-labelledby)
-  <DropdownMenuContent>                                controlled by DropdownMenuTrigger (aria-controls)
-    <DropdownMenuGroup>                                optional
-      <DropdownMenuItem>
-        <span class="ds-menu-item__shortcut" />        rendered for you
+  <DropdownMenuTrigger />           names DropdownMenuContent (aria-labelledby)
+  <DropdownMenuContent>             controlled by DropdownMenuTrigger (aria-controls)
+    <DropdownMenuGroup>             optional
+      <DropdownMenuItem />
     <DropdownMenuSeparator />
-    <DropdownMenuCheckboxItem>
-      <span class="ds-menu-item__indicator" />         rendered for you
+    <DropdownMenuCheckboxItem />
     <DropdownMenuLabel />
     <DropdownMenuRadioGroup>
       <DropdownMenuRadioItem />
     <DropdownMenuSub>
-      <DropdownMenuSubTrigger>                         names DropdownMenuSubContent (aria-labelledby)
-        <svg class="ds-menu-subtrigger__chevron" />    rendered for you
-      <DropdownMenuSubContent />                       controlled by DropdownMenuSubTrigger (aria-controls)
+      <DropdownMenuSubTrigger />    names DropdownMenuSubContent (aria-labelledby)
+      <DropdownMenuSubContent />    controlled by DropdownMenuSubTrigger (aria-controls)
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

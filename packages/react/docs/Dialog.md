@@ -72,14 +72,12 @@ export default function Example() {
 
 ```text
 <Dialog>
-  <DialogTrigger />                       optional
-  <DialogContent>                         controlled by DialogTrigger (aria-controls)
-    <div class="ds-overlay" />            rendered for you
-    <button class="ds-dialog-close" />    rendered for you
-    <DialogHeader>                        optional
-      <DialogTitle />                     required · names DialogContent (aria-labelledby)
-      <DialogDescription />               describes DialogContent (aria-describedby)
-    <DialogBody />                        optional
+  <DialogTrigger />            optional
+  <DialogContent>              controlled by DialogTrigger (aria-controls)
+    <DialogHeader>             optional
+      <DialogTitle />          required · names DialogContent (aria-labelledby)
+      <DialogDescription />    describes DialogContent (aria-describedby)
+    <DialogBody />             optional
     <DialogFooter>
       <DialogClose />
 ```

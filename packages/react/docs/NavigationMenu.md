@@ -74,13 +74,12 @@ export default function Example() {
 
 ```text
 <NavigationMenu>
-  <NavigationMenuList>                           required
+  <NavigationMenuList>             required
     <NavigationMenuItem>
-      <NavigationMenuTrigger>                    optional · names NavigationMenuContent (aria-labelledby)
-        <svg class="ds-nav-trigger__caret" />    rendered for you
-      <NavigationMenuContent>                    optional · controlled by NavigationMenuTrigger (aria-controls)
+      <NavigationMenuTrigger />    optional · names NavigationMenuContent (aria-labelledby)
+      <NavigationMenuContent>      optional · controlled by NavigationMenuTrigger (aria-controls)
         <NavigationMenuLink />
-  <NavigationMenuViewport />                     optional
+  <NavigationMenuViewport />       optional
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

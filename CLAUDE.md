@@ -75,14 +75,14 @@ edit them by hand.
 - After changing coordinates or labels, render the SVG in Chrome in light and dark
   (`rsvg-convert` ignores the theme variables). Ask the user to review the render
   before committing.
-- The tree and the SVG show a built-in part by the exported component that renders it
-  (`component` in the definition, such as `FormMessages`), else by its element and class.
-  Set `component` whenever an exported component renders the part. The structure test
-  checks that the name is exported.
-- Label a built-in part in the SVG only when a prop changes it and it is big enough to
-  point at (the overlay through `modal`, the close button through `hideCloseButton`).
-  Draw small fixed pieces, such as chevrons and popover arrows, without a label, and
-  keep them in the definition so the tree and the test still cover them.
+- A definition lists only the parts you write: the exported parts and companions such as
+  `NowField`. Draw what a component renders for you (overlays, chevrons, check marks) as
+  shapes, without a part or a label.
+- NowForm and its field (`NowForm.anatomy.ts`, `NowFormField.anatomy.ts`) are the
+  exception. They also list the parts the form renders, because the form builds most of
+  its markup itself. The tree and the SVG show such a part by the exported component that
+  renders it (`component`, such as `FormMessages`), else by its element and class. The
+  structure test checks that `component` is exported.
 - A new definition also needs a fixture, `docs/anatomy/<Component>.fixture.tsx`, that
   renders the component open, with `data-anatomy` on each exported part, plus
   `## Anatomy` and the `MARKDOWN-AUTO-DOCS` block in the page, right before `## Props`.

@@ -15,19 +15,19 @@ import { defineAnatomy } from "./types";
 type PropsOf<T extends React.ElementType> = keyof React.ComponentProps<T>;
 
 const top = 92;
-const trigger = { x: 304, y: 52, w: 96, h: 28 };
-const page = { x: 280, y: 28, w: 520, h: 432 };
-const panel = { x: 304, y: top, w: 240, h: 296 };
-const item = { x: 312, y: top + 12, w: 224, h: 34 };
-const shortcut = { x: 484, y: top + 22, w: 40, h: 14 };
-const checkbox = { x: 312, y: top + 70, w: 224, h: 34 };
-const indicator = { x: 320, y: top + 79, w: 16, h: 16 };
-const label = { x: 312, y: top + 122, w: 224, h: 30 };
-const radioGroup = { x: 312, y: top + 158, w: 224, h: 80 };
-const radio = { x: 316, y: top + 162, w: 216, h: 34 };
-const subTrigger = { x: 312, y: top + 254, w: 224, h: 34 };
-const chevron = { x: 508, y: top + 263, w: 16, h: 16 };
-const subContent = { x: 552, y: top + 246, w: 220, h: 84 };
+const trigger = { x: 264, y: 52, w: 96, h: 28 };
+const page = { x: 240, y: 28, w: 520, h: 432 };
+const panel = { x: 264, y: top, w: 240, h: 296 };
+const item = { x: 272, y: top + 12, w: 224, h: 34 };
+const shortcut = { x: 444, y: top + 22, w: 40, h: 14 };
+const checkbox = { x: 272, y: top + 70, w: 224, h: 34 };
+const indicator = { x: 280, y: top + 79, w: 16, h: 16 };
+const label = { x: 272, y: top + 122, w: 224, h: 30 };
+const radioGroup = { x: 272, y: top + 158, w: 224, h: 80 };
+const radio = { x: 276, y: top + 162, w: 216, h: 34 };
+const subTrigger = { x: 272, y: top + 254, w: 224, h: 34 };
+const chevron = { x: 468, y: top + 263, w: 16, h: 16 };
+const subContent = { x: 512, y: top + 246, w: 220, h: 84 };
 
 const bar = (x: number, y: number, w: number) => ({
 	kind: "bar" as const,
@@ -37,39 +37,39 @@ const bar = (x: number, y: number, w: number) => ({
 export default defineAnatomy({
 	component: "DropdownMenu",
 	entry: "@servicenow/ui-react/DropdownMenu",
-	size: { w: 1080, h: 500 },
+	size: { w: 1000, h: 500 },
 	shapes: [
 		{ kind: "page", box: page },
 		{ kind: "button", box: trigger },
-		{ ...bar(320, 62, 64), tone: "strong" },
+		{ ...bar(280, 62, 64), tone: "strong" },
 		{ kind: "panel", box: panel },
 		{ kind: "frame", box: item },
-		bar(330, item.y + 13, 72),
+		bar(290, item.y + 13, 72),
 		{ kind: "bar", box: shortcut },
-		{ kind: "bar", box: { x: 320, y: top + 59, w: 208, h: 2 }, tone: "strong" },
+		{ kind: "bar", box: { x: 280, y: top + 59, w: 208, h: 2 }, tone: "strong" },
 		{ kind: "frame", box: checkbox },
 		{ kind: "frame", box: indicator, dashed: true },
-		bar(350, checkbox.y + 13, 96),
-		{ kind: "bar", box: { x: 320, y: top + 114, w: 208, h: 2 } },
+		bar(310, checkbox.y + 13, 96),
+		{ kind: "bar", box: { x: 280, y: top + 114, w: 208, h: 2 } },
 		{ kind: "frame", box: label },
-		{ ...bar(330, label.y + 11, 80), tone: "strong" },
+		{ ...bar(290, label.y + 11, 80), tone: "strong" },
 		{ kind: "frame", box: radioGroup, dashed: true },
 		{ kind: "frame", box: radio },
 		{
 			kind: "bar",
-			box: { x: 326, y: radio.y + 13, w: 8, h: 8 },
+			box: { x: 286, y: radio.y + 13, w: 8, h: 8 },
 			tone: "strong",
 		},
-		bar(350, radio.y + 13, 88),
-		bar(350, radio.y + 51, 104),
-		{ kind: "bar", box: { x: 320, y: top + 246, w: 208, h: 2 } },
+		bar(310, radio.y + 13, 88),
+		bar(310, radio.y + 51, 104),
+		{ kind: "bar", box: { x: 280, y: top + 246, w: 208, h: 2 } },
 		{ kind: "frame", box: subTrigger },
-		bar(330, subTrigger.y + 13, 80),
+		bar(290, subTrigger.y + 13, 80),
 		{ kind: "frame", box: chevron, dashed: true },
 		{ kind: "chevron", facing: "right", box: chevron },
 		{ kind: "panel", box: subContent },
-		bar(568, subContent.y + 21, 96),
-		bar(568, subContent.y + 55, 120),
+		bar(528, subContent.y + 21, 96),
+		bar(528, subContent.y + 55, 120),
 	],
 	parts: [
 		{
@@ -129,17 +129,6 @@ export default defineAnatomy({
 			label: "left",
 		},
 		{
-			name: "shortcut",
-			kind: "built-in",
-			parent: "DropdownMenuItem",
-			element: "span",
-			className: "ds-menu-item__shortcut",
-			props: ["shortcut"] satisfies PropsOf<typeof DropdownMenuItem>[],
-			note: "Right-aligned keyboard hint. Display only. It doesn't bind the key.",
-			box: shortcut,
-			label: "right",
-		},
-		{
 			name: "DropdownMenuSeparator",
 			kind: "export",
 			parent: "DropdownMenuContent",
@@ -147,9 +136,9 @@ export default defineAnatomy({
 			role: "separator",
 			className: "ds-menu-separator",
 			note: "A rule between groups.",
-			box: { x: 320, y: top + 59, w: 208, h: 2 },
+			box: { x: 280, y: top + 59, w: 208, h: 2 },
 			label: "left",
-			anchor: { x: 320, y: top + 60 },
+			anchor: { x: 280, y: top + 60 },
 		},
 		{
 			name: "DropdownMenuCheckboxItem",
@@ -164,17 +153,6 @@ export default defineAnatomy({
 			note: "A row with a checkmark, for independent toggles.",
 			box: checkbox,
 			label: "right",
-		},
-		{
-			name: "indicator",
-			kind: "built-in",
-			parent: "DropdownMenuCheckboxItem",
-			element: "span",
-			className: "ds-menu-item__indicator",
-			props: ["checked"] satisfies PropsOf<typeof DropdownMenuCheckboxItem>[],
-			note: 'The checkmark. Shows while `checked` is `true` or `"indeterminate"`. `DropdownMenuRadioItem` renders the same span with a dot.',
-			box: indicator,
-			label: "left",
 		},
 		{
 			name: "DropdownMenuLabel",
@@ -233,14 +211,6 @@ export default defineAnatomy({
 			note: "The row that opens the submenu.",
 			box: subTrigger,
 			label: "left",
-		},
-		{
-			name: "chevron",
-			kind: "built-in",
-			parent: "DropdownMenuSubTrigger",
-			element: "svg",
-			className: "ds-menu-subtrigger__chevron",
-			note: "Points toward the submenu.",
 		},
 		{
 			name: "DropdownMenuSubContent",

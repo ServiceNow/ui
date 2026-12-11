@@ -139,19 +139,16 @@ export default function Example() {
 <ContextMenu>
   <ContextMenuTrigger />
   <ContextMenuContent>
-    <ContextMenuGroup>                                 optional
-      <ContextMenuItem>
-        <span class="ds-menu-item__shortcut" />        rendered for you
+    <ContextMenuGroup>             optional
+      <ContextMenuItem />
     <ContextMenuSeparator />
-    <ContextMenuCheckboxItem>
-      <span class="ds-menu-item__indicator" />         rendered for you
+    <ContextMenuCheckboxItem />
     <ContextMenuLabel />
     <ContextMenuRadioGroup>
       <ContextMenuRadioItem />
     <ContextMenuSub>
-      <ContextMenuSubTrigger>                          names ContextMenuSubContent (aria-labelledby)
-        <svg class="ds-menu-subtrigger__chevron" />    rendered for you
-      <ContextMenuSubContent />                        controlled by ContextMenuSubTrigger (aria-controls)
+      <ContextMenuSubTrigger />    names ContextMenuSubContent (aria-labelledby)
+      <ContextMenuSubContent />    controlled by ContextMenuSubTrigger (aria-controls)
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

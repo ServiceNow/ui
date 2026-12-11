@@ -86,15 +86,12 @@ export default function Example() {
 ```text
 <Select>
   <SelectTrigger>
-    <SelectValue />                                   required
-    <span class="ds-select-trigger__icon" />          rendered for you
-  <SelectContent>                                     controlled by SelectTrigger (aria-controls)
-    <div class="ds-select-viewport" />                rendered for you
-    <SelectGroup>                                     optional
-      <SelectLabel />                                 names SelectGroup (aria-labelledby)
-      <SelectItem>
-        <span class="ds-select-item__indicator" />    rendered for you
-    <SelectSeparator />                               optional
+    <SelectValue />        required
+  <SelectContent>          controlled by SelectTrigger (aria-controls)
+    <SelectGroup>          optional
+      <SelectLabel />      names SelectGroup (aria-labelledby)
+      <SelectItem />
+    <SelectSeparator />    optional
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

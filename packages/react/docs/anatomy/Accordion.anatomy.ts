@@ -76,14 +76,6 @@ export default defineAnatomy({
 			anchor: { x: trigger.x, y: 60 },
 		},
 		{
-			name: "chevron",
-			kind: "built-in",
-			parent: "AccordionTrigger",
-			element: "svg",
-			className: "ds-accordion-trigger__chevron",
-			note: "Down arrow after the text. It rotates when the item is open.",
-		},
-		{
 			name: "AccordionContent",
 			kind: "export",
 			parent: "AccordionItem",
@@ -96,14 +88,6 @@ export default defineAnatomy({
 			box: content,
 			label: "right",
 			anchor: { x: content.x + content.w - 24, y: 140 },
-		},
-		{
-			name: "inner",
-			kind: "built-in",
-			parent: "AccordionContent",
-			element: "div",
-			className: "ds-accordion-content__inner",
-			note: "Wraps your children and carries the padding.",
 		},
 	],
 	references: [

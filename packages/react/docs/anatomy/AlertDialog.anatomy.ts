@@ -78,15 +78,6 @@ export default defineAnatomy({
 			label: "right",
 		},
 		{
-			name: "overlay",
-			kind: "built-in",
-			parent: "AlertDialogContent",
-			beside: true,
-			element: "div",
-			className: "ds-overlay",
-			note: "Dims the page behind the panel.",
-		},
-		{
 			name: "AlertDialogHeader",
 			kind: "export",
 			parent: "AlertDialogContent",
