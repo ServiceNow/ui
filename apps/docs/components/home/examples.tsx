@@ -60,7 +60,7 @@ export function ListExample() {
 	const { ref, minHeight } = useStableHeight();
 
 	return (
-		<div className="nui-home-example-wide" style={{ minHeight }}>
+		<div className="ds-docs-home-example-wide" style={{ minHeight }}>
 			<div ref={ref}>
 				<NowList
 					records={listRecords}
@@ -153,17 +153,17 @@ const yourCss = `.ds-switch-row {
 
 export function StylingExample() {
 	return (
-		<div className="nui-home-split">
+		<div className="ds-docs-home-split">
 			<div>
-				<p className="nui-home-split-label">Styled</p>
-				<div className="nui-home-split-demo">
+				<p className="ds-docs-home-split-label">Styled</p>
+				<div className="ds-docs-home-split-demo">
 					<Switch label="Email me updates" defaultChecked />
 					<Button>Save</Button>
 				</div>
 			</div>
 			<div>
-				<p className="nui-home-split-label">Unstyled, with your CSS</p>
-				<ShadowBox css={yourCss} className="nui-home-split-demo">
+				<p className="ds-docs-home-split-label">Unstyled, with your CSS</p>
+				<ShadowBox css={yourCss} className="ds-docs-home-split-demo">
 					<UnstyledSwitch label="Email me updates" defaultChecked />
 					<UnstyledButton>Save</UnstyledButton>
 				</ShadowBox>
@@ -210,7 +210,7 @@ function SampleChange({ idPrefix }: { idPrefix: string }) {
 				</Badge>
 			</CardHeader>
 			<CardBody>
-				<div className="nui-home-theme-fields">
+				<div className="ds-docs-home-theme-fields">
 					<Field label="Assigned to" htmlFor={`${idPrefix}-assigned`}>
 						<Input id={`${idPrefix}-assigned`} defaultValue="Beth Anglin" />
 					</Field>
@@ -230,8 +230,8 @@ export function ThemeExample() {
 	const [density, setDensity] = useState<Density>("comfy");
 
 	return (
-		<div className="nui-home-theme">
-			<div className="nui-home-theme-controls">
+		<div className="ds-docs-home-theme">
+			<div className="ds-docs-home-theme-controls">
 				<fieldset>
 					<legend>Primary color</legend>
 					<RadioGroup
@@ -260,7 +260,7 @@ export function ThemeExample() {
 
 			{/* A hidden comfy copy reserves the height, so switching density
 			    doesn't move the text beside it. */}
-			<div className="nui-home-theme-stack">
+			<div className="ds-docs-home-theme-stack">
 				<div data-density="comfy" aria-hidden="true" inert>
 					<SampleChange idPrefix="home-theme-sizer" />
 				</div>

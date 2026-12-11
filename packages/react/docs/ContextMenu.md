@@ -4,24 +4,6 @@ A menu opened by right-click, or by a long press on touch, on a target region.
 
 Wraps Radix `ContextMenu`. The trigger renders a `<span>` and the content renders in a portal.
 
-```ts
-import {
-	ContextMenu,
-	ContextMenuCheckboxItem,
-	ContextMenuContent,
-	ContextMenuGroup,
-	ContextMenuItem,
-	ContextMenuLabel,
-	ContextMenuRadioGroup,
-	ContextMenuRadioItem,
-	ContextMenuSeparator,
-	ContextMenuSub,
-	ContextMenuSubContent,
-	ContextMenuSubTrigger,
-	ContextMenuTrigger,
-} from "@servicenow/ui-react/ContextMenu";
-```
-
 ## When to use
 
 - To offer shortcuts on a list row or a canvas item, as an accelerator.
@@ -147,11 +129,39 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/ContextMenu.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/ContextMenu.anatomy.generated.md -->
+![ContextMenu anatomy: ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuCheckboxItem, ContextMenuLabel, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent](./anatomy/ContextMenu.svg)
+
+```text
+<ContextMenu>
+  <ContextMenuTrigger />
+  <ContextMenuContent>
+    <ContextMenuGroup>                                 optional
+      <ContextMenuItem>
+        <span class="ds-menu-item__shortcut" />        rendered for you
+    <ContextMenuSeparator />
+    <ContextMenuCheckboxItem>
+      <span class="ds-menu-item__indicator" />         rendered for you
+    <ContextMenuLabel />
+    <ContextMenuRadioGroup>
+      <ContextMenuRadioItem />
+    <ContextMenuSub>
+      <ContextMenuSubTrigger>                          names ContextMenuSubContent (aria-labelledby)
+        <svg class="ds-menu-subtrigger__chevron" />    rendered for you
+      <ContextMenuSubContent />                        controlled by ContextMenuSubTrigger (aria-controls)
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/ContextMenu.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/ContextMenu.props.generated.md -->
 ### `ContextMenu`
+
+Root. Renders no element. `modal` defaults to `true`. It has no `defaultOpen`.
 
 Accepts every prop of `ContextMenuProps` (from `@radix-ui/react-context-menu`).
 
@@ -165,6 +175,8 @@ Accepts every prop of `ContextMenuProps` (from `@radix-ui/react-context-menu`).
 
 ### `ContextMenuTrigger`
 
+Renders `<span>`. The region that responds to right-click and long press. Use `asChild` to keep your own element. While `disabled`, the browser's own menu shows.
+
 Accepts every prop of `ContextMenuTriggerProps` (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -176,6 +188,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `ContextMenuGroup`
 
+Renders `<div role="group">`. Optional. Optional wrapper for related items, with no visible heading.
+
 Accepts every prop of `ContextMenuGroupProps` (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -185,6 +199,8 @@ Accepts every prop of `ContextMenuGroupProps` (from `@radix-ui/react-context-men
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuSub`
+
+Wraps a submenu. Renders no element.
 
 Accepts every prop of `ContextMenuSubProps` (from `@radix-ui/react-context-menu`).
 
@@ -197,6 +213,8 @@ Accepts every prop of `ContextMenuSubProps` (from `@radix-ui/react-context-menu`
 
 ### `ContextMenuRadioGroup`
 
+Renders `<div role="group">`. One-of-many rows. Owns the selected `value`.
+
 Accepts every prop of `ContextMenuRadioGroupProps` (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -208,6 +226,8 @@ Accepts every prop of `ContextMenuRadioGroupProps` (from `@radix-ui/react-contex
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuContent`
+
+Renders `<div role="menu">` with the class `ds-menu-content`. The surface. Portals to `<body>`. Radix places it at the pointer with `side="right"`, `sideOffset={2}` and `align="start"`. The props type omits all three.
 
 The menu surface, portaled to `<body>`. Radix fixes its placement to `side="right"`, `sideOffset={2}` and `align="start"` at the pointer. Its props type omits all three, so TypeScript rejects them.
 
@@ -236,6 +256,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `ContextMenuItem`
 
+Renders `<div role="menuitem">` with the class `ds-menu-item`. A command row. `onSelect` runs when it is chosen. `variant="negative"` styles it as destructive and sets `data-variant="negative"`. `disabled` dims it and skips it. It can also sit directly in `ContextMenuContent`.
+
 Also accepts every prop of the Radix `Context.Item` primitive (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -250,6 +272,8 @@ Also accepts every prop of the Radix `Context.Item` primitive (from `@radix-ui/r
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuCheckboxItem`
+
+Renders `<div role="menuitemcheckbox">` with the class `ds-menu-checkbox-item`. A row with a checkmark, for independent toggles.
 
 Accepts every prop of `ContextMenuCheckboxItemProps` (from `@radix-ui/react-context-menu`).
 
@@ -266,6 +290,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `ContextMenuRadioItem`
 
+Renders `<div role="menuitemradio">` with the class `ds-menu-radio-item`. A row with a dot. It must sit inside `ContextMenuRadioGroup`.
+
 Accepts every prop of `ContextMenuRadioItemProps` (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -280,6 +306,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `ContextMenuLabel`
 
+Renders `<div>` with the class `ds-menu-label`. A non-selectable heading.
+
 Accepts every prop of `ContextMenuLabelProps` (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -290,6 +318,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `ContextMenuSeparator`
 
+Renders `<div role="separator">` with the class `ds-menu-separator`. A rule between groups.
+
 Accepts every prop of `ContextMenuSeparatorProps` (from `@radix-ui/react-context-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -299,6 +329,8 @@ Accepts every prop of `ContextMenuSeparatorProps` (from `@radix-ui/react-context
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuSubTrigger`
+
+Renders `<div role="menuitem">` with the class `ds-menu-subtrigger`. The row that opens the submenu. Names `ContextMenuSubContent` (`aria-labelledby`).
 
 Accepts every prop of `ContextMenuSubTriggerProps` (from `@radix-ui/react-context-menu`).
 
@@ -311,6 +343,8 @@ Accepts every prop of `ContextMenuSubTriggerProps` (from `@radix-ui/react-contex
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `ContextMenuSubContent`
+
+Renders `<div role="menu">` with the class `ds-menu-content`. The submenu surface. Portals to `<body>` and opens beside its trigger. Controlled by `ContextMenuSubTrigger` (`aria-controls`).
 
 Accepts every prop of `ContextMenuSubContentProps` (from `@radix-ui/react-context-menu`).
 
@@ -349,51 +383,6 @@ Notes:
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/ContextMenu.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/ContextMenu.types.generated.md -->
 _`ContextMenu` exports no additional types._
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/ContextMenu.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/ContextMenu.anatomy.generated.md -->
-![ContextMenu anatomy: ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuSeparator, ContextMenuCheckboxItem, ContextMenuLabel, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent](./anatomy/ContextMenu.svg)
-
-```text
-<ContextMenu>                          open, onOpenChange, modal
-  <ContextMenuTrigger />               asChild, disabled
-  <ContextMenuContent>
-    <ContextMenuGroup>                 optional
-      <ContextMenuItem>                variant, onSelect, disabled
-        shortcut (rendered for you)    shortcut
-    <ContextMenuSeparator />
-    <ContextMenuCheckboxItem>          checked, onCheckedChange, disabled
-      indicator (rendered for you)     checked
-    <ContextMenuLabel />
-    <ContextMenuRadioGroup>            value, onValueChange
-      <ContextMenuRadioItem />         value, disabled
-    <ContextMenuSub>                   open, defaultOpen, onOpenChange
-      <ContextMenuSubTrigger>          names ContextMenuSubContent (aria-labelledby)
-        chevron (rendered for you)
-      <ContextMenuSubContent />        controlled by ContextMenuSubTrigger (aria-controls)
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `ContextMenu` | nothing |  | `open`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `true`. It has no `defaultOpen`. |
-| `ContextMenuTrigger` | `<span>` |  | `asChild`, `disabled` | The region that responds to right-click and long press. Use `asChild` to keep your own element. While `disabled`, the browser's own menu shows. |
-| `ContextMenuContent` | `<div role="menu">` | `ds-menu-content` |  | The surface. Portals to `<body>`. Radix places it at the pointer with `side="right"`, `sideOffset={2}` and `align="start"`. The props type omits all three. |
-| `ContextMenuGroup` | `<div role="group">` |  |  | Optional. Optional wrapper for related items, with no visible heading. |
-| `ContextMenuItem` | `<div role="menuitem">` | `ds-menu-item` | `variant`, `onSelect`, `disabled` | A command row. `onSelect` runs when it is chosen. `variant="negative"` styles it as destructive and sets `data-variant="negative"`. `disabled` dims it and skips it. It can also sit directly in `ContextMenuContent`. |
-| shortcut (built-in) | `<span>` | `ds-menu-item__shortcut` | `shortcut` | Right-aligned keyboard hint. Display only. It doesn't bind the key. |
-| `ContextMenuSeparator` | `<div role="separator">` | `ds-menu-separator` |  | A rule between groups. |
-| `ContextMenuCheckboxItem` | `<div role="menuitemcheckbox">` | `ds-menu-checkbox-item` | `checked`, `onCheckedChange`, `disabled` | A row with a checkmark, for independent toggles. |
-| indicator (built-in) | `<span>` | `ds-menu-item__indicator` | `checked` | The checkmark. Shows while `checked` is `true` or `"indeterminate"`. `ContextMenuRadioItem` renders the same span with a dot. |
-| `ContextMenuLabel` | `<div>` | `ds-menu-label` |  | A non-selectable heading. |
-| `ContextMenuRadioGroup` | `<div role="group">` |  | `value`, `onValueChange` | One-of-many rows. Owns the selected `value`. |
-| `ContextMenuRadioItem` | `<div role="menuitemradio">` | `ds-menu-radio-item` | `value`, `disabled` | A row with a dot. It must sit inside `ContextMenuRadioGroup`. |
-| `ContextMenuSub` | nothing |  | `open`, `defaultOpen`, `onOpenChange` | Wraps a submenu. Renders no element. |
-| `ContextMenuSubTrigger` | `<div role="menuitem">` | `ds-menu-subtrigger` |  | The row that opens the submenu. Names `ContextMenuSubContent` (`aria-labelledby`). |
-| chevron (built-in) | `<svg>` | `ds-menu-subtrigger__chevron` |  | Points toward the submenu. |
-| `ContextMenuSubContent` | `<div role="menu">` | `ds-menu-content` |  | The submenu surface. Portals to `<body>` and opens beside its trigger. Controlled by `ContextMenuSubTrigger` (`aria-controls`). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Opening

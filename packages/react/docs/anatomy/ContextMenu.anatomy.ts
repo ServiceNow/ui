@@ -13,19 +13,19 @@ import { defineAnatomy } from "./types";
 type PropsOf<T extends React.ElementType> = keyof React.ComponentProps<T>;
 
 const top = 120;
-const region = { x: 264, y: 48, w: 468, h: 240 };
-const page = { x: 240, y: 28, w: 556, h: 448 };
-const panel = { x: 300, y: top, w: 240, h: 296 };
-const item = { x: 308, y: top + 12, w: 224, h: 34 };
-const shortcut = { x: 480, y: top + 22, w: 40, h: 14 };
-const checkbox = { x: 308, y: top + 70, w: 224, h: 34 };
-const indicator = { x: 316, y: top + 79, w: 16, h: 16 };
-const label = { x: 308, y: top + 122, w: 224, h: 30 };
-const radioGroup = { x: 308, y: top + 158, w: 224, h: 80 };
-const radio = { x: 312, y: top + 162, w: 216, h: 34 };
-const subTrigger = { x: 308, y: top + 254, w: 224, h: 34 };
-const chevron = { x: 504, y: top + 263, w: 16, h: 16 };
-const subContent = { x: 548, y: top + 246, w: 220, h: 84 };
+const region = { x: 304, y: 48, w: 468, h: 240 };
+const page = { x: 280, y: 28, w: 556, h: 448 };
+const panel = { x: 340, y: top, w: 240, h: 296 };
+const item = { x: 348, y: top + 12, w: 224, h: 34 };
+const shortcut = { x: 520, y: top + 22, w: 40, h: 14 };
+const checkbox = { x: 348, y: top + 70, w: 224, h: 34 };
+const indicator = { x: 356, y: top + 79, w: 16, h: 16 };
+const label = { x: 348, y: top + 122, w: 224, h: 30 };
+const radioGroup = { x: 348, y: top + 158, w: 224, h: 80 };
+const radio = { x: 352, y: top + 162, w: 216, h: 34 };
+const subTrigger = { x: 348, y: top + 254, w: 224, h: 34 };
+const chevron = { x: 544, y: top + 263, w: 16, h: 16 };
+const subContent = { x: 588, y: top + 246, w: 220, h: 84 };
 
 const bar = (x: number, y: number, w: number) => ({
 	kind: "bar" as const,
@@ -35,43 +35,43 @@ const bar = (x: number, y: number, w: number) => ({
 export default defineAnatomy({
 	component: "ContextMenu",
 	entry: "@servicenow/ui-react/ContextMenu",
-	size: { w: 1000, h: 500 },
+	size: { w: 1080, h: 500 },
 	shapes: [
 		{ kind: "page", box: page },
 		{ kind: "frame", box: region, dashed: true },
-		{ ...bar(280, 62, 120), tone: "strong" },
-		bar(280, 80, 176),
-		bar(580, 62, 120),
-		bar(580, 80, 96),
-		bar(580, 98, 132),
+		{ ...bar(320, 62, 120), tone: "strong" },
+		bar(320, 80, 176),
+		bar(620, 62, 120),
+		bar(620, 80, 96),
+		bar(620, 98, 132),
 		{ kind: "panel", box: panel },
 		{ kind: "frame", box: item },
-		bar(326, item.y + 13, 72),
+		bar(366, item.y + 13, 72),
 		{ kind: "bar", box: shortcut },
-		{ kind: "bar", box: { x: 316, y: top + 59, w: 208, h: 2 }, tone: "strong" },
+		{ kind: "bar", box: { x: 356, y: top + 59, w: 208, h: 2 }, tone: "strong" },
 		{ kind: "frame", box: checkbox },
 		{ kind: "frame", box: indicator, dashed: true },
-		bar(346, checkbox.y + 13, 96),
-		{ kind: "bar", box: { x: 316, y: top + 114, w: 208, h: 2 } },
+		bar(386, checkbox.y + 13, 96),
+		{ kind: "bar", box: { x: 356, y: top + 114, w: 208, h: 2 } },
 		{ kind: "frame", box: label },
-		{ ...bar(326, label.y + 11, 80), tone: "strong" },
+		{ ...bar(366, label.y + 11, 80), tone: "strong" },
 		{ kind: "frame", box: radioGroup, dashed: true },
 		{ kind: "frame", box: radio },
 		{
 			kind: "bar",
-			box: { x: 322, y: radio.y + 13, w: 8, h: 8 },
+			box: { x: 362, y: radio.y + 13, w: 8, h: 8 },
 			tone: "strong",
 		},
-		bar(346, radio.y + 13, 88),
-		bar(346, radio.y + 51, 104),
-		{ kind: "bar", box: { x: 316, y: top + 246, w: 208, h: 2 } },
+		bar(386, radio.y + 13, 88),
+		bar(386, radio.y + 51, 104),
+		{ kind: "bar", box: { x: 356, y: top + 246, w: 208, h: 2 } },
 		{ kind: "frame", box: subTrigger },
-		bar(326, subTrigger.y + 13, 80),
+		bar(366, subTrigger.y + 13, 80),
 		{ kind: "frame", box: chevron, dashed: true },
 		{ kind: "chevron", facing: "right", box: chevron },
 		{ kind: "panel", box: subContent },
-		bar(564, subContent.y + 21, 96),
-		bar(564, subContent.y + 55, 120),
+		bar(604, subContent.y + 21, 96),
+		bar(604, subContent.y + 55, 120),
 	],
 	parts: [
 		{
@@ -149,9 +149,9 @@ export default defineAnatomy({
 			role: "separator",
 			className: "ds-menu-separator",
 			note: "A rule between groups.",
-			box: { x: 316, y: top + 59, w: 208, h: 2 },
+			box: { x: 356, y: top + 59, w: 208, h: 2 },
 			label: "left",
-			anchor: { x: 316, y: top + 60 },
+			anchor: { x: 356, y: top + 60 },
 		},
 		{
 			name: "ContextMenuCheckboxItem",

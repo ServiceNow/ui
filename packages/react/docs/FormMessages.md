@@ -2,10 +2,6 @@
 
 `FormMessages` renders the nearest [NowForm](./NowForm.md)'s messages for one placement, as a stack of [NotificationMessage](./NotificationMessage.md) cards. Each form holds one message service. The service sorts every form-level message into a bucket and routes the bucket to a placement.
 
-```ts
-import { FormMessages } from "@servicenow/ui-react/NowForm";
-```
-
 Import `FormMessages` from `@servicenow/ui-react/NowForm`, the form's own entry. It reads a React context that entry creates. A copy from another entry never binds.
 
 ## When to use

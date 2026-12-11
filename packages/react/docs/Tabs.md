@@ -4,15 +4,6 @@ Alternative views of the same subject, one visible at a time.
 
 Wraps the Radix `Tabs` primitive. `TabsList` renders `role="tablist"`, each `TabsTrigger` a `<button role="tab">`, and each `TabsContent` a `<div role="tabpanel">`.
 
-```ts
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@servicenow/ui-react/Tabs";
-```
-
 ## When to use
 
 - Peer views of one record: Details, Work notes, Related records.
@@ -81,11 +72,41 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Tabs.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Tabs.anatomy.generated.md -->
+![Tabs anatomy: Tabs, TabsList, TabsTrigger, TabsContent](./anatomy/Tabs.svg)
+
+```text
+<Tabs>
+  <TabsList>           required
+    <TabsTrigger />    required · names TabsContent (aria-labelledby)
+  <TabsContent />      required · controlled by TabsTrigger (aria-controls)
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
+Each `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
+
+```tsx
+<Tabs defaultValue="details">
+	<TabsList>
+		<TabsTrigger value="details">Details</TabsTrigger>
+	</TabsList>
+	<TabsContent value="details">…</TabsContent>
+</Tabs>
+```
+
+`className`, `ref`, and other props go onto the element each part renders.
+`TabsList` does not pass `size` to the DOM.
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Tabs.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Tabs.props.generated.md -->
 ### `Tabs`
+
+Renders `<div>` with the class `ds-tabs`. Root. Holds the selected value. With neither `value` nor `defaultValue`, no panel shows. `orientation="vertical"` lays the list out at the side.
 
 Accepts every prop of `TabsProps` (from `@radix-ui/react-tabs`).
 
@@ -103,6 +124,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `TabsList`
 
+Renders `<div role="tablist">` with the class `ds-tabs-list`. Required. Holds the triggers. `size` adds `ds-tabs-list--<size>` and sets the tab height: xs 24, sm 32, md 40 (default), lg 48 px. `loop={false}` stops arrow keys from wrapping.
+
 Also accepts every prop of the Radix `Tabs.List` primitive (from `@radix-ui/react-tabs`).
 
 | Prop | Type | Required | Default | Description |
@@ -115,6 +138,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `TabsTrigger`
 
+Renders `<button role="tab">` with the class `ds-tabs-trigger`. Required. One per tab. Its `value` pairs it with the `TabsContent` that has the same `value`. A disabled tab gets `data-disabled`, and arrow keys skip it. Names `TabsContent` (`aria-labelledby`).
+
 Accepts every prop of `TabsTriggerProps` (from `@radix-ui/react-tabs`).
 
 | Prop | Type | Required | Default | Description |
@@ -125,6 +150,8 @@ Accepts every prop of `TabsTriggerProps` (from `@radix-ui/react-tabs`).
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `TabsContent`
+
+Renders `<div role="tabpanel">` with the class `ds-tabs-content`. Required. One per tab, matched to its trigger by `value`. An inactive panel keeps its empty `<div hidden>` and unmounts its children. `forceMount` keeps the children mounted and shows every panel, unless you pass `hidden`. The panel has `tabIndex={0}` and no focus style. Controlled by `TabsTrigger` (`aria-controls`).
 
 Accepts every prop of `TabsContentProps` (from `@radix-ui/react-tabs`).
 
@@ -145,41 +172,6 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 | --- | --- | --- |
 | `TabsSize` | `'xs' \| 'sm' \| 'md' \| 'lg'` | Tab height scale: xs 24, sm 32, md 40, lg 48px. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Tabs.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/Tabs.anatomy.generated.md -->
-![Tabs anatomy: Tabs, TabsList, TabsTrigger, TabsContent](./anatomy/Tabs.svg)
-
-```text
-<Tabs>                 value, defaultValue, orientation
-  <TabsList>           size, loop · required
-    <TabsTrigger />    value, disabled · required · names TabsContent (aria-labelledby)
-  <TabsContent />      value, forceMount · required · controlled by TabsTrigger (aria-controls)
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `Tabs` | `<div>` | `ds-tabs` | `value`, `defaultValue`, `orientation` | Root. Holds the selected value. With neither `value` nor `defaultValue`, no panel shows. `orientation="vertical"` lays the list out at the side. |
-| `TabsList` | `<div role="tablist">` | `ds-tabs-list` | `size`, `loop` | Required. Holds the triggers. `size` adds `ds-tabs-list--<size>` and sets the tab height: xs 24, sm 32, md 40 (default), lg 48 px. `loop={false}` stops arrow keys from wrapping. |
-| `TabsTrigger` | `<button role="tab">` | `ds-tabs-trigger` | `value`, `disabled` | Required. One per tab. Its `value` pairs it with the `TabsContent` that has the same `value`. A disabled tab gets `data-disabled`, and arrow keys skip it. Names `TabsContent` (`aria-labelledby`). |
-| `TabsContent` | `<div role="tabpanel">` | `ds-tabs-content` | `value`, `forceMount` | Required. One per tab, matched to its trigger by `value`. An inactive panel keeps its empty `<div hidden>` and unmounts its children. `forceMount` keeps the children mounted and shows every panel, unless you pass `hidden`. The panel has `tabIndex={0}` and no focus style. Controlled by `TabsTrigger` (`aria-controls`). |
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-Each `TabsTrigger` pairs with the `TabsContent` that has the same `value`:
-
-```tsx
-<Tabs defaultValue="details">
-	<TabsList>
-		<TabsTrigger value="details">Details</TabsTrigger>
-	</TabsList>
-	<TabsContent value="details">…</TabsContent>
-</Tabs>
-```
-
-`className`, `ref`, and other props go onto the element each part renders.
-`TabsList` does not pass `size` to the DOM.
 
 ## Controlled and uncontrolled
 

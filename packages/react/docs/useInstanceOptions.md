@@ -6,10 +6,6 @@ Pass the result as `instance` to a `@servicenow/ui-sdk` call so your own
 requests go where the surrounding components' requests go.
 
 ```ts
-import { useInstanceOptions } from "@servicenow/ui-react";
-```
-
-```ts
 function useInstanceOptions(): InstanceOptions | undefined;
 ```
 

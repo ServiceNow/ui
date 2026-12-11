@@ -26,7 +26,7 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
 			nav={{ ...base.nav, mode: "top" }}
 			slots={{ header: DocsHeader }}
 			// Hook for the section and active-page styles in global.css.
-			sidebar={{ className: "nui-sidebar" }}
+			sidebar={{ className: "ds-docs-sidebar" }}
 			// The framework switcher is hidden while React is the only framework. Once
 			// there are others, delete `tabs={false}`, uncomment the config below, and
 			// restore the `isVersion` import. Every framework folder, older majors

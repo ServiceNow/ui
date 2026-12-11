@@ -4,10 +4,6 @@ A text field with a size scale, error styling, and optional icons, plus the `Fie
 
 `Input` renders a native `<input>`.
 
-```ts
-import { Field, Input } from "@servicenow/ui-react/Input";
-```
-
 ## When to use
 
 - `Input` for any single-line value: text, email, url, number, date.

@@ -4,10 +4,6 @@ A set of options where the user picks one, with every option visible at once.
 
 Wraps Radix `RadioGroup` and renders `<div role="radiogroup">` containing `<button role="radio">` items.
 
-```ts
-import { RadioGroup, RadioGroupItem } from "@servicenow/ui-react/RadioGroup";
-```
-
 ## When to use
 
 - For 2 to 5 exclusive options where seeing them side by side helps the choice, such as impact, urgency, or contact preference.

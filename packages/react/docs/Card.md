@@ -2,17 +2,6 @@
 
 A bordered container with optional header, body, and footer parts. Each part is a plain function component that renders one element with a `ds-card*` class.
 
-```ts
-import {
-	Card,
-	CardBody,
-	CardFooter,
-	CardHeader,
-	CardSubtitle,
-	CardTitle,
-} from "@servicenow/ui-react/Card";
-```
-
 ## When to use
 
 - To group one record's summary so it reads as a unit.
@@ -77,11 +66,35 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Card.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Card.anatomy.generated.md -->
+![Card anatomy: Card, CardHeader, CardTitle, CardSubtitle, CardBody, CardFooter](./anatomy/Card.svg)
+
+```text
+<Card>
+  <CardHeader>          optional
+    <CardTitle />       optional
+    <CardSubtitle />    optional
+  <CardBody />          optional
+  <CardFooter />        optional
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
+Every part is optional. Each merges your `className` after its own class and spreads the remaining props onto its element. No part declares `ref`, so TypeScript rejects it. To measure a part, wrap it in an element you own.
+
+`raised` swaps the default 1 px shadow for a larger one (`--ds-shadow-md`). The
+border stays. `interactive` adds a pointer cursor, a hover shadow, and a
+`:focus-visible` ring.
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Card.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Card.props.generated.md -->
 ### `Card`
+
+Renders `<div>` with the class `ds-card`. The container. A flex column with `overflow: hidden`. `raised` adds `ds-card--raised` for a larger shadow. `interactive` adds `ds-card--interactive` for a pointer, a hover shadow, and a focus ring. It is styling only.
 
 Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
@@ -92,21 +105,31 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 ### `CardHeader`
 
+Renders `<div>` with the class `ds-card__header`. Optional. Flex row for the title and subtitle.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `CardTitle`
+
+Renders `<h3>` with the class `ds-card__title`. Optional. Always an `<h3>`. If that breaks the page's heading order, put your own `Heading` inside `CardHeader` instead.
 
 Accepts every prop of `React.HTMLAttributes<HTMLHeadingElement>` (from `@types/react`).
 
 ### `CardSubtitle`
 
+Renders `<p>` with the class `ds-card__subtitle`. Optional. Secondary line. In `CardHeader` it sits to the right of the title, at the end of the row.
+
 Accepts every prop of `React.HTMLAttributes<HTMLParagraphElement>` (from `@types/react`).
 
 ### `CardBody`
 
+Renders `<div>` with the class `ds-card__body`. Optional. Main content.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `CardFooter`
+
+Renders `<div>` with the class `ds-card__footer`. Optional. Flex row, aligned to the end. Holds metadata and actions.
 
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
@@ -117,37 +140,6 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 <!-- The below content is automatically added from ./generated/Card.types.generated.md -->
 _`Card` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Card.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/Card.anatomy.generated.md -->
-![Card anatomy: Card, CardHeader, CardTitle, CardSubtitle, CardBody, CardFooter](./anatomy/Card.svg)
-
-```text
-<Card>                  raised, interactive
-  <CardHeader>          optional
-    <CardTitle />       optional
-    <CardSubtitle />    optional
-  <CardBody />          optional
-  <CardFooter />        optional
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `Card` | `<div>` | `ds-card` | `raised`, `interactive` | The container. A flex column with `overflow: hidden`. `raised` adds `ds-card--raised` for a larger shadow. `interactive` adds `ds-card--interactive` for a pointer, a hover shadow, and a focus ring. It is styling only. |
-| `CardHeader` | `<div>` | `ds-card__header` |  | Optional. Flex row for the title and subtitle. |
-| `CardTitle` | `<h3>` | `ds-card__title` |  | Optional. Always an `<h3>`. If that breaks the page's heading order, put your own `Heading` inside `CardHeader` instead. |
-| `CardSubtitle` | `<p>` | `ds-card__subtitle` |  | Optional. Secondary line. In `CardHeader` it sits to the right of the title, at the end of the row. |
-| `CardBody` | `<div>` | `ds-card__body` |  | Optional. Main content. |
-| `CardFooter` | `<div>` | `ds-card__footer` |  | Optional. Flex row, aligned to the end. Holds metadata and actions. |
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-Every part is optional. Each merges your `className` after its own class and spreads the remaining props onto its element. No part declares `ref`, so TypeScript rejects it. To measure a part, wrap it in an element you own.
-
-`raised` swaps the default 1 px shadow for a larger one (`--ds-shadow-md`). The
-border stays. `interactive` adds a pointer cursor, a hover shadow, and a
-`:focus-visible` ring.
 
 ## Making a card clickable
 

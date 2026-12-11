@@ -45,7 +45,7 @@ export function RecordShowcase() {
 			onReset={() => setState("2")}
 			aria-label="Example incident record"
 		>
-			<Card raised className="nui-home-record">
+			<Card raised className="ds-docs-home-record">
 				<CardHeader>
 					<div>
 						<CardTitle>Email isn't syncing on mobile</CardTitle>
@@ -96,7 +96,7 @@ export function RecordShowcase() {
 					</div>
 				</CardBody>
 				<CardFooter>
-					<span role="status" className="nui-home-saved">
+					<span role="status" className="ds-docs-home-saved">
 						{saved ? "Saved" : ""}
 					</span>
 					<Button type="reset" variant="secondary">

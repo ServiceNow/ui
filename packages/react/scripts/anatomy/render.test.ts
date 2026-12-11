@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Anatomy, defineAnatomy } from "../../docs/anatomy/types.ts";
-import { renderMarkdown } from "./render-markdown.mts";
+import { partSummary, renderMarkdown } from "./render-markdown.mts";
 import { renderSvg } from "./render-svg.mts";
 
 function fixture(overrides: Partial<Anatomy> = {}): Anatomy {
@@ -65,45 +65,61 @@ describe("renderMarkdown", () => {
 			"  <Panel>",
 			"    <Title />",
 		]);
-		expect(lines[1]).toMatch(/<Panel>\s+size$/);
+		expect(lines[1]).toBe("  <Panel>");
 		expect(lines[2]).toMatch(/<Title \/>\s+names Panel \(aria-labelledby\)$/);
 	});
 
-	it("renders the parts table", () => {
+	it("renders no table and leaves props to the Props section", () => {
 		const markdown = renderMarkdown(fixture());
-		expect(markdown).toContain("| Part | Renders | Class | Props | Notes |");
-		const row = markdown
-			.split("\n")
-			.find((line) => line.startsWith("| `Panel`"));
-		expect(row).toContain("`<div>`");
-		expect(row).toContain("`x-panel`");
+		expect(markdown).not.toContain("| Part |");
+		expect(markdown).not.toContain("size");
 	});
 
-	it("puts flags and references in the table notes", () => {
+	it("sums up a part with its element, class, flags, note and references", () => {
 		const a = fixture();
-		a.parts[2] = { ...a.parts[2], required: true };
-		const row = renderMarkdown(a)
-			.split("\n")
-			.find((line) => line.startsWith("| `Title`"));
-		expect(row).toMatch(
-			/\| Required\. Names the panel\. Names `Panel` \(`aria-labelledby`\)\. \|$/,
+		a.parts[1] = { ...a.parts[1], required: true };
+		expect(partSummary(a, a.parts[1])).toBe(
+			"Renders `<div>` with the class `x-panel`. Required. The panel.",
 		);
+		expect(partSummary(a, a.parts[2])).toBe(
+			"Renders `<h2>`. Names the panel. Names `Panel` (`aria-labelledby`).",
+		);
+		expect(partSummary(a, a.parts[0])).toBe("Root. Renders no element.");
 	});
 
-	it("marks built-in parts", () => {
+	it("shows a built-in part as its element and class, marked as rendered for you", () => {
 		const a = fixture();
 		a.parts.push({
 			name: "close button",
 			kind: "built-in",
 			parent: "Panel",
 			element: "button",
+			className: "x-close",
 			note: "Corner close button.",
 		});
 		const lines = treeLines(renderMarkdown(a));
-		expect(lines.join("\n")).toContain("    close button (rendered for you)");
-		expect(lines.join("\n")).not.toContain("<close button");
+		expect(lines[3]).toMatch(
+			/^ {4}<button class="x-close" \/>\s+rendered for you$/,
+		);
+		expect(lines.join("\n")).not.toContain("close button");
 	});
-	it("lists built-in parts in declared order, each with its annotation", () => {
+
+	it("shows a built-in part by its component when one renders it", () => {
+		const a = fixture();
+		a.parts.push({
+			name: "messages",
+			kind: "region",
+			parent: "Panel",
+			component: "Messages",
+			element: "div",
+			className: "x-messages",
+			note: "Messages.",
+		});
+		const lines = treeLines(renderMarkdown(a));
+		expect(lines[3]).toMatch(/^ {4}<Messages \/>\s+rendered for you$/);
+	});
+
+	it("keeps built-in parts in declared order", () => {
 		const a = fixture();
 		a.parts.push(
 			{
@@ -111,7 +127,6 @@ describe("renderMarkdown", () => {
 				kind: "built-in",
 				parent: "Panel",
 				element: "button",
-				props: ["onClose"],
 				note: "Corner close button.",
 			},
 			{
@@ -122,31 +137,58 @@ describe("renderMarkdown", () => {
 				note: "Footer.",
 			},
 		);
-		const lines = treeLines(renderMarkdown(a));
-		const order = lines.map((l) => l.trim().split(/\s{2,}/)[0]);
+		const order = treeLines(renderMarkdown(a)).map(
+			(l) => l.trim().split(/\s{2,}/)[0],
+		);
 		expect(order).toEqual([
 			"<Root>",
 			"<Panel>",
 			"<Title />",
-			"close button (rendered for you)",
+			"<button />",
 			"<Footer />",
 		]);
-		expect(lines[3]).toMatch(/close button \(rendered for you\)\s+onClose$/);
-		expect(lines.join("\n")).not.toContain("rendered for you:");
+	});
+
+	it("names a built-in part by its class in references", () => {
+		const a = fixture();
+		a.parts.push({
+			name: "errors",
+			kind: "region",
+			parent: "Panel",
+			element: "div",
+			role: "alert",
+			className: "x-errors",
+			note: "Errors.",
+		});
+		a.references.push({
+			part: "errors",
+			attribute: "aria-describedby",
+			target: "Title",
+			phrase: "describes",
+		});
+		const lines = treeLines(renderMarkdown(a));
+		expect(lines[2]).toMatch(/describes x-errors \(aria-describedby\)$/);
+		expect(lines[3]).toMatch(/^ {4}<div role="alert" class="x-errors" \/>/);
 	});
 
 	it("includes regions but not built-in parts in the alt text", () => {
 		const a = fixture();
 		a.parts.push(
 			{ name: "close button", kind: "built-in", parent: "Panel", note: "x" },
-			{ name: "body", kind: "region", parent: "Panel", note: "x" },
+			{
+				name: "body",
+				kind: "region",
+				parent: "Panel",
+				className: "x-body",
+				note: "x",
+			},
 		);
 		expect(renderMarkdown(a).split("\n")[0]).toBe(
-			"![Fixture anatomy: Root, Panel, Title, body](./anatomy/Fixture.svg)",
+			"![Fixture anatomy: Root, Panel, Title, x-body](./anatomy/Fixture.svg)",
 		);
 	});
 
-	it("nests children under a built-in part that has them", () => {
+	it("marks only the outermost of nested built-in parts", () => {
 		const a = fixture();
 		a.parts.push(
 			{
@@ -154,35 +196,36 @@ describe("renderMarkdown", () => {
 				kind: "region",
 				parent: "Panel",
 				element: "fieldset",
+				className: "x-section",
 				note: "A section.",
+			},
+			{
+				name: "row",
+				kind: "region",
+				parent: "section",
+				element: "div",
+				className: "x-row",
+				note: "A row.",
 			},
 			{
 				name: "Field",
 				kind: "companion",
 				entry: "@servicenow/ui-react/Field",
-				parent: "section",
+				parent: "row",
 				note: "A field.",
 			},
 		);
-		const tree = treeLines(renderMarkdown(a)).join("\n");
-		expect(tree).toContain("    section (rendered for you)");
-		expect(tree).toContain("      <Field />");
-		expect(tree).not.toContain("<section");
+		const tree = treeLines(renderMarkdown(a));
+		expect(tree[3]).toMatch(
+			/^ {4}<fieldset class="x-section">\s+rendered for you$/,
+		);
+		expect(tree[4]).toBe('      <div class="x-row">');
+		expect(tree[5]).toBe("        <Field />");
 	});
 
-	it("names a companion's entry point in the table", () => {
-		const a = fixture();
-		a.parts.push({
-			name: "Field",
-			kind: "companion",
-			entry: "@servicenow/ui-react/Field",
-			parent: "Panel",
-			note: "A field.",
-		});
-		const row = renderMarkdown(a)
-			.split("\n")
-			.find((line) => line.startsWith("| `Field`"));
-		expect(row).toContain("From `@servicenow/ui-react/Field`. A field.");
+	it("ends with the tree", () => {
+		const markdown = renderMarkdown(fixture());
+		expect(markdown.trimEnd().endsWith("```")).toBe(true);
 	});
 });
 
@@ -264,15 +307,15 @@ describe("renderSvg", () => {
 	it("titles the SVG with the alt text and a per-component id", () => {
 		const svg = renderSvg(fixture());
 		expect(svg).toContain(
-			'<title id="nui-anatomy-Fixture-title">Fixture anatomy: Root, Panel, Title</title>',
+			'<title id="ds-docs-anatomy-Fixture-title">Fixture anatomy: Root, Panel, Title</title>',
 		);
-		expect(svg).toContain('aria-labelledby="nui-anatomy-Fixture-title"');
-		expect(svg).toContain('class="nui-anatomy"');
+		expect(svg).toContain('aria-labelledby="ds-docs-anatomy-Fixture-title"');
+		expect(svg).toContain('class="ds-docs-anatomy"');
 	});
 
 	it("frames the diagram like a site card", () => {
 		expect(renderSvg(fixture())).toContain(
-			".nui-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }",
+			".ds-docs-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }",
 		);
 	});
 	it("draws a chevron facing the given way", () => {
@@ -365,7 +408,6 @@ describe("renderSvg", () => {
 			name: "indicator",
 			kind: "built-in",
 			parent: "Panel",
-			className: "x-indicator",
 			note: "Check mark.",
 			box: { x: 220, y: 200, w: 10, h: 10 },
 			label: "left",

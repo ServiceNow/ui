@@ -1,33 +1,33 @@
 import type { NowFieldProps } from "../../src/components/unstyled/NowField";
 import { defineAnatomy } from "./types";
 
-const group = { x: 280, y: 24, w: 440, h: 232 };
-const field = { x: 296, y: 40, w: 408, h: 120 };
-const label = { x: 312, y: 54, w: 96, h: 14 };
-const marker = { x: 392, y: 54, w: 16, h: 14 };
-const control = { x: 312, y: 82, w: 376, h: 64 };
-const errors = { x: 296, y: 176, w: 408, h: 64 };
-const error = { x: 312, y: 190, w: 376, h: 36 };
+const group = { x: 320, y: 24, w: 440, h: 232 };
+const field = { x: 336, y: 40, w: 408, h: 120 };
+const label = { x: 352, y: 54, w: 96, h: 14 };
+const marker = { x: 432, y: 54, w: 16, h: 14 };
+const control = { x: 352, y: 82, w: 376, h: 64 };
+const errors = { x: 336, y: 176, w: 408, h: 64 };
+const error = { x: 352, y: 190, w: 376, h: 36 };
 
 export default defineAnatomy({
 	component: "NowFormField",
 	entry: "@servicenow/ui-react/NowForm",
-	size: { w: 1000, h: 280 },
+	size: { w: 1080, h: 280 },
 	shapes: [
 		{ kind: "frame", box: group, dashed: true },
 		{ kind: "frame", box: field, dashed: true },
-		{ kind: "bar", box: { x: 312, y: 57, w: 64, h: 8 }, tone: "strong" },
-		{ kind: "bar", box: { x: 396, y: 57, w: 8, h: 8 }, tone: "strong" },
-		{ kind: "button", box: { x: 312, y: 84, w: 376, h: 60 } },
+		{ kind: "bar", box: { x: 352, y: 57, w: 64, h: 8 }, tone: "strong" },
+		{ kind: "bar", box: { x: 436, y: 57, w: 8, h: 8 }, tone: "strong" },
+		{ kind: "button", box: { x: 352, y: 84, w: 376, h: 60 } },
 		{ kind: "frame", box: errors, dashed: true },
 		{ kind: "frame", box: error, dashed: true },
 		{
 			kind: "arrow",
 			facing: "up",
-			box: { x: 324, y: 201, w: 16, h: 14 },
+			box: { x: 364, y: 201, w: 16, h: 14 },
 			tone: "strong",
 		},
-		{ kind: "bar", box: { x: 350, y: 204, w: 140, h: 8 } },
+		{ kind: "bar", box: { x: 390, y: 204, w: 140, h: 8 } },
 	],
 	parts: [
 		{
@@ -42,6 +42,7 @@ export default defineAnatomy({
 		},
 		{
 			name: "field",
+			component: "FieldWrapper",
 			kind: "region",
 			parent: "field group",
 			element: "div",
@@ -78,6 +79,7 @@ export default defineAnatomy({
 		},
 		{
 			name: "control",
+			component: "Input",
 			kind: "region",
 			parent: "field",
 			element: "input",

@@ -7,7 +7,7 @@ export type LogLevel = "log" | "info" | "warn" | "error";
 export type Log = { level: LogLevel; text: string };
 
 /** The source URL prefix of user code, which tells its errors from the site's. */
-export const SOURCE_URL = "nui-playground:///";
+export const SOURCE_URL = "ui-playground:///";
 
 /** An error in the user's code, with the file it came from when known. */
 export class PlaygroundError extends Error {

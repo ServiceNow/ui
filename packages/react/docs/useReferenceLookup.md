@@ -7,10 +7,6 @@ A reference field stores another record's `sys_id`. The hook holds the query tex
 error state. It renders nothing.
 
 ```ts
-import { useReferenceLookup } from "@servicenow/ui-react/hooks/useReferenceLookup";
-```
-
-```ts
 function useReferenceLookup(
 	options: UseReferenceLookupOptions,
 ): UseReferenceLookupResult;

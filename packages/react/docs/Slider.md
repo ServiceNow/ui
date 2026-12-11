@@ -4,10 +4,6 @@ A track-and-thumb control for picking a number or a range.
 
 Wraps Radix `Slider.Root`. Renders a `<span class="ds-slider">` track with one `<span role="slider">` thumb per value.
 
-```ts
-import { Slider } from "@servicenow/ui-react/Slider";
-```
-
 ## When to use
 
 - For an approximate value on a bounded scale, where relative position matters more than the exact figure: a threshold, an opacity, an age range.

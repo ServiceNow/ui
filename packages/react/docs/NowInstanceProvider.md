@@ -4,10 +4,6 @@ Sets which ServiceNow instance, auth and transport the components and hooks in a
 subtree use. The provider is a React context provider: it renders only its
 children and adds no DOM.
 
-```ts
-import { NowInstanceProvider } from "@servicenow/ui-react";
-```
-
 ## When to use
 
 - To connect to an instance on a different origin than the page.

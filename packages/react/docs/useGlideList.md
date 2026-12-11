@@ -5,10 +5,6 @@ It calls `loadGlideList` from `@servicenow/ui-sdk`, which sends one GraphQL requ
 instance's `GlideListLayout` backend.
 
 ```ts
-import { useGlideList } from "@servicenow/ui-react/hooks/useGlideList";
-```
-
-```ts
 function useGlideList(
 	table: string,
 	options?: LoadGlideListOptions,

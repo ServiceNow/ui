@@ -1,14 +1,14 @@
 /* Selectors stay on the page's own classes, so nothing here reaches into the
    library components in the showcase. */
 
-.nui-home {
+.ds-docs-home {
 	width: 100%;
 	max-width: 90rem;
 	margin-inline: auto;
 	padding: 3rem 1rem 5rem;
 }
 
-.nui-home-hero {
+.ds-docs-home-hero {
 	display: grid;
 	/* minmax(0, …) so the install command scrolls instead of widening the page. */
 	grid-template-columns: minmax(0, 1fr);
@@ -16,7 +16,7 @@
 	align-items: center;
 }
 
-.nui-home-intro > h1 {
+.ds-docs-home-intro > h1 {
 	max-width: 15ch;
 	font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
 	font-weight: var(--ds-font-weight-semibold);
@@ -26,7 +26,7 @@
 	color: var(--ds-text-primary);
 }
 
-.nui-home-intro > p:first-of-type {
+.ds-docs-home-intro > p:first-of-type {
 	max-width: 34rem;
 	margin-top: 1.25rem;
 	font-size: 1.125rem;
@@ -34,14 +34,14 @@
 	color: var(--ds-text-secondary);
 }
 
-.nui-home-actions {
+.ds-docs-home-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.75rem;
 	margin-top: 2rem;
 }
 
-.nui-home-cta {
+.ds-docs-home-cta {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
@@ -54,11 +54,11 @@
 	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-.nui-home-cta:hover {
+.ds-docs-home-cta:hover {
 	opacity: 0.88;
 }
 
-.nui-home-install {
+.ds-docs-home-install {
 	display: inline-flex;
 	align-items: stretch;
 	max-width: 100%;
@@ -68,7 +68,7 @@
 	background: var(--ds-bg-surface);
 }
 
-.nui-home-install > code {
+.ds-docs-home-install > code {
 	display: flex;
 	align-items: center;
 	min-width: 0;
@@ -80,12 +80,12 @@
 	color: var(--ds-text-primary);
 }
 
-.nui-home-install-prompt {
+.ds-docs-home-install-prompt {
 	margin-right: 0.6em;
 	color: var(--ds-text-tertiary);
 }
 
-.nui-home-install > button {
+.ds-docs-home-install > button {
 	flex: none;
 	display: grid;
 	place-items: center;
@@ -98,27 +98,27 @@
 	cursor: pointer;
 }
 
-.nui-home-install > button > span {
+.ds-docs-home-install > button > span {
 	grid-area: 1 / 1;
 }
 
-.nui-home-install > button > span[data-shown="false"] {
+.ds-docs-home-install > button > span[data-shown="false"] {
 	visibility: hidden;
 }
 
-.nui-home-install > button:hover {
+.ds-docs-home-install > button:hover {
 	background: var(--ds-bg-hover);
 	color: var(--ds-text-primary);
 }
 
-.nui-home-cta:focus-visible,
-.nui-home-install > button:focus-visible,
-.nui-home-row h2 > a:focus-visible {
+.ds-docs-home-cta:focus-visible,
+.ds-docs-home-install > button:focus-visible,
+.ds-docs-home-row h2 > a:focus-visible {
 	outline: 2px solid var(--ds-border-focus);
 	outline-offset: 2px;
 }
 
-.nui-home-stage {
+.ds-docs-home-stage {
 	position: relative;
 	isolation: isolate;
 	overflow: hidden;
@@ -129,14 +129,14 @@
 
 /* Each shape loops at its own length so the pattern doesn't visibly repeat.
    Only transforms animate, so the blur isn't repainted every frame. */
-.nui-home-glow {
+.ds-docs-home-glow {
 	position: absolute;
 	inset: 0;
 	z-index: -1;
 	pointer-events: none;
 }
 
-.nui-home-glow > span {
+.ds-docs-home-glow > span {
 	position: absolute;
 	width: 70%;
 	aspect-ratio: 1;
@@ -146,104 +146,104 @@
 	will-change: transform;
 }
 
-.nui-home-glow > span:nth-child(1) {
+.ds-docs-home-glow > span:nth-child(1) {
 	top: -25%;
 	left: -20%;
 	background: var(--ds-text-accent);
-	animation: nui-home-drift-a 19s ease-in-out infinite alternate;
+	animation: ds-docs-home-drift-a 19s ease-in-out infinite alternate;
 }
 
-.nui-home-glow > span:nth-child(2) {
+.ds-docs-home-glow > span:nth-child(2) {
 	right: -25%;
 	bottom: -30%;
 	background: var(--ds-color-accent-5);
-	animation: nui-home-drift-b 23s ease-in-out infinite alternate;
+	animation: ds-docs-home-drift-b 23s ease-in-out infinite alternate;
 }
 
-.nui-home-glow > span:nth-child(3) {
+.ds-docs-home-glow > span:nth-child(3) {
 	bottom: -20%;
 	left: 5%;
 	width: 50%;
 	background: var(--ds-color-positive-7);
 	opacity: 0.45;
-	animation: nui-home-drift-c 29s ease-in-out infinite alternate;
+	animation: ds-docs-home-drift-c 29s ease-in-out infinite alternate;
 }
 
-@keyframes nui-home-drift-a {
+@keyframes ds-docs-home-drift-a {
 	to {
 		transform: translate(45%, 35%) scale(1.15);
 	}
 }
 
-@keyframes nui-home-drift-b {
+@keyframes ds-docs-home-drift-b {
 	to {
 		transform: translate(-40%, -45%) scale(0.85);
 	}
 }
 
-@keyframes nui-home-drift-c {
+@keyframes ds-docs-home-drift-c {
 	to {
 		transform: translate(60%, -70%) scale(1.25);
 	}
 }
 
 /* Dimmer on a dark page, so the panel doesn't glow brighter than the text. */
-:root[data-theme="dark"] .nui-home-glow {
+:root[data-theme="dark"] .ds-docs-home-glow {
 	opacity: 0.6;
 }
 
 @media (prefers-reduced-motion: reduce) {
 	/* :nth-child(n) matches the specificity of the per-shape rules above. */
-	.nui-home-glow > span:nth-child(n) {
+	.ds-docs-home-glow > span:nth-child(n) {
 		animation: none;
 	}
 }
 
-.nui-home-record {
+.ds-docs-home-record {
 	position: relative;
 	width: 100%;
 }
 
-.nui-home-saved {
+.ds-docs-home-saved {
 	margin-right: auto;
 	font-size: var(--ds-font-size-md);
 	color: var(--ds-text-positive);
 }
 
-.nui-home-row {
+.ds-docs-home-row {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 2rem;
 	margin-top: 5rem;
 }
 
-.nui-home-row-text > h2 {
+.ds-docs-home-row-text > h2 {
 	font-size: 1.5rem;
 	font-weight: var(--ds-font-weight-semibold);
 	line-height: 1.25;
 	letter-spacing: -0.015em;
 }
 
-.nui-home-row-text > h2 > a {
+.ds-docs-home-row-text > h2 > a {
 	color: var(--ds-text-accent);
 }
 
-.nui-home-row-text > h2 > a:hover {
+.ds-docs-home-row-text > h2 > a:hover {
 	text-decoration: underline;
 	text-underline-offset: 4px;
 }
 
-.nui-home-arrow {
+.ds-docs-home-arrow {
 	display: inline-block;
 	margin-left: 0.35em;
 	transition: transform var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-.nui-home-row-text > h2 > a:hover .nui-home-arrow {
+.ds-docs-home-row-text > h2 > a:hover .ds-docs-home-arrow {
 	transform: translateX(3px);
 }
 
-.nui-home-row-text > p {
+.ds-docs-home-row-text > p {
 	max-width: 34rem;
 	margin-top: 0.75rem;
 	font-size: 1.0625rem;
@@ -251,19 +251,19 @@
 	color: var(--ds-text-secondary);
 }
 
-.nui-home-row-text code {
+.ds-docs-home-row-text code {
 	font-family: var(--ds-font-family-mono);
 	font-size: 0.875em;
 	white-space: nowrap;
 	color: var(--ds-text-primary);
 }
 
-.nui-home-row-example {
+.ds-docs-home-row-example {
 	min-width: 0;
 }
 
 /* Gradient border in the hero glow's colors. */
-.nui-home-frame {
+.ds-docs-home-frame {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -282,23 +282,23 @@
 		border-box;
 }
 
-.nui-home-example-wide {
+.ds-docs-home-example-wide {
 	width: 100%;
 }
 
-.nui-home-split {
+.ds-docs-home-split {
 	display: grid;
 	gap: 2rem;
 	width: 100%;
 }
 
-.nui-home-split-label {
+.ds-docs-home-split-label {
 	margin-bottom: 1rem;
 	font-size: 0.8125rem;
 	color: var(--ds-text-tertiary);
 }
 
-.nui-home-split-demo {
+.ds-docs-home-split-demo {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
@@ -306,138 +306,138 @@
 	color: var(--ds-text-primary);
 }
 
-.nui-home-theme {
+.ds-docs-home-theme {
 	display: grid;
 	gap: 1.5rem;
 	width: 100%;
 }
 
-.nui-home-theme-controls {
+.ds-docs-home-theme-controls {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 1rem 2.5rem;
 }
 
-.nui-home-theme-controls legend {
+.ds-docs-home-theme-controls legend {
 	margin-bottom: 0.5rem;
 	font-size: 0.8125rem;
 	color: var(--ds-text-tertiary);
 }
 
 /* Uses a spacing token, so it follows the density switch. */
-.nui-home-theme-fields {
+.ds-docs-home-theme-fields {
 	display: grid;
 	gap: var(--ds-space-4);
 }
 
 /* Both labels share one cell, so the button keeps its width when the label
    changes. */
-.nui-home-swap {
+.ds-docs-home-swap {
 	display: inline-grid;
 }
 
-.nui-home-swap > span {
+.ds-docs-home-swap > span {
 	grid-area: 1 / 1;
 }
 
-.nui-home-swap > span[data-shown="false"] {
+.ds-docs-home-swap > span[data-shown="false"] {
 	visibility: hidden;
 }
 
 @media (min-width: 40rem) {
-	.nui-home {
+	.ds-docs-home {
 		padding: 3rem 1.5rem 4rem;
 	}
 
-	.nui-home-stage {
+	.ds-docs-home-stage {
 		padding: 0.75rem;
 	}
 
-	.nui-home-frame {
+	.ds-docs-home-frame {
 		padding: 2rem;
 	}
 
-	.nui-home-split {
+	.ds-docs-home-split {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
 @media (min-width: 64rem) {
-	.nui-home-hero {
+	.ds-docs-home-hero {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
 		gap: 4rem;
 	}
 
 	/* Keep the button and the install command on one row. If space runs
 	   short, the command scrolls inside its box. */
-	.nui-home-actions {
+	.ds-docs-home-actions {
 		flex-wrap: nowrap;
 	}
 
-	.nui-home-install {
+	.ds-docs-home-install {
 		min-width: 0;
 	}
 
-	.nui-home-row {
+	.ds-docs-home-row {
 		grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
 		align-items: center;
 		gap: 4rem;
 		margin-top: 5rem;
 	}
 
-	.nui-home-row[data-flip] {
+	.ds-docs-home-row[data-flip] {
 		grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
 	}
 
-	.nui-home-row[data-flip] > .nui-home-row-text {
+	.ds-docs-home-row[data-flip] > .ds-docs-home-row-text {
 		order: 2;
 	}
 }
 
 @media (min-width: 80rem) {
-	.nui-home-hero {
+	.ds-docs-home-hero {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 36rem);
 	}
 }
 
 /* Both copies of the theme example's card share one cell. The hidden one
    sets the height; the live one sits at the top. */
-.nui-home-theme-stack {
+.ds-docs-home-theme-stack {
 	display: grid;
 }
 
-.nui-home-theme-stack > * {
+.ds-docs-home-theme-stack > * {
 	grid-area: 1 / 1;
 	align-self: start;
 }
 
-.nui-home-theme-stack > [inert] {
+.ds-docs-home-theme-stack > [inert] {
 	visibility: hidden;
 }
 
 /* Explore the components: live components laid out together as tiles. */
-.nui-explorer {
+.ds-docs-explorer {
 	margin-top: 5rem;
 }
 
-.nui-explorer-fieldset {
+.ds-docs-explorer-fieldset {
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 
-.nui-explorer-fieldset > legend {
+.ds-docs-explorer-fieldset > legend {
 	margin-bottom: 0.5rem;
 	font-weight: var(--ds-font-weight-semibold);
 }
 
 /* One canvas holding several widgets built from the components. */
-.nui-collage-frame {
+.ds-docs-collage-frame {
 	margin-top: 1.5rem;
 	padding: 1rem;
 }
 
-.nui-collage {
+.ds-docs-collage {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
@@ -445,22 +445,22 @@
 	min-width: 0;
 }
 
-.nui-collage > * {
+.ds-docs-collage > * {
 	display: grid;
 	min-width: 0;
 }
 
-.nui-collage-toolbar {
+.ds-docs-collage-toolbar {
 	display: grid;
 	gap: 0.75rem;
 	margin-bottom: 1rem;
 }
 
-.nui-collage-toolbar [role="group"] {
+.ds-docs-collage-toolbar [role="group"] {
 	flex-wrap: wrap;
 }
 
-.nui-collage-items {
+.ds-docs-collage-items {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 0.75rem;
@@ -468,23 +468,23 @@
 
 /* Narrow cards put the button under the badge instead of clipping it. Two
    classes, so this wins over the footer's own row styles. */
-.nui-collage-item .nui-collage-item-footer {
+.ds-docs-collage-item .ds-docs-collage-item-footer {
 	flex-wrap: wrap;
 	row-gap: 0.5rem;
 }
 
-.nui-collage-pills {
+.ds-docs-collage-pills {
 	flex-wrap: wrap;
 	margin-bottom: 0.75rem;
 }
 
 /* Smaller pills, so the five states fit on one line in the narrow column. */
-.nui-collage-pills .ds-toggle {
+.ds-docs-collage-pills .ds-toggle {
 	padding: 0 var(--ds-space-2);
 	font-size: var(--ds-font-size-sm);
 }
 
-.nui-collage-rows {
+.ds-docs-collage-rows {
 	display: grid;
 	gap: 0.5rem;
 	margin: 0;
@@ -492,41 +492,41 @@
 	list-style: none;
 }
 
-.nui-collage-rows > li {
+.ds-docs-collage-rows > li {
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
 }
 
-.nui-collage-row-text {
+.ds-docs-collage-row-text {
 	display: grid;
 	flex: 1;
 	min-width: 0;
 	font-size: 0.875rem;
 }
 
-.nui-collage-row-text > span:first-child {
+.ds-docs-collage-row-text > span:first-child {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.nui-collage-row-text > span:last-child {
+.ds-docs-collage-row-text > span:last-child {
 	font-size: 0.75rem;
 	color: var(--ds-text-tertiary);
 }
 
-.nui-collage-stack {
+.ds-docs-collage-stack {
 	display: grid;
 	gap: 1rem;
 }
 
-.nui-collage-approval {
+.ds-docs-collage-approval {
 	display: grid;
 	gap: 0.5rem;
 }
 
-.nui-collage-details {
+.ds-docs-collage-details {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	gap: 0.375rem 1rem;
@@ -534,42 +534,42 @@
 	font-size: 0.875rem;
 }
 
-.nui-collage-details dt {
+.ds-docs-collage-details dt {
 	color: var(--ds-text-tertiary);
 }
 
-.nui-collage-details dd {
+.ds-docs-collage-details dd {
 	margin: 0;
 }
 
-.nui-collage-actions {
+.ds-docs-collage-actions {
 	display: flex;
 	gap: 0.5rem;
 	align-items: center;
 }
 
 @media (min-width: 48rem) {
-	.nui-collage {
+	.ds-docs-collage {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.nui-collage-a {
+	.ds-docs-collage-a {
 		grid-column: 1 / -1;
 	}
 
-	.nui-collage-items {
+	.ds-docs-collage-items {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
 @media (min-width: 64rem) {
-	.nui-collage-frame {
+	.ds-docs-collage-frame {
 		padding: 1.5rem;
 	}
 
 	/* The request form sits under the catalog, so the catalog no longer
 	   stretches to the height of the two widgets beside it. */
-	.nui-collage {
+	.ds-docs-collage {
 		grid-template-columns: repeat(6, minmax(0, 1fr));
 		grid-template-areas:
 			"a a a a b b"
@@ -577,34 +577,34 @@
 		gap: 1.25rem;
 	}
 
-	.nui-collage-a {
+	.ds-docs-collage-a {
 		grid-area: a;
 	}
 
-	.nui-collage-b {
+	.ds-docs-collage-b {
 		grid-area: b;
 	}
 
-	.nui-collage-c {
+	.ds-docs-collage-c {
 		grid-area: c;
 	}
 
-	.nui-collage-d {
+	.ds-docs-collage-d {
 		grid-area: d;
 	}
 
-	.nui-collage-e {
+	.ds-docs-collage-e {
 		grid-area: e;
 	}
 
-	.nui-collage-toolbar {
+	.ds-docs-collage-toolbar {
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 	}
 }
 
 /* The larger entry point to the framework-neutral introduction. */
-.nui-home-discover {
+.ds-docs-home-discover {
 	display: flex;
 	width: fit-content;
 	align-items: center;
@@ -619,26 +619,26 @@
 	transition: opacity var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-.nui-home-chevron {
+.ds-docs-home-chevron {
 	margin-left: 0.5em;
 	transition: transform var(--ds-duration-fast) var(--ds-easing-standard);
 }
 
-.nui-home-discover:hover .nui-home-chevron {
+.ds-docs-home-discover:hover .ds-docs-home-chevron {
 	transform: translateX(3px);
 }
 
-.nui-home-discover:hover {
+.ds-docs-home-discover:hover {
 	opacity: 0.88;
 }
 
-.nui-home-discover:focus-visible {
+.ds-docs-home-discover:focus-visible {
 	outline: 2px solid var(--ds-border-focus);
 	outline-offset: 2px;
 }
 
 /* Framework switch above the install command. */
-.nui-home-pick {
+.ds-docs-home-pick {
 	max-width: 34rem;
 	margin-top: 2rem;
 	font-size: 1.125rem;
@@ -649,20 +649,20 @@
 	color: var(--ds-text-primary);
 }
 
-.nui-home-pick + .nui-home-frameworks {
+.ds-docs-home-pick + .ds-docs-home-frameworks {
 	margin-top: 1rem;
 }
 
-.nui-home-frameworks {
+.ds-docs-home-frameworks {
 	margin-top: 1.5rem;
 }
 
-.nui-home-frameworks + .nui-home-actions {
+.ds-docs-home-frameworks + .ds-docs-home-actions {
 	margin-top: 0.75rem;
 }
 
 /* Marks a section whose examples are for one framework. */
-.nui-home-tag {
+.ds-docs-home-tag {
 	display: inline-block;
 	margin-top: 0.5rem;
 	padding: 0.125rem 0.5rem;

@@ -4,15 +4,6 @@ Stacked sections that expand and collapse.
 
 Wraps the Radix `Accordion` primitive. The root renders a `<div class="ds-accordion">`, and each trigger renders inside an `<h3>` header.
 
-```ts
-import {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger,
-} from "@servicenow/ui-react/Accordion";
-```
-
 ## When to use
 
 - To split a long form or record view into sections the user opens as needed.
@@ -63,11 +54,39 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Accordion.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Accordion.anatomy.generated.md -->
+![Accordion anatomy: Accordion, AccordionItem, AccordionTrigger, AccordionContent](./anatomy/Accordion.svg)
+
+```text
+<Accordion>
+  <AccordionItem>                                      required
+    <AccordionTrigger>                                 required · names AccordionContent (aria-labelledby)
+      <svg class="ds-accordion-trigger__chevron" />    rendered for you
+    <AccordionContent>                                 required · controlled by AccordionTrigger (aria-controls)
+      <div class="ds-accordion-content__inner" />      rendered for you
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
+```tsx
+<AccordionItem value="notes">
+	<AccordionTrigger>Work notes</AccordionTrigger>
+	<AccordionContent>…</AccordionContent>
+</AccordionItem>
+```
+
+Set `disabled` on `Accordion` to disable every item, or on one `AccordionItem` to
+disable that item. A disabled item sets `data-disabled`. Users cannot toggle it, and arrow keys skip it.
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Accordion.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Accordion.props.generated.md -->
 ### `Accordion`
+
+Renders `<div>` with the class `ds-accordion`. Root. `type` is required: `"single"` keeps one item open, `"multiple"` allows any number. With `type="single"`, an open item closes only if `collapsible` is set. With neither `value` nor `defaultValue`, every item starts closed. `disabled` disables every item. `orientation` switches the arrow keys between up and down (the default) and left and right. A flex column with a gap between the items.
 
 Accepts every prop of `AccordionSingleProps` and `AccordionMultipleProps` (from `@radix-ui/react-accordion`).
 
@@ -87,6 +106,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `AccordionItem`
 
+Renders `<div>` with the class `ds-accordion-item`. Required. One section. Its `value` must be unique, because the accordion tracks open items by it. A disabled item sets `data-disabled`, and arrow keys skip it.
+
 Accepts every prop of `AccordionItemProps` (from `@radix-ui/react-accordion`).
 
 | Prop | Type | Required | Default | Description |
@@ -99,6 +120,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `AccordionTrigger`
 
+Renders `<button>` with the class `ds-accordion-trigger`. Required. The heading button. It renders inside an `<h3 class="ds-accordion-header">`. Pass only the heading text as `children`, which it wraps in a `<span>`. `className`, `ref`, and other props go to the `<button>`, not the `<h3>`. Names `AccordionContent` (`aria-labelledby`).
+
 Accepts every prop of `AccordionTriggerProps` (from `@radix-ui/react-accordion`).
 
 | Prop | Type | Required | Default | Description |
@@ -108,6 +131,8 @@ Accepts every prop of `AccordionTriggerProps` (from `@radix-ui/react-accordion`)
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `AccordionContent`
+
+Renders `<div role="region">` with the class `ds-accordion-content`. Required. The panel. A closed panel unmounts its children after the close animation and keeps an empty `<div hidden>`. Props go to this outer `<div>`, not the padded inner one. Controlled by `AccordionTrigger` (`aria-controls`).
 
 Accepts every prop of `AccordionContentProps` (from `@radix-ui/react-accordion`).
 
@@ -164,41 +189,6 @@ const [open, setOpen] = useState<string[]>(["details"]);
 ```
 
 Every `AccordionItem` needs a unique `value`. The accordion tracks open items by it.
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Accordion.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/Accordion.anatomy.generated.md -->
-![Accordion anatomy: Accordion, AccordionItem, AccordionTrigger, AccordionContent](./anatomy/Accordion.svg)
-
-```text
-<Accordion>               type, collapsible, value, defaultValue
-  <AccordionItem>         value, disabled · required
-    <AccordionTrigger>    required · names AccordionContent (aria-labelledby)
-      chevron (rendered for you)
-    <AccordionContent>    forceMount · required · controlled by AccordionTrigger (aria-controls)
-      inner (rendered for you)
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `Accordion` | `<div>` | `ds-accordion` | `type`, `collapsible`, `value`, `defaultValue` | Root. `type` is required: `"single"` keeps one item open, `"multiple"` allows any number. With `type="single"`, an open item closes only if `collapsible` is set. With neither `value` nor `defaultValue`, every item starts closed. `disabled` disables every item. `orientation` switches the arrow keys between up and down (the default) and left and right. A flex column with a gap between the items. |
-| `AccordionItem` | `<div>` | `ds-accordion-item` | `value`, `disabled` | Required. One section. Its `value` must be unique, because the accordion tracks open items by it. A disabled item sets `data-disabled`, and arrow keys skip it. |
-| `AccordionTrigger` | `<button>` | `ds-accordion-trigger` |  | Required. The heading button. It renders inside an `<h3 class="ds-accordion-header">`. Pass only the heading text as `children`, which it wraps in a `<span>`. `className`, `ref`, and other props go to the `<button>`, not the `<h3>`. Names `AccordionContent` (`aria-labelledby`). |
-| chevron (built-in) | `<svg>` | `ds-accordion-trigger__chevron` |  | Down arrow after the text. It rotates when the item is open. |
-| `AccordionContent` | `<div role="region">` | `ds-accordion-content` | `forceMount` | Required. The panel. A closed panel unmounts its children after the close animation and keeps an empty `<div hidden>`. Props go to this outer `<div>`, not the padded inner one. Controlled by `AccordionTrigger` (`aria-controls`). |
-| inner (built-in) | `<div>` | `ds-accordion-content__inner` |  | Wraps your children and carries the padding. |
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-```tsx
-<AccordionItem value="notes">
-	<AccordionTrigger>Work notes</AccordionTrigger>
-	<AccordionContent>…</AccordionContent>
-</AccordionItem>
-```
-
-Set `disabled` on `Accordion` to disable every item, or on one `AccordionItem` to
-disable that item. A disabled item sets `data-disabled`. Users cannot toggle it, and arrow keys skip it.
 
 ## Accessibility
 

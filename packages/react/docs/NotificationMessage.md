@@ -4,13 +4,6 @@ A message the user did not ask for: what the server said, what a rule decided, w
 
 `NotificationMessage` renders a `<div>` with `role="alert"` or `role="status"`, chosen by its `level`.
 
-```ts
-import {
-	NotificationMessage,
-	NotificationStack,
-} from "@servicenow/ui-react/NotificationMessage";
-```
-
 ## When to use
 
 - Text a business rule pushed with `gs.addInfoMessage`.

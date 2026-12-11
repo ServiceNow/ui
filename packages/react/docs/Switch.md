@@ -4,10 +4,6 @@ An on/off control for a setting that takes effect immediately.
 
 Wraps Radix `Switch.Root` and renders `<button role="switch">` with a sliding thumb.
 
-```ts
-import { Switch } from "@servicenow/ui-react/Switch";
-```
-
 ## When to use
 
 - For a setting that applies the moment it flips, such as live updates, a display preference, or a feature toggle.

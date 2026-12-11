@@ -4,10 +4,6 @@ A page or section title.
 
 `level` (1 to 6) picks the rendered `<h1>` to `<h6>` tag and its default size.
 
-```ts
-import { Heading } from "@servicenow/ui-react/Heading";
-```
-
 ## When to use
 
 - A page's own title. Render exactly one `level={1}` per page.

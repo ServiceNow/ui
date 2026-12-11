@@ -4,14 +4,6 @@ A button that stays pressed or unpressed, alone or in a group.
 
 Wraps Radix `Toggle` and `ToggleGroup`. `Toggle` renders `<button aria-pressed>`, and `ToggleGroup` renders a `role="group"` of toggle buttons.
 
-```ts
-import {
-	Toggle,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@servicenow/ui-react/Toggle";
-```
-
 ## When to use
 
 - `Toggle` for a single pressed/unpressed control in a toolbar, such as bold, mute, or pin.

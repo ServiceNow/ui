@@ -4,13 +4,6 @@ A single-select combobox for server-side lists: the user types, and you supply t
 
 It renders an `<input role="combobox">` and a `role="listbox"` panel.
 
-```ts
-import {
-	Typeahead,
-	type TypeaheadOption,
-} from "@servicenow/ui-react/Typeahead";
-```
-
 ## When to use
 
 - A reference field (a user, a CI, a group) where the list is too large to load up front.

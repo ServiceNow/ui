@@ -4,10 +4,6 @@ A marker that configures one field of its parent [NowForm](./NowForm.md). It ren
 
 `NowField` returns `null`.
 
-```ts
-import { NowField } from "@servicenow/ui-react/NowField";
-```
-
 ## When to use
 
 - To override one field's label, widget, description, placeholder, or read-only or disabled state.

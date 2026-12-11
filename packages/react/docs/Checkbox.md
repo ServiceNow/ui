@@ -4,10 +4,6 @@ A box the user checks to turn one option on or off, with an optional built-in la
 
 Wraps Radix `Checkbox.Root` and renders `<button role="checkbox">`, with an optional `<label>`.
 
-```ts
-import { Checkbox } from "@servicenow/ui-react/Checkbox";
-```
-
 ## When to use
 
 - For an independent on/off choice that takes effect on save.

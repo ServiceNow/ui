@@ -4,10 +4,6 @@ An inline label for status, counts, or categories.
 
 Renders a `<span>`.
 
-```ts
-import { Badge } from "@servicenow/ui-react/Badge";
-```
-
 ## When to use
 
 - To show a record's status or priority next to its title.

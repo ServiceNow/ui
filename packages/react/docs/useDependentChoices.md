@@ -6,10 +6,6 @@ the new list no longer contains, and returns the effective `Option[]`. It render
 nothing.
 
 ```ts
-import { useDependentChoices } from "@servicenow/ui-react/hooks/useDependentChoices";
-```
-
-```ts
 function useDependentChoices(
 	options: UseDependentChoicesOptions,
 ): UseDependentChoicesResult;

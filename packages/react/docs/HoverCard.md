@@ -4,14 +4,6 @@ A preview card that appears on hover or focus of a link.
 
 Wraps Radix `HoverCard`. The trigger renders `<a>` and the card renders in a portal.
 
-```ts
-import {
-	HoverCard,
-	HoverCardContent,
-	HoverCardTrigger,
-} from "@servicenow/ui-react/HoverCard";
-```
-
 ## When to use
 
 - To preview a referenced record without navigating: a user, a CI, a KB article.
