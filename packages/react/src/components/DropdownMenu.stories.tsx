@@ -19,7 +19,7 @@ import {
 } from "./DropdownMenu";
 
 const meta = {
-	title: "Components/Primitives/DropdownMenu",
+	title: "Components/Base/DropdownMenu",
 	parameters: { layout: "padded" },
 	args: { onOpenChange: fn() },
 } satisfies Meta<typeof DropdownMenu>;

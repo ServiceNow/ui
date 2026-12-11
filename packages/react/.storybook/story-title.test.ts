@@ -11,7 +11,7 @@ describe("componentNameFromTitle", () => {
 	});
 
 	it("strips a nested group prefix down to the last segment", () => {
-		expect(componentNameFromTitle("Primitives/Form/Input")).toBe("Input");
+		expect(componentNameFromTitle("Base/Form/Input")).toBe("Input");
 	});
 
 	it("strips a trailing display decoration", () => {

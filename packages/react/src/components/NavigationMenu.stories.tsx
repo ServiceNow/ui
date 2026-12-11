@@ -12,7 +12,7 @@ import {
 } from "./NavigationMenu";
 
 const meta = {
-	title: "Components/Primitives/NavigationMenu",
+	title: "Components/Base/NavigationMenu",
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof NavigationMenu>;
 

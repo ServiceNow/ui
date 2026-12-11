@@ -1,7 +1,7 @@
 # `@servicenow/ui-react`
 
-React components for schema-driven ServiceNow forms and lists, plus the design-system
-primitives they're built from.
+React components for schema-driven ServiceNow forms and lists, plus the
+base components they're built from.
 
 ## Install
 

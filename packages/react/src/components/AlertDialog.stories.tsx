@@ -17,7 +17,7 @@ import {
 import { Button } from "./Button";
 
 const meta = {
-	title: "Components/Primitives/AlertDialog",
+	title: "Components/Base/AlertDialog",
 	parameters: { layout: "padded" },
 	args: { onOpenChange: fn() },
 } satisfies Meta<typeof AlertDialog>;

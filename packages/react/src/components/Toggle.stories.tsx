@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Toggle, ToggleGroup, ToggleGroupItem } from "./Toggle";
 
 const meta = {
-	title: "Components/Primitives/Toggle",
+	title: "Components/Base/Toggle",
 	component: Toggle,
 	parameters: { layout: "centered" },
 	argTypes: { onPressedChange: { action: "pressedChange" } },

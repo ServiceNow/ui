@@ -6,7 +6,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Typeahead } from "./Typeahead";
 
 const meta = {
-	title: "Components/Primitives/Typeahead",
+	title: "Components/Base/Typeahead",
 	component: Typeahead,
 	parameters: { layout: "centered" },
 	// Default stubs so every story satisfies Typeahead's required props

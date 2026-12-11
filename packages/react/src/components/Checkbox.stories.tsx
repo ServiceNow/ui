@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Checkbox } from "./Checkbox";
 
 const meta = {
-	title: "Components/Primitives/Checkbox",
+	title: "Components/Base/Checkbox",
 	component: Checkbox,
 	parameters: { layout: "centered" },
 	argTypes: { onCheckedChange: { action: "checkedChange" } },

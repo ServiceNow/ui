@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Heading } from "./Heading";
 
 const meta = {
-	title: "Components/Primitives/Heading",
+	title: "Components/Base/Heading",
 	component: Heading,
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof Heading>;

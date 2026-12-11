@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
 const meta = {
-	title: "Components/Primitives/Tabs",
+	title: "Components/Base/Tabs",
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof Tabs>;
 

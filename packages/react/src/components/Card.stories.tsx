@@ -13,7 +13,7 @@ import {
 } from "./Card";
 
 const meta = {
-	title: "Components/Primitives/Card",
+	title: "Components/Base/Card",
 	component: Card,
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof Card>;
