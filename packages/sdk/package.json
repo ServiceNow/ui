@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/ui-sdk",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"description": "Adapter-neutral primitives for @servicenow/ui — JSON Schema widget resolution, helpers, and walker.",
 	"license": "MIT",
 	"repository": {

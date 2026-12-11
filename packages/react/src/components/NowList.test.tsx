@@ -28,6 +28,7 @@ import {
 import { useGlideList } from "../hooks/useGlideList";
 import { NowList } from "./NowList";
 import { NowInstanceProvider } from "./unstyled/NowInstanceProvider";
+import { NowList as UnstyledNowList } from "./unstyled/NowList";
 
 type UseGlideListReturn = ReturnType<typeof useGlideList>;
 
@@ -1593,6 +1594,108 @@ describe("NowList — data mode filtering", () => {
 				name: /filter operator for short description/i,
 			}),
 		).toBeNull();
+	});
+
+	it("keeps the filter row mounted but inert while hidden, so it can animate", () => {
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "short_description", label: "Short description" }]}
+			/>,
+		);
+		const table = container.querySelector(".ds-list__table");
+		const row = container.querySelector(".ds-list__filter-row");
+		const gutter = container.querySelector("thead .ds-list__gutter-th");
+		expect(table).not.toBeNull();
+		expect(row).not.toBeNull();
+		expect(gutter).not.toBeNull();
+		const input = screen.getByRole("textbox", {
+			name: /filter value for short description/i,
+		});
+		fireEvent.change(input, { target: { value: "email" } });
+
+		fireEvent.click(screen.getByRole("button", { name: /hide filters/i }));
+		// Same row, collapsed and unreachable rather than unmounted.
+		expect(container.querySelector(".ds-list__filter-row")).toBe(row);
+		expect(row).toHaveAttribute("data-state", "closed");
+		expect(row).toHaveAttribute("inert");
+		expect(row).toHaveAttribute("aria-hidden", "true");
+		// The gutter only exists for the filter row here, so it collapses too.
+		expect(container.querySelector("thead .ds-list__gutter-th")).toBe(gutter);
+		expect(table).toHaveAttribute("data-gutter-collapsed");
+
+		fireEvent.click(screen.getByRole("button", { name: /show filters/i }));
+		expect(container.querySelector(".ds-list__filter-row")).toBe(row);
+		expect(row).toHaveAttribute("data-state", "open");
+		expect(row).not.toHaveAttribute("inert");
+		expect(row).not.toHaveAttribute("aria-hidden");
+		expect(table).not.toHaveAttribute("data-gutter-collapsed");
+		// The same input survives, with its value.
+		expect(
+			screen.getByRole("textbox", {
+				name: /filter value for short description/i,
+			}),
+		).toBe(input);
+		expect(input).toHaveValue("email");
+	});
+
+	it("unmounts the filter row and its gutter while hidden in the unstyled build", () => {
+		// The unstyled build ships no CSS to collapse the row, so by default it
+		// doesn't keep it mounted (`keepFilterRowMounted` defaults to false).
+		const { container } = render(
+			<UnstyledNowList
+				records={records}
+				columns={[{ field: "short_description", label: "Short description" }]}
+			/>,
+		);
+		expect(container.querySelector(".ds-list__filter-row")).not.toBeNull();
+		expect(container.querySelector(".ds-list__gutter-th")).not.toBeNull();
+
+		fireEvent.click(screen.getByRole("button", { name: /hide filters/i }));
+		expect(container.querySelector(".ds-list__filter-row")).toBeNull();
+		expect(container.querySelector(".ds-list__gutter-th")).toBeNull();
+		expect(container.querySelector(".ds-list__gutter-cell")).toBeNull();
+		expect(container.querySelector(".ds-list__table")).not.toHaveAttribute(
+			"data-gutter-collapsed",
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: /show filters/i }));
+		expect(container.querySelector(".ds-list__filter-row")).not.toBeNull();
+		expect(container.querySelector(".ds-list__gutter-th")).not.toBeNull();
+	});
+
+	it("keeps the filter row mounted in the unstyled build with keepFilterRowMounted", () => {
+		const { container } = render(
+			<UnstyledNowList
+				records={records}
+				columns={[{ field: "short_description", label: "Short description" }]}
+				keepFilterRowMounted
+			/>,
+		);
+		const row = container.querySelector(".ds-list__filter-row");
+		expect(row).not.toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /hide filters/i }));
+		expect(container.querySelector(".ds-list__filter-row")).toBe(row);
+		expect(row).toHaveAttribute("data-state", "closed");
+		expect(row).toHaveAttribute("inert");
+		expect(row).toHaveAttribute("aria-hidden", "true");
+		expect(container.querySelector(".ds-list__table")).toHaveAttribute(
+			"data-gutter-collapsed",
+		);
+	});
+
+	it("unmounts the filter row in the styled build with keepFilterRowMounted={false}", () => {
+		const { container } = render(
+			<NowList
+				records={records}
+				columns={[{ field: "short_description", label: "Short description" }]}
+				keepFilterRowMounted={false}
+			/>,
+		);
+		expect(container.querySelector(".ds-list__filter-row")).not.toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /hide filters/i }));
+		expect(container.querySelector(".ds-list__filter-row")).toBeNull();
+		expect(container.querySelector(".ds-list__gutter-th")).toBeNull();
 	});
 
 	it("filters rows client-side as a value is typed (contains by default)", () => {

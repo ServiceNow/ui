@@ -1,86 +1,41 @@
-import {
-	type FormMode,
-	NowForm,
-	ToggleGroup,
-	ToggleGroupItem,
-} from "@servicenow/ui-react";
-import { useState } from "react";
-import { SegmentedWidget } from "./SegmentedWidget";
-import { incidentSchema, incidentUi, priorityOf, RESOLVED } from "./schema";
+import { NowField, NowForm, NowInstanceProvider } from "@servicenow/ui-react";
+import { mockInstance } from "./mockInstance";
 
-const initial: Record<string, unknown> = {
-	number: "INC0010023",
-	caller: "Abel Tuter",
-	category: "network",
-	subcategory: "vpn",
-	state: "2",
-	impact: "2",
-	urgency: "1",
-	priority: priorityOf("2", "1"),
-	vip: false,
-	short_description: "VPN drops every few minutes",
-	description: "Started after the client update on Monday. Munich office only.",
-};
-
+/**
+ * The NowForm docs example, unchanged except for the provider: in a now-sdk
+ * app the form talks to the instance it runs on, here to mockInstance.ts.
+ */
 export default function App() {
-	const [data, setData] = useState(initial);
-	const [mode, setMode] = useState<FormMode>("edit");
-
 	return (
-		<div style={{ display: "grid", gap: 16 }}>
-			<ToggleGroup
-				type="single"
-				aria-label="Form mode"
-				value={mode}
-				onValueChange={(next) => next && setMode(next as FormMode)}
-			>
-				<ToggleGroupItem value="edit">Edit</ToggleGroupItem>
-				<ToggleGroupItem value="readonly">Read-only</ToggleGroupItem>
-				<ToggleGroupItem value="display">Display</ToggleGroupItem>
-			</ToggleGroup>
-
+		<NowInstanceProvider instance={mockInstance}>
+			{/* Table mode: the form fetches the schema, the UI layout, and the
+			    record, then saves through the Glide record API on submit. */}
 			<NowForm
-				schema={incidentSchema(data)}
-				ui={incidentUi(data)}
-				data={data}
-				mode={mode}
-				widgetMap={{ segmented: SegmentedWidget }}
-				onChange={(next, change) => {
-					// Derived and dependent fields.
-					if (change.field === "impact" || change.field === "urgency") {
-						next = { ...next, priority: priorityOf(next.impact, next.urgency) };
-					}
-					if (change.field === "category") next = { ...next, subcategory: "" };
-					setData(next);
-				}}
+				table="incident"
+				sysId="1c741bd70b2322007518478d83673af3"
 				actions={{
 					submit: {
 						label: "Update",
-						onSubmit: async ({ data, setFieldErrors }) => {
-							// Checks beyond the schema run here, after the built-in ones pass.
-							const notes = String(data.close_notes ?? "");
-							if (data.state === RESOLVED && notes.length < 20) {
-								setFieldErrors({
-									close_notes: ["Describe the fix in at least 20 characters."],
+						onSubmit: async (event) => {
+							// Runs after the built-in validation passes and before the save.
+							if (!event.data.short_description) {
+								event.setFieldErrors({
+									short_description: ["Give the incident a summary."],
 								});
-								throw new Error("Resolution notes are too short.");
+								event.preventDefault();
 							}
-							await new Promise((resolve) => setTimeout(resolve, 600));
-							console.log("Saved", data);
 						},
 					},
-					cancel: { onCancel: () => setData(initial) },
-					custom: [
-						{
-							name: "resolve",
-							label: "Resolve",
-							hidden: ({ data }) => data.state === RESOLVED,
-							onClick: () => setData((prev) => ({ ...prev, state: RESOLVED })),
-						},
-					],
-					onSuccess: () => console.log("onSuccess fired"),
+					onSuccess: (event) => {
+						if (event.operation === "delete")
+							console.log("navigate back to the list");
+					},
 				}}
-			/>
-		</div>
+			>
+				{/* Children layer overrides on top of the platform layout. */}
+				<NowField name="short_description" label="Summary" />
+				<NowField name="description" widget="textarea" rows={5} />
+			</NowForm>
+		</NowInstanceProvider>
 	);
 }

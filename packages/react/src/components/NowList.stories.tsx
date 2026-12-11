@@ -327,6 +327,65 @@ export const DefaultInteraction: Story = {
 	},
 };
 
+/* ── Filter toggle — interaction test ──────────────────────────────────────
+ * The styled filter row stays mounted while hidden so it can animate closed.
+ * Verifies in a real browser that `inert` takes its controls out of the tab
+ * order: tabbing from the toggle reaches a filter control while the row is
+ * shown, and skips every one of them while it's hidden.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/** Tabs forward from the focused element until focus leaves `container`
+ * (or `max` presses pass), returning every element that received focus. */
+async function tabThrough(
+	user: ReturnType<typeof userEvent.setup>,
+	container: HTMLElement,
+	max = 60,
+): Promise<Element[]> {
+	const visited: Element[] = [];
+	for (let i = 0; i < max; i++) {
+		await user.tab();
+		const active = document.activeElement;
+		if (!active || !container.contains(active)) break;
+		visited.push(active);
+	}
+	return visited;
+}
+
+export const FilterToggleInteraction: Story = {
+	name: "Filter toggle keyboard reachability",
+	tags: ["!dev", "interaction"],
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		caption: "Incidents",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const user = userEvent.setup();
+		const inFilterRow = (el: Element) =>
+			el.closest(".ds-list__filter-row") !== null;
+
+		// ── 1. Shown: tabbing from the toggle reaches the filter controls. ───
+		const hideBtn = canvas.getByRole("button", { name: /hide filters/i });
+		hideBtn.focus();
+		const whileShown = await tabThrough(user, canvasElement);
+		await expect(whileShown.some(inFilterRow)).toBe(true);
+
+		// ── 2. Hidden: the row is still mounted, but inert. ──────────────────
+		await user.click(hideBtn);
+		const row = canvasElement.querySelector(".ds-list__filter-row");
+		await expect(row).not.toBeNull();
+		await expect(row).toHaveAttribute("inert");
+
+		// ── 3. Hidden: tabbing from the toggle skips every filter control. ───
+		const showBtn = canvas.getByRole("button", { name: /show filters/i });
+		showBtn.focus();
+		const whileHidden = await tabThrough(user, canvasElement);
+		await expect(whileHidden.length).toBeGreaterThan(0);
+		await expect(whileHidden.filter(inFilterRow)).toEqual([]);
+	},
+};
+
 /* ── AutoColumns — interaction test ────────────────────────────────────────
  * No explicit columns prop: NowList derives headers from the first record's
  * fields. Verifies rows render and row clicks still fire correctly.

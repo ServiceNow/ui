@@ -282,6 +282,18 @@ export type NowListCommonProps = {
 	 */
 	hideFilter?: boolean;
 	/**
+	 * Keep the filter row mounted while the "Hide filters" toolbar button has it
+	 * hidden, so CSS can animate it closed. While hidden the row gets
+	 * `data-state="closed"`, `inert` and `aria-hidden`, so it's unreachable but
+	 * still rendered: your CSS must collapse it. When the leading gutter column
+	 * only exists for the filter row, the table also gets
+	 * `data-gutter-collapsed`. Off, the row and that gutter unmount when hidden.
+	 *
+	 * On by default from `@servicenow/ui-react`, whose CSS animates the row.
+	 * Off by default from `@servicenow/ui-react/unstyled`, which ships no CSS.
+	 */
+	keepFilterRowMounted?: boolean;
+	/**
 	 * Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to
 	 * a cell renderer, applied across every column of that type — the type-
 	 * level equivalent of a column's own `render`. When both apply to the same
@@ -1428,6 +1440,7 @@ function ListView({
 	groups: serverGroups,
 	onGroupByChange,
 	hideFilter,
+	keepFilterRowMounted = false,
 	filters,
 	onFilterChange,
 	filterDebounceMs,
@@ -1476,9 +1489,14 @@ function ListView({
 
 	// The filter row's visibility is a pure UI toggle (the filter values persist
 	// regardless). Shown by default; the "Show/Hide filters" toolbar button
-	// toggles it.
+	// toggles it. With `keepFilterRowMounted` (the styled build's default), the
+	// row stays mounted so CSS can animate it open/closed; while hidden it's
+	// `inert` and `aria-hidden`, so it's unreachable. Without it (the unstyled
+	// default, which has no CSS to hide the row), the row unmounts when hidden.
 	const appliedFilterCount = activeFilterCount(filters);
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
+	const filterRowMounted =
+		filtersEnabled && (filtersVisible || keepFilterRowMounted);
 	// Each onFilterChange call updates state functionally, so calling it in a
 	// loop within one click is safe.
 	const clearAllFilters = () => {
@@ -1524,9 +1542,13 @@ function ListView({
 	// Grouped layout adds a leading gutter column (the group toggles + the
 	// expand/collapse-all header control live there), so rows gain a leading cell.
 	const grouped = groups != null;
-	// The filter row's leading cell hosts "Clear filters", so it's only needed
-	// while that row is showing.
-	const hasGutter = grouped || (filtersEnabled && filtersVisible);
+	// The filter row's leading cell hosts "Clear filters", so the gutter is
+	// needed while that row is mounted. With `keepFilterRowMounted` the row stays
+	// mounted while hidden (for its show/hide animation); when nothing else
+	// needs the gutter, `data-gutter-collapsed` animates its width to zero
+	// instead of dropping the column, which would shift every column at once.
+	const hasGutter = grouped || filterRowMounted;
+	const gutterCollapsed = !grouped && filterRowMounted && !filtersVisible;
 
 	// Expand/collapse-all: when every group is collapsed, expand all; else collapse all.
 	const groupKeys = groups ? groups.map((g) => g.key) : [];
@@ -1669,6 +1691,7 @@ function ListView({
 					<table
 						className="ds-list__table"
 						aria-labelledby={caption ? captionId : undefined}
+						data-gutter-collapsed={gutterCollapsed ? "" : undefined}
 					>
 						{hasHeader ? (
 							<thead className="ds-list__head">
@@ -1759,17 +1782,26 @@ function ListView({
 										);
 									})}
 								</tr>
-								{filtersEnabled && filtersVisible ? (
-									<tr className="ds-list__filter-row">
+								{filterRowMounted ? (
+									<tr
+										className="ds-list__filter-row"
+										data-state={filtersVisible ? "open" : "closed"}
+										aria-hidden={filtersVisible ? undefined : true}
+										inert={!filtersVisible}
+									>
 										<th className="ds-list__gutter-th ds-list__filter-gutter">
-											{appliedFilterCount > 0 ? (
-												<ListActionButton
-													label="Clear all filters"
-													icon={<TrashIcon />}
-													className="ds-list__filter-remove"
-													onClick={clearAllFilters}
-												/>
-											) : null}
+											<div className="ds-list__filter-collapse">
+												<div className="ds-list__filter-collapse-inner">
+													{appliedFilterCount > 0 ? (
+														<ListActionButton
+															label="Clear all filters"
+															icon={<TrashIcon />}
+															className="ds-list__filter-remove"
+															onClick={clearAllFilters}
+														/>
+													) : null}
+												</div>
+											</div>
 										</th>
 										{cols.map((col, i) => (
 											<th
@@ -1777,19 +1809,23 @@ function ListView({
 												className="ds-list__filter-cell"
 												data-align={col.align}
 											>
-												{canFilter(col) ? (
-													<ColumnFilter
-														label={columnLabelText(col)}
-														filter={filters?.[col.field]}
-														debounceMs={filterDebounceMs}
-														onChange={(filter) =>
-															onFilterChange?.(col.field, filter)
-														}
-														choiceOptions={
-															choiceOptionsByField[col.field] ?? null
-														}
-													/>
-												) : null}
+												<div className="ds-list__filter-collapse">
+													<div className="ds-list__filter-collapse-inner">
+														{canFilter(col) ? (
+															<ColumnFilter
+																label={columnLabelText(col)}
+																filter={filters?.[col.field]}
+																debounceMs={filterDebounceMs}
+																onChange={(filter) =>
+																	onFilterChange?.(col.field, filter)
+																}
+																choiceOptions={
+																	choiceOptionsByField[col.field] ?? null
+																}
+															/>
+														) : null}
+													</div>
+												</div>
 											</th>
 										))}
 									</tr>

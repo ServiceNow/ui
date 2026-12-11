@@ -112,6 +112,7 @@ Props accepted in both modes.
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
 | `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value, and groups start collapsed. Read on mount only. After that, each column header's menu changes the grouping. |
 | `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
+| `keepFilterRowMounted` | `boolean` | No | - | Keep the filter row mounted while the "Hide filters" toolbar button has it hidden, so CSS can animate it closed. While hidden the row gets `data-state="closed"`, `inert` and `aria-hidden`, so it's unreachable but still rendered: your CSS must collapse it. When the leading gutter column only exists for the filter row, the table also gets `data-gutter-collapsed`. Off, the row and that gutter unmount when hidden. On by default from `@servicenow/ui-react`, whose CSS animates the row. Off by default from `@servicenow/ui-react/unstyled`, which ships no CSS. |
 | `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn, list: NowListCellContext) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
 
 ### `NowListTableProps`
@@ -300,6 +301,12 @@ The filter row shows below the header by default. The toolbar's "Hide filters"
 button hides the row but keeps the filters applied. `hideFilter` removes the
 filter UI and the cell actions. `filterable: false` leaves one column's filter
 cell empty.
+
+The styled build animates the row open and closed, so it keeps the row mounted
+while hidden. The unstyled build unmounts it instead. To animate it with your
+own CSS, pass `keepFilterRowMounted`: the hidden row then gets
+`data-state="closed"`, `inert` and `aria-hidden`, and your CSS must collapse
+it.
 
 Each filterable column gets an operator and a value. The default operator is
 `contains`:

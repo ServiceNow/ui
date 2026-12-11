@@ -1,5 +1,5 @@
 {
 	"title": "Incident form",
-	"description": "A schema-driven form with sections, a custom widget, fields that change with the state, and validation on save.",
+	"description": "The NowForm docs example in table mode, against a mocked instance: the form loads the record and its layout, and Update and Delete go through it and show the message each returns.",
 	"order": 0
 }
