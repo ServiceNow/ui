@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ComponentExplorer } from "@/components/home/component-explorer";
@@ -14,6 +15,13 @@ import {
 import { InstallCommand } from "@/components/home/install-command";
 import { RecordShowcase } from "@/components/home/record-showcase";
 import "./home.css";
+
+export const metadata: Metadata = {
+	title: "UI components for ServiceNow apps",
+	description:
+		"Build the client side of a now-sdk app with Horizon components, from buttons and menus to forms and lists that load and save their own records.",
+	alternates: { canonical: "/" },
+};
 
 function Row({
 	title,

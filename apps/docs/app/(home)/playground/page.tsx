@@ -6,6 +6,7 @@ export const metadata: Metadata = {
 	title: "Playground",
 	description:
 		"Edit and run examples built with the ServiceNow React components, in light or dark mode.",
+	alternates: { canonical: "/playground" },
 };
 
 export default function Page() {
