@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/ui-react",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"description": "React components for schema-driven ServiceNow table forms.",
 	"license": "MIT",
 	"repository": {
