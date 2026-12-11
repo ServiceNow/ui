@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  versions:
+  node-versions:
     runs-on: ubuntu-latest
     outputs:
       nvmrc: ${{ steps.nvmrc.outputs.version }}
@@ -35,15 +35,15 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: versions
+    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         node-version:
-          - ${{ needs.versions.outputs.nvmrc }}
-          - ${{ needs.versions.outputs.node-latest-even }}
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
 
     steps:
       - name: Checkout
@@ -61,32 +61,33 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The docs site and example apps are built in the build-apps job, so this job
-      # builds only the packages before running the checks. `pnpm ci` still runs everything.
+      # The docs site and example apps are built in the build-docs-and-examples job,
+      # so this job builds only the packages before running the checks.
+      # `pnpm ci` still runs everything.
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
 
       - name: Typecheck, lint, docs check
         run: pnpm run ci:checks
 
-      - name: Upload package builds for preview
-        if: matrix.node-version == needs.versions.outputs.nvmrc
+      - name: Upload package builds for publish-package-preview
+        if: matrix.node-version == needs.node-versions.outputs.nvmrc
         uses: actions/upload-artifact@v4
         with:
           name: package-dist
           path: packages/*/dist
           retention-days: 1
 
-  build-apps:
-    needs: versions
+  build-docs-and-examples:
+    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         node-version:
-          - ${{ needs.versions.outputs.nvmrc }}
-          - ${{ needs.versions.outputs.node-latest-even }}
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
 
     steps:
       - name: Checkout
@@ -112,8 +113,8 @@ jobs:
   # workspace: deps are rewritten to the matching preview URLs, and a comment with install
   # commands is posted on PRs. It reuses the package builds from the build job instead of
   # installing and rebuilding.
-  preview:
-    needs: [versions, build, build-apps, test, test-interaction]
+  publish-package-preview:
+    needs: [node-versions, build, build-docs-and-examples, test-unit, test-interaction]
     runs-on: ubuntu-latest
 
     steps:
@@ -126,7 +127,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ needs.versions.outputs.nvmrc }}
+          node-version: ${{ needs.node-versions.outputs.nvmrc }}
 
       - name: Download package builds
         uses: actions/download-artifact@v4
@@ -139,17 +140,17 @@ jobs:
 
   # Unit tests (jsdom/node) with coverage, split into two shards per Node version.
   # The Storybook browser tests run in test-interaction, so this job doesn't install
-  # Playwright. The coverage job merges the .nvmrc shards' reports and posts the comment.
-  test:
-    needs: versions
+  # Playwright. The coverage-report job merges the .nvmrc shards' reports and posts the comment.
+  test-unit:
+    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         node-version:
-          - ${{ needs.versions.outputs.nvmrc }}
-          - ${{ needs.versions.outputs.node-latest-even }}
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
         shard: [1, 2]
 
     steps:
@@ -177,7 +178,7 @@ jobs:
         run: pnpm run ci:test:unit --shard=${{ matrix.shard }}/2 --maxWorkers=2 --reporter=default --reporter=blob
 
       - name: Upload shard report
-        if: matrix.node-version == needs.versions.outputs.nvmrc
+        if: matrix.node-version == needs.node-versions.outputs.nvmrc
         uses: actions/upload-artifact@v4
         with:
           name: vitest-blob-${{ matrix.shard }}
@@ -185,8 +186,8 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  coverage:
-    needs: [versions, test]
+  coverage-report:
+    needs: [node-versions, test-unit]
     runs-on: ubuntu-latest
 
     steps:
@@ -199,7 +200,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ needs.versions.outputs.nvmrc }}
+          node-version: ${{ needs.node-versions.outputs.nvmrc }}
           cache: pnpm
 
       - name: Install dependencies
@@ -219,15 +220,15 @@ jobs:
         uses: davelosert/vitest-coverage-report-action@v2
 
   test-interaction:
-    needs: versions
+    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         node-version:
-          - ${{ needs.versions.outputs.nvmrc }}
-          - ${{ needs.versions.outputs.node-latest-even }}
+          - ${{ needs.node-versions.outputs.nvmrc }}
+          - ${{ needs.node-versions.outputs.node-latest-even }}
 
     steps:
       - name: Checkout
