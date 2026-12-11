@@ -142,6 +142,7 @@ jobs:
   # The Storybook browser tests run in test-interaction, so this job doesn't install
   # Playwright. The coverage-report job merges the .nvmrc shards' reports and posts the comment.
   test-unit:
+    name: test-unit (Node ${{ matrix.node-version }}, shard ${{ matrix.shard }}/2)
     needs: node-versions
     runs-on: ubuntu-latest
 
