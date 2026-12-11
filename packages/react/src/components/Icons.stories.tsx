@@ -12,7 +12,7 @@ import { IconGallery } from "../stories/IconGallery";
  * last segment, so Storybook hoists it to a single "Icons" sidebar entry.
  */
 const meta = {
-	title: "Components/Primitives/Icons",
+	title: "Components/Base/Icons",
 	component: IconGallery,
 	tags: ["!autodocs"],
 } satisfies Meta<typeof IconGallery>;

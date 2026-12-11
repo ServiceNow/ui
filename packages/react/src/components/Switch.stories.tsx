@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Switch } from "./Switch";
 
 const meta = {
-	title: "Components/Primitives/Switch",
+	title: "Components/Base/Switch",
 	component: Switch,
 	parameters: { layout: "centered" },
 	argTypes: { onCheckedChange: { action: "checkedChange" } },

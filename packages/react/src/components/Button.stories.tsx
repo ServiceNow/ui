@@ -6,7 +6,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
 
 const meta = {
-	title: "Components/Primitives/Button",
+	title: "Components/Base/Button",
 	component: Button,
 	parameters: { layout: "centered" },
 	args: { onClick: fn() },

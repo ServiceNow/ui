@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 
 const meta = {
-	title: "Components/Primitives/ReadOnlyValue",
+	title: "Components/Base/ReadOnlyValue",
 	component: ReadOnlyValue,
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof ReadOnlyValue>;

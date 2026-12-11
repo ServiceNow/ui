@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { RadioGroup, RadioGroupItem } from "./RadioGroup";
 
 const meta = {
-	title: "Components/Primitives/RadioGroup",
+	title: "Components/Base/RadioGroup",
 	component: RadioGroup,
 	parameters: { layout: "centered" },
 	argTypes: {

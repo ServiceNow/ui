@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { ScrollArea } from "./ScrollArea";
 
 const meta = {
-	title: "Components/Primitives/ScrollArea",
+	title: "Components/Base/ScrollArea",
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof ScrollArea>;
 

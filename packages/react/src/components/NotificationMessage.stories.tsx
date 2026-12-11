@@ -7,7 +7,7 @@ import { Button } from "./Button";
 import { NotificationMessage, NotificationStack } from "./NotificationMessage";
 
 const meta = {
-	title: "Components/Primitives/NotificationMessage",
+	title: "Components/Base/NotificationMessage",
 	component: NotificationMessage,
 	parameters: { layout: "padded" },
 } satisfies Meta<typeof NotificationMessage>;

@@ -12,7 +12,7 @@ import {
 } from "./Popover";
 
 const meta = {
-	title: "Components/Primitives/Popover",
+	title: "Components/Base/Popover",
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof Popover>;
 

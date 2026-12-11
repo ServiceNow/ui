@@ -5,7 +5,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Slider } from "./Slider";
 
 const meta = {
-	title: "Components/Primitives/Slider",
+	title: "Components/Base/Slider",
 	component: Slider,
 	parameters: { layout: "centered" },
 	argTypes: { onValueChange: { action: "valueChange" } },

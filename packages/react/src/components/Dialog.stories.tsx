@@ -16,7 +16,7 @@ import {
 } from "./Dialog";
 
 const meta = {
-	title: "Components/Primitives/Dialog",
+	title: "Components/Base/Dialog",
 	parameters: { layout: "padded" },
 	args: { onOpenChange: fn() },
 } satisfies Meta<typeof Dialog>;

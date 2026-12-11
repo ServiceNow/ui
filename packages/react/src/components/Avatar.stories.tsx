@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Avatar } from "./Avatar";
 
 const meta = {
-	title: "Components/Primitives/Avatar",
+	title: "Components/Base/Avatar",
 	component: Avatar,
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof Avatar>;

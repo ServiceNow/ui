@@ -5,7 +5,7 @@ import { Avatar } from "./Avatar";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./HoverCard";
 
 const meta = {
-	title: "Components/Primitives/HoverCard",
+	title: "Components/Base/HoverCard",
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof HoverCard>;
 

@@ -4,7 +4,7 @@ import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Separator } from "./Separator";
 
 const meta = {
-	title: "Components/Primitives/Separator",
+	title: "Components/Base/Separator",
 	component: Separator,
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof Separator>;

@@ -10,7 +10,7 @@ import {
 } from "./Tooltip";
 
 const meta = {
-	title: "Components/Primitives/Tooltip",
+	title: "Components/Base/Tooltip",
 	parameters: { layout: "centered" },
 } satisfies Meta<typeof Tooltip>;
 
