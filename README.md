@@ -8,8 +8,8 @@
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)
 [![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org)
 
-[Documentation](https://fuzzy-adventure-4z48n3m.pages.github.io/docs) ·
-[Playground](https://fuzzy-adventure-4z48n3m.pages.github.io/playground) ·
+[Documentation](https://servicenow.github.io/ui/docs) ·
+[Playground](https://servicenow.github.io/ui/playground) ·
 [Examples](#examples)
 
 </div>
@@ -44,13 +44,13 @@ fetches the record, and saves your edits. You can also pass in your own
 
 | Framework | Package | Status |
 | --- | --- | --- |
-| [React](https://react.dev) | [`@servicenow/ui-react`](./packages/react) | Available. [Get started](https://fuzzy-adventure-4z48n3m.pages.github.io/docs/react/getting-started). |
+| [React](https://react.dev) | [`@servicenow/ui-react`](./packages/react) | Available. [Get started](https://servicenow.github.io/ui/docs/react/getting-started). |
 | Any other framework | [`@servicenow/ui-sdk`](./packages/sdk) | Use the core directly to build your own adapter. |
 
 ## Getting started
 
 Follow the
-[React getting started guide](https://fuzzy-adventure-4z48n3m.pages.github.io/docs/react/getting-started)
+[React getting started guide](https://servicenow.github.io/ui/docs/react/getting-started)
 on the documentation site. It covers installation, setup, and your first
 form. Guides for other frameworks will be added as their adapters ship.
 
@@ -69,10 +69,10 @@ Model its components on the ones in the existing adapters.
 
 ## Documentation
 
-The [documentation site](https://fuzzy-adventure-4z48n3m.pages.github.io/docs)
+The [documentation site](https://servicenow.github.io/ui/docs)
 has guides, an API reference for every component and hook, and live examples,
 organized by framework. The
-[playground](https://fuzzy-adventure-4z48n3m.pages.github.io/playground) lets
+[playground](https://servicenow.github.io/ui/playground) lets
 you edit components in the browser.
 
 ## Examples
