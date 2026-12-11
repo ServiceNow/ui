@@ -53,7 +53,7 @@ const DENSITY_GROUPS: SelectGroup[] = [
 const FILE_NAME = /^[\w-]+(\/[\w-]+)*\.(tsx|ts|jsx|js|css|json)$/;
 const MAX_LOGS = 200;
 const ENTRY = "App.tsx";
-const STORAGE_KEY = "nui-playground-templates";
+const STORAGE_KEY = "ui-playground-templates";
 
 const BLANK: Files = {
 	[ENTRY]: `import { Button, Card, CardBody } from "@servicenow/ui-react";
@@ -368,8 +368,8 @@ export default function Playground({
 	);
 
 	return (
-		<div className="nui-pg">
-			<div className="nui-pg-toolbar">
+		<div className="ds-docs-pg">
+			<div className="ds-docs-pg-toolbar">
 				<ToolbarSelect
 					label="Template"
 					value={slug}
@@ -380,7 +380,7 @@ export default function Playground({
 					groups={groups}
 				/>
 				{own ? (
-					<div className="nui-pg-description nui-pg-name">
+					<div className="ds-docs-pg-description ds-docs-pg-name">
 						<input
 							aria-label="Template name"
 							value={own.title}
@@ -394,7 +394,7 @@ export default function Playground({
 						/>
 						<button
 							type="button"
-							className="nui-pg-button"
+							className="ds-docs-pg-button"
 							data-danger={confirmDelete || undefined}
 							onClick={() =>
 								confirmDelete ? deleteTemplate() : setConfirmDelete(true)
@@ -405,7 +405,7 @@ export default function Playground({
 						</button>
 					</div>
 				) : (
-					<p className="nui-pg-description">{template.description}</p>
+					<p className="ds-docs-pg-description">{template.description}</p>
 				)}
 				<ToolbarSelect
 					label="Density"
@@ -415,7 +415,7 @@ export default function Playground({
 				/>
 				<button
 					type="button"
-					className="nui-pg-button"
+					className="ds-docs-pg-button"
 					onClick={() => {
 						addTemplate("Untitled", BLANK);
 						track("template_created", { from: "blank" });
@@ -425,7 +425,7 @@ export default function Playground({
 				</button>
 				<button
 					type="button"
-					className="nui-pg-button"
+					className="ds-docs-pg-button"
 					aria-label="Clone into a new template"
 					title="Clone into a new template"
 					onClick={() => {
@@ -438,7 +438,7 @@ export default function Playground({
 				{!own && (
 					<button
 						type="button"
-						className="nui-pg-button"
+						className="ds-docs-pg-button"
 						onClick={reset}
 						disabled={!edits[slug]}
 					>
@@ -449,10 +449,10 @@ export default function Playground({
 
 			<div
 				ref={panes}
-				className="nui-pg-panes"
+				className="ds-docs-pg-panes"
 				style={{ "--pg-split": `${split}%` } as CSSProperties}
 			>
-				<section className="nui-pg-code" aria-label="Code">
+				<section className="ds-docs-pg-code" aria-label="Code">
 					<FileTabs
 						files={files}
 						entry={template.entry}
@@ -476,7 +476,7 @@ export default function Playground({
 
 				<Splitter value={split} onChange={setSplit} panes={panes} />
 
-				<section className="nui-pg-output" aria-label="Preview">
+				<section className="ds-docs-pg-output" aria-label="Preview">
 					{result.error && (
 						<ErrorPanel
 							title={
@@ -488,7 +488,7 @@ export default function Playground({
 							{result.error.message}
 						</ErrorPanel>
 					)}
-					<div className="nui-pg-preview">
+					<div className="ds-docs-pg-preview">
 						{result.build?.css.map((sheet, i) => (
 							<style key={i}>{sheet}</style>
 						))}
@@ -544,11 +544,11 @@ function FileTabs({
 	};
 
 	return (
-		<div className="nui-pg-tabs">
+		<div className="ds-docs-pg-tabs">
 			{paths.map((path) => (
 				<div
 					key={path}
-					className="nui-pg-tab"
+					className="ds-docs-pg-tab"
 					data-active={path === active || undefined}
 				>
 					<button
@@ -561,7 +561,7 @@ function FileTabs({
 					{path !== entry && (
 						<button
 							type="button"
-							className="nui-pg-tab-delete"
+							className="ds-docs-pg-tab-delete"
 							aria-label={`Delete ${path}`}
 							onClick={() => onDelete(path)}
 						>
@@ -573,7 +573,7 @@ function FileTabs({
 			{adding ? (
 				<input
 					ref={input}
-					className="nui-pg-new-file"
+					className="ds-docs-pg-new-file"
 					aria-label="New file name, such as Chart.tsx or styles.css"
 					aria-invalid={invalid}
 					placeholder="Chart.tsx"
@@ -591,7 +591,7 @@ function FileTabs({
 			) : (
 				<button
 					type="button"
-					className="nui-pg-tab-add"
+					className="ds-docs-pg-tab-add"
 					aria-label="Add file"
 					title="Add file"
 					onClick={() => setAdding(true)}
@@ -618,34 +618,34 @@ function Console({ logs, onClear }: { logs: Log[]; onClear: () => void }) {
 	}, [logs]);
 
 	return (
-		<div className="nui-pg-console" data-open={open || undefined}>
-			<div className="nui-pg-console-bar">
+		<div className="ds-docs-pg-console" data-open={open || undefined}>
+			<div className="ds-docs-pg-console-bar">
 				<button
 					type="button"
 					aria-expanded={open}
-					aria-controls="nui-pg-console-log"
+					aria-controls="ds-docs-pg-console-log"
 					onClick={() => setOpen(!open)}
 				>
 					Console
-					{hasLogs && <span className="nui-pg-count">{logs.length}</span>}
+					{hasLogs && <span className="ds-docs-pg-count">{logs.length}</span>}
 				</button>
 				<button
 					type="button"
-					className="nui-pg-button"
+					className="ds-docs-pg-button"
 					onClick={onClear}
 					disabled={!hasLogs}
 				>
 					Clear
 				</button>
 			</div>
-			<ol id="nui-pg-console-log" role="log" hidden={!open}>
+			<ol id="ds-docs-pg-console-log" role="log" hidden={!open}>
 				{logs.map((log, i) => (
 					<li key={i} data-level={log.level}>
 						{log.text}
 					</li>
 				))}
 				{!hasLogs && (
-					<li className="nui-pg-console-empty">
+					<li className="ds-docs-pg-console-empty">
 						Nothing logged yet. Calls to console.log from your code show here.
 					</li>
 				)}
@@ -680,18 +680,18 @@ function Splitter({
 			aria-valuemin={SPLIT_MIN}
 			aria-valuemax={SPLIT_MAX}
 			tabIndex={0}
-			className="nui-pg-splitter"
+			className="ds-docs-pg-splitter"
 			onPointerDown={(event) => {
 				if (event.button !== 0) return;
 				const rect = panes.current?.getBoundingClientRect();
 				if (!rect) return;
 				const target = event.currentTarget;
 				target.setPointerCapture(event.pointerId);
-				document.body.classList.add("nui-pg-resizing");
+				document.body.classList.add("ds-docs-pg-resizing");
 				const move = (e: PointerEvent) =>
 					onChange(clamp(((e.clientX - rect.left) / rect.width) * 100));
 				const up = () => {
-					document.body.classList.remove("nui-pg-resizing");
+					document.body.classList.remove("ds-docs-pg-resizing");
 					target.removeEventListener("pointermove", move);
 					target.removeEventListener("pointerup", up);
 					target.removeEventListener("pointercancel", up);

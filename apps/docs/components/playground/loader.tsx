@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 const Loading = () => (
-	<div className="nui-pg nui-pg-loading">Loading playground…</div>
+	<div className="ds-docs-pg ds-docs-pg-loading">Loading playground…</div>
 );
 
 // Client only: the playground evaluates code in the browser.

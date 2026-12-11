@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" class="nui-anatomy" role="img" aria-labelledby="nui-anatomy-AlertDialog-title">
-<title id="nui-anatomy-AlertDialog-title">AlertDialog anatomy: AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogBody, AlertDialogFooter, AlertDialogCancel, AlertDialogAction</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" class="ds-docs-anatomy" role="img" aria-labelledby="ds-docs-anatomy-AlertDialog-title">
+<title id="ds-docs-anatomy-AlertDialog-title">AlertDialog anatomy: AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogBody, AlertDialogFooter, AlertDialogCancel, AlertDialogAction</title>
 <style>
-.nui-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
-@media (prefers-color-scheme: dark) { .nui-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
-.nui-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
-.nui-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
-.nui-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
-.nui-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
-.nui-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
-.nui-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
-.nui-anatomy .t-bar { fill: var(--a-edge) }
-.nui-anatomy .t-bar-strong { fill: var(--a-strong) }
-.nui-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
-.nui-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
-.nui-anatomy .t-dot { fill: var(--a-leader) }
-.nui-anatomy .t-name { fill: var(--a-text) }
-.nui-anatomy .t-props { fill: var(--a-props) }
-.nui-anatomy .t-dashed { stroke-dasharray: 6 4 }
+.ds-docs-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .ds-docs-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.ds-docs-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.ds-docs-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.ds-docs-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.ds-docs-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.ds-docs-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.ds-docs-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.ds-docs-anatomy .t-bar { fill: var(--a-edge) }
+.ds-docs-anatomy .t-bar-strong { fill: var(--a-strong) }
+.ds-docs-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.ds-docs-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.ds-docs-anatomy .t-dot { fill: var(--a-leader) }
+.ds-docs-anatomy .t-name { fill: var(--a-text) }
+.ds-docs-anatomy .t-props { fill: var(--a-props) }
+.ds-docs-anatomy .t-dashed { stroke-dasharray: 6 4 }
 </style>
 <rect x="0" y="0" width="1000" height="600" rx="16" class="t-tile"/>
 <rect x="240" y="28" width="480" height="544" rx="12" class="t-page"/>

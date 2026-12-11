@@ -4,10 +4,6 @@ Loads the JSON Schema, UI layout and field values of one record for a `(table, s
 It calls `loadGlideForm` from `@servicenow/ui-sdk`, which sends a GraphQL request to the instance.
 
 ```ts
-import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
-```
-
-```ts
 function useGlideForm(
 	table: string,
 	sysId: string | null,

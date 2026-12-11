@@ -4,18 +4,6 @@ A navigation bar whose items can open panels of links.
 
 Wraps the Radix `NavigationMenu` primitive and renders a `<nav>` containing a `<ul>` of items.
 
-```ts
-import {
-	NavigationMenu,
-	NavigationMenuContent,
-	NavigationMenuItem,
-	NavigationMenuLink,
-	NavigationMenuList,
-	NavigationMenuTrigger,
-	NavigationMenuViewport,
-} from "@servicenow/ui-react/NavigationMenu";
-```
-
 ## When to use
 
 - App-level navigation where some sections open a panel of links.
@@ -78,11 +66,33 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NavigationMenu.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/NavigationMenu.anatomy.generated.md -->
+![NavigationMenu anatomy: NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink, NavigationMenuViewport](./anatomy/NavigationMenu.svg)
+
+```text
+<NavigationMenu>
+  <NavigationMenuList>             required
+    <NavigationMenuItem>
+      <NavigationMenuTrigger />    optional · names NavigationMenuContent (aria-labelledby)
+      <NavigationMenuContent>      optional · controlled by NavigationMenuTrigger (aria-controls)
+        <NavigationMenuLink />
+  <NavigationMenuViewport />       optional
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
+Each part merges your `className` after its `ds-nav-*` class, forwards `ref`,
+and spreads other props onto the element in the tree above.
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NavigationMenu.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/NavigationMenu.props.generated.md -->
 ### `NavigationMenu`
+
+Renders `<nav>` with the class `ds-nav-root`. Root. Owns which item is open. Renders `<nav aria-label="Main">`; pass your own `aria-label` when a page has more than one. Also takes `orientation`, `dir`, `delayDuration`, and `skipDelayDuration`.
 
 Accepts every prop of `NavigationMenuProps` (from `@radix-ui/react-navigation-menu`).
 
@@ -101,6 +111,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `NavigationMenuList`
 
+Renders `<ul>` with the class `ds-nav-list`. Required. The row of items. Items render as `<li>` and need this `<ul>`, which also moves arrow-key focus between them. Radix wraps it in a `<div style="position: relative">`.
+
 Accepts every prop of `NavigationMenuListProps` (from `@radix-ui/react-navigation-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -110,6 +122,8 @@ Accepts every prop of `NavigationMenuListProps` (from `@radix-ui/react-navigatio
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `NavigationMenuItem`
+
+Renders `<li>` with the class `ds-nav-item`. One item: a link, or a trigger plus content. Give it an explicit `value` when you control the menu.
 
 Accepts every prop of `NavigationMenuItemProps` (from `@radix-ui/react-navigation-menu`).
 
@@ -122,6 +136,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `NavigationMenuTrigger`
 
+Renders `<button>` with the class `ds-nav-trigger`. Optional. Opens the item's panel. It does not navigate. Names `NavigationMenuContent` (`aria-labelledby`).
+
 Accepts every prop of `NavigationMenuTriggerProps` (from `@radix-ui/react-navigation-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -131,6 +147,8 @@ Accepts every prop of `NavigationMenuTriggerProps` (from `@radix-ui/react-naviga
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `NavigationMenuLink`
+
+Renders `<a>` with the class `ds-nav-link`. A link, in a panel or directly in an item as a plain link. `active` marks the current page with `aria-current="page"`, and underlines it only on links in the bar. Use `asChild` with a router link.
 
 Accepts every prop of `NavigationMenuLinkProps` (from `@radix-ui/react-navigation-menu`).
 
@@ -143,6 +161,8 @@ Accepts every prop of `NavigationMenuLinkProps` (from `@radix-ui/react-navigatio
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `NavigationMenuContent`
+
+Renders `<div>` with the class `ds-nav-content`. Optional. The panel of links. Mounted only while open (or with `forceMount`). Write it inside its item, after the trigger. With a viewport, Radix renders it inside the viewport instead. Controlled by `NavigationMenuTrigger` (`aria-controls`).
 
 Accepts every prop of `NavigationMenuContentProps` (from `@radix-ui/react-navigation-menu`).
 
@@ -158,6 +178,8 @@ Accepts every prop of `NavigationMenuContentProps` (from `@radix-ui/react-naviga
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `NavigationMenuViewport`
+
+Renders `<div>` with the class `ds-nav-viewport`. Optional. Shared box where open panels render. Place it after the list. Add it yourself: the wrapper does not render one. Without it, each `NavigationMenuContent` renders inside its own `<li>`.
 
 Accepts every prop of `NavigationMenuViewportProps` (from `@radix-ui/react-navigation-menu`).
 
@@ -175,38 +197,6 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 <!-- The below content is automatically added from ./generated/NavigationMenu.types.generated.md -->
 _`NavigationMenu` exports no additional types._
 <!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/NavigationMenu.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/NavigationMenu.anatomy.generated.md -->
-![NavigationMenu anatomy: NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink, NavigationMenuViewport](./anatomy/NavigationMenu.svg)
-
-```text
-<NavigationMenu>                  value, defaultValue, onValueChange
-  <NavigationMenuList>            required
-    <NavigationMenuItem>          value
-      <NavigationMenuTrigger>     disabled, asChild · optional · names NavigationMenuContent (aria-labelledby)
-        caret (rendered for you)
-      <NavigationMenuContent>     forceMount · optional · controlled by NavigationMenuTrigger (aria-controls)
-        <NavigationMenuLink />    active, asChild
-  <NavigationMenuViewport />      forceMount · optional
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `NavigationMenu` | `<nav>` | `ds-nav-root` | `value`, `defaultValue`, `onValueChange` | Root. Owns which item is open. Renders `<nav aria-label="Main">`; pass your own `aria-label` when a page has more than one. Also takes `orientation`, `dir`, `delayDuration`, and `skipDelayDuration`. |
-| `NavigationMenuList` | `<ul>` | `ds-nav-list` |  | Required. The row of items. Items render as `<li>` and need this `<ul>`, which also moves arrow-key focus between them. Radix wraps it in a `<div style="position: relative">`. |
-| `NavigationMenuItem` | `<li>` | `ds-nav-item` | `value` | One item: a link, or a trigger plus content. Give it an explicit `value` when you control the menu. |
-| `NavigationMenuTrigger` | `<button>` | `ds-nav-trigger` | `disabled`, `asChild` | Optional. Opens the item's panel. It does not navigate. Names `NavigationMenuContent` (`aria-labelledby`). |
-| caret (built-in) | `<svg>` | `ds-nav-trigger__caret` |  | Chevron appended after the trigger's `children`. It rotates while the panel is open. |
-| `NavigationMenuContent` | `<div>` | `ds-nav-content` | `forceMount` | Optional. The panel of links. Mounted only while open (or with `forceMount`). Write it inside its item, after the trigger. With a viewport, Radix renders it inside the viewport instead. Controlled by `NavigationMenuTrigger` (`aria-controls`). |
-| `NavigationMenuLink` | `<a>` | `ds-nav-link` | `active`, `asChild` | A link, in a panel or directly in an item as a plain link. `active` marks the current page with `aria-current="page"`, and underlines it only on links in the bar. Use `asChild` with a router link. |
-| `NavigationMenuViewport` | `<div>` | `ds-nav-viewport` | `forceMount` | Optional. Shared box where open panels render. Place it after the list. Add it yourself: the wrapper does not render one. Without it, each `NavigationMenuContent` renders inside its own `<li>`. |
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-Each part merges your `className` after its `ds-nav-*` class, forwards `ref`,
-and spreads other props onto the element in the tree above.
 
 ## Controlled and uncontrolled
 

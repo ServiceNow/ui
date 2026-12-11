@@ -10,6 +10,9 @@
  *     by the docs site's sync-docs, which runs `docs:typedoc` first (it's
  *     gitignored like the rest of docs/generated/).
  *
+ * A part with an anatomy definition (`docs/anatomy/<Component>.anatomy.ts`)
+ * opens its section with what it renders, its class and its note.
+ *
  * Props tables list *own* members only. Whatever a props type extends (a React
  * attribute set, a Radix primitive's props) is reported as a one-line
  * "Extends …" note above the table, because those tables belong to React and
@@ -30,7 +33,8 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
 	defaultOf,
 	formatType,
@@ -45,12 +49,15 @@ import {
 	renderTypesSection,
 	summaryOf,
 } from "../../../scripts/docs-markdown-lib.mts";
+import type { Anatomy } from "../docs/anatomy/types.ts";
+import { partSummary } from "./anatomy/render-markdown.mts";
 import { radixPropsOf, radixPropsRows } from "./radix-props.mts";
 
 const OWN_PACKAGE = "@servicenow/ui-react";
 const TYPEDOC_DIR = "./docs/typedoc";
 const OUTPUT_DIR = "./docs/generated";
 const DOCS_DIR = "./docs";
+const ANATOMY_DIR = "./docs/anatomy";
 
 /* ────────────────────────── structure helpers ────────────────────────── */
 
@@ -385,11 +392,41 @@ function renderProps(module: Node, moduleName: string): string {
 		return `_\`${moduleName}\` exports no components._\n`;
 	}
 
+	const summaries = partSummaries.get(moduleName) ?? new Map<string, string>();
+	for (const section of sections) {
+		const summary = summaries.get(section.heading);
+		if (summary) section.body = `${summary}\n\n${section.body}`;
+	}
+	const missing = [...summaries.keys()].filter(
+		(name) => !sections.some((s) => s.heading === name),
+	);
+	if (missing.length) {
+		throw new Error(
+			`the anatomy exports ${missing.join(", ")}, but the props have no section for it`,
+		);
+	}
+
 	// A lone section needs no subheading — the page's own "Props" heading
 	// already names what it belongs to.
 	if (sections.length === 1) return sections[0].body;
 
 	return sections.map((s) => `### \`${s.heading}\`\n\n${s.body}`).join("\n");
+}
+
+/** Module name → exported part → its anatomy summary. */
+const partSummaries = new Map<string, Map<string, string>>();
+for (const file of readdirSync(ANATOMY_DIR).filter((f) =>
+	f.endsWith(".anatomy.ts"),
+)) {
+	const url = pathToFileURL(resolve(ANATOMY_DIR, file));
+	const anatomy: Anatomy = (await import(url.href)).default;
+	const moduleName = anatomy.entry.replace(`${OWN_PACKAGE}/`, "");
+	const summaries = partSummaries.get(moduleName) ?? new Map<string, string>();
+	for (const part of anatomy.parts) {
+		if (part.kind === "export")
+			summaries.set(part.name, partSummary(anatomy, part));
+	}
+	partSummaries.set(moduleName, summaries);
 }
 
 /* ──────────────────────────── props explorer ──────────────────────────── */

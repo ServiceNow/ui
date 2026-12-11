@@ -4,10 +4,6 @@ A clickable action, with variants for how much weight it should carry.
 
 Renders a native `<button>`.
 
-```ts
-import { Button } from "@servicenow/ui-react/Button";
-```
-
 ## When to use
 
 - To run an action: save, delete, add, cancel.

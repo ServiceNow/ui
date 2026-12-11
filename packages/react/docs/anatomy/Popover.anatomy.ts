@@ -88,15 +88,6 @@ export default defineAnatomy({
 			anchor: { x: panel.x + panel.w, y: 300 },
 		},
 		{
-			name: "arrow",
-			kind: "built-in",
-			parent: "PopoverContent",
-			element: "svg",
-			className: "ds-popper-arrow",
-			props: ["hideArrow"] satisfies (keyof PopoverContentProps)[],
-			note: "Points back at the anchor, or at the trigger when there is no anchor. `hideArrow` on `PopoverContent` removes it.",
-		},
-		{
 			name: "PopoverHeader",
 			kind: "export",
 			parent: "PopoverContent",

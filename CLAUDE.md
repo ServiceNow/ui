@@ -55,9 +55,11 @@ or writing code in this repo.
 
 ## Component anatomy
 
-Multi-part component pages have an `## Anatomy` section built from
-`packages/react/docs/anatomy/<Component>.anatomy.ts`. The SVG in `docs/anatomy/` and
-the part tree and table inlined in the page are build output. Never edit them by hand.
+Multi-part component pages have an `## Anatomy` section, between `## Basic usage` and
+`## Props`, built from `packages/react/docs/anatomy/<Component>.anatomy.ts`. The SVG in
+`docs/anatomy/` and the part tree are build output. So is the line each exported part
+opens its `### ` heading with in Props (what it renders, its class and its note). Never
+edit them by hand.
 
 - When a change touches a component that has a definition (its parts, classes,
   nesting, props, references, or layout), update the definition in the same change.
@@ -73,10 +75,14 @@ the part tree and table inlined in the page are build output. Never edit them by
 - After changing coordinates or labels, render the SVG in Chrome in light and dark
   (`rsvg-convert` ignores the theme variables). Ask the user to review the render
   before committing.
-- Label a built-in part in the SVG only when a prop changes it and it is big enough to
-  point at (the overlay through `modal`, the close button through `hideCloseButton`).
-  Draw small fixed pieces, such as chevrons and popover arrows, without a label, and
-  keep them in the definition so the tree, table, and test still cover them.
+- A definition lists only the parts you write: the exported parts and companions such as
+  `NowField`. Draw what a component renders for you (overlays, chevrons, check marks) as
+  shapes, without a part or a label.
+- NowForm and its field (`NowForm.anatomy.ts`, `NowFormField.anatomy.ts`) are the
+  exception. They also list the parts the form renders, because the form builds most of
+  its markup itself. The tree and the SVG show such a part by the exported component that
+  renders it (`component`, such as `FormMessages`), else by its element and class. The
+  structure test checks that `component` is exported.
 - A new definition also needs a fixture, `docs/anatomy/<Component>.fixture.tsx`, that
   renders the component open, with `data-anatomy` on each exported part, plus
-  `## Anatomy` and the `MARKDOWN-AUTO-DOCS` block in the page.
+  `## Anatomy` and the `MARKDOWN-AUTO-DOCS` block in the page, right before `## Props`.

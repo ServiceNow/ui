@@ -6,10 +6,6 @@ UI Actions are server-defined buttons and menu items, such as Resolve, filtered 
 conditions and access controls. `useGlideActions` calls `fetchFormActions` from `@servicenow/ui-sdk`.
 
 ```ts
-import { useGlideActions } from "@servicenow/ui-react/hooks/useGlideActions";
-```
-
-```ts
 function useGlideActions(
 	table: string,
 	sysId: string | null,

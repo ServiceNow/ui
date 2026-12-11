@@ -4,15 +4,6 @@ A label that appears on hover or focus.
 
 Wraps Radix `Tooltip`. The content renders in a portal with a visually hidden `role="tooltip"` copy of the text. While the tooltip is open, the trigger gets `aria-describedby`.
 
-```ts
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@servicenow/ui-react/Tooltip";
-```
-
 ## When to use
 
 - To name an icon-only button.

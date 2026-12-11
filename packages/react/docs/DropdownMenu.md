@@ -4,24 +4,6 @@ A menu of commands anchored to a button.
 
 Wraps Radix `DropdownMenu`. The trigger gets `aria-haspopup="menu"` and the content renders in a portal as `role="menu"`.
 
-```ts
-import {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuSeparator,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
-	DropdownMenuTrigger,
-} from "@servicenow/ui-react/DropdownMenu";
-```
-
 ## When to use
 
 - For an overflow ("…") menu of record or row actions.
@@ -103,11 +85,36 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/DropdownMenu.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/DropdownMenu.anatomy.generated.md -->
+![DropdownMenu anatomy: DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent](./anatomy/DropdownMenu.svg)
+
+```text
+<DropdownMenu>
+  <DropdownMenuTrigger />           names DropdownMenuContent (aria-labelledby)
+  <DropdownMenuContent>             controlled by DropdownMenuTrigger (aria-controls)
+    <DropdownMenuGroup>             optional
+      <DropdownMenuItem />
+    <DropdownMenuSeparator />
+    <DropdownMenuCheckboxItem />
+    <DropdownMenuLabel />
+    <DropdownMenuRadioGroup>
+      <DropdownMenuRadioItem />
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger />    names DropdownMenuSubContent (aria-labelledby)
+      <DropdownMenuSubContent />    controlled by DropdownMenuSubTrigger (aria-controls)
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/DropdownMenu.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/DropdownMenu.props.generated.md -->
 ### `DropdownMenu`
+
+Root. Renders no element. `modal` defaults to `true`.
 
 Accepts every prop of `DropdownMenuProps` (from `@radix-ui/react-dropdown-menu`).
 
@@ -122,6 +129,8 @@ Accepts every prop of `DropdownMenuProps` (from `@radix-ui/react-dropdown-menu`)
 
 ### `DropdownMenuTrigger`
 
+Renders `<button>`. The button. Sets `aria-haspopup="menu"`. Use `asChild` to keep your own. Names `DropdownMenuContent` (`aria-labelledby`).
+
 Accepts every prop of `DropdownMenuTriggerProps` (from `@radix-ui/react-dropdown-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -132,6 +141,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DropdownMenuGroup`
 
+Renders `<div role="group">`. Optional. Optional wrapper for related items, with no visible heading.
+
 Accepts every prop of `DropdownMenuGroupProps` (from `@radix-ui/react-dropdown-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -141,6 +152,8 @@ Accepts every prop of `DropdownMenuGroupProps` (from `@radix-ui/react-dropdown-m
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuSub`
+
+Wraps a submenu. Renders no element.
 
 Accepts every prop of `DropdownMenuSubProps` (from `@radix-ui/react-dropdown-menu`).
 
@@ -153,6 +166,8 @@ Accepts every prop of `DropdownMenuSubProps` (from `@radix-ui/react-dropdown-men
 
 ### `DropdownMenuRadioGroup`
 
+Renders `<div role="group">`. One-of-many rows. Owns the selected `value`.
+
 Accepts every prop of `DropdownMenuRadioGroupProps` (from `@radix-ui/react-dropdown-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -164,6 +179,8 @@ Accepts every prop of `DropdownMenuRadioGroupProps` (from `@radix-ui/react-dropd
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuContent`
+
+Renders `<div role="menu">` with the class `ds-menu-content`. The surface. Portals to `<body>`. `side` and `align` place it, and `sideOffset` defaults to `6`. Controlled by `DropdownMenuTrigger` (`aria-controls`).
 
 The menu surface, portaled to `<body>` so it can't be clipped by an `overflow: hidden` ancestor. Defaults `sideOffset` to `6`.
 
@@ -195,6 +212,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DropdownMenuItem`
 
+Renders `<div role="menuitem">` with the class `ds-menu-item`. A command row. `onSelect` runs when it is chosen. `variant="negative"` styles it as destructive and sets `data-variant="negative"`. `disabled` dims it and skips it. It can also sit directly in `DropdownMenuContent`.
+
 Also accepts every prop of the Radix `Dropdown.Item` primitive (from `@radix-ui/react-dropdown-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -209,6 +228,8 @@ Also accepts every prop of the Radix `Dropdown.Item` primitive (from `@radix-ui/
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuCheckboxItem`
+
+Renders `<div role="menuitemcheckbox">` with the class `ds-menu-checkbox-item`. A row with a checkmark, for independent toggles.
 
 A menu row with a checkmark indicator. Controlled via `checked`/`onCheckedChange`.
 
@@ -227,6 +248,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DropdownMenuRadioItem`
 
+Renders `<div role="menuitemradio">` with the class `ds-menu-radio-item`. A row with a dot. It must sit inside `DropdownMenuRadioGroup`.
+
 A menu row with a dot indicator, for one-of-many choices. Must be nested in a `DropdownMenuRadioGroup`, which owns the selected `value`.
 
 Accepts every prop of the Radix `Dropdown.RadioItem` primitive (from `@radix-ui/react-dropdown-menu`).
@@ -243,6 +266,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DropdownMenuLabel`
 
+Renders `<div>` with the class `ds-menu-label`. A non-selectable heading.
+
 Accepts every prop of `DropdownMenuLabelProps` (from `@radix-ui/react-dropdown-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -253,6 +278,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DropdownMenuSeparator`
 
+Renders `<div role="separator">` with the class `ds-menu-separator`. A rule between groups.
+
 Accepts every prop of `DropdownMenuSeparatorProps` (from `@radix-ui/react-dropdown-menu`).
 
 | Prop | Type | Required | Default | Description |
@@ -262,6 +289,8 @@ Accepts every prop of `DropdownMenuSeparatorProps` (from `@radix-ui/react-dropdo
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuSubTrigger`
+
+Renders `<div role="menuitem">` with the class `ds-menu-subtrigger`. The row that opens the submenu. Names `DropdownMenuSubContent` (`aria-labelledby`).
 
 Accepts every prop of `DropdownMenuSubTriggerProps` (from `@radix-ui/react-dropdown-menu`).
 
@@ -274,6 +303,8 @@ Accepts every prop of `DropdownMenuSubTriggerProps` (from `@radix-ui/react-dropd
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DropdownMenuSubContent`
+
+Renders `<div role="menu">` with the class `ds-menu-content`. The submenu surface. Portals to `<body>` and opens beside its trigger. `sideOffset` defaults to `6`. Controlled by `DropdownMenuSubTrigger` (`aria-controls`).
 
 Accepts every prop of `DropdownMenuSubContentProps` (from `@radix-ui/react-dropdown-menu`).
 
@@ -312,51 +343,6 @@ Notes:
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/DropdownMenu.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/DropdownMenu.types.generated.md -->
 _`DropdownMenu` exports no additional types._
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/DropdownMenu.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/DropdownMenu.anatomy.generated.md -->
-![DropdownMenu anatomy: DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuCheckboxItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSub, DropdownMenuSubTrigger, DropdownMenuSubContent](./anatomy/DropdownMenu.svg)
-
-```text
-<DropdownMenu>                         open, defaultOpen, onOpenChange, modal
-  <DropdownMenuTrigger />              asChild · names DropdownMenuContent (aria-labelledby)
-  <DropdownMenuContent>                side, align, sideOffset · controlled by DropdownMenuTrigger (aria-controls)
-    <DropdownMenuGroup>                optional
-      <DropdownMenuItem>               variant, onSelect, disabled
-        shortcut (rendered for you)    shortcut
-    <DropdownMenuSeparator />
-    <DropdownMenuCheckboxItem>         checked, onCheckedChange, disabled
-      indicator (rendered for you)     checked
-    <DropdownMenuLabel />
-    <DropdownMenuRadioGroup>           value, onValueChange
-      <DropdownMenuRadioItem />        value, disabled
-    <DropdownMenuSub>                  open, defaultOpen, onOpenChange
-      <DropdownMenuSubTrigger>         names DropdownMenuSubContent (aria-labelledby)
-        chevron (rendered for you)
-      <DropdownMenuSubContent />       sideOffset · controlled by DropdownMenuSubTrigger (aria-controls)
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `DropdownMenu` | nothing |  | `open`, `defaultOpen`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `true`. |
-| `DropdownMenuTrigger` | `<button>` |  | `asChild` | The button. Sets `aria-haspopup="menu"`. Use `asChild` to keep your own. Names `DropdownMenuContent` (`aria-labelledby`). |
-| `DropdownMenuContent` | `<div role="menu">` | `ds-menu-content` | `side`, `align`, `sideOffset` | The surface. Portals to `<body>`. `side` and `align` place it, and `sideOffset` defaults to `6`. Controlled by `DropdownMenuTrigger` (`aria-controls`). |
-| `DropdownMenuGroup` | `<div role="group">` |  |  | Optional. Optional wrapper for related items, with no visible heading. |
-| `DropdownMenuItem` | `<div role="menuitem">` | `ds-menu-item` | `variant`, `onSelect`, `disabled` | A command row. `onSelect` runs when it is chosen. `variant="negative"` styles it as destructive and sets `data-variant="negative"`. `disabled` dims it and skips it. It can also sit directly in `DropdownMenuContent`. |
-| shortcut (built-in) | `<span>` | `ds-menu-item__shortcut` | `shortcut` | Right-aligned keyboard hint. Display only. It doesn't bind the key. |
-| `DropdownMenuSeparator` | `<div role="separator">` | `ds-menu-separator` |  | A rule between groups. |
-| `DropdownMenuCheckboxItem` | `<div role="menuitemcheckbox">` | `ds-menu-checkbox-item` | `checked`, `onCheckedChange`, `disabled` | A row with a checkmark, for independent toggles. |
-| indicator (built-in) | `<span>` | `ds-menu-item__indicator` | `checked` | The checkmark. Shows while `checked` is `true` or `"indeterminate"`. `DropdownMenuRadioItem` renders the same span with a dot. |
-| `DropdownMenuLabel` | `<div>` | `ds-menu-label` |  | A non-selectable heading. |
-| `DropdownMenuRadioGroup` | `<div role="group">` |  | `value`, `onValueChange` | One-of-many rows. Owns the selected `value`. |
-| `DropdownMenuRadioItem` | `<div role="menuitemradio">` | `ds-menu-radio-item` | `value`, `disabled` | A row with a dot. It must sit inside `DropdownMenuRadioGroup`. |
-| `DropdownMenuSub` | nothing |  | `open`, `defaultOpen`, `onOpenChange` | Wraps a submenu. Renders no element. |
-| `DropdownMenuSubTrigger` | `<div role="menuitem">` | `ds-menu-subtrigger` |  | The row that opens the submenu. Names `DropdownMenuSubContent` (`aria-labelledby`). |
-| chevron (built-in) | `<svg>` | `ds-menu-subtrigger__chevron` |  | Points toward the submenu. |
-| `DropdownMenuSubContent` | `<div role="menu">` | `ds-menu-content` | `sideOffset` | The submenu surface. Portals to `<body>` and opens beside its trigger. `sideOffset` defaults to `6`. Controlled by `DropdownMenuSubTrigger` (`aria-controls`). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Placement

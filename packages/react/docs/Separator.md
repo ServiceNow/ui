@@ -4,10 +4,6 @@ A rule between groups of content.
 
 Wraps the Radix `Separator` primitive and renders a `<div class="ds-separator">`, 1 px thick.
 
-```ts
-import { Separator } from "@servicenow/ui-react/Separator";
-```
-
 ## When to use
 
 - Between sections of a form, a card, or a list, where whitespace alone isn't

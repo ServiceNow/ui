@@ -105,7 +105,7 @@ function CatalogWidget() {
 		.slice(0, 4);
 
 	return (
-		<Card className="nui-collage-catalog">
+		<Card className="ds-docs-collage-catalog">
 			<CardHeader>
 				<div>
 					<CardTitle>Service catalog</CardTitle>
@@ -114,7 +114,7 @@ function CatalogWidget() {
 				<Badge tone="accent">{ordered.length} in cart</Badge>
 			</CardHeader>
 			<CardBody>
-				<div className="nui-collage-toolbar">
+				<div className="ds-docs-collage-toolbar">
 					<Input
 						aria-label="Search the catalog"
 						placeholder="Search the catalog"
@@ -134,18 +134,18 @@ function CatalogWidget() {
 						))}
 					</ToggleGroup>
 				</div>
-				<div className="nui-collage-items">
+				<div className="ds-docs-collage-items">
 					{shown.map((item) => {
 						const added = ordered.includes(item.id);
 						return (
-							<Card key={item.id} className="nui-collage-item">
+							<Card key={item.id} className="ds-docs-collage-item">
 								<CardHeader>
 									<div>
 										<CardTitle>{item.name}</CardTitle>
 										<CardSubtitle>{item.text}</CardSubtitle>
 									</div>
 								</CardHeader>
-								<CardFooter className="nui-collage-item-footer">
+								<CardFooter className="ds-docs-collage-item-footer">
 									<Badge tone={item.tone} dot>
 										{item.tag}
 									</Badge>
@@ -231,7 +231,7 @@ function QueueWidget() {
 					value={filter}
 					onValueChange={setFilter}
 					aria-label="State"
-					className="nui-collage-pills"
+					className="ds-docs-collage-pills"
 				>
 					<ToggleGroupItem value="all">
 						All <Badge size="xs">{incidents.length}</Badge>
@@ -245,11 +245,11 @@ function QueueWidget() {
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
-				<ul className="nui-collage-rows">
+				<ul className="ds-docs-collage-rows">
 					{shown.map((i) => (
 						<li key={i.n}>
 							<Avatar fallback={i.who} alt={i.who} />
-							<span className="nui-collage-row-text">
+							<span className="ds-docs-collage-row-text">
 								<span>{i.title}</span>
 								<span>{i.n}</span>
 							</span>
@@ -305,8 +305,8 @@ function ApprovalDialog({
 				<DialogDescription>
 					Requested by {approval.from}. Approve it to send it to fulfillment.
 				</DialogDescription>
-				<div className="nui-collage-stack">
-					<dl className="nui-collage-details">
+				<div className="ds-docs-collage-stack">
+					<dl className="ds-docs-collage-details">
 						<dt>Cost</dt>
 						<dd>{approval.cost}</dd>
 						<dt>Reason</dt>
@@ -345,12 +345,12 @@ function ApprovalsWidget() {
 				</div>
 			</CardHeader>
 			<CardBody>
-				<div className="nui-collage-stack">
+				<div className="ds-docs-collage-stack">
 					{approvals.map((a) => {
 						const decision = decided[a.id];
 						return (
-							<div key={a.id} className="nui-collage-approval">
-								<span className="nui-collage-row-text">
+							<div key={a.id} className="ds-docs-collage-approval">
+								<span className="ds-docs-collage-row-text">
 									<span>{a.title}</span>
 									<span>Requested by {a.from}</span>
 								</span>
@@ -359,7 +359,7 @@ function ApprovalsWidget() {
 									tone={a.sla > 85 ? "negative" : "caution"}
 									aria-label={`SLA elapsed for ${a.title}`}
 								/>
-								<div className="nui-collage-actions">
+								<div className="ds-docs-collage-actions">
 									{decision === undefined ? (
 										<ApprovalDialog
 											approval={a}
@@ -407,7 +407,7 @@ function RequestWidget() {
 				</div>
 			</CardHeader>
 			<CardBody>
-				<div className="nui-collage-stack">
+				<div className="ds-docs-collage-stack">
 					<Field label="Deliver to" htmlFor="collage-site">
 						<Select defaultValue="munich">
 							<SelectTrigger id="collage-site">
@@ -420,7 +420,7 @@ function RequestWidget() {
 							</SelectContent>
 						</Select>
 					</Field>
-					<fieldset className="nui-explorer-fieldset">
+					<fieldset className="ds-docs-explorer-fieldset">
 						<legend>Urgency</legend>
 						<RadioGroup
 							value={urgency}
@@ -470,7 +470,7 @@ function PreferencesWidget() {
 				</div>
 			</CardHeader>
 			<CardBody>
-				<div className="nui-collage-stack">
+				<div className="ds-docs-collage-stack">
 					<Switch label="Email me on assignment" defaultChecked />
 					<Switch label="Daily digest" defaultChecked={false} />
 					{!dismissed && (
@@ -489,37 +489,40 @@ function PreferencesWidget() {
 
 export function ComponentExplorer() {
 	return (
-		<section className="nui-explorer" aria-labelledby="nui-explorer-title">
-			<div className="nui-home-row-text">
-				<h2 id="nui-explorer-title">
+		<section
+			className="ds-docs-explorer"
+			aria-labelledby="ds-docs-explorer-title"
+		>
+			<div className="ds-docs-home-row-text">
+				<h2 id="ds-docs-explorer-title">
 					<Link href="/docs/react/showcase">
 						Explore the building blocks
-						<span aria-hidden="true" className="nui-home-arrow">
+						<span aria-hidden="true" className="ds-docs-home-arrow">
 							→
 						</span>
 					</Link>
 				</h2>
-				<span className="nui-home-tag">React</span>
+				<span className="ds-docs-home-tag">React</span>
 				<p>
 					Every component is a building block for developers building ServiceNow
 					UI applications. Combine them to make your own screens.
 				</p>
 			</div>
-			<div className="nui-home-frame nui-collage-frame">
-				<div className="nui-collage">
-					<div className="nui-collage-a">
+			<div className="ds-docs-home-frame ds-docs-collage-frame">
+				<div className="ds-docs-collage">
+					<div className="ds-docs-collage-a">
 						<CatalogWidget />
 					</div>
-					<div className="nui-collage-b">
+					<div className="ds-docs-collage-b">
 						<QueueWidget />
 					</div>
-					<div className="nui-collage-c">
+					<div className="ds-docs-collage-c">
 						<ApprovalsWidget />
 					</div>
-					<div className="nui-collage-d">
+					<div className="ds-docs-collage-d">
 						<RequestWidget />
 					</div>
-					<div className="nui-collage-e">
+					<div className="ds-docs-collage-e">
 						<PreferencesWidget />
 					</div>
 				</div>

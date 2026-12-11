@@ -5,10 +5,6 @@
 It renders a `<div class="ds-form__field">` with the field's label, required marker and hint,
 then your control.
 
-```ts
-import { FieldWrapper } from "@servicenow/ui-react";
-```
-
 Import it from the same entry as the `NowForm` it renders under, so the label stays
 wired to the field (see [Import paths](../README.md#import-paths)).
 

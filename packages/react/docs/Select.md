@@ -4,19 +4,6 @@ A dropdown for picking one value from a list of options.
 
 Wraps Radix `Select` as a set of parts. The trigger renders `<button role="combobox">` and the list renders `role="listbox"` in a portal.
 
-```ts
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectLabel,
-	SelectSeparator,
-	SelectTrigger,
-	SelectValue,
-} from "@servicenow/ui-react/Select";
-```
-
 ## When to use
 
 - For a choice field with a fixed list, such as state, priority, or assignment group.
@@ -90,11 +77,31 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Select.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Select.anatomy.generated.md -->
+![Select anatomy: Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectSeparator](./anatomy/Select.svg)
+
+```text
+<Select>
+  <SelectTrigger>
+    <SelectValue />        required
+  <SelectContent>          controlled by SelectTrigger (aria-controls)
+    <SelectGroup>          optional
+      <SelectLabel />      names SelectGroup (aria-labelledby)
+      <SelectItem />
+    <SelectSeparator />    optional
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Select.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Select.props.generated.md -->
 ### `Select`
+
+Root. Renders no element. In a form it renders a hidden `<select>` that carries the value.
 
 Accepts every prop of `SelectProps` (from `@radix-ui/react-select`).
 
@@ -116,6 +123,8 @@ Accepts every prop of `SelectProps` (from `@radix-ui/react-select`).
 
 ### `SelectGroup`
 
+Renders `<div role="group">`. Optional. Groups items under a `SelectLabel`.
+
 Accepts every prop of `SelectGroupProps` (from `@radix-ui/react-select`).
 
 | Prop | Type | Required | Default | Description |
@@ -125,6 +134,8 @@ Accepts every prop of `SelectGroupProps` (from `@radix-ui/react-select`).
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectValue`
+
+Renders `<span>`. Required. Shows the selected item's text, or `placeholder` when nothing is selected. Without it, the trigger shows no text.
 
 Accepts every prop of `SelectValueProps` (from `@radix-ui/react-select`).
 
@@ -136,6 +147,8 @@ Accepts every prop of `SelectValueProps` (from `@radix-ui/react-select`).
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectTrigger`
+
+Renders `<button role="combobox">` with the class `ds-select-trigger`. The closed-state button. `className` and `ref` land on the button. It needs an accessible name from a `Field` label or `aria-label`.
 
 The closed-state button. Renders a `SelectValue` (the current label) plus the chevron, which this wrapper supplies — don't add your own.
 
@@ -149,6 +162,8 @@ Also accepts every prop of the Radix `Select.Trigger` primitive (from `@radix-ui
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectContent`
+
+Renders `<div role="listbox">` with the class `ds-select-content`. The open list. Portals to `<body>` and opens below the trigger. `position` defaults to `popper` and `sideOffset` to `4`. `className` and `ref` land on this `div`. Controlled by `SelectTrigger` (`aria-controls`).
 
 The open listbox, portaled to `<body>`. Defaults `position` to `"popper"` and `sideOffset` to `4`; the viewport scrolls with a plain scrollbar rather than Radix's scroll buttons.
 
@@ -178,6 +193,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `SelectItem`
 
+Renders `<div role="option">` with the class `ds-select-item`. One option. `value` is what `onValueChange` reports, and the children are the label shown in the list and in `SelectValue`. `value=""` throws. It can also sit directly in `SelectContent`.
+
 One selectable row. `value` is what the Select reports; `children` is the label shown both in the list and, once chosen, in the trigger.
 
 Accepts every prop of the Radix `Select.Item` primitive (from `@radix-ui/react-select`).
@@ -193,6 +210,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `SelectLabel`
 
+Renders `<div>` with the class `ds-select-label`. Names the group. A plain `div` with an `id`, not a heading, and not selectable. Names `SelectGroup` (`aria-labelledby`).
+
 A non-selectable heading for a `SelectGroup` of items.
 
 Accepts every prop of the Radix `Select.Label` primitive (from `@radix-ui/react-select`).
@@ -204,6 +223,8 @@ Accepts every prop of the Radix `Select.Label` primitive (from `@radix-ui/react-
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `SelectSeparator`
+
+Renders `<div>` with the class `ds-select-separator`. Optional. A thin rule between items. Hidden from assistive technology (`aria-hidden`).
 
 Accepts every prop of `SelectSeparatorProps` (from `@radix-ui/react-select`).
 
@@ -219,41 +240,6 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Select.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/Select.types.generated.md -->
 _`Select` exports no additional types._
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Select.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/Select.anatomy.generated.md -->
-![Select anatomy: Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectSeparator](./anatomy/Select.svg)
-
-```text
-<Select>                   value, defaultValue, onValueChange, open, onOpenChange, name, required, disabled
-  <SelectTrigger>          size, aria-invalid
-    <SelectValue />        placeholder · required
-    chevron (rendered for you)
-  <SelectContent>          position, sideOffset · controlled by SelectTrigger (aria-controls)
-    viewport (rendered for you)
-    <SelectGroup>          optional
-      <SelectLabel />      names SelectGroup (aria-labelledby)
-      <SelectItem>         value, disabled
-        check indicator (rendered for you)
-    <SelectSeparator />    optional
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `Select` | nothing |  | `value`, `defaultValue`, `onValueChange`, `open`, `onOpenChange`, `name`, `required`, `disabled` | Root. Renders no element. In a form it renders a hidden `<select>` that carries the value. |
-| `SelectTrigger` | `<button role="combobox">` | `ds-select-trigger` | `size`, `aria-invalid` | The closed-state button. `className` and `ref` land on the button. It needs an accessible name from a `Field` label or `aria-label`. |
-| `SelectValue` | `<span>` |  | `placeholder` | Required. Shows the selected item's text, or `placeholder` when nothing is selected. Without it, the trigger shows no text. |
-| chevron (built-in) | `<span>` | `ds-select-trigger__icon` |  | Down arrow that `SelectTrigger` renders after its children. Don't add your own. |
-| `SelectContent` | `<div role="listbox">` | `ds-select-content` | `position`, `sideOffset` | The open list. Portals to `<body>` and opens below the trigger. `position` defaults to `popper` and `sideOffset` to `4`. `className` and `ref` land on this `div`. Controlled by `SelectTrigger` (`aria-controls`). |
-| viewport (built-in) | `<div>` | `ds-select-viewport` |  | Scrolls the items with a plain scrollbar after 10 rows. |
-| `SelectGroup` | `<div role="group">` |  |  | Optional. Groups items under a `SelectLabel`. |
-| `SelectLabel` | `<div>` | `ds-select-label` |  | Names the group. A plain `div` with an `id`, not a heading, and not selectable. Names `SelectGroup` (`aria-labelledby`). |
-| `SelectItem` | `<div role="option">` | `ds-select-item` | `value`, `disabled` | One option. `value` is what `onValueChange` reports, and the children are the label shown in the list and in `SelectValue`. `value=""` throws. It can also sit directly in `SelectContent`. |
-| check indicator (built-in) | `<span>` | `ds-select-item__indicator` |  | A check at the trailing edge. It renders only on the selected item. |
-| `SelectSeparator` | `<div>` | `ds-select-separator` |  | Optional. A thin rule between items. Hidden from assistive technology (`aria-hidden`). |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Controlled and uncontrolled

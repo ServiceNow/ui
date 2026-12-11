@@ -4,10 +4,6 @@ A horizontal bar showing how far along something is.
 
 Wraps Radix `Progress.Root` and renders `<div role="progressbar">`.
 
-```ts
-import { Progress } from "@servicenow/ui-react/Progress";
-```
-
 ## When to use
 
 - For a determinate task where you know the total: an upload, an import, a multi-step wizard.

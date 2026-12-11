@@ -103,31 +103,31 @@ html > body[data-scroll-locked] {
 
 /* Only top-level folders (the sidebar sections) get the depth-0 indent, so it
    picks them out to style as headings. */
-.nui-sidebar button[aria-expanded][style*="calc(2 * var(--spacing))"] {
+.ds-docs-sidebar button[aria-expanded][style*="calc(2 * var(--spacing))"] {
 	margin-top: calc(4 * var(--spacing));
 	font-size: 0.9375rem;
 	font-weight: 600;
 	color: var(--color-fd-foreground);
 }
 
-.nui-sidebar a[data-active="true"] {
-	--nui-sidebar-active: var(--ds-text-accent);
-	color: var(--nui-sidebar-active);
+.ds-docs-sidebar a[data-active="true"] {
+	--ds-docs-sidebar-active: var(--ds-text-accent);
+	color: var(--ds-docs-sidebar-active);
 	background-color: color-mix(
 		in oklab,
-		var(--nui-sidebar-active) 10%,
+		var(--ds-docs-sidebar-active) 10%,
 		transparent
 	);
 	font-weight: 500;
 }
 
-.nui-sidebar a[data-active="true"]::before {
-	background-color: var(--nui-sidebar-active);
+.ds-docs-sidebar a[data-active="true"]::before {
+	background-color: var(--ds-docs-sidebar-active);
 }
 
 /* Preflight strips link styling; restore it so a hover card's trigger reads
    as a link. */
-.nui-preview a:not([class]) {
+.ds-docs-preview a:not([class]) {
 	color: var(--ds-text-accent);
 	text-decoration: underline;
 	text-underline-offset: 2px;
@@ -135,7 +135,7 @@ html > body[data-scroll-locked] {
 
 /* The preview centers its content, so an accordion would shrink to its open
    panel's text. Give it its in-app width, capped. */
-.nui-preview > .ds-accordion {
+.ds-docs-preview > .ds-accordion {
 	width: 100%;
 	max-width: 32rem;
 }

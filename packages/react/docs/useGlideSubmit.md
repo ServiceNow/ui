@@ -5,10 +5,6 @@ GlideRecord UI endpoint (`/api/now/ui/glideRecord`). The `sysId` argument picks 
 update, and the result reports values the server didn't keep.
 
 ```ts
-import { useGlideSubmit } from "@servicenow/ui-react/hooks/useGlideSubmit";
-```
-
-```ts
 function useGlideSubmit(
 	table: string,
 	sysId: string,

@@ -7,10 +7,6 @@ returns a `recompute` function that POSTs the form to the instance and resolves 
 recomputed values. It renders nothing and holds no state.
 
 ```ts
-import { useDataLookup } from "@servicenow/ui-react/hooks/useDataLookup";
-```
-
-```ts
 function useDataLookup(options: UseDataLookupOptions): UseDataLookupResult;
 ```
 

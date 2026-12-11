@@ -4,10 +4,6 @@ A multi-line text field with error styling. Inside a [NowForm](./NowForm.md) fie
 
 Renders a native `<textarea class="ds-textarea">`.
 
-```ts
-import { Textarea } from "@servicenow/ui-react/Textarea";
-```
-
 ## When to use
 
 - For prose the user writes in sentences, such as a description, a work note, or a resolution.

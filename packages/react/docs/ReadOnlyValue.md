@@ -2,10 +2,6 @@
 
 Renders an [Input](./Input.md) with `readOnly`, so a resolved field value keeps the shape of an editable field.
 
-```ts
-import { ReadOnlyValue } from "@servicenow/ui-react/ReadOnlyValue";
-```
-
 ## When to use
 
 - To show a value the user may read but not change, while keeping the alignment of the surrounding form.

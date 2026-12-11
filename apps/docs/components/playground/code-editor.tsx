@@ -22,7 +22,7 @@ const exportCompletions = EditorState.languageData.of(() => [
 					: /^[A-Z]/.test(label)
 						? "class"
 						: "variable",
-				detail: "nui",
+				detail: "@servicenow/ui-react",
 			})),
 		),
 	},
@@ -95,5 +95,5 @@ export function CodeEditor({
 		if (editor.state !== state) editor.setState(state);
 	}, [path, doc, label]);
 
-	return <div ref={parent} className="nui-pg-editor" />;
+	return <div ref={parent} className="ds-docs-pg-editor" />;
 }

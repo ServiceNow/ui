@@ -15,9 +15,9 @@ export function InstallCommand() {
 	}
 
 	return (
-		<div className="nui-home-install">
+		<div className="ds-docs-home-install">
 			<code>
-				<span aria-hidden="true" className="nui-home-install-prompt">
+				<span aria-hidden="true" className="ds-docs-home-install-prompt">
 					$
 				</span>
 				{command}

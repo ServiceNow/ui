@@ -71,6 +71,12 @@ describe.each(
 				part.name,
 			);
 		}
+		const root = await import("../../src/index");
+		for (const part of anatomy.parts.filter((p) => p.component)) {
+			expect(root, `${part.name} component`).toHaveProperty(
+				part.component as string,
+			);
+		}
 	});
 
 	it.each(

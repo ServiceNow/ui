@@ -4,7 +4,7 @@ import type {
 	Box,
 	Shape,
 } from "../../docs/anatomy/types.ts";
-import { altText } from "./render-markdown.mts";
+import { altText, displayName, renderedForYou } from "./render-markdown.mts";
 
 /**
  * Each colour is a library token with its light and dark value as fallbacks.
@@ -50,11 +50,11 @@ function themeStyle(): string {
 			)
 			.join(" ");
 	const scope = (rules: string) =>
-		rules.replaceAll(/^\.t-/gm, ".nui-anatomy .t-");
+		rules.replaceAll(/^\.t-/gm, ".ds-docs-anatomy .t-");
 	return [
 		"<style>",
-		`.nui-anatomy { ${vars(1)} max-width: 100%; height: auto }`,
-		`@media (prefers-color-scheme: dark) { .nui-anatomy { ${vars(2)} } }`,
+		`.ds-docs-anatomy { ${vars(1)} max-width: 100%; height: auto }`,
+		`@media (prefers-color-scheme: dark) { .ds-docs-anatomy { ${vars(2)} } }`,
 		scope(RULES).trim(),
 		"</style>",
 	].join("\n");
@@ -224,8 +224,8 @@ const nameWidth = (text: string) =>
 const propsWidth = (text: string) => r(text.length * 7.3);
 
 function renderLabel(anatomy: Anatomy, { part, box, side, y }: Label): string {
-	const builtIn = part.kind === "built-in" || part.kind === "region";
-	const name = builtIn ? `${part.name} (built-in)` : part.name;
+	const builtIn = renderedForYou(part);
+	const name = builtIn ? `${displayName(part)} (built-in)` : part.name;
 	const props = part.props?.join(", ") ?? "";
 	const width = Math.max(nameWidth(name), propsWidth(props));
 	const x = side === "left" ? MARGIN : anatomy.size.w - MARGIN;
@@ -245,9 +245,9 @@ function renderLabel(anatomy: Anatomy, { part, box, side, y }: Label): string {
 export function renderSvg(anatomy: Anatomy): string {
 	const { w, h } = anatomy.size;
 	const labels = placeLabels(anatomy);
-	const titleId = `nui-anatomy-${anatomy.component}-title`;
+	const titleId = `ds-docs-anatomy-${anatomy.component}-title`;
 	return [
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="nui-anatomy" role="img" aria-labelledby="${titleId}">`,
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="ds-docs-anatomy" role="img" aria-labelledby="${titleId}">`,
 		`<title id="${titleId}">${escapeXml(altText(anatomy))}</title>`,
 		themeStyle(),
 		rect({ x: 0, y: 0, w, h }, 'rx="16" class="t-tile"'),

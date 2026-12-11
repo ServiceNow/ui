@@ -23,7 +23,7 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
 	return (
 		<div
 			data-theme={dark ? "dark" : "light"}
-			className="nui-preview not-prose flex min-h-40 items-center justify-center rounded-lg p-8"
+			className="ds-docs-preview not-prose flex min-h-40 items-center justify-center rounded-lg p-8"
 			style={{ background: "var(--ds-bg-surface)" }}
 		>
 			{children}

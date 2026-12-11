@@ -4,10 +4,6 @@ Returns a `remove` function that deletes one record through the instance's Glide
 endpoint (`DELETE /api/now/ui/glideRecord/{table}/{sysId}`).
 
 ```ts
-import { useGlideDelete } from "@servicenow/ui-react/hooks/useGlideDelete";
-```
-
-```ts
 function useGlideDelete(table: string, sysId: string): UseGlideDeleteResult;
 ```
 

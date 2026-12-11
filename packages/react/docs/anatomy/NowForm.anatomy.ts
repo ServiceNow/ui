@@ -74,6 +74,7 @@ export default defineAnatomy({
 		},
 		{
 			name: "messages",
+			component: "FormMessages",
 			kind: "region",
 			parent: "NowForm",
 			element: "div",
@@ -124,6 +125,7 @@ export default defineAnatomy({
 		},
 		{
 			name: "action bar",
+			component: "NowFormActions",
 			kind: "region",
 			parent: "NowForm",
 			element: "div",

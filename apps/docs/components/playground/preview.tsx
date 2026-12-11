@@ -37,7 +37,7 @@ export function ErrorPanel({
 	children: ReactNode;
 }) {
 	return (
-		<div role="alert" className="nui-pg-error">
+		<div role="alert" className="ds-docs-pg-error">
 			<strong>{title}</strong>
 			<pre>{children}</pre>
 		</div>

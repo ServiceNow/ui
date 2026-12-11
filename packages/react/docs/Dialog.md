@@ -4,20 +4,6 @@ A modal panel over the page, for a focused task.
 
 Wraps Radix `Dialog` and renders `<div role="dialog">` in a portal over a dimmed overlay.
 
-```ts
-import {
-	Dialog,
-	DialogBody,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@servicenow/ui-react/Dialog";
-```
-
 ## When to use
 
 - For a task that keeps the user's place: add a work note, reassign, pick a template.
@@ -78,11 +64,32 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Dialog.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/Dialog.anatomy.generated.md -->
+![Dialog anatomy: Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose](./anatomy/Dialog.svg)
+
+```text
+<Dialog>
+  <DialogTrigger />            optional
+  <DialogContent>              controlled by DialogTrigger (aria-controls)
+    <DialogHeader>             optional
+      <DialogTitle />          required · names DialogContent (aria-labelledby)
+      <DialogDescription />    describes DialogContent (aria-describedby)
+    <DialogBody />             optional
+    <DialogFooter>
+      <DialogClose />
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Dialog.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Dialog.props.generated.md -->
 ### `Dialog`
+
+Root. Renders no element. `modal` defaults to `true`.
 
 Accepts every prop of `DialogProps` (from `@radix-ui/react-dialog`).
 
@@ -96,6 +103,8 @@ Accepts every prop of `DialogProps` (from `@radix-ui/react-dialog`).
 
 ### `DialogTrigger`
 
+Renders `<button>`. Optional. Opens the dialog. Leave it out when you control `open`. Use `asChild` to keep your own button.
+
 Accepts every prop of `DialogTriggerProps` (from `@radix-ui/react-dialog`).
 
 | Prop | Type | Required | Default | Description |
@@ -106,6 +115,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DialogClose`
 
+Renders `<button>`. Closes the dialog. Wrap your button with `asChild`.
+
 Accepts every prop of `DialogCloseProps` (from `@radix-ui/react-dialog`).
 
 | Prop | Type | Required | Default | Description |
@@ -115,6 +126,8 @@ Accepts every prop of `DialogCloseProps` (from `@radix-ui/react-dialog`).
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DialogContent`
+
+Renders `<div role="dialog">` with the class `ds-dialog-content`. The panel. Portals to `<body>`. `size` sets the width; `placement="end"` docks it as a full-height side sheet. Controlled by `DialogTrigger` (`aria-controls`).
 
 Also accepts every prop of the Radix `Dialog.Content` primitive (from `@radix-ui/react-dialog`).
 
@@ -136,6 +149,8 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DialogTitle`
 
+Renders `<h2>` with the class `ds-dialog-title`. Required. The dialog's heading. It can also sit directly in `DialogContent`. Names `DialogContent` (`aria-labelledby`).
+
 Accepts every prop of `DialogTitleProps` (from `@radix-ui/react-dialog`).
 
 | Prop | Type | Required | Default | Description |
@@ -145,6 +160,8 @@ Accepts every prop of `DialogTitleProps` (from `@radix-ui/react-dialog`).
 Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) are also accepted and forwarded to the rendered element; they're not listed here.
 
 ### `DialogDescription`
+
+Renders `<p>` with the class `ds-dialog-description`. Supporting line. Omit it only with `aria-describedby={undefined}` on `DialogContent`. It can also sit directly in `DialogContent`. Describes `DialogContent` (`aria-describedby`).
 
 Accepts every prop of `DialogDescriptionProps` (from `@radix-ui/react-dialog`).
 
@@ -156,13 +173,19 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DialogHeader`
 
+Renders `<div>` with the class `ds-dialog-header`. Optional. Holds the title and description in a sectioned dialog.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `DialogBody`
 
+Renders `<div>` with the class `ds-dialog-body`. Optional. The middle of a sectioned dialog. As a direct child of `DialogContent`, it is the only part that scrolls.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `DialogFooter`
+
+Renders `<div>` with the class `ds-dialog-footer`. End-aligned, wrapping row for the actions.
 
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
@@ -181,41 +204,6 @@ Notes:
 | --- | --- | --- |
 | `DialogSize` | `'sm' \| 'md' \| 'lg' \| 'xl'` | Dialog width: sm 300px, md 512px, lg 800px, xl 1140px. |
 | `DialogPlacement` | `'center' \| 'end'` | Where the dialog sits: centered, or a full-height sheet at the inline end. |
-<!-- MARKDOWN-AUTO-DOCS:END -->
-
-## Anatomy
-
-<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Dialog.anatomy.generated.md) -->
-<!-- The below content is automatically added from ./generated/Dialog.anatomy.generated.md -->
-![Dialog anatomy: Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose](./anatomy/Dialog.svg)
-
-```text
-<Dialog>                               open, defaultOpen, onOpenChange, modal
-  <DialogTrigger />                    asChild · optional
-  <DialogContent>                      size, placement, hideCloseButton · controlled by DialogTrigger (aria-controls)
-    overlay (rendered for you)         modal
-    close button (rendered for you)    hideCloseButton
-    <DialogHeader>                     optional
-      <DialogTitle />                  required · names DialogContent (aria-labelledby)
-      <DialogDescription />            describes DialogContent (aria-describedby)
-    <DialogBody />                     optional
-    <DialogFooter>
-      <DialogClose />                  asChild
-```
-
-| Part | Renders | Class | Props | Notes |
-| --- | --- | --- | --- | --- |
-| `Dialog` | nothing |  | `open`, `defaultOpen`, `onOpenChange`, `modal` | Root. Renders no element. `modal` defaults to `true`. |
-| `DialogTrigger` | `<button>` |  | `asChild` | Optional. Opens the dialog. Leave it out when you control `open`. Use `asChild` to keep your own button. |
-| `DialogContent` | `<div role="dialog">` | `ds-dialog-content` | `size`, `placement`, `hideCloseButton` | The panel. Portals to `<body>`. `size` sets the width; `placement="end"` docks it as a full-height side sheet. Controlled by `DialogTrigger` (`aria-controls`). |
-| overlay (built-in) | `<div>` | `ds-overlay` | `modal` | Dims the page behind the panel. `modal={false}` on `Dialog` drops it. |
-| close button (built-in) | `<button>` | `ds-dialog-close` | `hideCloseButton` | Corner button labelled Close. `hideCloseButton` on `DialogContent` removes it. |
-| `DialogHeader` | `<div>` | `ds-dialog-header` |  | Optional. Holds the title and description in a sectioned dialog. |
-| `DialogTitle` | `<h2>` | `ds-dialog-title` |  | Required. The dialog's heading. It can also sit directly in `DialogContent`. Names `DialogContent` (`aria-labelledby`). |
-| `DialogDescription` | `<p>` | `ds-dialog-description` |  | Supporting line. Omit it only with `aria-describedby={undefined}` on `DialogContent`. It can also sit directly in `DialogContent`. Describes `DialogContent` (`aria-describedby`). |
-| `DialogBody` | `<div>` | `ds-dialog-body` |  | Optional. The middle of a sectioned dialog. As a direct child of `DialogContent`, it is the only part that scrolls. |
-| `DialogFooter` | `<div>` | `ds-dialog-footer` |  | End-aligned, wrapping row for the actions. |
-| `DialogClose` | `<button>` |  | `asChild` | Closes the dialog. Wrap your button with `asChild`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Scrolling and sections

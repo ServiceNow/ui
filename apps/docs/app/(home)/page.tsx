@@ -37,20 +37,20 @@ function Row({
 	example: ReactNode;
 }) {
 	return (
-		<section className="nui-home-row" data-flip={flip || undefined}>
-			<div className="nui-home-row-text">
+		<section className="ds-docs-home-row" data-flip={flip || undefined}>
+			<div className="ds-docs-home-row-text">
 				<h2>
 					<Link href={href}>
 						{title}
-						<span aria-hidden="true" className="nui-home-arrow">
+						<span aria-hidden="true" className="ds-docs-home-arrow">
 							→
 						</span>
 					</Link>
 				</h2>
 				{children}
 			</div>
-			<div className="nui-home-row-example">
-				<div className="nui-home-frame">{example}</div>
+			<div className="ds-docs-home-row-example">
+				<div className="ds-docs-home-frame">{example}</div>
 			</div>
 		</section>
 	);
@@ -59,32 +59,32 @@ function Row({
 export default function HomePage() {
 	return (
 		<FrameworkProvider>
-			<div className="nui-home">
-				<section className="nui-home-hero">
-					<div className="nui-home-intro">
+			<div className="ds-docs-home">
+				<section className="ds-docs-home-hero">
+					<div className="ds-docs-home-intro">
 						<h1>UI components for ServiceNow apps</h1>
 						<p>
 							Build the client side of a now-sdk app with Horizon components,
 							from buttons and menus to forms and lists that load and save their
 							own records.
 						</p>
-						<Link href="/docs" className="nui-home-discover">
+						<Link href="/docs" className="ds-docs-home-discover">
 							Discover more
-							<span aria-hidden="true" className="nui-home-chevron">
+							<span aria-hidden="true" className="ds-docs-home-chevron">
 								›
 							</span>
 						</Link>
-						<p className="nui-home-pick">
+						<p className="ds-docs-home-pick">
 							One library, many clients. Pick yours to get started.
 						</p>
 						<FrameworkSwitch />
-						<div className="nui-home-actions">
+						<div className="ds-docs-home-actions">
 							<GetStartedLink />
 							<InstallCommand />
 						</div>
 					</div>
-					<div className="nui-home-stage">
-						<div aria-hidden="true" className="nui-home-glow">
+					<div className="ds-docs-home-stage">
+						<div aria-hidden="true" className="ds-docs-home-glow">
 							<span />
 							<span />
 							<span />

@@ -41,6 +41,11 @@ export type AnatomyPart = {
 	renderedIn?: string;
 	element?: string;
 	role?: string;
+	/**
+	 * The exported component that renders a built-in part or region, such as
+	 * `FormMessages`. The tree and the diagram show it instead of the element.
+	 */
+	component?: string;
 	className?: string;
 	/** The component doesn't forward `data-anatomy`, so the test finds it by class. */
 	matchByClass?: true;

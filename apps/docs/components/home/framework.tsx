@@ -51,7 +51,7 @@ export function FrameworkSwitch() {
 			// Clicking the active item reports "", which setFramework ignores.
 			onValueChange={setFramework}
 			aria-label="Client"
-			className="nui-home-frameworks"
+			className="ds-docs-home-frameworks"
 		>
 			{frameworks.map((f) => (
 				<ToggleGroupItem key={f.id} value={f.id} disabled={!f.available}>
@@ -71,7 +71,7 @@ export function GetStartedLink() {
 	return (
 		<Link
 			href={`/docs/${framework.id}/getting-started`}
-			className="nui-home-cta"
+			className="ds-docs-home-cta"
 		>
 			Get started
 		</Link>
