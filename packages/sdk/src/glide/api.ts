@@ -34,6 +34,7 @@ import {
 	resolveInstanceConfig,
 	resolveInstanceUrl,
 } from "./config";
+import { removeQueryTerms } from "./encoded-query";
 import { throwGlideWriteError } from "./errors";
 import { buildFilterQuery, type ListFilters } from "./filters";
 import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
@@ -1064,17 +1065,21 @@ export type RecordListVariables = {
 	/** List context category. Defaults to `list`. */
 	queryCategory?: string;
 	/**
-	 * Sort field. Appended to the query as an `ORDERBY` clause (server-side
-	 * sort), so it composes with any `ORDERBY` already in `query`.
+	 * Sort field. Sent as the query's only `ORDERBY` clause (server-side sort):
+	 * it replaces any `ORDERBY` in `query`, as a header click does in the
+	 * platform list. Without it, an `ORDERBY` in `query` is kept.
 	 */
 	orderBy?: string;
 	/** Sort direction for `orderBy`. Defaults to `asc`. */
 	orderDir?: "asc" | "desc";
 	/**
-	 * Group field. Appended to the query as a `GROUPBY{field}` clause. The
+	 * Group field. Sent as the query's only `GROUPBY{field}` clause. The
 	 * server buckets every matching row by this field and returns one group per
 	 * distinct value with its true total count (across all pages) plus a page of
 	 * the group's records. Surfaced as {@link RecordListResult.groups}.
+	 *
+	 * A `GROUPBY` in `query` is always dropped, since only `groupBy` selects the
+	 * grouped response. To group by it, read it with {@link getQueryGroupBy}.
 	 */
 	groupBy?: string;
 	/**
@@ -1121,8 +1126,9 @@ export type RecordListResult = {
  * GraphQL backend (the same one the platform Workspace list uses). Returns
  * normalized {@link ListRecord} rows plus the column metadata and total count.
  *
- * Ordering rides in the `query` arg as a sysparm `ORDERBY` clause (server-side
- * sort); `count` is the total. Same-origin, `X-UserToken`-authenticated.
+ * Ordering and grouping ride in the `query` arg as sysparm `ORDERBY` and
+ * `GROUPBY` clauses (server-side); `count` is the total. Same-origin,
+ * `X-UserToken`-authenticated.
  *
  * @internal Lower-level than {@link loadGlideList}, which wraps this — reach
  * for that instead unless bypassing the loader entirely.
@@ -1147,15 +1153,17 @@ export async function fetchRecordList(
 
 	// Server-side filter + sort + grouping: ServiceNow encodes all three in the
 	// query string — filter conditions (see `buildFilterQuery`), `GROUPBY{field}`,
-	// and `ORDERBY{field}` / `ORDERBYDESC{field}`. Append them so they compose
-	// with anything the caller already put in `query`. Filter clauses go first
-	// (they narrow the rows the group/order then act on).
+	// and `ORDERBY{field}` / `ORDERBYDESC{field}`. Ours replace the caller's.
+	// Filter clauses go first (they narrow the rows the group/order then act on).
+	const baseQuery =
+		query &&
+		removeQueryTerms(query, orderBy ? ["GROUPBY", "ORDERBY"] : ["GROUPBY"]);
 	const filterClause = filters ? buildFilterQuery(filters) : "";
 	const orderClause = orderBy
 		? `ORDERBY${orderDir === "desc" ? "DESC" : ""}${orderBy}`
 		: "";
 	const groupClause = groupBy ? `GROUPBY${groupBy}` : "";
-	const fullQuery = [query, filterClause, groupClause, orderClause]
+	const fullQuery = [baseQuery, filterClause, groupClause, orderClause]
 		.filter(Boolean)
 		.join("^");
 

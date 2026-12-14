@@ -1398,6 +1398,28 @@ describe("NowList — table mode grouping", () => {
 		);
 	});
 
+	it("starts grouped by the GROUPBY in query", () => {
+		render(<NowList table="incident" query="active=true^GROUPBYstate" />);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "state" }),
+		);
+	});
+
+	it("prefers defaultGroupBy over a GROUPBY in query", () => {
+		render(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYstate"
+				defaultGroupBy="priority"
+			/>,
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "priority" }),
+		);
+	});
+
 	it("labels a blank server group value as (empty)", () => {
 		const blank: ListGroup = {
 			value: "",

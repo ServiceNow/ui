@@ -74,6 +74,7 @@ export {
 	resolveInstanceConfig,
 	resolveInstanceUrl,
 } from "./glide/config";
+export { getQueryGroupBy } from "./glide/encoded-query";
 export {
 	type GlideWriteError,
 	type GlideWriteErrorKind,

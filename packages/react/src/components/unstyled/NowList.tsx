@@ -73,6 +73,7 @@ import {
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
 	getListFilterOperator,
+	getQueryGroupBy,
 	type InstanceOptions,
 	isListFilterActive,
 	LIST_FILTER_OPERATORS,
@@ -266,7 +267,7 @@ export type NowListCommonProps = {
 	 * display value, and groups start collapsed.
 	 *
 	 * Read on mount only. After that, each column header's menu changes the
-	 * grouping.
+	 * grouping. In table mode it falls back to the first `GROUPBY` in `query`.
 	 */
 	defaultGroupBy?: string;
 	/**
@@ -318,7 +319,11 @@ export type NowListCommonProps = {
 export type NowListTableProps = NowListCommonProps & {
 	/** Glide table name. The list fetches its own rows. */
 	table: string;
-	/** Encoded query (`sysparm_query`), e.g. `active=true`. */
+	/**
+	 * Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in it
+	 * sets the order until a header click replaces it. A `GROUPBY` in it sets
+	 * the starting group when `defaultGroupBy` is not set.
+	 */
 	query?: string;
 	/**
 	 * Initial page size (rows per fetch). The "records per page" selector
@@ -495,7 +500,7 @@ function GlideBackedList(props: NowListTableProps) {
 		defaultSort ?? null,
 	);
 	const [groupBy, setGroupBy] = React.useState<string | undefined>(
-		initialGroupBy,
+		() => initialGroupBy ?? getQueryGroupBy(query),
 	);
 	const [filters, setFilters] = React.useState<ListFilters>({});
 	const [pageSize, setPageSize] = React.useState(defaultLimit);

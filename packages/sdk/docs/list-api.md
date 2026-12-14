@@ -95,6 +95,19 @@ function fetchListFilterChoiceOptions(variables: TableChoiceOptionsVariables): P
 | `variables` | `TableChoiceOptionsVariables` | Yes | - |  |
 
 
+### `getQueryGroupBy`
+
+The field of the first `GROUPBY` term in an encoded query, the one the platform groups by.
+
+```ts
+function getQueryGroupBy(query: string \| undefined): string \| undefined;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `query` | `string \| undefined` | Yes | - |  |
+
+
 ### `getListFilterOperator`
 
 Look up an operator's definition (label / query token / unary).
@@ -175,9 +188,9 @@ Also accepts every field of `RequestOptions`.
 | `offset` | `number` | No | - | Row offset for paging. Defaults to 0. |
 | `view` | `string` | No | - | List view whose column set + ACLs apply. |
 | `queryCategory` | `string` | No | - | List context category. Defaults to `list`. |
-| `orderBy` | `string` | No | - | Sort field. Appended to the query as an `ORDERBY` clause (server-side sort), so it composes with any `ORDERBY` already in `query`. |
+| `orderBy` | `string` | No | - | Sort field. Sent as the query's only `ORDERBY` clause (server-side sort): it replaces any `ORDERBY` in `query`, as a header click does in the platform list. Without it, an `ORDERBY` in `query` is kept. |
 | `orderDir` | `'asc' \| 'desc'` | No | - | Sort direction for `orderBy`. Defaults to `asc`. |
-| `groupBy` | `string` | No | - | Group field. Appended to the query as a `GROUPBY{field}` clause. The server buckets every matching row by this field and returns one group per distinct value with its true total count (across all pages) plus a page of the group's records. Surfaced as `groups`. |
+| `groupBy` | `string` | No | - | Group field. Sent as the query's only `GROUPBY{field}` clause. The server buckets every matching row by this field and returns one group per distinct value with its true total count (across all pages) plus a page of the group's records. Surfaced as `groups`. A `GROUPBY` in `query` is always dropped, since only `groupBy` selects the grouped response. To group by it, read it with `getQueryGroupBy`. |
 | `filters` | `ListFilters` | No | - | Per-column filters, keyed by field. Encoded via `buildFilterQuery` and composed into the query (before any `GROUPBY`/`ORDERBY`), so filtering runs server-side alongside sort and grouping. Blank-value filters are ignored. |
 
 ### `RecordListResult`
