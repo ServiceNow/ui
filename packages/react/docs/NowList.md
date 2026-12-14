@@ -642,6 +642,10 @@ NowList renders no retry control in the error state.
 - **The UI can't remove a failing filter.** The error state hides the
   filter row, and NowList keeps the filter. To recover, remount the list with a
   new `key`.
+- **A filter value that contains `^GROUPBY` can fail the request.** NowList
+  escapes each `^` in a filter value, but the instance still reads `^GROUPBY`.
+  With an unknown field after it, the list shows its error state. Every other
+  value, including `^OR` and `^NQ`, matches as literal text.
 - **Data mode with inferred columns loses its filter inputs at zero rows.**
   NowList infers the columns from the first filtered row. A filter that matches
   nothing removes them. Only "Clear all filters" remains. Pass `columns` to keep the

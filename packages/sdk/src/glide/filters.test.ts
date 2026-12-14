@@ -121,6 +121,17 @@ describe("buildFilterQuery", () => {
 			buildFilterQuery({ priority: { operator: "in", value: "1,2" } }),
 		).toBe("priorityIN1,2");
 	});
+
+	it.each([
+		["contains", "a^b", "fLIKEa^^b"],
+		["contains", "zzz^ORactive=true", "fLIKEzzz^^ORactive=true"],
+		["is", "zzz^NQactive=true", "f=zzz^^NQactive=true"],
+		["contains", "zzz^ORDERBYnumber", "fLIKEzzz^^ORDERBYnumber"],
+		["contains", "zzz^GROUPBYstate", "fLIKEzzz^^GROUPBYstate"],
+		["in", "1,2^NQactive=true", "fIN1,2^^NQactive=true"],
+	] as const)("escapes the ^ in a %s value of %s", (operator, value, query) => {
+		expect(buildFilterQuery({ f: { operator, value } })).toBe(query);
+	});
 });
 
 describe("recordMatchesFilters", () => {
