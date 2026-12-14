@@ -1399,32 +1399,19 @@ describe("NowForm — table mode", () => {
 	describe("a sys_id with no readable record", () => {
 		const meta = makeFormResult().meta;
 
-		it("shows an error instead of the form when the record doesn't exist", () => {
+		it.each([
+			["doesn't exist", { isValid: false, canRead: false }],
+			["can't be read", { canRead: false }],
+		])("shows an error instead of the form when the record %s", (_, flags) => {
 			vi.mocked(useGlideForm).mockReturnValue({
-				form: makeFormResult({
-					schema: { type: "object", properties: {} },
-					meta: { ...meta, sysId: "-1", isValid: false, canRead: false },
-				}),
-				error: null,
-				reload: vi.fn().mockResolvedValue(undefined),
-			});
-			render(
-				<NowForm table="incident" sysId="00000000000000000000000000000000" />,
-			);
-			expect(screen.getByRole("alert")).toHaveTextContent("Record not found");
-			expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
-			expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
-		});
-
-		it("shows the same error when the record exists but can't be read", () => {
-			vi.mocked(useGlideForm).mockReturnValue({
-				form: makeFormResult({ meta: { ...meta, canRead: false } }),
+				form: makeFormResult({ meta: { ...meta, ...flags } }),
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
 			render(<NowForm table="incident" sysId="abc123" />);
 			expect(screen.getByRole("alert")).toHaveTextContent("Record not found");
 			expect(screen.queryByTestId("field-name")).toBeNull();
+			expect(screen.queryByRole("button")).toBeNull();
 		});
 
 		it("renders no actions in a header <NowFormActions>", () => {
@@ -1442,7 +1429,6 @@ describe("NowForm — table mode", () => {
 				</NowFormProvider>,
 			);
 			expect(screen.getByTestId("header")).toBeEmptyDOMElement();
-			expect(screen.queryByRole("button")).toBeNull();
 		});
 
 		it("still renders the create form when the layout is flagged invalid", () => {
