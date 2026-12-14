@@ -34,7 +34,7 @@ export function removeQueryTerms(query: string, prefixes: string[]): string {
  * The field of the first `GROUPBY` term in an encoded query. The platform
  * groups by that term and ignores any later one.
  *
- * @category List API
+ * @internal
  */
 export function getQueryGroupBy(query: string | undefined): string | undefined {
 	const term = splitEncodedQuery(query ?? "").find((t) =>

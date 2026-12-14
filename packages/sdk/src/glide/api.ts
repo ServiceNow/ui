@@ -1079,8 +1079,8 @@ export type RecordListVariables = {
 	 * the group's records. Surfaced as {@link RecordListResult.groups}.
 	 *
 	 * `fetchRecordList` always drops a `GROUPBY` in `query`, because only
-	 * `groupBy` selects the grouped response. To group by that field, read it
-	 * with {@link getQueryGroupBy} and pass the result as `groupBy`.
+	 * `groupBy` selects the grouped response. To group by a field, pass it as
+	 * `groupBy`.
 	 */
 	groupBy?: string;
 	/**
