@@ -819,6 +819,15 @@ function GlideBackedForm(props: NowFormTableProps) {
 	if (!form) {
 		return <NotificationMessage>Loading…</NotificationMessage>;
 	}
+	// The server answers a sys_id with no readable record with a 200 and an
+	// empty layout flagged invalid, not an error.
+	if (!isCreate && (!form.meta.isValid || !form.meta.canRead)) {
+		return (
+			<NotificationMessage level="negative">
+				Record not found
+			</NotificationMessage>
+		);
+	}
 
 	return (
 		<SchemaDrivenForm

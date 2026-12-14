@@ -1396,6 +1396,71 @@ describe("NowForm — table mode", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent(/Not found/);
 	});
 
+	describe("a sys_id with no readable record", () => {
+		const meta = makeFormResult().meta;
+
+		it("shows an error instead of the form when the record doesn't exist", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					schema: { type: "object", properties: {} },
+					meta: { ...meta, sysId: "-1", isValid: false, canRead: false },
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowForm table="incident" sysId="00000000000000000000000000000000" />,
+			);
+			expect(screen.getByRole("alert")).toHaveTextContent("Record not found");
+			expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+			expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+		});
+
+		it("shows the same error when the record exists but can't be read", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ meta: { ...meta, canRead: false } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			expect(screen.getByRole("alert")).toHaveTextContent("Record not found");
+			expect(screen.queryByTestId("field-name")).toBeNull();
+		});
+
+		it("renders no actions in a header <NowFormActions>", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ meta: { ...meta, isValid: false } }),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowFormProvider>
+					<header data-testid="header">
+						<NowFormActions />
+					</header>
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormProvider>,
+			);
+			expect(screen.getByTestId("header")).toBeEmptyDOMElement();
+			expect(screen.queryByRole("button")).toBeNull();
+		});
+
+		it("still renders the create form when the layout is flagged invalid", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					meta: { ...meta, sysId: "-1", isValid: false, canRead: false },
+				}),
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" />);
+			expect(screen.queryByRole("alert")).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Create" }),
+			).toBeInTheDocument();
+		});
+	});
+
 	it("renders the form once the form data arrives", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Loaded Name", email: "" } }),

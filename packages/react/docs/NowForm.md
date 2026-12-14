@@ -121,7 +121,7 @@ Each field the form renders has this structure.
 <!-- The below content is automatically added from ./generated/NowForm.props.generated.md -->
 ### `NowForm`
 
-Renders `<form>` with the class `ds-form`. Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a Loading or error notification replaces the `<form>` until the record loads.
+Renders `<form>` with the class `ds-form`. Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a Loading or error notification replaces the `<form>` until the record loads, and a not-found notification replaces it when the `sysId` has no record the user can read.
 
 One of `NowFormTableProps` or `NowFormSchemaProps`, documented below — the two are mutually exclusive.
 
