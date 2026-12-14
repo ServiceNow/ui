@@ -266,8 +266,9 @@ export type NowListCommonProps = {
 	 * client-side over the supplied rows. Either way the label is the field's
 	 * display value, and groups start collapsed.
 	 *
-	 * Read on mount only. After that, each column header's menu changes the
-	 * grouping. In table mode it falls back to the first `GROUPBY` in `query`.
+	 * Read on mount only. In table mode, when this prop is omitted, a `GROUPBY`
+	 * in `query` sets the starting group. After that, each column header's menu
+	 * changes the grouping.
 	 */
 	defaultGroupBy?: string;
 	/**
@@ -320,9 +321,9 @@ export type NowListTableProps = NowListCommonProps & {
 	/** Glide table name. The list fetches its own rows. */
 	table: string;
 	/**
-	 * Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in it
-	 * sets the order until a header click replaces it. A `GROUPBY` in it sets
-	 * the starting group when `defaultGroupBy` is not set.
+	 * Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the
+	 * query sets the initial order. A header click replaces it. Without
+	 * `defaultGroupBy`, a `GROUPBY` in the query sets the starting group.
 	 */
 	query?: string;
 	/**

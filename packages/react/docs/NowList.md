@@ -106,7 +106,7 @@ Props accepted in both modes.
 | `caption` | `React.ReactNode` | No | - | Accessible list title, shown above the table. |
 | `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked, or focused and activated with Enter or Space. Makes every row a tab stop. Clicks and keys on a control inside the row (a button, link or input in a custom cell), or in content a cell opens (a dialog or menu), don't trigger it. |
 | `emptyMessage` | `React.ReactNode` | No | `"No records."` | Shown when there are zero rows. |
-| `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value, and groups start collapsed. Read on mount only. After that, each column header's menu changes the grouping. In table mode it falls back to the first `GROUPBY` in `query`. |
+| `defaultGroupBy` | `string` | No | - | Group rows by a field, rendering each distinct value as a collapsible section with a header and row count. Table mode: grouping is server-side (a `GROUPBY` clause), so each group's count is the true total across all matching rows, and the footer pages through the groups (total from the layout's `groupCount`); the size selector sets how many rows show per group. Data mode: grouping is client-side over the supplied rows. Either way the label is the field's display value, and groups start collapsed. Read on mount only. In table mode, when this prop is omitted, a `GROUPBY` in `query` sets the starting group. After that, each column header's menu changes the grouping. |
 | `hideFilter` | `boolean` | No | `false` | Hide per-column filtering. By default the list shows a filter row below the header (toggleable via the "Show/Hide filters" toolbar button) where each column gets an operator (`is`, `contains`, `is empty`, …) and a value, plus a remove button once applied. Filtering is server-side in table mode (composed into the query) and client-side in data mode. Set `hideFilter` to drop the filter UI entirely; opt individual columns out with `column.filterable: false`. |
 | `keepFilterRowMounted` | `boolean` | No | - | Keep the filter row mounted while the "Hide filters" toolbar button has it hidden, so CSS can animate it closed. While hidden the row gets `data-state="closed"`, `inert` and `aria-hidden`, so it's unreachable but still rendered: your CSS must collapse it. When the leading gutter column only exists for the filter row, the table also gets `data-gutter-collapsed`. Off, the row and that gutter unmount when hidden. On by default from `@servicenow/ui-react`, whose CSS animates the row. Off by default from `@servicenow/ui-react/unstyled`, which ships no CSS. |
 | `typeRenderers` | `Record<string, (record: ListRecord, col: NowListColumn, list: NowListCellContext) => React.ReactNode>` | No | - | Map a column's `internalType` (e.g. `"boolean"`, `"glide_date_time"`) to a cell renderer, applied across every column of that type — the type- level equivalent of a column's own `render`. When both apply to the same column, the column's `render` wins (more specific). In table mode `internalType` comes from the list layout; in data mode it's whatever you set on the column yourself. |
@@ -120,7 +120,7 @@ Also accepts every prop of `NowListCommonProps`.
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. |
-| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in it sets the order until a header click replaces it. A `GROUPBY` in it sets the starting group when `defaultGroupBy` is not set. |
+| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the query sets the initial order. A header click replaces it. Without `defaultGroupBy`, a `GROUPBY` in the query sets the starting group. |
 | `defaultLimit` | `number` | No | `50` | Initial page size (rows per fetch). The "records per page" selector changes it thereafter. |
 | `fields` | `string[]` | No | - | Restrict fetched fields. Defaults to the `columns` fields, or to the user's saved "Edit columns" selection. When set, it also restricts that selection: a column the user adds outside `fields` renders empty. `record.sysId` is populated either way. |
 | `view` | `string` | No | - | List view whose layout (columns and labels) applies. Falls back to the platform default when omitted. |
@@ -271,13 +271,15 @@ that off.
 | Paging | Pager footer, `limit`/`offset` per fetch | None: every row renders |
 
 In table mode NowList builds the query as `query`, then the filter clauses, then
-`GROUPBY`, then `ORDERBY`, joined with `^`. The instance groups and sorts by the
-first `GROUPBY` and `ORDERBY`, so NowList drops the ones in `query` in favor of its
-own, as the platform list does on a header click. It drops an `ORDERBY` only once
-a sort is set, and a `GROUPBY` always, after reading it as the starting group. The
-page and the total are whatever the instance returns for that query. Server-side
-rules on the table, such as query business rules, are server behavior the library
-doesn't control.
+`GROUPBY`, then `ORDERBY`, joined with `^`. The instance uses only the first
+`GROUPBY` and the first `ORDERBY`. NowList always removes a `GROUPBY` from `query`.
+[Grouping](#grouping) describes how that field sets the starting group. Once a sort
+is set, NowList also removes any `ORDERBY` from `query`, as the platform list does
+on a header click.
+
+The page and the total are whatever the instance returns for that query.
+Server-side rules on the table, such as query business rules, are server behavior
+the library doesn't control.
 
 ### Sorting
 
@@ -291,8 +293,9 @@ NowList sorts in table mode only. A sortable header renders its label as a
 - Every sort change returns to the first page.
 
 Until the user clicks, NowList applies `defaultSort`. Without `defaultSort`, it
-follows an `ORDERBY` in `query`, else the table's configured default order, and
-marks that header as sorted. A header click replaces the `ORDERBY` in `query`.
+uses an `ORDERBY` in `query`. If `query` has none, it uses the table's configured
+default order. Either way, it marks that column's header as sorted. A header click
+replaces the `ORDERBY` in `query`.
 Set `sortable: false` to opt a column out. In table mode a column's
 `sortable` defaults to the layout's value.
 

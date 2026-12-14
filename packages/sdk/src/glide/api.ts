@@ -1065,21 +1065,22 @@ export type RecordListVariables = {
 	/** List context category. Defaults to `list`. */
 	queryCategory?: string;
 	/**
-	 * Sort field. Sent as the query's only `ORDERBY` clause (server-side sort):
-	 * it replaces any `ORDERBY` in `query`, as a header click does in the
-	 * platform list. Without it, an `ORDERBY` in `query` is kept.
+	 * Sort field for a server-side `ORDERBY` clause. It replaces any `ORDERBY`
+	 * in `query`, as a header click does in the platform list. When omitted, an
+	 * `ORDERBY` in `query` stays.
 	 */
 	orderBy?: string;
 	/** Sort direction for `orderBy`. Defaults to `asc`. */
 	orderDir?: "asc" | "desc";
 	/**
-	 * Group field. Sent as the query's only `GROUPBY{field}` clause. The
+	 * Group field for a server-side `GROUPBY{field}` clause. The
 	 * server buckets every matching row by this field and returns one group per
 	 * distinct value with its true total count (across all pages) plus a page of
 	 * the group's records. Surfaced as {@link RecordListResult.groups}.
 	 *
-	 * A `GROUPBY` in `query` is always dropped, since only `groupBy` selects the
-	 * grouped response. To group by it, read it with {@link getQueryGroupBy}.
+	 * `fetchRecordList` always drops a `GROUPBY` in `query`, because only
+	 * `groupBy` selects the grouped response. To group by that field, read it
+	 * with {@link getQueryGroupBy} and pass the result as `groupBy`.
 	 */
 	groupBy?: string;
 	/**

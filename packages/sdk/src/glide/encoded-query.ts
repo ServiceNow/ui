@@ -19,8 +19,8 @@ function splitEncodedQuery(query: string): string[] {
 
 /**
  * Remove every term of an encoded query that starts with one of `prefixes`
- * (e.g. `ORDERBY`, which also matches `ORDERBYDESC`). A `^^` is a literal
- * caret inside a value, as in the platform list's own parser.
+ * (e.g. `ORDERBY`, which also matches `ORDERBYDESC`). A `^^` is an escaped
+ * caret inside a value and stays in its term.
  *
  * @internal
  */
@@ -31,8 +31,8 @@ export function removeQueryTerms(query: string, prefixes: string[]): string {
 }
 
 /**
- * The field of the first `GROUPBY` term in an encoded query, the one the
- * platform groups by.
+ * The field of the first `GROUPBY` term in an encoded query. The platform
+ * groups by that term and ignores any later one.
  *
  * @category List API
  */
