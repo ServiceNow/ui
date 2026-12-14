@@ -330,10 +330,10 @@ NowList skips a filter with a blank value. In table mode NowList commits a
 typed value 300 ms after the last keystroke, or at once on Enter or blur. Each
 filter change returns to the first page.
 
-NowList doesn't escape the typed value in the encoded query. A `^` in the value
-starts a new clause: `a^ORactive=false` adds an OR condition. How the instance
-matches the value against a choice field is server behavior the library doesn't
-control.
+NowList sends the typed value as literal text. Each `^` goes out as `^^`, so
+`a^ORactive=false` matches only that text. A value that contains `^GROUPBY` is
+the one exception; see [Caveats](#caveats). How the instance matches the value
+against a choice field is server behavior the library doesn't control.
 
 In data mode NowList filters on every keystroke. Text operators compare
 case-insensitively against both `value` and `displayValue`. `is empty` and
