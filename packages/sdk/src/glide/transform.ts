@@ -114,8 +114,10 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 			return { ...base, type: "string", format: "date" };
 		case "glide_date_time":
 		case "datetime":
-		case "glide_time":
 			return { ...base, type: "string", format: "date-time" };
+		case "glide_time":
+			// A bare time of day (`01:30:00`), not a date-time.
+			return { ...base, type: "string", format: "time" };
 		case "url":
 			return {
 				...base,

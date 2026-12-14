@@ -1,5 +1,6 @@
 import type { WidgetContext } from "@servicenow/ui-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { numberWidget } from "./Number";
 
@@ -112,6 +113,94 @@ describe("numberWidget", () => {
 				target: { value: "" },
 			});
 			expect(setValue).toHaveBeenCalledWith(undefined);
+		});
+	});
+
+	describe("typing a decimal", () => {
+		// The widget is controlled by the stored number, which has no trailing zero.
+		function Harness({ initial }: { initial?: number }) {
+			const [value, setValue] = useState<unknown>(initial);
+			return (
+				<>
+					{numberWidget(makeCtx({ value, setValue: (v) => setValue(v) }))}
+					<output data-testid="stored">{String(value)}</output>
+				</>
+			);
+		}
+		const type = (text: string) =>
+			fireEvent.change(screen.getByRole("spinbutton"), {
+				target: { value: text },
+			});
+
+		it("keeps a trailing zero after the decimal point", () => {
+			render(<Harness />);
+			type("1");
+			type("1.0");
+			expect(screen.getByRole("spinbutton")).toHaveValue(1);
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"1.0",
+			);
+			type("1.05");
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"1.05",
+			);
+			expect(screen.getByTestId("stored")).toHaveTextContent("1.05");
+		});
+
+		it("keeps zeros in 0.007", () => {
+			render(<Harness />);
+			for (const t of ["0", "0.0", "0.00", "0.007"]) type(t);
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"0.007",
+			);
+			expect(screen.getByTestId("stored")).toHaveTextContent("0.007");
+		});
+
+		it("lets a value set from outside replace the typed text for good", () => {
+			function Outside() {
+				const [value, setValue] = useState<unknown>(undefined);
+				return (
+					<>
+						{numberWidget(makeCtx({ value, setValue: (v) => setValue(v) }))}
+						<button type="button" onClick={() => setValue(42)}>
+							Set 42
+						</button>
+						<button type="button" onClick={() => setValue(1)}>
+							Set 1
+						</button>
+					</>
+				);
+			}
+			render(<Outside />);
+			const input = screen.getByRole("spinbutton") as HTMLInputElement;
+			type("1.0");
+			expect(input.value).toBe("1.0");
+			fireEvent.click(screen.getByRole("button", { name: "Set 42" }));
+			expect(input.value).toBe("42");
+			fireEvent.click(screen.getByRole("button", { name: "Set 1" }));
+			expect(input.value).toBe("1");
+		});
+
+		it("stores NaN when the browser can't read the text as a number", () => {
+			render(<Harness initial={5} />);
+			const input = screen.getByRole("spinbutton") as HTMLInputElement;
+			// jsdom doesn't compute badInput, so stub it.
+			Object.defineProperty(input, "validity", {
+				configurable: true,
+				get: () => ({ badInput: true }),
+			});
+			fireEvent.change(input, { target: { value: "" } });
+			expect(screen.getByTestId("stored")).toHaveTextContent("NaN");
+			expect(input.value).toBe("");
+		});
+
+		it("clears the field and stores undefined", () => {
+			render(<Harness initial={5} />);
+			type("");
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"",
+			);
+			expect(screen.getByTestId("stored")).toHaveTextContent("undefined");
 		});
 	});
 

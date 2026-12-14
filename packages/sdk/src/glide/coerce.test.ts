@@ -93,6 +93,24 @@ describe("recordValuesToData — type coercion", () => {
 		).toBe("2026-01-15T09:30:00");
 	});
 
+	it("keeps a glide_time as a bare time of day", () => {
+		expect(
+			recordValuesToData(
+				[rv("start_time1", "01:30:00")],
+				[makeEl("start_time1", "glide_time")],
+			).start_time1,
+		).toBe("01:30:00");
+	});
+
+	it("drops the date from a glide_time that arrives with one", () => {
+		expect(
+			recordValuesToData(
+				[rv("start_time1", "1970-01-01 01:30:00")],
+				[makeEl("start_time1", "glide_time")],
+			).start_time1,
+		).toBe("01:30:00");
+	});
+
 	it("omits fields with empty string value", () => {
 		const result = recordValuesToData(
 			[rv("title", "")],

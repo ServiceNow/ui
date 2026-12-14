@@ -6,6 +6,7 @@
  * but widgets expect proper JS types:
  *   - boolean widget wants `true`/`false`
  *   - number widget wants a finite number
+ *   - time widget wants "HH:mm:ss" (a date prefix is dropped)
  *   - datetime widget wants "YYYY-MM-DDTHH:mm:ss" (with the `T`, not a space)
  *
  * Choice and reference values stay as strings — they match `oneOf.const`
@@ -55,6 +56,9 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 		case "datetime":
 			// "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
 			return String(rawValue).replace(" ", "T");
+		case "glide_time":
+			// Drop a stray date prefix (`1970-01-01 01:30:00`).
+			return String(rawValue).replace(/^\d{4}-\d{2}-\d{2}[T ]/, "");
 		default:
 			return String(rawValue);
 	}

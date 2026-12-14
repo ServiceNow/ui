@@ -211,6 +211,116 @@ describe("single-record writes — a business rule abort", () => {
 	});
 });
 
+describe("write format options", () => {
+	it("sends no query params unless inputDisplayValue is set", async () => {
+		const { client, calls } = okClient({ result: {} });
+		await updateRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { x: 1 },
+			instance: { httpClient: client },
+		});
+		await insertRecord({
+			table: "incident",
+			payload: { x: 1 },
+			instance: { httpClient: client },
+		});
+		for (const call of calls) expect(call.opts).not.toHaveProperty("params");
+	});
+
+	it("asks the server to read and echo display values", async () => {
+		const { client, calls } = okClient({ result: { sys_id: "new1" } });
+		const instance = { httpClient: client };
+		await updateRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: {},
+			inputDisplayValue: true,
+			instance,
+		});
+		await insertRecord({
+			table: "incident",
+			payload: {},
+			inputDisplayValue: true,
+			instance,
+		});
+		for (const call of calls)
+			expect(call.opts).toMatchObject({
+				params: {
+					sysparm_input_display_value: "true",
+					sysparm_display_value: "all",
+				},
+			});
+	});
+
+	it("returns the inserted sys_id as a string when display values are echoed", async () => {
+		const { client } = okClient({
+			result: { sys_id: { value: "new1", display_value: "new1" } },
+		});
+		const { record } = await insertRecord({
+			table: "incident",
+			payload: {},
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(record.sys_id).toBe("new1");
+	});
+
+	it("passes the option through saveRecord", async () => {
+		const { client, calls } = okClient({ result: {} });
+		await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { x: 1 },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(calls[0].opts).toMatchObject({
+			params: { sysparm_input_display_value: "true" },
+		});
+	});
+
+	it("matches a date-time against the echoed display_value", async () => {
+		const { client } = okClient({
+			result: {
+				resolved_at: {
+					value: "2025-10-15 12:17:27",
+					display_value: "2025-10-15 05:17:27",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { resolved_at: "2025-10-15 05:17:27" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("still reports a value a rule replaced", async () => {
+		const { client } = okClient({
+			result: {
+				resolved_at: {
+					value: "2025-10-16 12:00:00",
+					display_value: "2025-10-16 05:00:00",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { resolved_at: "2025-10-15 05:17:27" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0]?.field).toBe("resolved_at");
+	});
+});
+
 describe("saveRecord", () => {
 	it("inserts when the sys_id is a new-record sentinel", async () => {
 		for (const sysId of ["", "-1"]) {

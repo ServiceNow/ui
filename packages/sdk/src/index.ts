@@ -62,6 +62,7 @@ export {
 	serializeFormFields,
 	type UpdateRecordOptions,
 	updateRecord,
+	type WriteFormatOptions,
 	type WriteRecordResult,
 } from "./glide/api";
 export {

@@ -171,11 +171,11 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 		).toMatchObject({ type: "string", format: "date-time" });
 	});
 
-	it("maps glide_time as type: string, format: date-time", () => {
+	it("maps glide_time as type: string, format: time", () => {
 		expect(
 			formLayoutToJsonSchema(layoutWithInternalType("glide_time")).properties
 				?.field,
-		).toMatchObject({ type: "string", format: "date-time" });
+		).toMatchObject({ type: "string", format: "time" });
 	});
 
 	it("maps url as type: string, format: uri with maxLength", () => {

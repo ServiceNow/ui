@@ -6,6 +6,7 @@ import { resolveWidget } from "./index";
 import { referenceWidget } from "./Reference";
 import { stringWidget } from "./String";
 import { textareaWidget } from "./Textarea";
+import { timeWidget } from "./Time";
 
 describe("resolveWidget", () => {
 	it("maps each schema to its built-in widget", () => {
@@ -14,6 +15,7 @@ describe("resolveWidget", () => {
 		expect(resolveWidget({ type: "string", format: "email" })).toBe(
 			emailWidget,
 		);
+		expect(resolveWidget({ type: "string", format: "time" })).toBe(timeWidget);
 		expect(resolveWidget({ type: "string" }, { "ui:widget": "textarea" })).toBe(
 			textareaWidget,
 		);
