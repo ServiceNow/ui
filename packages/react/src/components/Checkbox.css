@@ -24,7 +24,7 @@
 	box-sizing: border-box;
 	width: 20px;
 	height: 20px;
-	border: 1px solid var(--ds-border-default);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: 6px; /* Horizon checkbox-sm: 1/2 of --radius-selector */
 	background: var(--ds-bg-subtle);
 	display: inline-flex;

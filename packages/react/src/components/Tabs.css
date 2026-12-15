@@ -11,14 +11,14 @@
 
 .ds-tabs-list {
 	display: inline-flex;
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 	gap: var(--ds-space-1);
 }
 
 .ds-tabs[data-orientation="vertical"] .ds-tabs-list {
 	flex-direction: column;
 	border-bottom: 0;
-	border-right: 1px solid var(--ds-border-subtle);
+	border-right: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 .ds-tabs-trigger {

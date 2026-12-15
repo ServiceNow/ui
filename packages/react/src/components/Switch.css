@@ -26,7 +26,7 @@
 	border-radius: var(--ds-radius-full);
 	/* Strong border + white thumb so "off" reads as an active control, not a
 	   disabled one (disabled is the same, dimmed). */
-	border: 1px solid var(--ds-border-strong);
+	border: var(--ds-border-width) solid var(--ds-border-strong);
 	background: var(--ds-bg-subtle);
 	transition:
 		background-color var(--ds-duration-fast) var(--ds-easing-standard),
@@ -56,7 +56,7 @@
 	background: #ffffff;
 	border-radius: 50%;
 	box-shadow:
-		0 0 0 1px var(--ds-border-strong),
+		0 0 0 var(--ds-border-width) var(--ds-border-strong),
 		var(--ds-shadow-sm);
 	transform: translateX(3px);
 	transition:
