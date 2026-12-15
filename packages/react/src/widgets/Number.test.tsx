@@ -204,6 +204,22 @@ describe("numberWidget", () => {
 			expect(input.value).toBe("");
 		});
 
+		it("flags `-` typed into an empty field, then clears the flag when erased", () => {
+			render(<Harness />);
+			const input = screen.getByRole("spinbutton") as HTMLInputElement;
+			let badInput = true;
+			Object.defineProperty(input, "validity", {
+				configurable: true,
+				get: () => ({ badInput }),
+			});
+			// The value stays "", so only an input event reports it.
+			fireEvent.input(input, { target: { value: "" } });
+			expect(screen.getByTestId("stored")).toHaveTextContent("NaN");
+			badInput = false;
+			fireEvent.input(input, { target: { value: "" } });
+			expect(screen.getByTestId("stored")).toHaveTextContent("undefined");
+		});
+
 		it("clears the field and stores undefined", () => {
 			render(<Harness initial={5} />);
 			type("");

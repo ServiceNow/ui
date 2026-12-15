@@ -5,7 +5,7 @@ import {
 	type WidgetContext,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
-import { useState } from "react";
+import { type SyntheticEvent, useState } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
@@ -30,6 +30,23 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	const displayValue =
 		draft && Object.is(draft.value, v) ? draft.text : empty ? "" : String(v);
 
+	const onEdit = (e: SyntheticEvent<HTMLInputElement>) => {
+		const input = e.currentTarget;
+		const raw = input.value;
+		let next: number | undefined;
+		if (raw === "") {
+			// NaN for unreadable text, so validation flags it.
+			next = input.validity?.badInput ? Number.NaN : undefined;
+		} else {
+			// Integers too, so validation rejects `1.5` instead of saving 1.
+			const n = Number(raw);
+			next = Number.isFinite(n) ? n : undefined;
+		}
+		if (draft?.text === raw && Object.is(draft.value, next)) return;
+		setDraft({ text: raw, value: next });
+		ctx.setValue(next);
+	};
+
 	return (
 		<FieldWrapper ctx={ctx}>
 			<Input
@@ -39,20 +56,9 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 				step={step}
 				min={typeof s.minimum === "number" ? s.minimum : undefined}
 				max={typeof s.maximum === "number" ? s.maximum : undefined}
-				onChange={(e) => {
-					const raw = e.target.value;
-					let next: number | undefined;
-					if (raw === "") {
-						// NaN for unreadable text, so validation flags it.
-						next = e.target.validity?.badInput ? Number.NaN : undefined;
-					} else {
-						// Integers too, so validation rejects `1.5` instead of saving 1.
-						const n = Number(raw);
-						next = Number.isFinite(n) ? n : undefined;
-					}
-					setDraft({ text: raw, value: next });
-					ctx.setValue(next);
-				}}
+				// onInput too: typing `-` leaves the value "", so onChange doesn't fire.
+				onInput={onEdit}
+				onChange={onEdit}
 				required={ctx.required || undefined}
 				readOnly={isReadOnly(ctx) || undefined}
 				disabled={isDisabled(ctx) || undefined}

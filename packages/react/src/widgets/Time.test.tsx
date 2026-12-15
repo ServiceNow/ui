@@ -47,6 +47,15 @@ describe("timeWidget", () => {
 		expect(setValue).toHaveBeenCalledWith("02:15:30");
 	});
 
+	it("keeps the stored offset when the time is edited", () => {
+		const setValue = vi.fn();
+		const { container } = render(
+			timeWidget(makeCtx({ setValue, value: "09:00:00+05:30" })),
+		);
+		fireEvent.change(getInput(container), { target: { value: "09:15:00" } });
+		expect(setValue).toHaveBeenCalledWith("09:15:00+05:30");
+	});
+
 	it("calls setValue(undefined) when cleared", () => {
 		const setValue = vi.fn();
 		const { container } = render(

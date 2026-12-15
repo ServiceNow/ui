@@ -6,7 +6,8 @@ import type { ReactWidget } from "../widget-types";
 export const timeWidget: ReactWidget = (ctx) => {
 	// A time input can't show an RFC 3339 offset ("09:00:00Z").
 	const raw = typeof ctx.value === "string" ? ctx.value : "";
-	const display = raw.replace(/(Z|[+-]\d{2}:\d{2})$/i, "");
+	const offset = /(Z|[+-]\d{2}:\d{2})$/i.exec(raw)?.[0] ?? "";
+	const display = raw.slice(0, raw.length - offset.length);
 
 	return (
 		<FieldWrapper ctx={ctx}>
@@ -15,7 +16,9 @@ export const timeWidget: ReactWidget = (ctx) => {
 				name={ctx.name}
 				value={display}
 				step={1}
-				onChange={(e) => ctx.setValue(e.target.value || undefined)}
+				onChange={(e) =>
+					ctx.setValue(e.target.value ? e.target.value + offset : undefined)
+				}
 				required={ctx.required || undefined}
 				readOnly={isReadOnly(ctx) || undefined}
 				disabled={isDisabled(ctx) || undefined}
