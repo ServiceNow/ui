@@ -78,6 +78,9 @@ describe("validateFieldValue — constraints", () => {
 		expect(validateFieldValue(f, "09:00:00.250")).toEqual([]);
 		expect(validateFieldValue(f, "09:00:00+05:30")).toEqual([]);
 		expect(validateFieldValue(f, "1:30")).toEqual(["Enter a valid time"]);
+		expect(validateFieldValue(f, "23:59:59")).toEqual([]);
+		for (const bad of ["24:00", "25:61:99", "09:60", "09:00:60", "09:00+99:99"])
+			expect(validateFieldValue(f, bad)).toEqual(["Enter a valid time"]);
 		expect(validateFieldValue(f, "2025-10-20T09:00")).toEqual([
 			"Enter a valid time",
 		]);

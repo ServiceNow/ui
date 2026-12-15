@@ -90,6 +90,16 @@ describe("numberWidget", () => {
 			expect(setValue).toHaveBeenCalledWith(42);
 		});
 
+		it("keeps an integer field's fraction, so validation can reject it", () => {
+			const setValue = vi.fn();
+			render(numberWidget(makeCtx({ setValue, schema: { type: "integer" } })));
+			const input = screen.getByRole("spinbutton");
+			fireEvent.change(input, { target: { value: "1.5" } });
+			expect(setValue).toHaveBeenLastCalledWith(1.5);
+			fireEvent.change(input, { target: { value: "1e3" } });
+			expect(setValue).toHaveBeenLastCalledWith(1000);
+		});
+
 		it("calls setValue with parsed float for number type", () => {
 			const setValue = vi.fn();
 			render(numberWidget(makeCtx({ setValue, schema: { type: "number" } })));

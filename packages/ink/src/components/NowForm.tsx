@@ -238,6 +238,24 @@ export function NowForm(props: NowFormProps) {
 
 /* ─── table mode wrapper ─── */
 
+/** The server ignores `HH:mm`, so add seconds to time fields. */
+function withTimeSeconds(
+	data: Record<string, unknown>,
+	schema: JSONSchema7,
+): Record<string, unknown> {
+	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
+	const out = { ...data };
+	for (const [name, value] of Object.entries(data)) {
+		if (
+			properties[name]?.format === "time" &&
+			typeof value === "string" &&
+			/^\d{2}:\d{2}$/.test(value)
+		)
+			out[name] = `${value}:00`;
+	}
+	return out;
+}
+
 function GlideBackedForm(props: TableModeProps) {
 	const {
 		table,
@@ -263,10 +281,10 @@ function GlideBackedForm(props: TableModeProps) {
 	// onSubmit owns its own refresh, so we don't reload after it.
 	const saveAndRefresh = useCallback(
 		async (next: Record<string, unknown>) => {
-			await submit(next);
+			await submit(form ? withTimeSeconds(next, form.schema) : next);
 			await reload();
 		},
-		[submit, reload],
+		[submit, reload, form],
 	);
 
 	if (error) {

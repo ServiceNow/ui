@@ -319,6 +319,39 @@ describe("write format options", () => {
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0]?.field).toBe("resolved_at");
 	});
+
+	it("reports a date-time whose raw UTC value matches but display value doesn't", async () => {
+		const { client } = okClient({
+			result: {
+				resolved_at: {
+					value: "2025-10-15 05:17:27",
+					display_value: "2025-10-14 22:17:27",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { resolved_at: "2025-10-15 05:17:27" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("partial");
+	});
+
+	it("still compares references by sys_id", async () => {
+		const { client } = okClient({
+			result: { caller_id: { value: "u1", display_value: "Abel Tuter" } },
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { caller_id: "u1" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
 });
 
 describe("saveRecord", () => {

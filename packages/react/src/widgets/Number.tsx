@@ -47,10 +47,8 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 						// NaN for unreadable text, so validation flags it.
 						next = e.target.validity?.badInput ? Number.NaN : undefined;
 					} else {
-						const n =
-							s.type === "integer"
-								? Number.parseInt(raw, 10)
-								: Number.parseFloat(raw);
+						// Integers too, so validation rejects `1.5` instead of saving 1.
+						const n = Number(raw);
 						next = Number.isFinite(n) ? n : undefined;
 					}
 					setDraft({ text: raw, value: next });

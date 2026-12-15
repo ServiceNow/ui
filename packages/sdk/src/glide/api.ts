@@ -777,18 +777,26 @@ export function canonicalDateTime(text: string): string | undefined {
  * was sent, and date-times compare textually (`2026-08-18T11:00` matches
  * `2026-08-18 11:00:00`).
  */
-function sameValue(submitted: unknown, stored: unknown): boolean {
+function sameValue(
+	submitted: unknown,
+	stored: unknown,
+	userZone = false,
+): boolean {
 	const sent = scalarOf(submitted);
-	const kept = scalarOf(stored);
-	if (sent === kept) return true;
-	// With `inputDisplayValue`, compare against the user-zone display value.
+	// A user-zone date-time matches only the user-zone display value, never UTC.
 	if (
+		userZone &&
+		DATE_TIME_TEXT.exec(sent)?.[2] &&
 		typeof stored === "object" &&
 		stored !== null &&
-		"display_value" in stored &&
-		sameValue(submitted, (stored as { display_value?: unknown }).display_value)
+		"display_value" in stored
 	)
-		return true;
+		return sameValue(
+			submitted,
+			(stored as { display_value?: unknown }).display_value,
+		);
+	const kept = scalarOf(stored);
+	if (sent === kept) return true;
 	if (
 		NUMERIC_TEXT.test(sent) &&
 		NUMERIC_TEXT.test(kept) &&
@@ -827,7 +835,7 @@ function reconcileSubmitted(
 		if (baseline && field in baseline && sameValue(submitted, baseline[field]))
 			continue;
 		const value = stored[field];
-		if (sameValue(submitted, value)) continue;
+		if (sameValue(submitted, value, options.inputDisplayValue)) continue;
 		const storedText = scalarOf(value);
 		serverValues[field] = storedText;
 		fieldErrors.push({
