@@ -1,3 +1,4 @@
+import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import {
 	CheckIcon,
 	Cross2Icon,
@@ -21,7 +22,9 @@ import type { InputSize } from "./Input";
  * Built from the design-system primitives: `ds-input` for the field, and a
  * popover surface + rows that mirror the Select component (so the two pickers
  * look identical), rather than Radix Popover, whose focus-trapping fights the
- * combobox model (focus must stay in the input while the list is open).
+ * combobox model (focus must stay in the input while the list is open). The
+ * panel is a Radix `DismissableLayer`, so inside a modal `Dialog` it stays
+ * clickable and Escape closes only the list, not the dialog.
  */
 
 export interface TypeaheadOption {
@@ -241,23 +244,6 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		};
 	}, [open, measure]);
 
-	// Close on outside pointer interaction (the panel lives in a portal, so
-	// check it explicitly alongside the field root).
-	React.useEffect(() => {
-		if (!open) return;
-		const onPointerDown = (e: PointerEvent) => {
-			const target = e.target as Node;
-			if (
-				rootRef.current?.contains(target) ||
-				panelRef.current?.contains(target)
-			)
-				return;
-			setOpen(false);
-		};
-		document.addEventListener("pointerdown", onPointerDown);
-		return () => document.removeEventListener("pointerdown", onPointerDown);
-	}, [open]);
-
 	// Lock background scroll while open, matching Radix Select. Compensate for
 	// the removed scrollbar so the page doesn't shift. `scrollingElement`
 	// works in both standards and quirks mode.
@@ -451,9 +437,20 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 			{open &&
 				typeof document !== "undefined" &&
 				createPortal(
-					<div
+					<DismissableLayer
 						ref={panelRef}
 						className={cx("ds-select-content", "ds-typeahead__panel")}
+						// Joins Radix's layer stack: Escape and outside clicks dismiss
+						// only this, the topmost layer, and the layer gets
+						// `pointer-events: auto` when a modal Dialog disables them on
+						// <body>. The field root (input, clear button) isn't outside.
+						onDismiss={() => setOpen(false)}
+						onPointerDownOutside={(e) => {
+							if (rootRef.current?.contains(e.target as Node))
+								e.preventDefault();
+						}}
+						// Focus stays in the input while the list is open.
+						onFocusOutside={(e) => e.preventDefault()}
 						style={
 							anchor
 								? {
@@ -477,7 +474,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 						>
 							{panelBody}
 						</div>
-					</div>,
+					</DismissableLayer>,
 					document.body,
 				)}
 		</div>

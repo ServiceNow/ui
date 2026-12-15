@@ -37,8 +37,7 @@ export type NowInstanceProviderProps = {
 	 * provider's configuration. An inline object and inline auth closures are
 	 * safe: consumers refetch only when `baseUrl` or `withCredentials` changes
 	 * value, `httpClient` changes identity, or an auth hook is added or
-	 * removed. Set `baseUrl` (`""` for same origin); without it every request
-	 * throws a `TypeError`.
+	 * removed. Leave out `baseUrl` (or pass `""`) for same origin.
 	 */
 	instance: InstanceOptions;
 	children: ReactNode;

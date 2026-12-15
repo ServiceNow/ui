@@ -102,12 +102,12 @@
 }
 
 /* With a shared <NavigationMenuViewport />, Radix portals Content inside
- * it instead of rendering it under the Item — fill the (already
- * positioned) viewport exactly rather than re-offsetting below it. */
+ * it instead of rendering it under the Item. Radix sizes the viewport from
+ * this width, so it can't be 100% of the viewport. */
 .ds-nav-viewport .ds-nav-content {
 	position: absolute;
 	top: 0;
 	left: 0;
 	margin-top: 0;
-	width: 100%;
+	width: min-content;
 }
