@@ -1590,6 +1590,7 @@ describe("NowForm — table mode", () => {
 		const submit = vi.fn().mockResolvedValue(submitResult());
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});

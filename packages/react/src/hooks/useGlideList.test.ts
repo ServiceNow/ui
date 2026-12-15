@@ -184,6 +184,34 @@ describe("useGlideList", () => {
 				expect.objectContaining({ table: "incident", limit: 25 }),
 			);
 		});
+
+		it("keeps the same function across option changes", async () => {
+			const { result, rerender } = renderHook(
+				({ offset }) => useGlideList("incident", { offset }),
+				{ initialProps: { offset: 0 } },
+			);
+			const first = result.current.reload;
+			rerender({ offset: 20 });
+			expect(result.current.reload).toBe(first);
+		});
+
+		it("fetches the current page when called from an earlier render", async () => {
+			const { result, rerender } = renderHook(
+				({ offset }) => useGlideList("incident", { offset }),
+				{ initialProps: { offset: 0 } },
+			);
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			// e.g. a delete started on page 1 that settles after the user paged.
+			const staleReload = result.current.reload;
+			rerender({ offset: 20 });
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			await act(async () => {
+				await staleReload();
+			});
+			expect(vi.mocked(loadGlideList)).toHaveBeenLastCalledWith(
+				expect.objectContaining({ offset: 20 }),
+			);
+		});
 	});
 
 	describe("cancellation", () => {

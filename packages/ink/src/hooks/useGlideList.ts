@@ -87,8 +87,13 @@ export function useGlideList(
 	// Compare options by value so callers can pass an inline object literal
 	// without triggering a fetch on every render.
 	const optionsKey = JSON.stringify(options);
+	// The inputs of the latest committed render. `reload` reads them here, so
+	// it stays one stable function: a call from a stale closure (e.g. a delete
+	// that settles after the user paged) fetches the current page, not the old one.
+	const inputs = useRef({ table, optionsKey, instance });
 
 	const reload = useCallback(async () => {
+		const { table, optionsKey, instance } = inputs.current;
 		const id = ++requestId.current;
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
@@ -113,14 +118,15 @@ export function useGlideList(
 		} finally {
 			if (id === requestId.current) setLoading(false);
 		}
-	}, [table, optionsKey, instance]);
+	}, []);
 
 	useEffect(() => {
+		inputs.current = { table, optionsKey, instance };
 		void reload();
 		return () => {
 			requestId.current++;
 		};
-	}, [reload]);
+	}, [table, optionsKey, instance, reload]);
 
 	return {
 		records,

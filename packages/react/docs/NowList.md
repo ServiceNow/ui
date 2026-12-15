@@ -166,7 +166,7 @@ Passed to a column's `render` and to `typeRenderers`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `reload` | `() => void` | Yes | - | Re-fetch the list, keeping its page, sort and filters — e.g. after a row's delete button removes the record. Table mode only; a no-op in data mode, where you update `records` yourself. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the list, keeping its page, sort and filters — e.g. after a row's delete button removes the record. Table mode only; a no-op in data mode, where you update `records` yourself. Resolves when the fetch settles; never rejects. |
 
 ### `NowListColumn`
 
