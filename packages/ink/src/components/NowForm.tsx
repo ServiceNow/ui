@@ -57,25 +57,23 @@ import { NowField, type NowFieldProps } from "./NowField";
  * ```tsx
  * onSubmit={async ({ data }) => { await validate(data) }}            // chain
  * onSubmit={({ preventDefault }) => preventDefault()}                // stop
- * onSubmit={({ data, preventDefault }) => {
- *     preventDefault(); myApi.save(data)                              // replace
- * }}
  * ```
  *
  * - Throwing from the handler prevents the default; the error becomes
  *   `submitError` on the form.
+ * - `preventDefault()` blocks the submit: no default save, no "Saved", and
+ *   the form keeps its unsaved changes.
  * - `preventDefault()` is idempotent.
- * - In schema mode (BYO) there's no default save; `preventDefault` is
- *   a no-op.
- * - To transform `data` before saving, call `preventDefault()` and use
- *   `useGlideSubmit`'s `submit` with the transformed object.
+ * - To save the record yourself (for example, to transform `data` first),
+ *   use a form in schema mode and call `useGlideSubmit`'s `submit` from
+ *   `onSubmit`.
  */
 export type NowFormSubmitEvent = {
 	/** Current form values at the moment the user pressed Save / Ctrl+S. */
 	data: Record<string, unknown>;
 	/**
-	 * Skip the auto-wired default save (Glide save + reload in table
-	 * mode). No-op in schema mode (BYO — no default).
+	 * Block the submit, for example because your own validation failed. The
+	 * default save is skipped and the form keeps its unsaved changes.
 	 */
 	preventDefault: () => void;
 };
@@ -475,7 +473,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 					},
 				});
 			}
-			if (!defaultPrevented && defaultSave) {
+			// Blocked by the consumer: nothing was saved, so stay dirty.
+			if (defaultPrevented) return;
+			if (defaultSave) {
 				await defaultSave(currentData);
 			}
 			setSaved(true);
