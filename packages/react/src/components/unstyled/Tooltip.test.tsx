@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import React from "react";
 import { describe, expect, it } from "vitest";
 import {
@@ -93,5 +93,17 @@ describe("TooltipContent", () => {
 			expect(ref.current).toBeInstanceOf(HTMLDivElement);
 			expect(ref.current).toBe(getContent());
 		});
+	});
+});
+
+describe("Tooltip without a TooltipProvider", () => {
+	it("renders instead of throwing", () => {
+		render(
+			<Tooltip open>
+				<TooltipTrigger>Hover me</TooltipTrigger>
+				<TooltipContent>No provider</TooltipContent>
+			</Tooltip>,
+		);
+		expect(screen.getByRole("tooltip")).toHaveTextContent("No provider");
 	});
 });
