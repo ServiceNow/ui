@@ -65,10 +65,10 @@ Lux and this library solve different parts of the build for different teams.
 This library also works outside the instance. A standalone React app can pass an
 instance URL and auth headers, and one page can show data from two instances.
 
-## Preview status
+## Current scope
 
-This is a 0.x preview. Forms and lists cover the core cases. Related lists, UI
-policies, and the activity stream are not included yet.
+Forms and lists cover the core cases. Related lists, UI policies, and the activity
+stream are not included yet.
 
 ## Getting started
 
