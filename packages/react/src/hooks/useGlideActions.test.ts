@@ -200,6 +200,23 @@ describe("useGlideActions", () => {
 		expect(result.current.actions).toBe(current);
 	});
 
+	it("ignores a reload captured before the hook was disabled", async () => {
+		const { result, rerender } = renderHook(
+			({ enabled }) => useGlideActions("incident", "abc123", { enabled }),
+			{ initialProps: { enabled: true } },
+		);
+		await waitFor(() => expect(result.current.actions).toBe(RESULT));
+		const reloadWhileEnabled = result.current.reload;
+		rerender({ enabled: false });
+		expect(result.current.actions).toBeNull();
+		vi.mocked(fetchFormActions).mockClear();
+		await act(async () => {
+			await reloadWhileEnabled();
+		});
+		expect(vi.mocked(fetchFormActions)).not.toHaveBeenCalled();
+		expect(result.current.actions).toBeNull();
+	});
+
 	it("reload() clears actions instead of fetching when disabled", async () => {
 		const { result } = renderHook(() =>
 			useGlideActions("incident", "abc123", { enabled: false }),

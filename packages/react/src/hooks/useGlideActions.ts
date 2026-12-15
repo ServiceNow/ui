@@ -68,8 +68,8 @@ export function useGlideActions(
 	const activeRequest = useRef<object | null>(null);
 
 	const request = useMemo(
-		() => ({ table, sysId, view, query, encodedRecord, instance }),
-		[table, sysId, view, query, encodedRecord, instance],
+		() => ({ table, sysId, view, query, encodedRecord, enabled, instance }),
+		[table, sysId, view, query, encodedRecord, enabled, instance],
 	);
 
 	const reload = useCallback(async () => {

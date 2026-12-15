@@ -90,6 +90,7 @@ describe("useGlideForm", () => {
 			vi.mocked(loadGlideForm).mockImplementationOnce(loadOld);
 			const renders: {
 				sysId: string;
+				form: unknown;
 				loading: boolean;
 				error: string | null;
 			}[] = [];
