@@ -8,12 +8,10 @@ filtering, choice options for filter dropdowns, and the table's available
 columns.
 
 ```ts
-const { records, total, columns } = await loadGlideList('incident', {
-    fields: ['number', 'short_description', 'priority', 'state'],
+const { records, total, columns } = await loadGlideList({ table: 'incident', fields: ['number', 'short_description', 'priority', 'state'],
     query: 'active=true',
     orderBy: 'number',
-    limit: 50,
-})
+    limit: 50 })
 // records[0].sysId            — stable row key
 // records[0].fields.number    — { value, displayValue }
 // columns[0]                  — { name, label, internalType, … }
@@ -35,12 +33,12 @@ way as [Form API](./form-api.md) — via `RequestOptions.instance` or
 Fetch every field available on a table, independent of what the current list layout displays. POSTs the `snListSelector` operation to `/api/now/graphql`. `table` is sent as `referenceFieldTableName`, with `tableName` left blank — see `SN_FIELD_NAME_LIST_QUERY`.
 
 ```ts
-function fetchAvailableColumns(variables: FetchAvailableColumnsVariables): Promise<AvailableColumn[]>;
+function fetchAvailableColumns(options: FetchAvailableColumnsOptions): Promise<AvailableColumn[]>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variables` | `FetchAvailableColumnsVariables` | Yes | - |  |
+| `options` | `FetchAvailableColumnsOptions` | Yes | - |  |
 
 
 ### `saveListColumns`
@@ -48,12 +46,12 @@ function fetchAvailableColumns(variables: FetchAvailableColumnsVariables): Promi
 Persist a table's selected column set as the current user's personalized list layout. PATCHes `/api/now/ui/personalize_columns/{table}` with the field list as `sysparm_fields` (comma-joined, order preserved). A later `getListLayout` fetch with no explicit `columns` override picks up this preference as its default.
 
 ```ts
-function saveListColumns(variables: SaveListColumnsVariables): Promise<void>;
+function saveListColumns(options: SaveListColumnsOptions): Promise<void>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variables` | `SaveListColumnsVariables` | Yes | - |  |
+| `options` | `SaveListColumnsOptions` | Yes | - |  |
 
 
 ### `fetchChoiceData`
@@ -61,12 +59,12 @@ function saveListColumns(variables: SaveListColumnsVariables): Promise<void>;
 Fetch the choice list for a field, filtered by the controlling field's value carried in `serializedChanges`. Used to refresh a dependent choice field's options when its controlling field changes (e.g. `subcategory` after `category` is picked). Returns the choices as `ChoiceDataOption`.
 
 ```ts
-function fetchChoiceData(variables: ChoiceDataVariables): Promise<ChoiceDataOption[]>;
+function fetchChoiceData(options: FetchChoiceDataOptions): Promise<ChoiceDataOption[]>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variables` | `ChoiceDataVariables` | Yes | - |  |
+| `options` | `FetchChoiceDataOptions` | Yes | - |  |
 
 
 ### `fetchTableChoiceOptions`
@@ -74,12 +72,12 @@ function fetchChoiceData(variables: ChoiceDataVariables): Promise<ChoiceDataOpti
 Fetch a field's choice list straight from `sys_choice`, scoped to the exact table (`name=<table>`) rather than whatever table originally declared the field. A subtable can define its own choice set for an inherited field — `state` is the standard example: `incident`, `problem`, and `change_request` each have a distinct workflow, so each defines its own `sys_choice` rows for `state` (e.g. incident's `7` is "Closed"; the base `task`'s `7` is "Closed Skipped"). `choiceDataRetriever` (`fetchChoiceData`) resolves against the field's *declaring* table and misses this override, so a choice-backed filter built from it can show labels that don't match what the list actually displays. Returns `[]` when the table has no override of its own (the common case, e.g. `incident.priority` — only `task` defines it) — callers should fall back to `fetchChoiceData` in that case; see `fetchListFilterChoiceOptions`.
 
 ```ts
-function fetchTableChoiceOptions(variables: TableChoiceOptionsVariables): Promise<ChoiceDataOption[]>;
+function fetchTableChoiceOptions(options: ChoiceListOptions): Promise<ChoiceDataOption[]>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variables` | `TableChoiceOptionsVariables` | Yes | - |  |
+| `options` | `ChoiceListOptions` | Yes | - |  |
 
 
 ### `fetchListFilterChoiceOptions`
@@ -87,12 +85,12 @@ function fetchTableChoiceOptions(variables: TableChoiceOptionsVariables): Promis
 Choice options for a list column filter: prefers the table's own `sys_choice` override (`fetchTableChoiceOptions`) and falls back to the field's declaring-table list (`fetchChoiceData`) when the table has no override. Together these resolve the same choice list the platform actually displays, whichever table defines it.
 
 ```ts
-function fetchListFilterChoiceOptions(variables: TableChoiceOptionsVariables): Promise<ChoiceDataOption[]>;
+function fetchListFilterChoiceOptions(options: ChoiceListOptions): Promise<ChoiceDataOption[]>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variables` | `TableChoiceOptionsVariables` | Yes | - |  |
+| `options` | `ChoiceListOptions` | Yes | - |  |
 
 
 ### `getListFilterOperator`
@@ -137,16 +135,15 @@ function recordMatchesFilters(record: ListRecord, filters: ListFilters): boolean
 
 ### `loadGlideList`
 
-Fetch a page of records for `table`. Thin wrapper over `fetchRecordList` — see `LoadGlideListOptions` for the accepted filters, sort, paging, and grouping options.
+Fetch a page of records for `options.table`. Thin wrapper over `fetchRecordList` — see `LoadGlideListOptions` for the accepted filters, sort, paging, and grouping options.
 
 ```ts
-function loadGlideList(table: string, options?: LoadGlideListOptions): Promise<RecordListResult>;
+function loadGlideList(options: FetchRecordListOptions): Promise<RecordListResult>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `table` | `string` | Yes | - |  |
-| `options` | `LoadGlideListOptions` | No | `{}` |  |
+| `options` | `FetchRecordListOptions` | Yes | - |  |
 <!-- The below content is automatically added from ./generated/list-api.functions.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -158,9 +155,10 @@ function loadGlideList(table: string, options?: LoadGlideListOptions): Promise<R
 | --- | --- | --- |
 | `ListFilterOperator` | `'is' \| 'isnot' \| 'startswith' \| 'endswith' \| 'contains' \| 'notcontains' \| 'isempty' \| 'isnotempty' \| 'in'` | A column-filter operator. Mirrors the operators offered in a list's header filter row (`is`, `contains`, `is empty`, …). The two `empty` operators are unary — they need no value. |
 | `ListFilters` | `Record<string, ListFilter>` | Active filters keyed by field name. |
+| `LoadGlideListOptions` | `FetchRecordListOptions` |  |
 | `LoadGlideListResult` | `RecordListResult` |  |
 
-### `RecordListVariables`
+### `FetchRecordListOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -188,7 +186,7 @@ Also accepts every field of `RequestOptions`.
 | `total` | `number` | No | - | Total matching rows, when the platform returns a count. |
 | `columns` | `ListColumn[]` | Yes | - | Column metadata from the resolved list layout. |
 | `tableLabel` | `string` | Yes | - | The table's label (e.g. "Incident"). |
-| `defaultSort` | `{ field: string; dir: 'asc' \| 'desc' }` | No | - | The sort the platform actually applied. When no `orderBy` was requested, this is the table's configured default order — use it to reflect the initial sort in the UI. |
+| `appliedSort` | `{ field: string; dir: 'asc' \| 'desc' }` | No | - | The sort the platform actually applied. When no `orderBy` was requested, this is the table's configured default order — use it to reflect the initial sort in the UI. |
 | `groups` | `ListGroup[]` | No | - | Present only when `groupBy` was requested: one bucket per distinct value, each with its server-side total count. `records` is the same rows flattened in group order, so non-grouping consumers keep working unchanged. |
 | `groupCount` | `number` | No | - | Total number of groups across all pages (when grouped). The platform pages the groups by a fixed server-side window stepped via `offset` (the request `limit` caps rows *within* each group, not the group count), so this is the pager's total — `groups.length` is only the current page. |
 
@@ -203,7 +201,7 @@ One field a table's list layout could show, independent of what's currently disp
 | `isReference` | `boolean` | Yes | - | Whether the field itself is a reference. |
 | `referenceTable` | `string` | No | - | Target table when `isReference`. |
 
-### `FetchAvailableColumnsVariables`
+### `FetchAvailableColumnsOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -213,7 +211,7 @@ Also accepts every field of `RequestOptions`.
 | `table` | `string` | Yes | - | Table to list fields for (e.g. `incident`). |
 | `allowExtendedFields` | `boolean` | No | `true` | Include extended fields from related tables (e.g. `ref_alm_license.rights`). |
 
-### `SaveListColumnsVariables`
+### `SaveListColumnsOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -224,7 +222,7 @@ Also accepts every field of `RequestOptions`.
 | `fields` | `string[]` | Yes | - | Field names to persist as the displayed columns, in order. |
 | `view` | `string` | No | - | List view the preference applies to. |
 
-### `ChoiceDataVariables`
+### `FetchChoiceDataOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -236,7 +234,7 @@ Also accepts every field of `RequestOptions`.
 | `sysId` | `string` | No | - | Record sys_id, for dependency context. |
 | `serializedChanges` | `string` | No | - | Serialized field changes (a JSON object of field name → value) so the server filters the choice list by the controlling field's current value — e.g. `{"category":"software"}`. Omit for a field with no dependency. |
 
-### `TableChoiceOptionsVariables`
+### `ChoiceListOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -266,10 +264,6 @@ Catalogue entry describing one operator.
 | `query` | `string` | Yes | - | Encoded-query token placed after the field name (server-side). |
 | `unary` | `boolean` | No | - | No value input — the operator stands alone (e.g. `is empty`). |
 | `hidden` | `boolean` | No | - | Not offered in the operator menu — set programmatically instead. `in` is driven by a column's choice multi-select (see `NowList`'s `ColumnFilter`) rather than picked from the operator dropdown, since it needs a value *list*, not the single text value the menu's other operators collect. |
-
-### `LoadGlideListOptions`
-
-Also accepts every field of `RecordListVariables` except 'table', plus every field of `RequestOptions`.
 
 ### `ListFieldValue`
 

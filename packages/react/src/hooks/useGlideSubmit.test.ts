@@ -68,12 +68,13 @@ describe("useGlideSubmit", () => {
 			await act(async () => {
 				await result.current.submit({ state: "1", priority: "2" });
 			});
-			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
-				"incident",
-				"abc123",
-				{ state: "1", priority: "2" },
-				{ ignoreFields: [], instance: undefined },
-			);
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith({
+				table: "incident",
+				sysId: "abc123",
+				payload: { state: "1", priority: "2" },
+				ignoreFields: [],
+				instance: undefined,
+			});
 		});
 
 		it("reports success with no field errors", async () => {
@@ -137,12 +138,13 @@ describe("useGlideSubmit", () => {
 			await act(async () => {
 				res = await result.current.submit({ short_description: "New" });
 			});
-			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
-				"incident",
-				"",
-				{ short_description: "New" },
-				{ ignoreFields: [], instance: undefined },
-			);
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith({
+				table: "incident",
+				sysId: "",
+				payload: { short_description: "New" },
+				ignoreFields: [],
+				instance: undefined,
+			});
 			expect(res?.sysId).toBe("new123");
 		});
 
@@ -152,10 +154,11 @@ describe("useGlideSubmit", () => {
 				await result.current.submit({ short_description: "New" });
 			});
 			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
-				"incident",
-				"-1",
-				expect.anything(),
-				expect.objectContaining({ instance: undefined }),
+				expect.objectContaining({
+					table: "incident",
+					sysId: "-1",
+					instance: undefined,
+				}),
 			);
 		});
 
@@ -362,12 +365,13 @@ describe("useGlideSubmit", () => {
 			await act(async () => {
 				await result.current.submit({ work_notes: "called the user" });
 			});
-			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
-				"incident",
-				"abc123",
-				{ work_notes: "called the user" },
-				{ ignoreFields: ["work_notes", "comments"], instance: undefined },
-			);
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith({
+				table: "incident",
+				sysId: "abc123",
+				payload: { work_notes: "called the user" },
+				ignoreFields: ["work_notes", "comments"],
+				instance: undefined,
+			});
 		});
 
 		it("keeps `submit` stable when the caller passes a fresh array each render", async () => {
@@ -392,12 +396,13 @@ describe("useGlideSubmit", () => {
 			await act(async () => {
 				await result.current.submit({ name: "Alice" });
 			});
-			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith(
-				"sys_user",
-				"xyz",
-				{ name: "Alice" },
-				{ ignoreFields: [], instance: undefined },
-			);
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith({
+				table: "sys_user",
+				sysId: "xyz",
+				payload: { name: "Alice" },
+				ignoreFields: [],
+				instance: undefined,
+			});
 		});
 	});
 });

@@ -134,7 +134,7 @@ Notes on props:
 <!-- The below content is automatically added from ./generated/Typeahead.types.generated.md -->
 ### `TypeaheadOption`
 
-Typeahead: a single-select combobox. A text input surfaces an asynchronous list of options as the user types, with keyboard navigation. It owns the interaction state (open / highlighted option / whether the user has started typing) and the display swap between the current selection's label and the live search text. Data is the caller's job: feed `options` (plus `loading` / `error`) and react to `onSearch` to fetch them. Built from the design-system primitives: `ds-input` for the field, and a popover surface + rows that mirror the Select component (so the two pickers look identical), rather than Radix Popover, whose focus-trapping fights the combobox model (focus must stay in the input while the list is open).
+Typeahead: a single-select combobox. A text input surfaces an asynchronous list of options as the user types, with keyboard navigation. It owns the interaction state (open / highlighted option / whether the user has started typing) and the display swap between the current selection's label and the live search text. Data is the caller's job: feed `options` (plus `loading` / `error`) and react to `onSearch` to fetch them. Built from the design-system primitives: `ds-input` for the field, and a popover surface + rows that mirror the Select component (so the two pickers look identical), rather than Radix Popover, whose focus-trapping fights the combobox model (focus must stay in the input while the list is open). The panel is a Radix `DismissableLayer`, so inside a modal `Dialog` it stays clickable and Escape closes only the list, not the dialog.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -246,7 +246,7 @@ Keyboard, all from the input:
 | `ArrowDown` | Opens the panel if closed, then highlights the next row. It stops at the last row (no wrap). |
 | `ArrowUp` | Highlights the previous row. It stops at the first row, and from "none" it highlights the first. It doesn't open a closed panel. |
 | `Enter` | If the panel is open and a row is highlighted, selects it and closes the panel. Otherwise it does nothing itself and doesn't call `preventDefault`, so inside a `<form>` the browser's implicit submit still runs. |
-| `Escape` | Closes the panel if open. It does not clear the typed text. |
+| `Escape` | Closes the panel if open. It does not clear the typed text. Inside a `Dialog`, it closes only the panel; the next `Escape` closes the dialog. |
 
 `Home`, `End`, `PageUp`, `PageDown`, and type-ahead-by-letter are not handled. Hovering a row highlights it. When `options` changes, the highlight stays on the same option, or clears if that option is gone. Rows select on `mousedown`, so the input keeps focus.
 

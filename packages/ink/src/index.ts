@@ -55,6 +55,7 @@ export {
 export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
 export {
 	type ListSort,
+	type UseGlideListOptions,
 	type UseGlideListState,
 	useGlideList,
 } from "./hooks/useGlideList";

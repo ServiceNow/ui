@@ -12,6 +12,16 @@
 	z-index: var(--ds-z-popover);
 }
 
+.ds-panel.ds-popover-content {
+	max-height: calc(
+		var(--radix-popover-content-available-height) -
+		2 *
+		var(--ds-space-4) -
+		2px
+	);
+	overflow-y: auto;
+}
+
 .ds-popover-content:focus-visible,
 .ds-hovercard-content:focus-visible {
 	outline: none;

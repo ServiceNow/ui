@@ -37,6 +37,18 @@ describe("useGlideActions", () => {
 		);
 	});
 
+	it("starts loading when enabled, and idle when not", () => {
+		vi.mocked(fetchFormActions).mockReturnValue(new Promise(() => {}));
+		expect(
+			renderHook(() => useGlideActions("incident", "abc")).result.current
+				.loading,
+		).toBe(true);
+		expect(
+			renderHook(() => useGlideActions("incident", "abc", { enabled: false }))
+				.result.current.loading,
+		).toBe(false);
+	});
+
 	it("does not fetch when enabled is false", () => {
 		const { result } = renderHook(() =>
 			useGlideActions("incident", "abc123", { enabled: false }),
@@ -107,8 +119,8 @@ describe("useGlideActions", () => {
 		expect(result.current.error).toBe("reload string");
 	});
 
-	it("reload() passes sysId as undefined when null", async () => {
-		const { result } = renderHook(() => useGlideActions("incident", null));
+	it("reload() passes an omitted sysId through", async () => {
+		const { result } = renderHook(() => useGlideActions("incident"));
 		await waitFor(() =>
 			expect(vi.mocked(fetchFormActions)).toHaveBeenCalledTimes(1),
 		);
@@ -181,8 +193,8 @@ describe("useGlideActions", () => {
 		expect(result.current.actions).toBeNull();
 	});
 
-	it("passes sysId as undefined when null", async () => {
-		renderHook(() => useGlideActions("incident", null));
+	it("passes an omitted sysId through", async () => {
+		renderHook(() => useGlideActions("incident"));
 		await waitFor(() =>
 			expect(vi.mocked(fetchFormActions)).toHaveBeenCalledWith(
 				expect.objectContaining({

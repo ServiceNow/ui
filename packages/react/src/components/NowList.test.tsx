@@ -40,10 +40,10 @@ function makeUseGlideListResult(
 		total: 0,
 		columns: [],
 		tableLabel: "Incident",
-		defaultSort: undefined,
+		appliedSort: undefined,
 		loading: false,
 		error: null,
-		refetch: vi.fn(),
+		reload: vi.fn(),
 		...overrides,
 	};
 }
@@ -527,19 +527,56 @@ describe("NowList — typeRenderers", () => {
 /* ─── table mode ─── */
 
 describe("NowList — table mode", () => {
-	it("shows loading status on first load (records is null)", () => {
+	it("shows a skeleton table sized to the columns and page on first load", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null }),
+		);
+		const { container } = render(
+			<NowList
+				table="incident"
+				caption="Incidents"
+				columns={[{ field: "number" }, { field: "short_description" }]}
+				defaultLimit={5}
+			/>,
+		);
+		const table = container.querySelector(".ds-list__table");
+		expect(table).toHaveAttribute("aria-hidden", "true");
+		expect(table?.querySelectorAll("thead th")).toHaveLength(2);
+		expect(table?.querySelectorAll("tbody tr")).toHaveLength(5);
+		expect(table?.querySelectorAll("tbody td .ds-skeleton")).toHaveLength(10);
+		expect(screen.getByText("Incidents")).toBeInTheDocument();
+		expect(container.querySelector(".ds-list")).toHaveAttribute(
+			"aria-busy",
+			"true",
+		);
+		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
+			"Loading…",
+		);
+	});
+
+	it("renders the skeleton when Array.from ignores its map function, as Prototype.js does", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null }),
+		);
+		const spy = vi
+			.spyOn(Array, "from")
+			.mockImplementation((items: ArrayLike<unknown>) =>
+				Array.prototype.slice.call(items),
+			);
+		const { container } = render(<NowList table="incident" />);
+		spy.mockRestore();
+		expect(container.querySelectorAll("tbody td .ds-skeleton")).toHaveLength(
+			40,
+		);
+	});
+
+	it("defaults the skeleton to 4 columns and at most 10 rows", () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records: null }),
 		);
 		const { container } = render(<NowList table="incident" />);
-		// Two nodes say "Loading…" by design: the visible indicator and the
-		// live region that announces it.
-		expect(container.querySelector(".ds-list__status")).toHaveTextContent(
-			/loading/i,
-		);
-		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
-			/loading/i,
-		);
+		expect(container.querySelectorAll("thead th")).toHaveLength(4);
+		expect(container.querySelectorAll("tbody tr")).toHaveLength(10);
 	});
 
 	it("shows error status when error is set", () => {
@@ -712,7 +749,7 @@ describe("NowList — table mode", () => {
 		).toBeInTheDocument();
 	});
 
-	it("sets data-loading and aria-busy on the root element during a background refetch", () => {
+	it("sets data-loading and aria-busy on the root element during a background reload", () => {
 		// loading=true with non-null records reaches ListView with loading=true,
 		// covering the `loading || undefined` TRUE branch on data-loading/aria-busy.
 		vi.mocked(useGlideList).mockReturnValue(
@@ -725,7 +762,7 @@ describe("NowList — table mode", () => {
 		expect(container.querySelector(".ds-list")).toHaveAttribute("aria-busy");
 	});
 
-	it("shows a progress bar during a background refetch", () => {
+	it("shows a progress bar during a background reload", () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records: [], loading: true }),
 		);
@@ -839,7 +876,7 @@ describe("NowList — table mode", () => {
 					// A default matching the first explicit toggle's direction
 					// (desc) previously caused the reset-to-default step to look
 					// like a no-op click; there's no such step to collide anymore.
-					defaultSort: { field: "number", dir: "desc" },
+					appliedSort: { field: "number", dir: "desc" },
 				}),
 			);
 			render(
@@ -2318,9 +2355,9 @@ describe("NowList — table mode refresh", () => {
 
 	it("offers a Refresh toolbar button that re-runs the loader", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
-			makeUseGlideListResult({ records, total: 1, columns, refetch }),
+			makeUseGlideListResult({ records, total: 1, columns, reload }),
 		);
 		render(
 			<NowList
@@ -2329,13 +2366,13 @@ describe("NowList — table mode refresh", () => {
 			/>,
 		);
 		await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(reload).toHaveBeenCalledTimes(1);
 	});
 
 	it("gives a column's render a refetch that re-runs the loader", () => {
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
-			makeUseGlideListResult({ records, total: 1, columns, refetch }),
+			makeUseGlideListResult({ records, total: 1, columns, reload }),
 		);
 		render(
 			<NowList
@@ -2344,7 +2381,7 @@ describe("NowList — table mode refresh", () => {
 					{
 						field: "actions",
 						render: (_r, list) => (
-							<button type="button" onClick={list.refetch}>
+							<button type="button" onClick={list.reload}>
 								Reload row
 							</button>
 						),
@@ -2353,13 +2390,13 @@ describe("NowList — table mode refresh", () => {
 			/>,
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Reload row" }));
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(reload).toHaveBeenCalledTimes(1);
 	});
 
-	it("gives typeRenderers the same refetch", () => {
-		const refetch = vi.fn();
+	it("gives typeRenderers the same reload", () => {
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
-			makeUseGlideListResult({ records, total: 1, columns, refetch }),
+			makeUseGlideListResult({ records, total: 1, columns, reload }),
 		);
 		render(
 			<NowList
@@ -2367,7 +2404,7 @@ describe("NowList — table mode refresh", () => {
 				columns={[{ field: "number" }]}
 				typeRenderers={{
 					string: (_r, _col, list) => (
-						<button type="button" onClick={list.refetch}>
+						<button type="button" onClick={list.reload}>
 							Reload row
 						</button>
 					),
@@ -2375,10 +2412,10 @@ describe("NowList — table mode refresh", () => {
 			/>,
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Reload row" }));
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(reload).toHaveBeenCalledTimes(1);
 	});
 
-	it("gives a column's render a no-op refetch in data mode", () => {
+	it("gives a column's render a no-op reload in data mode", () => {
 		render(
 			<NowList
 				records={records}
@@ -2387,7 +2424,7 @@ describe("NowList — table mode refresh", () => {
 					{
 						field: "actions",
 						render: (_r, list) => (
-							<button type="button" onClick={list.refetch}>
+							<button type="button" onClick={list.reload}>
 								Reload row
 							</button>
 						),
@@ -2413,9 +2450,9 @@ describe("NowList — table mode refresh", () => {
 
 	it("keeps the Refresh toolbar button reachable when hideFilter is set and the list is empty", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
-			makeUseGlideListResult({ records: [], total: 0, columns, refetch }),
+			makeUseGlideListResult({ records: [], total: 0, columns, reload }),
 		);
 		render(
 			<NowList
@@ -2425,7 +2462,7 @@ describe("NowList — table mode refresh", () => {
 			/>,
 		);
 		await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(reload).toHaveBeenCalledTimes(1);
 	});
 });
 
@@ -2496,13 +2533,13 @@ describe("NowList — table mode edit columns", () => {
 	});
 
 	it("moves a field from Available to Selected with the add button, and saves that order", async () => {
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({
 				records,
 				total: 1,
 				columns: layoutColumns,
-				refetch,
+				reload,
 			}),
 		);
 		const { userEvent, dialog } = await openDialog({ view: "itam_workspace" });
@@ -2528,18 +2565,18 @@ describe("NowList — table mode edit columns", () => {
 			view: "itam_workspace",
 			fields: ["number", "short_description"],
 		});
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(reload).toHaveBeenCalledTimes(1);
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("forwards the enclosing NowInstanceProvider's instance to fetchAvailableColumns and saveListColumns", async () => {
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({
 				records,
 				total: 1,
 				columns: layoutColumns,
-				refetch,
+				reload,
 			}),
 		);
 		const userEvent = (await import("@testing-library/user-event")).default;
@@ -2580,13 +2617,13 @@ describe("NowList — table mode edit columns", () => {
 	});
 
 	it("keeps a render-only column (no backing table field) out of the persisted save payload", async () => {
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({
 				records,
 				total: 1,
 				columns: layoutColumns,
-				refetch,
+				reload,
 			}),
 		);
 		const { userEvent, dialog } = await openDialog({
@@ -2614,7 +2651,7 @@ describe("NowList — table mode edit columns", () => {
 		expect(vi.mocked(saveListColumns).mock.calls[0][0].fields).toEqual([
 			"number",
 		]);
-		expect(refetch).toHaveBeenCalledTimes(1);
+		expect(reload).toHaveBeenCalledTimes(1);
 	});
 
 	it("moves a field back to Available with the remove button, disabling Save once nothing is picked", async () => {
@@ -3204,14 +3241,14 @@ describe("NowList — table mode edit columns", () => {
 	});
 
 	it("fires onColumnsChange, and skips the default save when preventDefault is called", async () => {
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		const onColumnsChange = vi.fn((_columns, event) => event.preventDefault());
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({
 				records,
 				total: 1,
 				columns: layoutColumns,
-				refetch,
+				reload,
 			}),
 		);
 		const numberRender = () => null;
@@ -3245,7 +3282,7 @@ describe("NowList — table mode edit columns", () => {
 			label: "Short description",
 		});
 		expect(saveListColumns).not.toHaveBeenCalled();
-		expect(refetch).not.toHaveBeenCalled();
+		expect(reload).not.toHaveBeenCalled();
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
@@ -3475,14 +3512,14 @@ describe("NowList — table mode edit columns", () => {
 	});
 
 	it("shows an inline error and keeps the dialog open when saving fails", async () => {
-		const refetch = vi.fn();
+		const reload = vi.fn();
 		vi.mocked(saveListColumns).mockRejectedValue(new Error("save failed"));
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({
 				records,
 				total: 1,
 				columns: layoutColumns,
-				refetch,
+				reload,
 			}),
 		);
 		const { userEvent, dialog } = await openDialog();
@@ -3490,7 +3527,7 @@ describe("NowList — table mode edit columns", () => {
 		await userEvent.click(dialog.getByRole("button", { name: /^save$/i }));
 
 		expect(await dialog.findByText(/save failed/i)).toBeInTheDocument();
-		expect(refetch).not.toHaveBeenCalled();
+		expect(reload).not.toHaveBeenCalled();
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});
 

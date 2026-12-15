@@ -17,6 +17,7 @@ import {
 	insertRecord,
 	runDataLookup,
 	type SnHttpClient,
+	type SnHttpResponse,
 	saveListColumns,
 	serializeFormFields,
 	updateRecord,
@@ -117,12 +118,30 @@ describe("fetchFormData — request building", () => {
 		});
 		const vars = (calls[0].opts as any).data.variables;
 		expect(vars.table).toBe("incident");
-		// New record: the layout keeps its historical "" while the actions
-		// sub-query gets the "-1" draft sentinel.
-		expect(vars.layoutSysId).toBe("");
+		// New record: both the layout and the actions sub-query get "-1".
+		expect(vars.layoutSysId).toBe("-1");
 		expect(vars.sysId).toBe("-1");
 		expect(vars.encodedRecord).toBe("");
 		expect(vars.view).toBe("default");
+	});
+
+	/**
+	 * Verified on an instance: an empty layout sysId loads an empty, invalid form
+	 * with no fields, and only "-1" loads the create form with its defaults. So
+	 * every way of saying "new record" has to reach the server as "-1".
+	 */
+	it("sends every new-record sentinel as -1", async () => {
+		for (const sysId of [undefined, "", "-1"]) {
+			const { client, calls } = fakeClient(FORM_GQL);
+			await fetchFormData({
+				table: "incident",
+				sysId,
+				instance: { httpClient: client },
+			});
+			const vars = (calls[0].opts as any).data.variables;
+			expect(vars.layoutSysId).toBe("-1");
+			expect(vars.sysId).toBe("-1");
+		}
 	});
 
 	it("sends explicit optional variables when provided", async () => {
@@ -307,6 +326,20 @@ describe("updateRecord", () => {
 	});
 });
 
+describe("updateRecord result", () => {
+	it("resolves the same { record, messages } shape as insertRecord", async () => {
+		const { client } = fakeClient({ result: { sys_id: "abc", impact: "1" } });
+		expect(
+			await updateRecord({
+				table: "incident",
+				sysId: "abc",
+				payload: {},
+				instance: { httpClient: client },
+			}),
+		).toEqual({ record: { sys_id: "abc", impact: "1" }, messages: [] });
+	});
+});
+
 /* ─── insertRecord ─── */
 
 describe("insertRecord", () => {
@@ -367,6 +400,17 @@ describe("deleteRecord", () => {
 		});
 		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/abc123");
 		expect(calls[0].method).toBe("DELETE");
+	});
+
+	it("resolves { messages }", async () => {
+		const { client } = fakeClient({});
+		expect(
+			await deleteRecord({
+				table: "incident",
+				sysId: "abc123",
+				instance: { httpClient: client },
+			}),
+		).toEqual({ messages: [] });
 	});
 
 	it("URL-encodes special characters", async () => {
@@ -1248,7 +1292,7 @@ describe("fetchRecordList", () => {
 		);
 	});
 
-	it("returns normalized records, columns, total, and defaultSort", async () => {
+	it("returns normalized records, columns, total, and appliedSort", async () => {
 		const { client } = fakeClient(LIST_GQL);
 		const result = await fetchRecordList({
 			table: "incident",
@@ -1260,7 +1304,7 @@ describe("fetchRecordList", () => {
 		expect(result.total).toBe(100);
 		expect(result.tableLabel).toBe("Incidents");
 		expect(result.columns[0].name).toBe("number");
-		expect(result.defaultSort).toEqual({ field: "number", dir: "asc" });
+		expect(result.appliedSort).toEqual({ field: "number", dir: "asc" });
 	});
 
 	it("folds an ORDERBY clause into the query when orderBy is specified", async () => {
@@ -1645,5 +1689,42 @@ describe("default transport", () => {
 		await fetchFormData({ table: "incident" }).catch(() => {});
 		await fetchFormData({ table: "incident" }).catch(() => {});
 		expect(snHttpFactory).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("httpClient contract", () => {
+	/**
+	 * A fetch-based client that resolves the parsed body itself used to lose the
+	 * GraphQL `data` (a GraphQL body is `{ data, errors }`, so `response.data`
+	 * read one level too deep). Such a client now gets told what to return.
+	 */
+	it("rejects a client that resolves the bare body", async () => {
+		const client: SnHttpClient = {
+			request: async () => FORM_GQL as unknown as SnHttpResponse,
+		};
+		await expect(
+			fetchFormData({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow(/must resolve \{ data: <parsed body> \}/);
+	});
+
+	it("rejects a client that resolves nothing", async () => {
+		const client: SnHttpClient = {
+			request: async () => undefined as unknown as SnHttpResponse,
+		};
+		await expect(
+			fetchRecordList({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow(/must resolve/);
+	});
+
+	it("keeps GraphQL errors from a { data } response", async () => {
+		const client: SnHttpClient = {
+			request: async () => ({
+				data: { data: null, errors: [{ message: "boom" }] },
+				status: 200,
+			}),
+		};
+		await expect(
+			fetchFormData({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow(/boom/);
 	});
 });
