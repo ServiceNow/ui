@@ -182,6 +182,41 @@ describe("useGlideActions", () => {
 		expect(result.current.error).toBeNull();
 	});
 
+	it("ignores a reload captured before the sysId changed", async () => {
+		const current = { buttons: [], links: [], contextMenu: [] };
+		const { result, rerender } = renderHook(
+			({ sysId }) => useGlideActions("incident", sysId),
+			{ initialProps: { sysId: "old" } },
+		);
+		await waitFor(() => expect(result.current.actions).toBe(RESULT));
+		const reloadOfOld = result.current.reload;
+		vi.mocked(fetchFormActions).mockResolvedValue(current);
+		rerender({ sysId: "new" });
+		await waitFor(() => expect(result.current.actions).toBe(current));
+		vi.mocked(fetchFormActions).mockResolvedValue(RESULT);
+		await act(async () => {
+			await reloadOfOld();
+		});
+		expect(result.current.actions).toBe(current);
+	});
+
+	it("ignores a reload captured before the hook was disabled", async () => {
+		const { result, rerender } = renderHook(
+			({ enabled }) => useGlideActions("incident", "abc123", { enabled }),
+			{ initialProps: { enabled: true } },
+		);
+		await waitFor(() => expect(result.current.actions).toBe(RESULT));
+		const reloadWhileEnabled = result.current.reload;
+		rerender({ enabled: false });
+		expect(result.current.actions).toBeNull();
+		vi.mocked(fetchFormActions).mockClear();
+		await act(async () => {
+			await reloadWhileEnabled();
+		});
+		expect(vi.mocked(fetchFormActions)).not.toHaveBeenCalled();
+		expect(result.current.actions).toBeNull();
+	});
+
 	it("reload() clears actions instead of fetching when disabled", async () => {
 		const { result } = renderHook(() =>
 			useGlideActions("incident", "abc123", { enabled: false }),
