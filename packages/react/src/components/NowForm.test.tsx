@@ -3348,25 +3348,14 @@ describe("NowForm — table mode", () => {
 			});
 		});
 
-		it.each([
-			[
-				"insert",
-				{
-					operation: "insert",
-					record: { sys_id: "new123", table: "incident" },
-				},
-				true,
-			],
-			[
-				"non-insert",
-				{ record: { sys_id: "new123", table: "incident" } },
-				false,
-			],
-		] as const)("on a create form, a %s action result decides between onCreated and a draft reload", async (_name, result, inserted) => {
+		function renderCreateWithAction(
+			result: Awaited<ReturnType<typeof executeFormAction>>,
+		) {
 			const reload = vi.fn().mockResolvedValue(undefined);
 			const onCreated = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload,
 			});
@@ -3387,15 +3376,25 @@ describe("NowForm — table mode", () => {
 			vi.mocked(executeFormAction).mockResolvedValueOnce(result);
 			render(<NowForm table="incident" sysId="-1" onCreated={onCreated} />);
 			fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
-			await waitFor(() => expect(executeFormAction).toHaveBeenCalled());
-			if (inserted) {
-				await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
-				expect(onCreated).toHaveBeenCalledWith("new123");
-				expect(reload).not.toHaveBeenCalled();
-			} else {
-				await waitFor(() => expect(reload).toHaveBeenCalled());
-				expect(onCreated).not.toHaveBeenCalled();
-			}
+			return { reload, onCreated };
+		}
+
+		it("hands over the new sys_id when an action on a create form inserts", async () => {
+			const { reload, onCreated } = renderCreateWithAction({
+				operation: "insert",
+				record: { sys_id: "new123", table: "incident" },
+			});
+			await waitFor(() => expect(onCreated).toHaveBeenCalledWith("new123"));
+			expect(onCreated).toHaveBeenCalledTimes(1);
+			expect(reload).not.toHaveBeenCalled();
+		});
+
+		it("reloads the draft when an action on a create form doesn't insert", async () => {
+			const { reload, onCreated } = renderCreateWithAction({
+				record: { sys_id: "new123", table: "incident" },
+			});
+			await waitFor(() => expect(reload).toHaveBeenCalled());
+			expect(onCreated).not.toHaveBeenCalled();
 		});
 
 		it("skips fetching platform actions when hidePlatformActions is set", () => {
