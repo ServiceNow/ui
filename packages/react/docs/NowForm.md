@@ -450,7 +450,7 @@ The actions come back with the form load. On an older instance without that supp
 | Outcome | Fires | Form's own messages |
 | --- | --- | --- |
 | Built-in validation fails | Neither | Inline errors and the validation summary |
-| `onSubmit` calls `preventDefault()` | `onSuccess` (`"submit"`) | Only what `onSubmit` set |
+| `onSubmit` calls `preventDefault()` | Neither | Only what `onSubmit` set |
 | Default save succeeds | `onSuccess` (`"submit"`) | A `caution` "Saved, but the server replaced what you entered for: …" banner if a business rule changed submitted values, plus any rule messages |
 | `onSubmit` or the default save throws | `onError` (`"submit"`) | A `negative` banner with `error.message`, plus any rule messages |
 | Delete succeeds (default or prevented) | `onSuccess` (`"delete"`) | Any rule messages |
@@ -581,7 +581,6 @@ In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `s
 
 ## Caveats
 
-- **`preventDefault()` counts as success.** A submit blocked with `event.preventDefault()` still resets dirty state and fires `onSuccess`. If `onSuccess` navigates, track the block in a ref, or throw from `onSubmit` instead; see [Submit](#submit).
 - **A second Save after an insert inserts again.** The form stays in create mode after an insert. Set `sysId` to the new id in `onCreated`, or navigate away.
 - **A delete leaves the record on screen.** The form doesn't reload or navigate after a delete. Handle `onSuccess({ operation: "delete" })`.
 - **A failed post-save reload hides the form.** The write succeeded and `onSuccess` fires, but the "Error loading …" notification replaces the form. Remount the form (for example with a new `key`) to recover.
