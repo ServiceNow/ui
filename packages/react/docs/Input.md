@@ -164,7 +164,7 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 
 ## End action
 
-`endAction` pins clickable content, such as a button, inside the field's trailing edge. The action shares the field's border and focus ring, takes the place of `endIcon` when both are set, and keeps its pointer events. The input reserves space for the action's measured width, so text stops before it.
+`endAction` pins clickable content, such as a button, inside the field's trailing edge. The action sits inside the field's border, takes the place of `endIcon` when both are set, and keeps its pointer events. The input reserves space for the action's measured width, so text stops before it.
 
 ```tsx
 <form onSubmit={ask}>
