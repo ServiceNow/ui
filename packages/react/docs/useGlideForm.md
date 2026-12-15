@@ -90,9 +90,9 @@ Also accepts every field of `LoadGlideFormOptions` except 'table' \| 'sysId'.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
-| `loading` | `boolean` | Yes | - | True until a load for the current `table`, `sysId` and options settles, and during every refetch. |
-| `error` | `string \| null` | Yes | - | The last load or reload failure's message for the current `table`, `sysId` and options. Cleared when a load starts. |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. Does nothing (and resolves) if the hook's arguments have changed since this `reload` was created, so a stale reference can't load one record over another. It also does nothing before the hook's first load has started, e.g. when called from a child component's mount effect. |
+| `loading` | `boolean` | Yes | - | True until the load for the current `table`, `sysId` and options completes. Also true during each reload. |
+| `error` | `string \| null` | Yes | - | The message of the last failed load for the current `table`, `sysId` and options. Each load sets `error` to `null` when the load starts. |
+| `reload` | `() => Promise<void>` | Yes | - | Loads the record again and replaces `form`. The current `form` stays visible during the load. The promise never rejects: a failure sets `error`. In these conditions, `reload` does nothing and resolves: - The `table`, `sysId` or options changed after you got this `reload`. An old `reload` cannot load one record over another record. - The first load has not started. For example, a child component calls `reload` in its mount effect. React runs that effect before the effect of the hook. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `form` is a `LoadGlideFormResult` from `@servicenow/ui-sdk`:

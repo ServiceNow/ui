@@ -44,11 +44,13 @@ export type UseGlideActionsState = {
 	/** The last fetch failure's message. Cleared when a fetch starts. */
 	error: string | null;
 	/**
-	 * Re-fetch. Never rejects: a failure sets `error`.
+	 * Fetches the actions again. The promise never rejects: a failure sets
+	 * `error`.
 	 *
-	 * Does nothing (and resolves) if the hook's arguments (including
-	 * `encodedRecord`) have changed since this `reload` was created, or before
-	 * the hook's first fetch has started.
+	 * In these conditions, `reload` does nothing and resolves:
+	 * - An argument changed after you got this `reload`. The arguments include
+	 *   `encodedRecord` and `enabled`.
+	 * - The first fetch has not started.
 	 */
 	reload: () => Promise<void>;
 };

@@ -82,7 +82,7 @@ export default function Example({
 | `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` until the first successful response and while `enabled` is false. Kept during a refetch. |
 | `loading` | `boolean` | Yes | - | True from the first render until a fetch settles, and during every refetch. False while `enabled` is false. |
 | `error` | `string \| null` | Yes | - | The last fetch failure's message. Cleared when a fetch starts. |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch. Never rejects: a failure sets `error`. Does nothing (and resolves) if the hook's arguments (including `encodedRecord`) have changed since this `reload` was created, or before the hook's first fetch has started. |
+| `reload` | `() => Promise<void>` | Yes | - | Fetches the actions again. The promise never rejects: a failure sets `error`. In these conditions, `reload` does nothing and resolves: - An argument changed after you got this `reload`. The arguments include `encodedRecord` and `enabled`. - The first fetch has not started. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `actions` is a `FormActionsResult`, `{ buttons, links, contextMenu }`. Each bucket is an array of
