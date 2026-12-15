@@ -163,7 +163,9 @@
 	transition: none;
 }
 
-.ds-button--loading > :not(.ds-button__spinner) {
+.ds-button--loading > .ds-button__icon,
+.ds-button--loading > svg,
+.ds-button--loading > img {
 	visibility: hidden;
 }
 

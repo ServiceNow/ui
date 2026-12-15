@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
+import { userEvent as vitestUserEvent } from "vitest/browser";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
 
@@ -166,7 +167,7 @@ export const Loading: Story = {
 		return (
 			<div style={{ display: "flex", gap: 12, alignItems: "center" }}>
 				<Button {...args} loading={loading}>
-					Save changes
+					<span>Save changes</span>
 				</Button>
 				<Button
 					variant="secondary"
@@ -185,20 +186,13 @@ export const Loading: Story = {
 			canvas.getByRole("button", { name: "Toggle loading" }),
 		);
 		await expect(save).toHaveAttribute("aria-busy", "true");
+		await expect(canvas.getByRole("button", { name: "Save changes" })).toBe(
+			save,
+		);
 		await expect(save.getBoundingClientRect().width).toBe(idleWidth);
-		const pressStyleRules = [...document.styleSheets]
-			.flatMap((sheet) => [...sheet.cssRules])
-			.flatMap((rule) =>
-				rule instanceof CSSLayerBlockRule ? [...rule.cssRules] : [rule],
-			)
-			.filter(
-				(rule): rule is CSSStyleRule =>
-					rule instanceof CSSStyleRule &&
-					/:(hover|active)/.test(rule.selectorText) &&
-					rule.style.cssText.includes("background") &&
-					save.matches(rule.selectorText.replace(/:(hover|active)/g, "")),
-			);
-		await expect(pressStyleRules).toHaveLength(0);
+		const idleBackground = getComputedStyle(save).backgroundColor;
+		await vitestUserEvent.hover(save);
+		await expect(getComputedStyle(save).backgroundColor).toBe(idleBackground);
 		await userEvent.click(save);
 		await expect(args.onClick).not.toHaveBeenCalled();
 	},
