@@ -16,7 +16,8 @@ function useIncidentCount() {
 		setCount(null);
 		setError(null);
 
-		loadGlideList("incident", {
+		loadGlideList({
+			table: "incident",
 			query: "active=true",
 			fields: ["sys_id"],
 			limit: 1,

@@ -59,16 +59,14 @@ export default function IncidentFormDialog({
 
 	const handleSubmit = async ({
 		data,
-		preventDefault,
 		setFieldErrors,
 		setFormMessages,
 	}: NowFormSubmitEvent) => {
-		// We own persistence here (this dialog is in schema mode — there's no
-		// default save to chain into), so explicit preventDefault is just
-		// defensive; the form's defaultSave is undefined in schema mode anyway.
+		// We own persistence here: this dialog is in schema mode, so there's no
+		// default save. Don't call preventDefault(), which would block the
+		// submit and leave the form dirty after a successful save.
 		// NowForm already ran built-in validation and blocked the submit
 		// before onSubmit runs, so there's no need to re-check it here.
-		preventDefault();
 
 		if (!isEditing) {
 			await createIncident(data);
@@ -84,7 +82,10 @@ export default function IncidentFormDialog({
 		// typed. (`ignoreFields` isn't needed here: these four fields are all plain,
 		// but a form covering `work_notes` or `comments` would have to pass them,
 		// since journal fields never echo back what was written.)
-		const result = await saveRecord("incident", sysId, data, {
+		const result = await saveRecord({
+			table: "incident",
+			sysId,
+			payload: data,
 			baseline: form?.data,
 		});
 

@@ -194,7 +194,7 @@ Everything about the form's footer actions, in one place — the three built-ins
 | `delete` | `NowFormDeleteAction` | No | - |  |
 | `cancel` | `NowFormCancelAction` | No | - |  |
 | `custom` | `FormAction[]` | No | - | Custom actions, rendered after the platform UI Actions and before Cancel and Save. `onSuccess` and `onError` don't fire for them. |
-| `onSuccess` | `(event: FormResultEvent) => void` | No | - | Called after a submit or a delete succeeds, including after `onSubmit` or `onDelete` calls `preventDefault()`. `event.operation` says which. Call `event.preventDefault()` to hide the form's follow-up messages. |
+| `onSuccess` | `(event: FormResultEvent) => void` | No | - | Called after a submit or a delete succeeds, including after `onDelete` calls `preventDefault()`. Not called when `onSubmit` calls `preventDefault()`, since nothing was saved. `event.operation` says which. Call `event.preventDefault()` to hide the form's follow-up messages. |
 | `onError` | `(event: FormErrorEvent) => void` | No | - | Called after a submit or a delete throws. `event.operation` says which. Call `event.preventDefault()` to hide the form's `negative` banner. |
 | `hideActions` | `boolean` | No | `false` | Suppress the built-in footer action bar. The actions are still computed and published to the nearest `NowFormProvider`, so you can render them elsewhere (e.g. a header) with `<NowFormActions>`. |
 
@@ -211,12 +211,12 @@ Configuration for the built-in submit ("Save"/"Create") action — see `submit`.
 
 ### `NowFormSubmitEvent`
 
-Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - Throwing skips the default save and fires `onError`. - `preventDefault()` still counts as success: `onSuccess` fires. - `preventDefault()` is idempotent. - In schema mode there's no default save, so `preventDefault` is a no-op.
+Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - `preventDefault()` blocks the submit: the default save is skipped, `onSuccess` and `onError` don't fire, and the form keeps its unsaved changes. - Throwing skips the default save and fires `onError`. - `preventDefault()` is idempotent. - To save the record yourself, use a form in schema mode (it has no default save) and save from here without calling `preventDefault()`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `data` | `Record<string, unknown>` | Yes | - | Current form values at the moment the user clicked Save. |
-| `preventDefault` | `() => void` | Yes | - | Skip the auto-wired default save (Glide save + reload in table mode). No-op in schema mode (BYO — no default). |
+| `preventDefault` | `() => void` | Yes | - | Block the submit, for example because your own validation failed. The default save (Glide save + reload in table mode) is skipped, `onSuccess` and `onError` don't fire, and the form keeps its unsaved changes. |
 | `validateField` | `(name: string) => Promise<string[]>` | Yes | - | Run the validation engine on one field; returns its error messages. Throws `UnknownFieldError` for a name not in this form — a programmer error, not a submit failure. |
 | `validateForm` | `() => Promise<ValidationResult>` | Yes | - | Run the validation engine on the whole form. |
 | `setFieldErrors` | `(errors: Record<string, string[]>) => void` | Yes | - | Merge field errors into the form's inline error UI — keys not present in `errors` are left untouched, so independent checks can each report their own field without clobbering one another. |
@@ -302,12 +302,13 @@ On submit, `NowForm` runs these steps in order and stops at the first one that f
 
 1. Built-in validation runs on every editable field. It skips read-only, disabled and display-mode fields. Per field, the rules run in this order: mandatory, JSON Schema constraints, data type, then any [`<NowField validate>`](./NowField.md#validation). The data type comes from the field's dictionary type, which is its column type in the platform's data dictionary (for example `ph_number`). If any field fails, the form shows inline errors and a summary and stops.
 2. The form awaits `actions.submit.onSubmit`.
-3. In table mode, the default save runs. `event.preventDefault()` in `onSubmit` skips it.
-4. The form resets dirty state, using the submitted values as the new baseline.
-5. `actions.onSuccess({ operation: "submit" })` fires.
-6. The form shows its follow-up messages, unless `onSuccess` called `event.preventDefault()`.
+3. If `onSubmit` called `event.preventDefault()`, the form stops here. Dirty state stays as it was, and neither `onSuccess` nor `onError` fires.
+4. In table mode, the default save runs.
+5. The form resets dirty state, using the submitted values as the new baseline.
+6. `actions.onSuccess({ operation: "submit" })` fires.
+7. The form shows its follow-up messages, unless `onSuccess` called `event.preventDefault()`.
 
-If step 2 or 3 throws, the form fires `actions.onError({ operation: "submit", error })` and shows the error's message as a `negative` banner. Dirty state stays as it was.
+If step 2 or 4 throws, the form fires `actions.onError({ operation: "submit", error })` and shows the error's message as a `negative` banner. Dirty state stays as it was.
 
 The validation summary reads "The following mandatory fields are not filled in: …" for empty required fields and "The following fields contain errors: …" for the rest. Each new submit replaces the previous attempt's validation and action messages.
 
@@ -343,7 +344,7 @@ The footer renders actions in this order: Delete, platform UI Actions, custom ac
 
 ## Submit
 
-`actions.submit.onSubmit` runs after built-in validation passes and before the default save. In table mode, the default Glide save runs after `onSubmit` resolves. To skip it, call `event.preventDefault()`:
+`actions.submit.onSubmit` runs after built-in validation passes and before the default save. In table mode, the default Glide save runs after `onSubmit` resolves. To block the submit, call `event.preventDefault()`:
 
 ```tsx
 actions={{
@@ -359,31 +360,17 @@ actions={{
 }}
 ```
 
-`event.preventDefault()` skips the default save but doesn't mark the submit as failed. The form still resets dirty state and fires `onSuccess({ operation: "submit" })`, even after `setFieldErrors`. If your `onSuccess` navigates away, track the block yourself:
-
-```tsx
-const blocked = useRef(false);
-
-actions={{
-	submit: {
-		onSubmit: async (event) => {
-			blocked.current = !isValid(event.data);
-			if (blocked.current) event.preventDefault();
-		},
-	},
-	onSuccess: (event) => {
-		if (event.operation === "submit" && !blocked.current) navigate("/incidents");
-	},
-}}
-```
+`event.preventDefault()` skips the default save, keeps dirty state, and fires neither `onSuccess` nor `onError`. The errors you set with `setFieldErrors` stay on screen.
 
 To block the submit as a failure instead, throw from `onSubmit`. The form then skips `onSuccess`, fires `onError`, keeps dirty state, and shows the error's message as a `negative` banner.
+
+To save the record yourself, use the form in schema mode, which has no default save. Save from `onSubmit` without calling `preventDefault()`, and the form marks itself clean and fires `onSuccess` once your handler resolves.
 
 Other rules:
 
 - `event.setFieldErrors` merges into the inline errors by field name. A later call for the same field replaces that field's errors. `event.setFormMessages` appends summary messages.
 - `event.validateField(name)` and `event.validateForm()` rerun the built-in engine. `validateField` throws `UnknownFieldError` for a name not in the form, and the form rethrows it instead of showing a banner.
-- In schema mode there's no default save, so `event.preventDefault()` changes nothing.
+- `event.preventDefault()` blocks the submit in schema mode too.
 - `hideAction: true` removes the Save button from every bar, including an external `NowFormActions`. Your own submit button bound with `form={formId}` from `useFormActions()` still submits the form.
 
 ## Delete
@@ -463,7 +450,7 @@ The actions come back with the form load. On an older instance without that supp
 | Outcome | Fires | Form's own messages |
 | --- | --- | --- |
 | Built-in validation fails | Neither | Inline errors and the validation summary |
-| `onSubmit` calls `preventDefault()` | `onSuccess` (`"submit"`) | Only what `onSubmit` set |
+| `onSubmit` calls `preventDefault()` | Neither | Only what `onSubmit` set |
 | Default save succeeds | `onSuccess` (`"submit"`) | A `caution` "Saved, but the server replaced what you entered for: …" banner if a business rule changed submitted values, plus any rule messages |
 | `onSubmit` or the default save throws | `onError` (`"submit"`) | A `negative` banner with `error.message`, plus any rule messages |
 | Delete succeeds (default or prevented) | `onSuccess` (`"delete"`) | Any rule messages |
@@ -594,7 +581,6 @@ In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `s
 
 ## Caveats
 
-- **`preventDefault()` counts as success.** A submit blocked with `event.preventDefault()` still resets dirty state and fires `onSuccess`. If `onSuccess` navigates, track the block in a ref, or throw from `onSubmit` instead; see [Submit](#submit).
 - **A second Save after an insert inserts again.** The form stays in create mode after an insert. Set `sysId` to the new id in `onCreated`, or navigate away.
 - **A delete leaves the record on screen.** The form doesn't reload or navigate after a delete. Handle `onSuccess({ operation: "delete" })`.
 - **A failed post-save reload hides the form.** The write succeeded and `onSuccess` fires, but the "Error loading …" notification replaces the form. Remount the form (for example with a new `key`) to recover.

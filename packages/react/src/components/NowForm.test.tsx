@@ -162,6 +162,7 @@ beforeEach(() => {
 	vi.mocked(resolveWidget).mockReturnValue(textWidget);
 	vi.mocked(useGlideForm).mockReturnValue({
 		form: null,
+		loading: false,
 		error: null,
 		reload: vi.fn().mockResolvedValue(undefined),
 	});
@@ -1379,6 +1380,7 @@ describe("NowForm — table mode", () => {
 	it("shows a skeleton and a Loading status while form is null", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: null,
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1397,6 +1399,7 @@ describe("NowForm — table mode", () => {
 	it("shows an error message when useGlideForm returns an error", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: null,
+			loading: false,
 			error: "Not found",
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1404,9 +1407,64 @@ describe("NowForm — table mode", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent(/Not found/);
 	});
 
+	describe("a sys_id with no readable record", () => {
+		const meta = makeFormResult().meta;
+
+		it.each([
+			["doesn't exist", { isValid: false, canRead: false }],
+			["can't be read", { canRead: false }],
+		])("shows an error instead of the form when the record %s", (_, flags) => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ meta: { ...meta, ...flags } }),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			expect(screen.getByRole("alert")).toHaveTextContent("Record not found");
+			expect(screen.queryByTestId("field-name")).toBeNull();
+			expect(screen.queryByRole("button")).toBeNull();
+		});
+
+		it("renders no actions in a header <NowFormActions>", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({ meta: { ...meta, isValid: false } }),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(
+				<NowFormProvider>
+					<header data-testid="header">
+						<NowFormActions />
+					</header>
+					<NowForm table="incident" sysId="abc123" />
+				</NowFormProvider>,
+			);
+			expect(screen.getByTestId("header")).toBeEmptyDOMElement();
+		});
+
+		it("still renders the create form when the layout is flagged invalid", () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					meta: { ...meta, sysId: "-1", isValid: false, canRead: false },
+				}),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" />);
+			expect(screen.queryByRole("alert")).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Create" }),
+			).toBeInTheDocument();
+		});
+	});
+
 	it("renders the form once the form data arrives", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Loaded Name", email: "" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1433,6 +1491,7 @@ describe("NowForm — table mode", () => {
 	it("renders a Save button in table mode (default save is wired)", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1443,6 +1502,7 @@ describe("NowForm — table mode", () => {
 	it("updates internal data when a field changes in table mode", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "", email: "" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1458,6 +1518,7 @@ describe("NowForm — table mode", () => {
 		const reload = vi.fn().mockResolvedValue(undefined);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "", email: "" } }),
+			loading: false,
 			error: null,
 			reload,
 		});
@@ -1479,6 +1540,7 @@ describe("NowForm — table mode", () => {
 		const reload = vi.fn().mockResolvedValue(undefined);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload,
 		});
@@ -1506,6 +1568,7 @@ describe("NowForm — table mode", () => {
 		const submit = vi.fn().mockResolvedValue(submitResult());
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1531,6 +1594,67 @@ describe("NowForm — table mode", () => {
 		expect(submit).not.toHaveBeenCalled();
 	});
 
+	it("preventDefault() blocks the submit: no onSuccess or onError", async () => {
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			loading: false,
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const onSubmit = vi.fn(
+			({ preventDefault }: { preventDefault: () => void }) => {
+				preventDefault();
+			},
+		);
+		const onSuccess = vi.fn();
+		const onError = vi.fn();
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{ submit: { onSubmit }, onSuccess, onError }}
+			/>,
+		);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+		// Let the rest of handleSubmit settle before asserting what didn't run.
+		await act(async () => {});
+		expect(submit).not.toHaveBeenCalled();
+		expect(onSuccess).not.toHaveBeenCalled();
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it("preventDefault() keeps the form dirty", async () => {
+		const onSubmit = vi.fn(
+			({ preventDefault }: { preventDefault: () => void }) => {
+				preventDefault();
+			},
+		);
+		render(
+			<NowFormProvider>
+				<DirtyProbe />
+				<NowForm
+					schema={simpleSchema}
+					defaultData={{ name: "", email: "" }}
+					actions={{ submit: { onSubmit } }}
+				/>
+			</NowFormProvider>,
+		);
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Alice" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+		await act(async () => {});
+		expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+	});
+
 	/* ─── business rules ─── */
 
 	/**
@@ -1552,6 +1676,7 @@ describe("NowForm — table mode", () => {
 		const reload = vi.fn().mockResolvedValue(undefined);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload,
 		});
@@ -1580,6 +1705,7 @@ describe("NowForm — table mode", () => {
 			"Operation against file 'incident' was aborted by Business Rule 'Block save^abc123'. Business Rule Stack:Block save";
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1631,6 +1757,7 @@ describe("NowForm — table mode", () => {
 		const reload = vi.fn().mockResolvedValue(undefined);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload,
 		});
@@ -1679,6 +1806,7 @@ describe("NowForm — table mode", () => {
 		);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1708,6 +1836,7 @@ describe("NowForm — table mode", () => {
 	it("stays quiet when the server kept everything it was sent", async () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1729,6 +1858,7 @@ describe("NowForm — table mode", () => {
 	it("shows a message a rule pushed during a successful save", async () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1778,6 +1908,7 @@ describe("NowForm — table mode", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1828,6 +1959,7 @@ describe("NowForm — table mode", () => {
 			.mockResolvedValueOnce(submitResult());
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1862,6 +1994,7 @@ describe("NowForm — table mode", () => {
 		// clear-on-edit applies to them for free.
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1915,6 +2048,7 @@ describe("NowForm — table mode", () => {
 		const onSuccess = vi.fn();
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1948,6 +2082,7 @@ describe("NowForm — table mode", () => {
 	it("renders a Delete button by default in table mode (existing record)", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1958,6 +2093,7 @@ describe("NowForm — table mode", () => {
 	it("suppresses the Delete button when actions.delete.hideAction is true", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -1978,6 +2114,7 @@ describe("NowForm — table mode", () => {
 		const onSuccess = vi.fn();
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -2002,6 +2139,7 @@ describe("NowForm — table mode", () => {
 		const remove = vi.fn().mockResolvedValue([]);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -2032,6 +2170,7 @@ describe("NowForm — table mode", () => {
 	it("treats sysId '-1' as create mode and hides Delete", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -2071,6 +2210,7 @@ describe("NowForm — table mode", () => {
 			const onSuccess = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2105,6 +2245,7 @@ describe("NowForm — table mode", () => {
 			const onSuccess = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2137,6 +2278,7 @@ describe("NowForm — table mode", () => {
 				]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2176,6 +2318,7 @@ describe("NowForm — table mode", () => {
 				]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2202,6 +2345,7 @@ describe("NowForm — table mode", () => {
 				]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2230,6 +2374,7 @@ describe("NowForm — table mode", () => {
 				.mockResolvedValue([{ level: "neutral", message: "<b></b>" }]);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2250,6 +2395,7 @@ describe("NowForm — table mode", () => {
 		it("keeps a consumer action's own error message", async () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2284,6 +2430,7 @@ describe("NowForm — table mode", () => {
 			);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2346,6 +2493,7 @@ describe("NowForm — table mode", () => {
 		it("renders a message the server sent with the record, as text", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ formMessages: [scopeConflict] }),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2368,6 +2516,7 @@ describe("NowForm — table mode", () => {
 						lastErrorMessage: "Read failed: no access to this record",
 					},
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2404,6 +2553,7 @@ describe("NowForm — table mode", () => {
 						lastErrorMessage: "Read failed: no access to this record",
 					},
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2423,6 +2573,7 @@ describe("NowForm — table mode", () => {
 
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ formMessages: [scopeConflict] }),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2442,6 +2593,7 @@ describe("NowForm — table mode", () => {
 		it("renders nothing when the server sent no messages", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2463,6 +2615,7 @@ describe("NowForm — table mode", () => {
 					data: { name: "Ada" },
 					formMessages: [scopeConflict],
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2503,6 +2656,7 @@ describe("NowForm — table mode", () => {
 		function rejectingSave() {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Ada" } }),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2526,6 +2680,7 @@ describe("NowForm — table mode", () => {
 						lastErrorMessage: "Read failed: no access",
 					},
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2610,6 +2765,7 @@ describe("NowForm — table mode", () => {
 				form: makeFormResult({
 					formMessages: [{ message: raw, level: "info" }],
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2634,6 +2790,7 @@ describe("NowForm — table mode", () => {
 						},
 					],
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2651,6 +2808,7 @@ describe("NowForm — table mode", () => {
 						lastErrorMessage: "Read failed: no access",
 					},
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2788,6 +2946,7 @@ describe("NowForm — table mode", () => {
 		it("renders a Create button (not Save) and no Delete", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2820,6 +2979,7 @@ describe("NowForm — table mode", () => {
 			const onCreated = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload,
 			});
@@ -2866,6 +3026,7 @@ describe("NowForm — table mode", () => {
 			const onCreated = vi.fn();
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Ada" } }),
+				loading: false,
 				error: null,
 				reload,
 			});
@@ -2901,6 +3062,7 @@ describe("NowForm — table mode", () => {
 			const reload = vi.fn().mockResolvedValue(undefined);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Alice", email: "" } }),
+				loading: false,
 				error: null,
 				reload,
 			});
@@ -2926,6 +3088,7 @@ describe("NowForm — table mode", () => {
 			// The Glide reload returns the saved value as the new baseline.
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult({ data: { name: "Bob", email: "" } }),
+				loading: false,
 				error: null,
 				reload,
 			});
@@ -2950,6 +3113,7 @@ describe("NowForm — table mode", () => {
 					data: { impact: "3", priority: "5" },
 					dataLookupFields: priorityLookupFields,
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -2983,6 +3147,7 @@ describe("NowForm — table mode", () => {
 					data: { impact: "3", priority: "5" },
 					dataLookupFields: priorityLookupFields,
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -3021,6 +3186,7 @@ describe("NowForm — table mode", () => {
 		it("renders fetched platform actions and filters the platform save verb", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -3058,6 +3224,7 @@ describe("NowForm — table mode", () => {
 			const reloadActions = vi.fn().mockResolvedValue(undefined);
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload,
 			});
@@ -3093,6 +3260,7 @@ describe("NowForm — table mode", () => {
 		it("skips fetching platform actions when hidePlatformActions is set", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -3117,6 +3285,7 @@ describe("NowForm — table mode", () => {
 						},
 					]),
 				}),
+				loading: false,
 				error: null,
 				reload: vi.fn().mockResolvedValue(undefined),
 			});
@@ -3660,6 +3829,7 @@ describe("NowForm — data-type validators", () => {
 				schema: phoneSchema,
 				data: { mobile_phone: "abc" },
 			}),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3702,7 +3872,7 @@ describe("NowForm — onSuccess", () => {
 		);
 	});
 
-	it("fires even when onSubmit calls preventDefault (there's no default save to skip in schema mode)", async () => {
+	it("does not fire when onSubmit calls preventDefault, in schema mode too", async () => {
 		const onSuccess = vi.fn();
 		const onSubmit = vi.fn((e: { preventDefault: () => void }) =>
 			e.preventDefault(),
@@ -3716,7 +3886,9 @@ describe("NowForm — onSuccess", () => {
 			/>,
 		);
 		submitForm(container);
-		await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		await act(async () => {});
+		expect(onSuccess).not.toHaveBeenCalled();
 	});
 
 	it("does not fire when validation blocks the submit", async () => {
@@ -3769,6 +3941,7 @@ describe("NowForm — onSuccess", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada", email: "" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3799,6 +3972,7 @@ describe("NowForm — onSuccess", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3832,6 +4006,7 @@ describe("NowForm — onSuccess", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3864,6 +4039,7 @@ describe("NowForm — onSuccess", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3908,6 +4084,7 @@ describe("NowForm — onError", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3943,6 +4120,7 @@ describe("NowForm — onError", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -3978,6 +4156,7 @@ describe("NowForm — onError", () => {
 		});
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult({ data: { name: "Ada" } }),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -4014,6 +4193,7 @@ describe("NowForm — onError", () => {
 		);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -4038,6 +4218,7 @@ describe("NowForm — onError", () => {
 		const remove = vi.fn().mockResolvedValue([]);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -4080,6 +4261,7 @@ describe("NowForm — onError", () => {
 		);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -4240,6 +4422,7 @@ describe("NowForm — allowDangerousMarkup", () => {
 			]);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
@@ -4265,6 +4448,7 @@ describe("NowForm — allowDangerousMarkup", () => {
 			]);
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: makeFormResult(),
+			loading: false,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});

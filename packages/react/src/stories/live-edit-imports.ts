@@ -27,6 +27,7 @@
 import * as RadixIcons from "@radix-ui/react-icons";
 import * as CoreComponents from "@servicenow/ui-sdk";
 import React, { useState } from "react";
+import * as Icons from "../icons";
 import * as ReactComponents from "../index";
 import * as cx from "../lib/cx";
 import * as Unstyled from "../unstyled";
@@ -69,7 +70,7 @@ const subpathImports: ModuleMap = {
 	...bySpecifier(componentModules, "../components/"),
 	...bySpecifier(hookModules, "../"),
 	"@servicenow/ui-react/cx": { ...cx },
-	"@servicenow/ui-react/icons": { ...RadixIcons },
+	"@servicenow/ui-react/icons": { ...Icons },
 	"@servicenow/ui-react/unstyled": { ...Unstyled },
 };
 

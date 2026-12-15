@@ -24,7 +24,7 @@ const mockResult = {
 		{ name: "number", label: "Number", internalType: "string", sortable: true },
 	],
 	tableLabel: "Incident",
-	defaultSort: { field: "number", dir: "desc" as const },
+	appliedSort: { field: "number", dir: "desc" as const },
 };
 
 beforeEach(() => {
@@ -75,10 +75,10 @@ describe("useGlideList", () => {
 			await waitFor(() => expect(result.current.tableLabel).toBe("Incident"));
 		});
 
-		it("sets defaultSort from the result", async () => {
+		it("sets appliedSort from the result", async () => {
 			const { result } = renderHook(() => useGlideList("incident"));
 			await waitFor(() =>
-				expect(result.current.defaultSort).toEqual({
+				expect(result.current.appliedSort).toEqual({
 					field: "number",
 					dir: "desc",
 				}),
@@ -96,8 +96,8 @@ describe("useGlideList", () => {
 			);
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledWith(
-					"incident",
 					expect.objectContaining({
+						table: "incident",
 						query: "active=true",
 						limit: 25,
 						instance: undefined,
@@ -168,7 +168,7 @@ describe("useGlideList", () => {
 		});
 	});
 
-	describe("refetch", () => {
+	describe("reload", () => {
 		it("re-runs the same fetch with unchanged table/options when called", async () => {
 			const { result } = renderHook(() =>
 				useGlideList("incident", { limit: 25 }),
@@ -176,15 +176,40 @@ describe("useGlideList", () => {
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledOnce(),
 			);
-			act(() => {
-				result.current.refetch();
+			await act(async () => {
+				await result.current.reload();
 			});
-			await waitFor(() =>
-				expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2),
-			);
+			expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2);
 			expect(vi.mocked(loadGlideList)).toHaveBeenLastCalledWith(
-				"incident",
-				expect.objectContaining({ limit: 25 }),
+				expect.objectContaining({ table: "incident", limit: 25 }),
+			);
+		});
+
+		it("keeps the same function across option changes", async () => {
+			const { result, rerender } = renderHook(
+				({ offset }) => useGlideList("incident", { offset }),
+				{ initialProps: { offset: 0 } },
+			);
+			const first = result.current.reload;
+			rerender({ offset: 20 });
+			expect(result.current.reload).toBe(first);
+		});
+
+		it("fetches the current page when called from an earlier render", async () => {
+			const { result, rerender } = renderHook(
+				({ offset }) => useGlideList("incident", { offset }),
+				{ initialProps: { offset: 0 } },
+			);
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			// e.g. a delete started on page 1 that settles after the user paged.
+			const staleReload = result.current.reload;
+			rerender({ offset: 20 });
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			await act(async () => {
+				await staleReload();
+			});
+			expect(vi.mocked(loadGlideList)).toHaveBeenLastCalledWith(
+				expect.objectContaining({ offset: 20 }),
 			);
 		});
 	});

@@ -17,7 +17,7 @@ instance per call via `RequestOptions.instance`, or app-wide via
 `<NowInstanceProvider>` (React) — see [Glide Config](./config.md).
 
 ```ts
-const result = await loadGlideForm('sys_user', sysId)
+const result = await loadGlideForm({ table: 'sys_user', sysId })
 // result.schema   — JSONSchema7
 // result.ui       — UISchema with .layout.sections populated
 // result.data     — typed record values
@@ -38,20 +38,20 @@ into the shape client validation produces.
 Evaluate a single data-lookup definition against the current form state and return the fields it recomputed (e.g. `priority` from `impact` + `urgency`). POSTs to the platform's `/api/now/ui/datalookup/{sysId}` endpoint — the same call the platform form makes. Returns an empty array when nothing was set.
 
 ```ts
-function runDataLookup(params: RunDataLookupParams): Promise<DataLookupResult[]>;
+function runDataLookup(options: RunDataLookupOptions): Promise<DataLookupResult[]>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `params` | `RunDataLookupParams` | Yes | - |  |
+| `options` | `RunDataLookupOptions` | Yes | - |  |
 
 
 ### `updateRecord`
 
-Update a record. Still uses the REST GlideRecord endpoint — we'll migrate to a GraphQL mutation in a later PR when we have a sample. A rule that aborts the write surfaces as a `GlideWriteFailure`: `message` is user-safe, and `glideError.detail` keeps the server's own text. The resolved body carries the record as the server stored it, *after* before rules ran, so a recalculated field is reflected without a re-read. It does not tell you a rule discarded a value you submitted — see `saveRecord`. The body also carries any message a rule pushed — read it with `readSessionMessages`, or let `saveRecord` do it.
+Update a record. Still uses the REST GlideRecord endpoint — we'll migrate to a GraphQL mutation in a later PR when we have a sample. A rule that aborts the write surfaces as a `GlideWriteFailure`: `message` is user-safe, and `glideError.detail` keeps the server's own text. Resolves the record as the server stored it, *after* before rules ran, so a recalculated field is reflected without a re-read, plus any message a rule pushed. It does not tell you a rule discarded a value you submitted — see `saveRecord`.
 
 ```ts
-function updateRecord(options: UpdateRecordOptions): Promise<unknown>;
+function updateRecord(options: UpdateRecordOptions): Promise<WriteRecordResult>;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -61,10 +61,10 @@ function updateRecord(options: UpdateRecordOptions): Promise<unknown>;
 
 ### `insertRecord`
 
-Insert a new record. POSTs to the REST GlideRecord collection endpoint (no sys_id). A rejected insert throws a `GlideWriteFailure` (see `updateRecord`). Returns the created record (`record.sys_id` is the new id) *and* what the rules that ran said.
+Insert a new record. POSTs to the REST GlideRecord collection endpoint (no sys_id). A rejected insert throws a `GlideWriteFailure` (see `updateRecord`). Resolves the created record (`record.sys_id` is the new id) *and* what the rules that ran said — the same shape as `updateRecord`.
 
 ```ts
-function insertRecord(options: InsertRecordOptions): Promise<{ record: { sys_id?: string } & Record<string, unknown>; messages: ValidationFormMessage[] }>;
+function insertRecord(options: InsertRecordOptions): Promise<WriteRecordResult>;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -74,10 +74,10 @@ function insertRecord(options: InsertRecordOptions): Promise<{ record: { sys_id?
 
 ### `deleteRecord`
 
-Delete a record. Uses the same REST GlideRecord endpoint as `updateRecord`, with the DELETE verb. Resolves with the response body once the server confirms the delete; a rule that blocks the delete throws a `GlideWriteFailure`, with the rule's own message on `glideError.serverMessages`. A rule can also narrate a delete it allowed — read those off the resolved body with `readSessionMessages`.
+Delete a record. Uses the same REST GlideRecord endpoint as `updateRecord`, with the DELETE verb. Resolves once the server confirms the delete, with any message a rule pushed about the delete it allowed. A rule that blocks the delete throws a `GlideWriteFailure`, with the rule's own message on `glideError.serverMessages`.
 
 ```ts
-function deleteRecord(options: DeleteRecordOptions): Promise<unknown>;
+function deleteRecord(options: DeleteRecordOptions): Promise<DeleteRecordResult>;
 ```
 
 | Param | Type | Required | Default | Description |
@@ -100,18 +100,15 @@ function isJournalInternalType(internalType: string \| undefined): boolean;
 
 ### `saveRecord`
 
-Save one record and report what the server actually kept. A rejected write (a rule aborting, an ACL denial) throws — see `updateRecord`. A write that succeeded but did not keep every submitted value comes back as `status: 'partial'` with the offending fields, because that case is indistinguishable from a clean save by status alone and would otherwise let a caller close over silently discarded edits. That holds for an insert as much as an update: a before rule fires on both, and the created record comes back echoed the same way. Values a rule set that we never submitted are deliberately not reported here: they aren't errors, and a caller that wants them should re-read the record (which is what the table-mode form does after every save). Pass `""` or `"-1"` for `sysId` to create a new record — this dispatches to `insertRecord` internally; any other value dispatches to `updateRecord`. Prefer this over calling either directly: it's the one place that does the partial-write reconciliation above for both.
+Save one record and report what the server actually kept. A rejected write (a rule aborting, an ACL denial) throws — see `updateRecord`. A write that succeeded but did not keep every submitted value comes back as `status: 'partial'` with the offending fields, because that case is indistinguishable from a clean save by status alone and would otherwise let a caller close over silently discarded edits. That holds for an insert as much as an update: a before rule fires on both, and the created record comes back echoed the same way. Values a rule set that we never submitted are deliberately not reported here: they aren't errors, and a caller that wants them should re-read the record (which is what the table-mode form does after every save). Omit `sysId` (or pass `""` or `"-1"`) to create a new record — this dispatches to `insertRecord` internally; any other value dispatches to `updateRecord`. Prefer this over calling either directly: it's the one place that does the partial-write reconciliation above for both.
 
 ```ts
-function saveRecord(table: string, sysId: string, payload: Record<string, unknown>, options?: SaveRecordOptions): Promise<SaveRecordResult>;
+function saveRecord(options: SaveRecordOptions): Promise<SaveRecordResult>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `table` | `string` | Yes | - |  |
-| `sysId` | `string` | Yes | - |  |
-| `payload` | `Record<string, unknown>` | Yes | - |  |
-| `options` | `SaveRecordOptions` | No | `{}` |  |
+| `options` | `SaveRecordOptions` | Yes | - |  |
 
 
 ### `fetchFormActions`
@@ -119,12 +116,12 @@ function saveRecord(table: string, sysId: string, payload: Record<string, unknow
 Fetch the UI actions available for a record — the same condition- and ACL-filtered set the platform form renders (Save, Resolve, Delete, …). Tries the platform `uiActions` backend first and transparently falls back to the Lit `getFormActions` shape on instances that expose that one instead. Returns actions grouped into `buttons` / `links` / `contextMenu`. Throws only on a transport error or when *both* backends error.
 
 ```ts
-function fetchFormActions(variables: FormActionsVariables): Promise<FormActionsResult>;
+function fetchFormActions(options: FetchFormActionsOptions): Promise<FormActionsResult>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `variables` | `FormActionsVariables` | Yes | - |  |
+| `options` | `FetchFormActionsOptions` | Yes | - |  |
 
 
 ### `executeFormAction`
@@ -132,12 +129,12 @@ function fetchFormActions(variables: FormActionsVariables): Promise<FormActionsR
 Execute a server-side UI action against the current form state. POSTs the serialized record to `/api/now/ui/ui_action/{actionId}` — the same endpoint the platform form uses — so the action's server script (e.g. Resolve) runs with the in-progress edits applied. Returns the server's `operation` + optional redirect; throws when the server reports a failure. The request body uses the `{ name, value, displayValue }` serialization (same as the data-lookup endpoint) — confirmed against a live instance.
 
 ```ts
-function executeFormAction(params: ExecuteFormActionParams): Promise<ExecuteFormActionResult>;
+function executeFormAction(options: ExecuteFormActionOptions): Promise<ExecuteFormActionResult>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `params` | `ExecuteFormActionParams` | Yes | - |  |
+| `options` | `ExecuteFormActionOptions` | Yes | - |  |
 
 
 ### `toGlideWriteError`
@@ -168,17 +165,15 @@ function throwGlideWriteError(err: unknown): never;
 
 ### `loadGlideForm`
 
-Fetch the schema + layout + record values for a Glide table (and optionally a record). Omit `sysId` to request the empty form layout
+Fetch the schema + layout + record values for a Glide table and record. Omit `sysId` (or pass `""` or `"-1"`) to load the table's create form, with its default values — see `isNewRecord`.
 
 ```ts
-function loadGlideForm(table: string, sysId?: string, options?: LoadGlideFormOptions): Promise<LoadGlideFormResult>;
+function loadGlideForm(options: FetchFormDataOptions): Promise<LoadGlideFormResult>;
 ```
 
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `table` | `string` | Yes | - |  |
-| `sysId` | `string` | No | - |  |
-| `options` | `LoadGlideFormOptions` | No | `{}` |  |
+| `options` | `FetchFormDataOptions` | Yes | - |  |
 
 
 ### `toFormMessages`
@@ -246,6 +241,19 @@ function lookupReferences(options: LookupReferencesOptions): Promise<ReferenceOp
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `options` | `LookupReferencesOptions` | Yes | - |  |
+
+
+### `isNewRecord`
+
+Whether `sysId` stands for a record that doesn't exist yet: omitted, `null`, `""` or `NEW_RECORD_SYS_ID`.
+
+```ts
+function isNewRecord(sysId: string \| null \| undefined): boolean;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `sysId` | `string \| null \| undefined` | Yes | - |  |
 <!-- The below content is automatically added from ./generated/form-api.functions.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -257,6 +265,7 @@ function lookupReferences(options: LookupReferencesOptions): Promise<ReferenceOp
 | --- | --- | --- |
 | `FormActionStyle` | `'primary' \| 'destructive' \| null` | Visual style hint the platform attaches to a UI action. |
 | `GlideWriteErrorKind` | `'business-rule-abort' \| 'acl' \| 'not-found' \| 'validation' \| 'transport' \| 'unknown'` | What kind of failure this was, for callers that branch on it. |
+| `LoadGlideFormOptions` | `FetchFormDataOptions` | What to load: `table`, the record's `sysId`, and the form `view`, `query` and parent context. |
 | `SectionRow` | `SectionCell[]` |  |
 
 ### `GlideWriteFailure`
@@ -267,7 +276,7 @@ An `Error` carrying a normalized `GlideWriteError`, so the write helpers can kee
 | --- | --- | --- | --- | --- |
 | `glideError` | `GlideWriteError` | Yes | - |  |
 
-### `FormQueryVariables`
+### `FetchFormDataOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -293,7 +302,7 @@ One field of the serialized form, as the data-lookup endpoint expects it.
 | `value` | `string` | Yes | - |  |
 | `displayValue` | `string` | Yes | - |  |
 
-### `RunDataLookupParams`
+### `RunDataLookupOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -305,6 +314,23 @@ Also accepts every field of `RequestOptions`.
 | `sysId` | `string` | No | - | Record sys_id, or omitted/empty for a new record (sent as `-1`). |
 | `fields` | `SerializedFormField[]` | Yes | - | The serialized form (see `serializeFormFields`). |
 | `encodedRecord` | `string` | No | - | The record's encoded state, from the form layout's `encodedRecord`. |
+
+### `WriteRecordResult`
+
+What `insertRecord` and `updateRecord` resolve.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `record` | `{ sys_id?: string } & Record<string, unknown>` | Yes | - | The record as the server stored it, *after* before rules ran, keyed by field name. `record.sys_id` is the record's id. Empty when the instance echoes no record. |
+| `messages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said, via `gs.addInfoMessage` and the like. |
+
+### `DeleteRecordResult`
+
+What `deleteRecord` resolves.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `messages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said about the delete they allowed. |
 
 ### `UpdateRecordOptions`
 
@@ -365,6 +391,9 @@ Also accepts every field of `RequestOptions`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - |  |
+| `sysId` | `string` | No | - | The record to update. Omitted, `""` or `"-1"` inserts a new record (see `isNewRecord`). |
+| `payload` | `Record<string, unknown>` | Yes | - | The field values to write, keyed by field name. |
 | `ignoreFields` | `string[]` | No | - | Fields to leave out of the comparison. Needed for journal fields (`work_notes`, `comments` — dictionary type `journal_input`): a journal write succeeds but the record's column reads back empty, because the text lands in `sys_journal_field` rather than the column. Comparing them would report every journal entry as discarded. Use `isJournalInternalType` against the field's `x-snc-internal-type` to build this list; `<NowForm>` does that from its own schema. Also the escape hatch for any other field the server stores in a different form than it was sent without the value having changed. Numeric and date/time reformatting are handled (see `sameValue`); a field that normalizes some other way — a date submitted in the user's display format, which can't be read without knowing that format — would still show as replaced input, and excluding it here is the fix. |
 | `baseline` | `Record<string, unknown>` | No | - | The record as it was loaded, before the user touched it. A form submits every field it holds, not just the edited ones, so without this the comparison also flags values the server legitimately derives — `priority` recalculated from `impact` + `urgency`, say. The user never entered those, so reporting them as discarded input is wrong. Given a baseline, only fields whose submitted value differs from the loaded one are compared. For an insert this is the defaults the blank form loaded, which serve the same purpose. |
 
@@ -391,7 +420,7 @@ Server-grouped UI actions for a record.
 | `links` | `FormActionRecord[]` | Yes | - |  |
 | `contextMenu` | `FormActionRecord[]` | Yes | - |  |
 
-### `FormActionsVariables`
+### `FetchFormActionsOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -414,7 +443,7 @@ Result of running a server UI action.
 | `record` | `{ sys_id: string; table: string }` | No | - |  |
 | `redirect` | `{ type?: string; url?: string; query_params?: Record<string, string>; type_metadata?: { sys_id?: string; table?: string; query?: string } }` | No | - | Present when the action asks the client to navigate elsewhere. |
 
-### `ExecuteFormActionParams`
+### `ExecuteFormActionOptions`
 
 Also accepts every field of `RequestOptions`.
 
@@ -427,9 +456,9 @@ Also accepts every field of `RequestOptions`.
 | `fields` | `SerializedFormField[]` | Yes | - | The serialized form (see `serializeFormFields`). |
 | `encodedRecord` | `string` | No | - | The record's encoded state, from the form layout's `encodedRecord`. |
 
-### `ReferenceDataVariables`
+### `FetchReferenceDataOptions`
 
-Variables for the reference typeahead. `table` + `field` identify the reference field on the parent record; the server resolves the target table and applies the field's reference qualifier itself.
+Options for the reference typeahead. `table` + `field` identify the reference field on the parent record; the server resolves the target table and applies the field's reference qualifier itself.
 
 Also accepts every field of `RequestOptions`.
 
@@ -488,10 +517,6 @@ Also accepts every field of `RequestOptions`.
 | `isValid` | `boolean` | Yes | - |  |
 | `lastErrorMessage` | `string` | Yes | - |  |
 | `encodedRecord` | `string` | Yes | - | The record's serialized state — pass to data-lookup / reference calls. |
-
-### `LoadGlideFormOptions`
-
-Also accepts every field of `FormQueryVariables` except 'table' \| 'sysId', plus every field of `RequestOptions`.
 
 ### `ToFormMessagesOptions`
 

@@ -36,6 +36,8 @@ import {
 	hintOf,
 	isDisplayMode,
 	isJournalInternalType,
+	isNewRecord,
+	NEW_RECORD_SYS_ID,
 	type Option,
 	serializeFormFields,
 	toFieldContext,
@@ -217,8 +219,10 @@ export type NowFormActionsConfig = {
 	 */
 	custom?: FormAction[];
 	/**
-	 * Called after a submit or a delete succeeds, including after `onSubmit`
-	 * or `onDelete` calls `preventDefault()`. `event.operation` says which.
+	 * Called after a submit or a delete succeeds, including after `onDelete`
+	 * calls `preventDefault()`. Not called when `onSubmit` calls
+	 * `preventDefault()`, since nothing was saved. `event.operation` says
+	 * which.
 	 * Call `event.preventDefault()` to hide the form's follow-up messages.
 	 */
 	onSuccess?: (event: FormResultEvent) => void;
@@ -284,17 +288,22 @@ export type NowFormSubmitAction = {
  * }}
  * ```
  *
+ * - `preventDefault()` blocks the submit: the default save is skipped,
+ *   `onSuccess` and `onError` don't fire, and the form keeps its unsaved
+ *   changes.
  * - Throwing skips the default save and fires `onError`.
- * - `preventDefault()` still counts as success: `onSuccess` fires.
  * - `preventDefault()` is idempotent.
- * - In schema mode there's no default save, so `preventDefault` is a no-op.
+ * - To save the record yourself, use a form in schema mode (it has no
+ *   default save) and save from here without calling `preventDefault()`.
  */
 export type NowFormSubmitEvent = {
 	/** Current form values at the moment the user clicked Save. */
 	data: Record<string, unknown>;
 	/**
-	 * Skip the auto-wired default save (Glide save + reload in table
-	 * mode). No-op in schema mode (BYO — no default).
+	 * Block the submit, for example because your own validation failed. The
+	 * default save (Glide save + reload in table mode) is skipped,
+	 * `onSuccess` and `onError` don't fire, and the form keeps its unsaved
+	 * changes.
 	 */
 	preventDefault: () => void;
 	/**
@@ -602,12 +611,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 		children,
 	} = props;
 
-	// A missing/`"-1"`/empty sys_id means "new record". The form-layout query
-	// needs the explicit `"-1"` sentinel to return the create layout + defaults
-	// (an empty string yields no fields), so normalize to it for every Glide
-	// call. Save then inserts (see useGlideSubmit) instead of updating.
-	const isCreate = !sysId || sysId === "-1";
-	const loadSysId = isCreate ? "-1" : sysId;
+	// A missing/`"-1"`/empty sys_id means "new record" (see `isNewRecord`). The
+	// SDK sends every one of them as `"-1"`, which loads the create layout and
+	// its defaults; `loadSysId` is that same value for the form's own context.
+	// Save then inserts (see useGlideSubmit) instead of updating.
+	const isCreate = isNewRecord(sysId);
+	const loadSysId = isCreate ? NEW_RECORD_SYS_ID : (sysId as string);
 
 	// For the UI-action calls below; the hooks read the instance themselves.
 	const instance = useInstanceOptions();
@@ -819,6 +828,13 @@ function GlideBackedForm(props: NowFormTableProps) {
 	}
 	if (!form) {
 		return <FormSkeleton className={className} />;
+	}
+	if (!isCreate && (!form.meta.isValid || !form.meta.canRead)) {
+		return (
+			<NotificationMessage level="negative">
+				Record not found
+			</NotificationMessage>
+		);
 	}
 
 	return (
@@ -1204,7 +1220,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	// Submit flow — event-style:
 	//   1. await consumer onSubmit (if any) with { data, preventDefault }
-	//   2. if defaultSave exists and preventDefault wasn't called, run it
+	//   2. if preventDefault was called, stop: no save, no onSuccess/onError
+	//   3. otherwise run defaultSave, if one exists
 	//
 	// Render a Save button whenever either a consumer onSubmit or a
 	// defaultSave is wired — except in "readonly", which always drops Save and
@@ -1314,8 +1331,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						setFormMessages: appendFormMessages,
 					});
 				}
+				// Blocked by the consumer: nothing was saved, so keep the dirty
+				// state and fire neither onSuccess nor onError.
+				if (defaultPrevented) return;
 				let outcome: DefaultSaveOutcome | undefined;
-				if (!defaultPrevented && defaultSave) {
+				if (defaultSave) {
 					outcome = await defaultSave(currentData);
 					// The row was saved but the server didn't keep everything it was
 					// sent — a business rule recalculated or rejected some fields. The

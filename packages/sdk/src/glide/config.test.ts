@@ -340,6 +340,14 @@ describe("resolveInstanceConfig", () => {
 	it("defaults baseUrl to empty string when not specified", () => {
 		expect(resolveInstanceConfig({ withCredentials: true }).baseUrl).toBe("");
 	});
+
+	it("keeps the default baseUrl when the option is explicitly undefined", () => {
+		const resolved = resolveInstanceConfig({ baseUrl: undefined });
+		expect(resolved.baseUrl).toBe("");
+		expect(resolveInstanceUrl("/api/now/graphql", resolved)).toBe(
+			"/api/now/graphql",
+		);
+	});
 });
 
 /* ─── the token the default transport starts with ─── */

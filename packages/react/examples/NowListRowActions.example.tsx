@@ -53,7 +53,7 @@ function RowActions({
 									// `remove` rejects on failure (shown via `error` below), so
 									// the list only reloads once the record is gone.
 									remove().then(
-										() => list.refetch(),
+										() => list.reload(),
 										() => {},
 									)
 								}
