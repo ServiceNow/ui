@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import type { CSSProperties } from "react";
 import { expect } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
@@ -226,5 +227,62 @@ export const VerticalTabsWrap: Story = {
 		).toBeLessThanOrEqual(
 			(box as HTMLElement).getBoundingClientRect().right + 1,
 		);
+	},
+};
+
+function manyTabsIn(style: CSSProperties, count = manyTabs.length) {
+	return (
+		<div data-testid="box" style={style}>
+			<Tabs defaultValue="t1">
+				<TabsList>
+					{manyTabs.slice(0, count).map((value, i) => (
+						<TabsTrigger key={value} value={value}>
+							{`Tab number ${i + 1}`}
+						</TabsTrigger>
+					))}
+				</TabsList>
+				<TabsContent value="t1">Panel 1</TabsContent>
+			</Tabs>
+		</div>
+	);
+}
+
+function boxAndList(canvasElement: HTMLElement) {
+	const box = canvasElement.querySelector<HTMLElement>('[data-testid="box"]');
+	const list = canvasElement.querySelector<HTMLElement>(".ds-tabs-list");
+	if (!box || !list) throw new Error("box or tab list not rendered");
+	return { box, list };
+}
+
+async function expectScrollsInsideBox(canvasElement: HTMLElement) {
+	const { box, list } = boxAndList(canvasElement);
+	await expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(
+		box.getBoundingClientRect().right + 1,
+	);
+	await expect(list.scrollWidth).toBeGreaterThan(list.clientWidth);
+}
+
+export const ManyTabsScrollInGrid: Story = {
+	name: "Many tabs scroll inside a grid column (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () =>
+		manyTabsIn({ width: 320, display: "grid", gridTemplateColumns: "1fr" }),
+	play: ({ canvasElement }) => expectScrollsInsideBox(canvasElement),
+};
+
+export const ManyTabsScrollInFlexRow: Story = {
+	name: "Many tabs scroll inside a flex row (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => manyTabsIn({ width: 320, display: "flex" }),
+	play: ({ canvasElement }) => expectScrollsInsideBox(canvasElement),
+};
+
+export const FewTabsKeepWidthInFlexRow: Story = {
+	name: "Few tabs keep their width in a flex row (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => manyTabsIn({ width: 600, display: "flex" }, 3),
+	play: async ({ canvasElement }) => {
+		const { list } = boxAndList(canvasElement);
+		await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
 	},
 };
