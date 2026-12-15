@@ -560,7 +560,7 @@ Each field renders the first match of:
 | `'x-snc-reference' in schema` | reference |
 | `'ui:widget'` of `password` / `textarea` (strings), `radio` (with options) | password / textarea / radio |
 | string with `maxLength > 255`, no `ui:widget` | textarea |
-| `format` of `date` / `date-time` / `email` / `uri` \| `url` (strings) | date / datetime / email / url |
+| `format` of `date` / `date-time` / `time` / `email` / `uri` \| `url` (strings) | date / datetime / time / email / url |
 | `type: 'boolean'` (even with an `enum`) | boolean |
 | has `oneOf` or `enum` | select |
 | `type` of `number` \| `integer` / `string` | number / string |

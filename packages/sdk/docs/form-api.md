@@ -332,9 +332,17 @@ What `deleteRecord` resolves.
 | --- | --- | --- | --- | --- |
 | `messages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said about the delete they allowed. |
 
+### `WriteFormatOptions`
+
+How the server should read the values of a write.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `inputDisplayValue` | `boolean` | No | `false` | Read date-times in the user's time zone, as `loadGlideForm` returns them, rather than UTC. |
+
 ### `UpdateRecordOptions`
 
-Also accepts every field of `RequestOptions`.
+Also accepts every field of `WriteFormatOptions`, plus every field of `RequestOptions`.
 
 
 | Field | Type | Required | Default | Description |
@@ -345,7 +353,7 @@ Also accepts every field of `RequestOptions`.
 
 ### `InsertRecordOptions`
 
-Also accepts every field of `RequestOptions`.
+Also accepts every field of `WriteFormatOptions`, plus every field of `RequestOptions`.
 
 
 | Field | Type | Required | Default | Description |
@@ -386,7 +394,7 @@ One field the server did not store as submitted. Detected by comparing what we s
 
 ### `SaveRecordOptions`
 
-Also accepts every field of `RequestOptions`.
+Also accepts every field of `WriteFormatOptions`, plus every field of `RequestOptions`.
 
 
 | Field | Type | Required | Default | Description |

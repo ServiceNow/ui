@@ -113,7 +113,7 @@ Tie-breaking rules for steps 3 and 4:
 | 1 | `x-snc-reference` keyword | `reference` |
 | 2 | `ui:widget: "password"` or `"textarea"` on a string; `ui:widget: "radio"` on a field with options | `password` / `textarea` / `radio` |
 | 3 | string with `maxLength > 255` and no `ui:widget` | `textarea` |
-| 4 | string `format` of `date`, `date-time`, `email`, `uri` or `url` | `date` / `datetime` / `email` / `url` |
+| 4 | string `format` of `date`, `date-time`, `time`, `email`, `uri` or `url` | `date` / `datetime` / `time` / `email` / `url` |
 | 5 | `type: "boolean"`, even with an `enum` | `boolean` |
 | 6 | non-empty `enum` or `oneOf` | `select` |
 | 7 | `type: "number"` or `"integer"`; then `type: "string"` | `number` / `string` |

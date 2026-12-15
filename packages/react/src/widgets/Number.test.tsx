@@ -1,5 +1,6 @@
 import type { WidgetContext } from "@servicenow/ui-sdk";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { numberWidget } from "./Number";
 
@@ -89,6 +90,26 @@ describe("numberWidget", () => {
 			expect(setValue).toHaveBeenCalledWith(42);
 		});
 
+		it("keeps an integer field's fraction, so validation can reject it", () => {
+			const setValue = vi.fn();
+			render(numberWidget(makeCtx({ setValue, schema: { type: "integer" } })));
+			const input = screen.getByRole("spinbutton");
+			fireEvent.change(input, { target: { value: "1.5" } });
+			expect(setValue).toHaveBeenLastCalledWith(1.5);
+			fireEvent.change(input, { target: { value: "1e3" } });
+			expect(setValue).toHaveBeenLastCalledWith(1000);
+		});
+
+		it("calls setValue once per edit, though onInput and onChange both run", () => {
+			const setValue = vi.fn();
+			render(numberWidget(makeCtx({ setValue, schema: { type: "number" } })));
+			fireEvent.input(screen.getByRole("spinbutton"), {
+				target: { value: "5" },
+			});
+			expect(setValue).toHaveBeenCalledTimes(1);
+			expect(setValue).toHaveBeenCalledWith(5);
+		});
+
 		it("calls setValue with parsed float for number type", () => {
 			const setValue = vi.fn();
 			render(numberWidget(makeCtx({ setValue, schema: { type: "number" } })));
@@ -112,6 +133,110 @@ describe("numberWidget", () => {
 				target: { value: "" },
 			});
 			expect(setValue).toHaveBeenCalledWith(undefined);
+		});
+	});
+
+	describe("typing a decimal", () => {
+		// The widget is controlled by the stored number, which has no trailing zero.
+		function Harness({ initial }: { initial?: number }) {
+			const [value, setValue] = useState<unknown>(initial);
+			return (
+				<>
+					{numberWidget(makeCtx({ value, setValue: (v) => setValue(v) }))}
+					<output data-testid="stored">{String(value)}</output>
+				</>
+			);
+		}
+		const type = (text: string) =>
+			fireEvent.change(screen.getByRole("spinbutton"), {
+				target: { value: text },
+			});
+
+		it("keeps a trailing zero after the decimal point", () => {
+			render(<Harness />);
+			type("1");
+			type("1.0");
+			expect(screen.getByRole("spinbutton")).toHaveValue(1);
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"1.0",
+			);
+			type("1.05");
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"1.05",
+			);
+			expect(screen.getByTestId("stored")).toHaveTextContent("1.05");
+		});
+
+		it("keeps zeros in 0.007", () => {
+			render(<Harness />);
+			for (const t of ["0", "0.0", "0.00", "0.007"]) type(t);
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"0.007",
+			);
+			expect(screen.getByTestId("stored")).toHaveTextContent("0.007");
+		});
+
+		it("lets a value set from outside replace the typed text for good", () => {
+			function Outside() {
+				const [value, setValue] = useState<unknown>(undefined);
+				return (
+					<>
+						{numberWidget(makeCtx({ value, setValue: (v) => setValue(v) }))}
+						<button type="button" onClick={() => setValue(42)}>
+							Set 42
+						</button>
+						<button type="button" onClick={() => setValue(1)}>
+							Set 1
+						</button>
+					</>
+				);
+			}
+			render(<Outside />);
+			const input = screen.getByRole("spinbutton") as HTMLInputElement;
+			type("1.0");
+			expect(input.value).toBe("1.0");
+			fireEvent.click(screen.getByRole("button", { name: "Set 42" }));
+			expect(input.value).toBe("42");
+			fireEvent.click(screen.getByRole("button", { name: "Set 1" }));
+			expect(input.value).toBe("1");
+		});
+
+		it("stores NaN when the browser can't read the text as a number", () => {
+			render(<Harness initial={5} />);
+			const input = screen.getByRole("spinbutton") as HTMLInputElement;
+			// jsdom doesn't compute badInput, so stub it.
+			Object.defineProperty(input, "validity", {
+				configurable: true,
+				get: () => ({ badInput: true }),
+			});
+			fireEvent.change(input, { target: { value: "" } });
+			expect(screen.getByTestId("stored")).toHaveTextContent("NaN");
+			expect(input.value).toBe("");
+		});
+
+		it("flags `-` typed into an empty field, then clears the flag when erased", () => {
+			render(<Harness />);
+			const input = screen.getByRole("spinbutton") as HTMLInputElement;
+			let badInput = true;
+			Object.defineProperty(input, "validity", {
+				configurable: true,
+				get: () => ({ badInput }),
+			});
+			// The value stays "", so only an input event reports it.
+			fireEvent.input(input, { target: { value: "" } });
+			expect(screen.getByTestId("stored")).toHaveTextContent("NaN");
+			badInput = false;
+			fireEvent.input(input, { target: { value: "" } });
+			expect(screen.getByTestId("stored")).toHaveTextContent("undefined");
+		});
+
+		it("clears the field and stores undefined", () => {
+			render(<Harness initial={5} />);
+			type("");
+			expect((screen.getByRole("spinbutton") as HTMLInputElement).value).toBe(
+				"",
+			);
+			expect(screen.getByTestId("stored")).toHaveTextContent("undefined");
 		});
 	});
 
