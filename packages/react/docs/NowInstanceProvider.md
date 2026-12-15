@@ -78,7 +78,7 @@ async function getToken() {
 <!-- The below content is automatically added from ./generated/NowInstanceProvider.props.generated.md -->
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `instance` | `InstanceOptions` | Yes | - | Instance configuration for this subtree. It replaces any outer provider's configuration. An inline object and inline auth closures are safe: consumers refetch only when `baseUrl` or `withCredentials` changes value, `httpClient` changes identity, or an auth hook is added or removed. Set `baseUrl` (`""` for same origin); without it every request throws a `TypeError`. |
+| `instance` | `InstanceOptions` | Yes | - | Instance configuration for this subtree. It replaces any outer provider's configuration. An inline object and inline auth closures are safe: consumers refetch only when `baseUrl` or `withCredentials` changes value, `httpClient` changes identity, or an auth hook is added or removed. Leave out `baseUrl` (or pass `""`) for same origin. |
 | `children` | `React.ReactNode` | Yes | - |  |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -92,8 +92,8 @@ _`NowInstanceProvider` exports no additional types._
 ## Instance options
 
 The `instance` prop takes an `InstanceOptions` object from `@servicenow/ui-sdk`.
-The type marks every field optional, but set `baseUrl` (see
-[Caveats](#caveats)).
+Every field is optional. Without `baseUrl`, requests go to the page's own
+origin.
 
 | Field | Type | Behavior |
 | --- | --- | --- |
@@ -149,9 +149,6 @@ effect on the next request.
 
 ## Caveats
 
-- If `instance` has no `baseUrl` key, every request throws a `TypeError`. The
-  provider passes `baseUrl: undefined` through, and URL resolution calls
-  `.replace` on it. Set `baseUrl: ""` for the page's own origin.
 - In the published build, each subpath entry (`@servicenow/ui-react/NowForm`,
   `@servicenow/ui-react/hooks/useGlideList`, …) bundles its own copy of the
   provider's context. A provider imported from `@servicenow/ui-react` doesn't
