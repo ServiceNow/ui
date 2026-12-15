@@ -73,6 +73,7 @@ import {
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
 	getListFilterOperator,
+	getQueryGroupBy,
 	type InstanceOptions,
 	isListFilterActive,
 	LIST_FILTER_OPERATORS,
@@ -267,8 +268,8 @@ export type NowListCommonProps = {
 	 * client-side over the supplied rows. Either way the label is the field's
 	 * display value, and groups start collapsed.
 	 *
-	 * Read on mount only. After that, each column header's menu changes the
-	 * grouping.
+	 * Read on mount only. In table mode, when this prop is omitted, a `GROUPBY`
+	 * in `query` sets the group. Each column header's menu changes the grouping.
 	 */
 	defaultGroupBy?: string;
 	/**
@@ -320,7 +321,13 @@ export type NowListCommonProps = {
 export type NowListTableProps = NowListCommonProps & {
 	/** Glide table name. The list fetches its own rows. Changing it resets the list. */
 	table: string;
-	/** Encoded query (`sysparm_query`), e.g. `active=true`. Changing it returns to page 1. */
+	/**
+	 * Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the
+	 * query sets the initial order. A header click replaces it. Without
+	 * `defaultGroupBy`, a `GROUPBY` in the query sets the group, also when
+	 * `query` changes, until the user picks a group from a column menu.
+	 * Changing it returns to page 1.
+	 */
 	query?: string;
 	/**
 	 * Initial page size (rows per fetch). The "records per page" selector
@@ -494,7 +501,6 @@ function GlideBackedList(props: NowListTableProps) {
 		hidePagination = false,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
-		// Seeds the initial grouping; the column-header menu drives it thereafter.
 		// Renamed out of `...rest` so the raw prop can't reach ListView — the live
 		// state is passed to it explicitly below.
 		defaultGroupBy: initialGroupBy,
@@ -521,7 +527,7 @@ function GlideBackedList(props: NowListTableProps) {
 		defaultSort ?? null,
 	);
 	const [groupBy, setGroupBy] = React.useState<string | undefined>(
-		initialGroupBy,
+		() => initialGroupBy ?? getQueryGroupBy(query),
 	);
 	const [filters, setFilters] = React.useState<ListFilters>({});
 	const [pageSize, setPageSize] = React.useState(defaultLimit);
@@ -540,10 +546,26 @@ function GlideBackedList(props: NowListTableProps) {
 
 	// Changing the grouping re-buckets server-side, so reset to the first page
 	// and forget the learned group window (the new field re-paginates).
-	function handleGroupBy(field: string | undefined) {
+	function applyGroupBy(field: string | undefined) {
 		setOffset(0);
 		setGroupWindow(null);
 		setGroupBy(field);
+	}
+
+	const [groupPicked, setGroupPicked] = React.useState(false);
+	function handleGroupBy(field: string | undefined) {
+		setGroupPicked(true);
+		applyGroupBy(field);
+	}
+
+	const [hasDefaultGroupBy] = React.useState(initialGroupBy !== undefined);
+	const [groupQuery, setGroupQuery] = React.useState(query);
+	if (query !== groupQuery) {
+		setGroupQuery(query);
+		const queryGroupBy = getQueryGroupBy(query);
+		if (!hasDefaultGroupBy && !groupPicked && queryGroupBy !== groupBy) {
+			applyGroupBy(queryGroupBy);
+		}
 	}
 
 	// Changing a filter re-queries server-side, so reset to the first page (the

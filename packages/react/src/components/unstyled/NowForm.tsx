@@ -490,9 +490,18 @@ export type NowFormTableProps = NowFormCommonProps & {
 	/** Glide table name. Form fetches schema, UI, and record automatically. */
 	table: string;
 	/**
-	 * Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record
-	 * form: the form loads the table's create layout with default values and
-	 * inserts on save. Changing it reloads the form and drops unsaved edits.
+	 * The sys_id of the record to load. For a new-record form, omit `sysId` or
+	 * set it to `""` or `"-1"`. The form then loads the table's create layout
+	 * with default values. On save, the form inserts a new record.
+	 *
+	 * If you change `sysId` or `table`, a new form replaces the current form:
+	 * - The form drops unsaved edits.
+	 * - The loading skeleton shows until the new record loads.
+	 * - Components that the form renders lose their state. These include
+	 *   `<NowField render>` output and `widgetMap` widgets.
+	 *
+	 * When you set `sysId` in `onCreated`, a new form also replaces the
+	 * current form.
 	 */
 	sysId?: string;
 	/**
@@ -552,11 +561,12 @@ type FieldOverride = {
 };
 
 export function NowForm(props: NowFormProps) {
-	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedForm {...(props as NowFormTableProps)} />
-	) : (
-		<SchemaDrivenForm {...(props as NowFormSchemaProps)} />
-	);
+	if (!("table" in props && typeof props.table === "string"))
+		return <SchemaDrivenForm {...(props as NowFormSchemaProps)} />;
+	const tableProps = props as NowFormTableProps;
+	const { table, sysId } = tableProps;
+	const record = isNewRecord(sysId) ? NEW_RECORD_SYS_ID : sysId;
+	return <GlideBackedForm key={`${table}:${record}`} {...tableProps} />;
 }
 
 /* ─── table mode wrapper ─── */

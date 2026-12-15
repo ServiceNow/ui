@@ -1891,6 +1891,112 @@ describe("NowList — table mode grouping", () => {
 		);
 	});
 
+	it("starts grouped by the GROUPBY in query", () => {
+		render(<NowList table="incident" query="active=true^GROUPBYstate" />);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "state" }),
+		);
+	});
+
+	it("prefers defaultGroupBy over a GROUPBY in query", () => {
+		render(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYstate"
+				defaultGroupBy="priority"
+			/>,
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "priority" }),
+		);
+	});
+
+	it.each([
+		["active=true^GROUPBYstate", "active=true^GROUPBYpriority", "priority"],
+		["active=true", "active=true^GROUPBYstate", "state"],
+		["active=true^GROUPBYstate", "active=true", undefined],
+	])("follows the GROUPBY when query changes from %s to %s", (from, to, groupBy) => {
+		const { rerender } = render(<NowList table="incident" query={from} />);
+		rerender(<NowList table="incident" query={to} />);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy }),
+		);
+	});
+
+	it("keeps defaultGroupBy when query changes", () => {
+		const { rerender } = render(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYstate"
+				defaultGroupBy="priority"
+			/>,
+		);
+		rerender(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYimpact"
+				defaultGroupBy="priority"
+			/>,
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "priority" }),
+		);
+	});
+
+	it.each([
+		["priority", undefined, "priority"],
+		[undefined, "priority", "impact"],
+	])("reads defaultGroupBy on mount only (%s, then %s)", (first, second, groupBy) => {
+		const { rerender } = render(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYstate"
+				defaultGroupBy={first}
+			/>,
+		);
+		rerender(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYimpact"
+				defaultGroupBy={second}
+			/>,
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy }),
+		);
+	});
+
+	it("keeps a group picked from a column menu when query changes", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { rerender } = render(
+			<NowList
+				table="incident"
+				columns={[{ field: "priority" }]}
+				query="active=true^GROUPBYstate"
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: /column options/i }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: /group by/i }));
+		rerender(
+			<NowList
+				table="incident"
+				columns={[{ field: "priority" }]}
+				query="active=true^GROUPBYimpact"
+			/>,
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy: "priority" }),
+		);
+	});
+
 	it("labels a blank server group value as (empty)", () => {
 		const blank: ListGroup = {
 			value: "",
