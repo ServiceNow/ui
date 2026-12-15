@@ -508,7 +508,7 @@ Each row is a CSS grid with one equal column per cell. The form skips a layout f
 
 ## Loading and errors (table mode)
 
-Until the schema and record arrive, a table-mode form renders a skeleton of form fields and no `<form>`. The skeleton root has `aria-busy="true"` and holds a `role="status"` reading "Loading…". The styled CSS hides the status visually, and keeps the skeleton hidden for its first 200 ms so a fast load doesn't flash it. With the unstyled entry, hide `.ds-form__sr-status` yourself. If the load fails, it renders a `negative` notification reading "Error loading {table}: {error}" instead. With no form mounted, `useFormActions()` and `useFormDirty()` return `null`.
+Until the schema and record arrive, a table-mode form renders a skeleton of form fields and no `<form>`. The skeleton root has `aria-busy="true"`. A `role="status"` next to it reads "Loading…". The styled CSS hides the status visually, and keeps the skeleton hidden for its first 200 ms so a fast load doesn't flash it. With the unstyled entry, hide `.ds-form__sr-status` yourself. If the load fails, it renders a `negative` notification reading "Error loading {table}: {error}" instead. With no form mounted, `useFormActions()` and `useFormDirty()` return `null`.
 
 - Changing `table`, `sysId` or `view` reloads the form. The form shows the skeleton again and drops unsaved edits without a prompt.
 - The form reloads the record after each successful update and each platform UI Action. If that reload fails, the error notification replaces the whole form, even though the write succeeded.

@@ -904,32 +904,34 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 
 function FormSkeleton({ className }: { className?: string }) {
 	return (
-		<div
-			className={`ds-form${className ? ` ${className}` : ""}`}
-			aria-busy="true"
-		>
+		<>
 			<span role="status" className="ds-form__sr-status">
 				Loading…
 			</span>
-			<div className="ds-form__section">
-				<div className="ds-form__section-rows">
-					{[0, 1, 2].map((row) => (
-						<div
-							key={row}
-							className="ds-form__row"
-							style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
-						>
-							{[0, 1].map((cell) => (
-								<div key={cell} className="ds-form__field">
-									<Skeleton width="30%" />
-									<Skeleton height={40} radius="var(--ds-radius-md)" />
-								</div>
-							))}
-						</div>
-					))}
+			<div
+				className={`ds-form${className ? ` ${className}` : ""}`}
+				aria-busy="true"
+			>
+				<div className="ds-form__section">
+					<div className="ds-form__section-rows">
+						{[0, 1, 2].map((row) => (
+							<div
+								key={row}
+								className="ds-form__row"
+								style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+							>
+								{[0, 1].map((cell) => (
+									<div key={cell} className="ds-form__field">
+										<Skeleton width="30%" />
+										<Skeleton height={40} radius="var(--ds-radius-md)" />
+									</div>
+								))}
+							</div>
+						))}
+					</div>
 				</div>
 			</div>
-		</div>
+		</>
 	);
 }
 

@@ -1383,7 +1383,9 @@ describe("NowForm — table mode", () => {
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
 		const { container } = render(<NowForm table="incident" sysId="abc123" />);
-		expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+		const status = screen.getByRole("status");
+		expect(status).toHaveTextContent("Loading…");
+		expect(status.closest("[aria-busy]")).toBeNull();
 		expect(container.querySelector(".ds-form")).toHaveAttribute(
 			"aria-busy",
 			"true",
