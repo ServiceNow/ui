@@ -423,12 +423,26 @@ export type NowListDataProps = NowListCommonProps & {
 
 export type NowListProps = NowListTableProps | NowListDataProps;
 
+const instanceIds = new WeakMap<InstanceOptions, number>();
+let lastInstanceId = 0;
+
+/** A number per provider instance: its identity changes when its connection does. */
+function instanceId(instance: InstanceOptions | undefined): number {
+	if (!instance) return 0;
+	let id = instanceIds.get(instance);
+	if (id === undefined) {
+		id = ++lastInstanceId;
+		instanceIds.set(instance, id);
+	}
+	return id;
+}
+
 export function NowList(props: NowListProps) {
-	const baseUrl = useInstanceOptions()?.baseUrl ?? "";
+	const instance = useInstanceOptions();
 	return "table" in props && typeof props.table === "string" ? (
-		// Keyed so a new table or instance starts from its own defaults.
+		// Keyed so a new table or connection starts from its own defaults.
 		<GlideBackedList
-			key={`${baseUrl}|${props.table}`}
+			key={`${instanceId(instance)}|${props.table}`}
 			{...(props as NowListTableProps)}
 		/>
 	) : (
@@ -777,6 +791,15 @@ function GlideBackedList(props: NowListTableProps) {
 		: pageSize;
 	const shownPageSize = error ? loaded.pageSize : pageSize;
 	const shownPageStep = grouped ? groupsPerPage : shownPageSize;
+	function requestPage(nextOffset: number, nextPageSize: number) {
+		// Re-requesting the page that failed changes no state, so retry it.
+		if (error && nextOffset === offset && nextPageSize === pageSize) {
+			refetch();
+			return;
+		}
+		setPageSize(nextPageSize);
+		setOffset(nextOffset);
+	}
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset: error ? loaded.offset : offset,
@@ -786,16 +809,9 @@ function GlideBackedList(props: NowListTableProps) {
 				total: grouped ? groupCount : total,
 				pageSizeOptions,
 				grouped,
-				goToPage: (pageIndex) => {
-					const next = Math.max(0, pageIndex) * shownPageStep;
-					// The failed page is still the requested one, so re-request it.
-					if (error && next === offset) refetch();
-					else setOffset(next);
-				},
-				onPageSize: (size) => {
-					setPageSize(size);
-					setOffset(0);
-				},
+				goToPage: (pageIndex) =>
+					requestPage(Math.max(0, pageIndex) * shownPageStep, shownPageSize),
+				onPageSize: (size) => requestPage(0, size),
 			}
 		: undefined;
 
