@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { expect } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { ScrollArea } from "./ScrollArea";
@@ -162,3 +163,25 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const MaxHeightScrolls: Story = {
+	name: "Max height scrolls (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<ScrollArea style={{ maxHeight: 200, width: 260 }}>
+			<div style={{ padding: 12 }}>
+				{tags.map((tag) => (
+					<p key={tag} style={{ margin: "0 0 8px" }}>
+						{tag}
+					</p>
+				))}
+			</div>
+		</ScrollArea>
+	),
+	play: async ({ canvasElement }) => {
+		const viewport = canvasElement.querySelector(".ds-scroll-viewport");
+		await expect(viewport).not.toBeNull();
+		await expect(viewport?.clientHeight).toBe(200);
+		await expect(viewport?.scrollHeight).toBeGreaterThan(200);
+	},
+};
