@@ -110,13 +110,19 @@ describe("Input", () => {
 	describe("endAction", () => {
 		it("wraps the input and renders the action in its own slot", () => {
 			const { container } = render(
-				<Input endAction={<button type="button">Ask AI</button>} />,
+				<Input
+					startIcon="$"
+					endAction={<button type="button">Ask AI</button>}
+				/>,
 			);
 			const wrap = container.querySelector(".ds-input-wrap");
 			const slot = container.querySelector(".ds-input-wrap__action");
 			expect(wrap).toHaveClass("ds-input-wrap--action");
 			expect(slot).toContainElement(screen.getByRole("button"));
 			expect(slot).not.toHaveClass("ds-input-wrap__affix");
+			expect(
+				container.querySelector(".ds-input-wrap__affix--leading"),
+			).toBeInTheDocument();
 			expect(slot?.previousElementSibling).toBe(screen.getByRole("textbox"));
 		});
 
@@ -128,18 +134,6 @@ describe("Input", () => {
 			expect(
 				container.querySelector(".ds-input-wrap__affix--trailing"),
 			).toBeNull();
-		});
-
-		it("works with startIcon", () => {
-			const { container } = render(
-				<Input startIcon="$" endAction={<button type="button">Go</button>} />,
-			);
-			expect(
-				container.querySelector(".ds-input-wrap__affix--leading"),
-			).toBeInTheDocument();
-			expect(
-				container.querySelector(".ds-input-wrap__action"),
-			).toBeInTheDocument();
 		});
 	});
 

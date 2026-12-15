@@ -113,7 +113,7 @@ Label / hint / error scaffolding around a single, hand-built form control. You o
 ## Where props land
 
 - `Input` renders `<input class="ds-input ds-input--{size}">`. `className`, `style`, `ref` (`HTMLInputElement`), and all other props go to the `<input>`.
-- If `startIcon`, `endIcon`, or `endAction` is set, the `<input>` sits inside `<span class="ds-input-wrap">` with the icons in `ds-input-wrap__affix` spans. `endAction` renders in a `ds-input-wrap__action` span, a sibling of the `<input>`, and adds `ds-input-wrap--action` to the wrapper. `className` still targets the `<input>`, not the wrapper.
+- If you set `startIcon`, `endIcon`, or `endAction`, the `<input>` sits inside `<span class="ds-input-wrap">` with the icons in `ds-input-wrap__affix` spans. `endAction` renders in a `ds-input-wrap__action` span, a sibling of the `<input>`. It also adds `ds-input-wrap--action` to the wrapper. `className` still targets the `<input>`, not the wrapper.
 - `Field` renders `<div class="ds-field">` and applies `className` there. It accepts no other props, so it forwards no `ref` or `data-*` attributes.
 
 ## Field and Input
@@ -164,7 +164,7 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 
 ## End action
 
-`endAction` pins clickable content, such as a button, inside the field's trailing edge. The action shares the field's border and focus ring, takes the place of `endIcon` when both are set, and keeps its pointer events. The input reserves space for the action's measured width, so text never runs under it.
+`endAction` pins clickable content, such as a button, inside the field's trailing edge. The action shares the field's border and focus ring, takes the place of `endIcon` when both are set, and keeps its pointer events. The input reserves space for the action's measured width, so text stops before it.
 
 ```tsx
 <form onSubmit={ask}>
@@ -187,7 +187,7 @@ const [visible, setVisible] = useState(false);
 			type="button"
 			variant="bare"
 			size="xs"
-			aria-label={visible ? "Hide password" : "Show password"}
+			aria-label="Show password"
 			aria-pressed={visible}
 			onClick={() => setVisible(!visible)}
 		>
@@ -205,5 +205,5 @@ The action is a sibling of the `<input>`, so it does not inherit `disabled` or `
 - A placeholder is not a label. It disappears on the first keystroke.
 - `invalid` sets `aria-invalid="true"` but gives no reason. Link a visible message with `aria-describedby`.
 - `readOnly` keeps the input focusable and submitted with its form. `disabled` removes it from the tab order and from submission.
-- Give an icon-only `endAction` button an `aria-label`. Tab from the input reaches the action.
+- Give an icon-only `endAction` button a fixed `aria-label`. For a toggle, show its state with `aria-pressed` and keep the label the same. Tab from the input reaches the action.
 - The component adds no keyboard behavior. It is a native `<input>`.
