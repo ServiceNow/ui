@@ -97,9 +97,7 @@ html {
 }
 
 html > body[data-scroll-locked] {
-	/* biome-ignore lint/complexity/noImportantStyles: overrides Radix's inline style on body */
 	margin-right: 0px !important;
-	/* biome-ignore lint/complexity/noImportantStyles: overrides Radix's inline style on body */
 	--removed-body-scroll-bar-size: 0px !important;
 }
 

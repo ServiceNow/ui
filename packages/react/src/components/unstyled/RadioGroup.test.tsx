@@ -68,6 +68,88 @@ describe("RadioGroup", () => {
 			expect(onValueChange).toHaveBeenCalledWith("250");
 			expect(onKeyDown).toHaveBeenCalledTimes(1);
 		});
+
+		it("fires onValueChange once when a held arrow meets a controlled value the parent does not update", async () => {
+			const onValueChange = vi.fn();
+			const user = userEvent.setup();
+			render(
+				<RadioGroup value="500" onValueChange={onValueChange}>
+					<RadioGroupItem value="250" label="250 GB" />
+					<RadioGroupItem value="500" label="500 GB" />
+				</RadioGroup>,
+			);
+			screen.getByRole("radio", { name: "500 GB" }).focus();
+
+			// Hold the key past the timers, then release it.
+			await user.keyboard("{ArrowUp>}");
+			await new Promise((r) => setTimeout(r, 50));
+			await user.keyboard("{/ArrowUp}");
+
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("250");
+		});
+
+		it("fires onValueChange once on a quick press with a controlled value the parent does not update", async () => {
+			const onValueChange = vi.fn();
+			const user = userEvent.setup();
+			render(
+				<RadioGroup value="500" onValueChange={onValueChange}>
+					<RadioGroupItem value="250" label="250 GB" />
+					<RadioGroupItem value="500" label="500 GB" />
+				</RadioGroup>,
+			);
+			screen.getByRole("radio", { name: "500 GB" }).focus();
+
+			await user.keyboard("{ArrowUp}");
+			await new Promise((r) => setTimeout(r, 50));
+
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
+
+		// Inside a <form> Radix also clicks a hidden input; that must not count as, or hide, the radio click.
+		it("fires onValueChange once on a held arrow inside a form when the parent does not update the value", async () => {
+			const onValueChange = vi.fn();
+			const user = userEvent.setup();
+			render(
+				<form>
+					<RadioGroup value="500" name="size" onValueChange={onValueChange}>
+						<RadioGroupItem value="250" label="250 GB" />
+						<RadioGroupItem value="500" label="500 GB" />
+					</RadioGroup>
+				</form>,
+			);
+			screen.getByRole("radio", { name: "500 GB" }).focus();
+
+			await user.keyboard("{ArrowUp>}");
+			await new Promise((r) => setTimeout(r, 50));
+			await user.keyboard("{/ArrowUp}");
+
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("250");
+		});
+
+		// Inside a <form> Radix also clicks a hidden input; that must not count as, or hide, the radio click.
+		it("checks the next item on a quick press inside a form", async () => {
+			const onValueChange = vi.fn();
+			const user = userEvent.setup();
+			render(
+				<form>
+					<RadioGroup
+						defaultValue="500"
+						name="size"
+						onValueChange={onValueChange}
+					>
+						<RadioGroupItem value="250" label="250 GB" />
+						<RadioGroupItem value="500" label="500 GB" />
+					</RadioGroup>
+				</form>,
+			);
+			screen.getByRole("radio", { name: "500 GB" }).focus();
+			await user.keyboard("{ArrowUp}");
+			await waitFor(() => expect(onValueChange).toHaveBeenCalledTimes(1));
+			await new Promise((r) => setTimeout(r, 50));
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+		});
 	});
 
 	describe("ref", () => {

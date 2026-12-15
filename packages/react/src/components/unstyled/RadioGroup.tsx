@@ -24,25 +24,32 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 				onKeyDown={(e) => {
 					onKeyDown?.(e);
 					if (!ARROW_KEYS.includes(e.key)) return;
-					// Radix checks an item on focus only while an arrow key is held
-					// (a flag set on keydown, cleared on keyup), but RovingFocus moves
-					// focus in a setTimeout. A quick keydown/keyup (automation, some
-					// assistive tech, on-screen keyboards) clears the flag first, so
-					// the item gets focus without being checked. Radix 1.5.4 has the
-					// same code. This timer is queued after Radix's, so it runs after
-					// focus has moved; it checks the focused radio only if Radix
-					// didn't, so `onValueChange` never fires twice.
+					// Radix checks an item on focus only while an arrow key is held (a
+					// flag set on keydown, cleared on keyup), but RovingFocus moves focus
+					// in a setTimeout. A quick keydown/keyup (automation, some assistive
+					// tech, on-screen keyboards) clears the flag first, so the item gets
+					// focus without being checked. Radix 1.5.4 has the same code.
+					//
+					// This timer is queued after Radix's, so it runs once focus has
+					// moved. It clicks the focused radio unless a click already landed on
+					// it during this key press. Recording clicks, rather than reading
+					// `aria-checked`, matters for a controlled value the parent delays or
+					// rejects: the radio stays unchecked after Radix's click, and we
+					// would otherwise click again and fire `onValueChange` twice.
 					const from = e.target;
 					const group = e.currentTarget;
-					const doc = group.ownerDocument;
+					const clicked = new Set<EventTarget | null>();
+					const recordClick = (event: MouseEvent) => clicked.add(event.target);
+					group.addEventListener("click", recordClick, true);
 					setTimeout(() => {
-						const to = doc.activeElement;
+						group.removeEventListener("click", recordClick, true);
+						const to = group.ownerDocument.activeElement;
 						if (
 							to instanceof HTMLElement &&
 							to !== from &&
 							to.getAttribute("role") === "radio" &&
-							to.getAttribute("aria-checked") !== "true" &&
-							group.contains(to)
+							group.contains(to) &&
+							!clicked.has(to)
 						) {
 							to.click();
 						}

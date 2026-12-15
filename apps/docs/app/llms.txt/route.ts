@@ -4,7 +4,5 @@ export const revalidate = false;
 export const dynamic = "force-static";
 
 export async function GET() {
-	return (
-		(await serveLlms("/llms.txt")) ?? new Response("Not found", { status: 404 })
-	);
+	return (await serveLlms("/llms.txt"))!;
 }
