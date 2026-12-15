@@ -782,7 +782,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 				title: a.hint,
 				variant: formActionStyleToVariant(a.formStyle),
 				onClick: async (ctx) => {
-					await executeFormAction({
+					const result = await executeFormAction({
 						actionId: a.id,
 						table,
 						sysId: loadSysId,
@@ -790,6 +790,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 						encodedRecord,
 						instance,
 					});
+					const insertedId =
+						result.operation === "insert" ? result.record?.sys_id : undefined;
+					if (isCreate && insertedId) {
+						onCreated?.(insertedId);
+						return;
+					}
 					// reload() re-fetches the form, which re-fetches its combined
 					// actions too; only refresh the standalone fallback separately.
 					await reload();
@@ -800,6 +806,8 @@ function GlideBackedForm(props: NowFormTableProps) {
 		uiActions,
 		table,
 		loadSysId,
+		isCreate,
+		onCreated,
 		displayValues,
 		encodedRecord,
 		reload,
