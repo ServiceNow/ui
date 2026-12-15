@@ -527,11 +527,12 @@ function GlideBackedList(props: NowListTableProps) {
 		applyGroupBy(field);
 	}
 
+	const [hasDefaultGroupBy] = React.useState(initialGroupBy !== undefined);
 	const [groupQuery, setGroupQuery] = React.useState(query);
 	if (query !== groupQuery) {
 		setGroupQuery(query);
 		const queryGroupBy = getQueryGroupBy(query);
-		if (!initialGroupBy && !groupPicked && queryGroupBy !== groupBy) {
+		if (!hasDefaultGroupBy && !groupPicked && queryGroupBy !== groupBy) {
 			applyGroupBy(queryGroupBy);
 		}
 	}

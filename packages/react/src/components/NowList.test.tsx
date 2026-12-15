@@ -1491,6 +1491,30 @@ describe("NowList — table mode grouping", () => {
 		);
 	});
 
+	it.each([
+		["priority", undefined, "priority"],
+		[undefined, "priority", "impact"],
+	])("reads defaultGroupBy on mount only (%s, then %s)", (first, second, groupBy) => {
+		const { rerender } = render(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYstate"
+				defaultGroupBy={first}
+			/>,
+		);
+		rerender(
+			<NowList
+				table="incident"
+				query="active=true^GROUPBYimpact"
+				defaultGroupBy={second}
+			/>,
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ groupBy }),
+		);
+	});
+
 	it("keeps a group picked from a column menu when query changes", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		const { rerender } = render(

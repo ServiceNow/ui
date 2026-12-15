@@ -137,7 +137,8 @@ export function isListFilterActive(
  * `short_descriptionLIKEemail^priority=1`. Composed onto the base query so
  * filtering happens server-side alongside sort/group. Inactive (blank-value)
  * filters are skipped. Values are literals: each `^` is escaped as `^^`, so a
- * value can't add clauses of its own.
+ * value can't add clauses of its own. The exception is `^GROUPBY`: the instance
+ * still reads it as a clause, and an unknown field after it fails the request.
  *
  * @internal Server-side query-string encoder — see {@link recordMatchesFilters}
  * for the client-side equivalent consumers should reach for.
