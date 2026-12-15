@@ -794,7 +794,7 @@ function GlideBackedList(props: NowListTableProps) {
 	function requestPage(nextOffset: number, nextPageSize: number) {
 		// Re-requesting the page that failed changes no state, so retry it.
 		if (error && nextOffset === offset && nextPageSize === pageSize) {
-			refetch();
+			void reload();
 			return;
 		}
 		setPageSize(nextPageSize);

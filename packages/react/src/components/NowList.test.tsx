@@ -686,15 +686,15 @@ describe("NowList — table mode", () => {
 
 		it("keeps the toolbar, filter row, pager and last rows after a failed load", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
-			const refetch = vi.fn();
-			// The hook keeps the last good rows when a refetch fails.
+			const reload = vi.fn();
+			// The hook keeps the last good rows when a reload fails.
 			vi.mocked(useGlideList).mockReturnValue(
 				makeUseGlideListResult({
 					records: rows,
 					total: 25,
 					columns,
 					error: "Request failed with status code 503",
-					refetch,
+					reload,
 				}),
 			);
 			render(
@@ -716,7 +716,7 @@ describe("NowList — table mode", () => {
 				screen.getByRole("navigation", { name: "Pagination" }),
 			).toBeInTheDocument();
 			fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
-			expect(refetch).toHaveBeenCalledTimes(1);
+			expect(reload).toHaveBeenCalledTimes(1);
 			log.mockRestore();
 		});
 
@@ -767,7 +767,7 @@ describe("NowList — table mode", () => {
 
 		it("retries a failed page when its pager button is clicked again", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
-			const refetch = vi.fn();
+			const reload = vi.fn();
 			const page1 = Array.from({ length: 10 }, (_, i) =>
 				makeRecord(String(i), {
 					number: { value: `INC${i}`, displayValue: `INC${i}` },
@@ -781,7 +781,7 @@ describe("NowList — table mode", () => {
 				/>
 			);
 			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: page1, total: 25, columns, refetch }),
+				makeUseGlideListResult({ records: page1, total: 25, columns, reload }),
 			);
 			const { rerender } = render(list());
 			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
@@ -790,13 +790,13 @@ describe("NowList — table mode", () => {
 					records: page1,
 					total: 25,
 					columns,
-					refetch,
+					reload,
 					error: "Request failed with status code 503",
 				}),
 			);
 			rerender(list());
 			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-			expect(refetch).toHaveBeenCalledTimes(1);
+			expect(reload).toHaveBeenCalledTimes(1);
 			log.mockRestore();
 		});
 
@@ -852,7 +852,7 @@ describe("NowList — table mode", () => {
 		it("retries a failed page-size change when that size is picked again", async () => {
 			const userEvent = (await import("@testing-library/user-event")).default;
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
-			const refetch = vi.fn();
+			const reload = vi.fn();
 			const rows = Array.from({ length: 10 }, (_, i) =>
 				makeRecord(String(i), {
 					number: { value: `INC${i}`, displayValue: `INC${i}` },
@@ -867,7 +867,7 @@ describe("NowList — table mode", () => {
 				/>
 			);
 			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: rows, total: 25, columns, refetch }),
+				makeUseGlideListResult({ records: rows, total: 25, columns, reload }),
 			);
 			render(list());
 			vi.mocked(useGlideList).mockReturnValue(
@@ -875,7 +875,7 @@ describe("NowList — table mode", () => {
 					records: rows,
 					total: 25,
 					columns,
-					refetch,
+					reload,
 					error: "Request failed with status code 503",
 				}),
 			);
@@ -887,7 +887,7 @@ describe("NowList — table mode", () => {
 			};
 			await pick("20");
 			await pick("20");
-			expect(refetch).toHaveBeenCalledTimes(1);
+			expect(reload).toHaveBeenCalledTimes(1);
 			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
@@ -2360,7 +2360,7 @@ describe("NowList — table mode filtering", () => {
 		);
 	});
 
-	it("debounces typing — no per-keystroke refetch, commits after the delay", async () => {
+	it("debounces typing — no per-keystroke reload, commits after the delay", async () => {
 		const { waitFor } = await import("@testing-library/react");
 		renderList();
 		const input = openFilterInput();
