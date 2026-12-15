@@ -37,6 +37,7 @@ export function Badge({
 	dot = false,
 	className,
 	children,
+	"aria-label": ariaLabel,
 	...rest
 }: BadgeProps) {
 	return (
@@ -50,7 +51,14 @@ export function Badge({
 			{...rest}
 		>
 			{dot ? <span className="ds-badge__dot" aria-hidden /> : null}
-			{children}
+			{ariaLabel ? (
+				<>
+					<span aria-hidden>{children}</span>
+					<span className="ds-badge__sr-label">{ariaLabel}</span>
+				</>
+			) : (
+				children
+			)}
 		</span>
 	);
 }

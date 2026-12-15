@@ -78,4 +78,28 @@ describe("Badge", () => {
 			expect(screen.getByText("Active")).toBeInTheDocument();
 		});
 	});
+
+	describe("aria-label", () => {
+		it("renders the label as hidden text and hides the visible text", () => {
+			const { container } = render(
+				<p>
+					Inbox{" "}
+					<Badge tone="caution" aria-label="3 unread">
+						3
+					</Badge>
+				</p>,
+			);
+			expect(container.querySelector("[aria-label]")).toBeNull();
+			expect(screen.getByText("3")).toHaveAttribute("aria-hidden", "true");
+			expect(screen.getByText("3 unread")).toHaveClass("ds-badge__sr-label");
+		});
+
+		it("leaves children unwrapped without aria-label", () => {
+			render(<Badge data-testid="badge">3</Badge>);
+			const el = screen.getByTestId("badge");
+			expect(el.querySelector("[aria-hidden]")).toBeNull();
+			expect(el.querySelector(".ds-badge__sr-label")).toBeNull();
+			expect(el).toHaveTextContent("3");
+		});
+	});
 });

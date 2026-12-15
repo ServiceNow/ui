@@ -48,7 +48,9 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 			if (value !== prev.value)
 				return { value, label: ctx.displayValue || value };
 			// Same value: adopt a server label if we only had the raw sys_id.
+			// Not when cleared: `ctx.displayValue` still holds the old record's label.
 			if (
+				value !== "" &&
 				ctx.displayValue &&
 				prev.label === prev.value &&
 				ctx.displayValue !== prev.label
