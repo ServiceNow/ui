@@ -1,5 +1,8 @@
+/* One turn a second, the same as Tailwind's `animate-spin` (which the
+   shadcn/ui Spinner uses), so it doesn't look hurried next to other
+   spinners. */
 .ds-spinner {
-	animation: ds-spin 0.8s linear infinite;
+	animation: ds-spin 1s linear infinite;
 }
 
 @keyframes ds-spin {
@@ -11,6 +14,6 @@
 /* Slower rather than still: a spinner that stops reads as a hang. */
 @media (prefers-reduced-motion: reduce) {
 	.ds-spinner {
-		animation-duration: 2.4s;
+		animation-duration: 3s;
 	}
 }

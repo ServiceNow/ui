@@ -51,8 +51,8 @@ import { SpinnerIcon } from "@servicenow/ui-react/icons";
 ```
 
 It takes the same props as the other icons. `color` sets the stroke of the ring, and
-the default `"currentColor"` follows the text color. Its `ds-spinner` class runs the
-animation, so the icons entry loads `tokens.css` and the spinner's CSS. Under
+the default `"currentColor"` follows the text color. Its `ds-spinner` class turns it once a
+second. The animation is CSS, so the icons entry loads `tokens.css` and the spinner's CSS. Under
 `prefers-reduced-motion: reduce` it turns three times slower instead of stopping, so it
 doesn't read as a hang.
 
