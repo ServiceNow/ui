@@ -1,4 +1,5 @@
 import React from "react";
+import { SpinnerIcon } from "../../icons/unstyled/SpinnerIcon";
 import { cx } from "../../lib/cx";
 
 /**
@@ -112,7 +113,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 				{children}
 				{endIcon ? <span className="ds-button__icon">{endIcon}</span> : null}
 				{loading ? (
-					<span className="ds-button__spinner" aria-hidden="true" />
+					<SpinnerIcon className="ds-button__spinner" aria-hidden="true" />
 				) : null}
 			</button>
 		);
