@@ -551,11 +551,12 @@ type FieldOverride = {
 };
 
 export function NowForm(props: NowFormProps) {
-	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedForm {...(props as NowFormTableProps)} />
-	) : (
-		<SchemaDrivenForm {...(props as NowFormSchemaProps)} />
-	);
+	if (!("table" in props && typeof props.table === "string"))
+		return <SchemaDrivenForm {...(props as NowFormSchemaProps)} />;
+	const tableProps = props as NowFormTableProps;
+	const { table, sysId } = tableProps;
+	const record = isNewRecord(sysId) ? NEW_RECORD_SYS_ID : sysId;
+	return <GlideBackedForm key={`${table}:${record}`} {...tableProps} />;
 }
 
 /* ─── table mode wrapper ─── */

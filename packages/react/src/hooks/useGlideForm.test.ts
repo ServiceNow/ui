@@ -108,6 +108,28 @@ describe("useGlideForm", () => {
 			});
 			expect(result.current.form?.meta.sysId).toBe("new");
 		});
+
+		it("ignores a reload captured before the sysId changed", async () => {
+			const formFor = (sysId: string) => ({
+				...mockForm,
+				meta: { ...mockForm.meta, sysId },
+			});
+			vi.mocked(loadGlideForm).mockImplementation(async ({ sysId }) =>
+				formFor(sysId as string),
+			);
+			const { result, rerender } = renderHook(
+				({ sysId }) => useGlideForm("incident", sysId),
+				{ initialProps: { sysId: "old" } },
+			);
+			await waitFor(() => expect(result.current.form?.meta.sysId).toBe("old"));
+			const reloadOfOld = result.current.reload;
+			rerender({ sysId: "new" });
+			await waitFor(() => expect(result.current.form?.meta.sysId).toBe("new"));
+			await act(async () => {
+				await reloadOfOld();
+			});
+			expect(result.current.form?.meta.sysId).toBe("new");
+		});
 	});
 
 	describe("successful load", () => {

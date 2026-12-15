@@ -52,11 +52,15 @@ export function useGlideForm(
 	options?: UseGlideFormOptions,
 ): UseGlideFormState {
 	const instance = useInstanceOptions();
-	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
+	const [loaded, setLoaded] = useState<{
+		request: object;
+		form: LoadGlideFormResult;
+	} | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	// Bumped by every load, so a slow earlier response can't overwrite a newer one.
 	const requestId = useRef(0);
+	const activeRequest = useRef<object | null>(null);
 
 	// Stabilize options-by-content so a new object literal from the caller
 	// doesn't refire the effect unless the values actually changed.
@@ -86,36 +90,36 @@ export function useGlideForm(
 		],
 	);
 
+	const request = useMemo(
+		() => ({ table, sysId, ...stableOptions, instance }),
+		[table, sysId, stableOptions, instance],
+	);
+
 	const reload = useCallback(async () => {
+		if (activeRequest.current !== request) return;
 		const id = ++requestId.current;
 		setLoading(true);
 		setError(null);
 		try {
-			const f = await loadGlideForm({
-				table,
-				sysId,
-				...stableOptions,
-				instance,
-			});
-			if (id === requestId.current) setForm(f);
+			const form = await loadGlideForm(request);
+			if (id === requestId.current) setLoaded({ request, form });
 		} catch (e: unknown) {
 			if (id === requestId.current)
 				setError(e instanceof Error ? e.message : String(e));
 		} finally {
 			if (id === requestId.current) setLoading(false);
 		}
-	}, [table, sysId, stableOptions, instance]);
+	}, [request]);
 
 	useEffect(() => {
-		// A new record or option set: drop the old form instead of showing it
-		// under the new identity.
-		setForm(null);
+		activeRequest.current = request;
 		void reload();
 		return () => {
-			// Unmounting, or about to load something else: ignore what's in flight.
+			activeRequest.current = null;
 			requestId.current++;
 		};
-	}, [reload]);
+	}, [request, reload]);
 
+	const form = loaded?.request === request ? loaded.form : null;
 	return { form, loading, error, reload };
 }
