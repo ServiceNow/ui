@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { expect } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
@@ -161,3 +162,42 @@ export default function Story() {
 }
 `.trim(),
 });
+
+const manyTabs = Array.from({ length: 9 }, (_, i) => `t${i + 1}`);
+
+export const ManyTabsScroll: Story = {
+	name: "Many tabs scroll (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<div style={{ width: 320 }}>
+			<Tabs defaultValue="t1">
+				<TabsList>
+					{manyTabs.map((value, i) => (
+						<TabsTrigger key={value} value={value}>
+							{`Tab number ${i + 1}`}
+						</TabsTrigger>
+					))}
+				</TabsList>
+				<TabsContent value="t1">Panel 1</TabsContent>
+			</Tabs>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const list = canvasElement.querySelector<HTMLElement>(".ds-tabs-list");
+		await expect(list).not.toBeNull();
+		const triggers =
+			canvasElement.querySelectorAll<HTMLElement>(".ds-tabs-trigger");
+		await expect(triggers.length).toBe(manyTabs.length);
+
+		const label = document.createRange();
+		label.selectNodeContents(triggers[0] as HTMLElement);
+		await expect(label.getClientRects().length).toBe(1);
+
+		const lastTab = triggers[triggers.length - 1] as HTMLElement;
+		(list as HTMLElement).scrollLeft = (list as HTMLElement).scrollWidth;
+		const listRect = (list as HTMLElement).getBoundingClientRect();
+		await expect(lastTab.getBoundingClientRect().right).toBeLessThanOrEqual(
+			listRect.right + 1,
+		);
+	},
+};

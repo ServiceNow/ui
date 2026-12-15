@@ -240,6 +240,10 @@ Set `loop={false}` on `TabsList` to stop wrapping.
 
 ## Caveats
 
+- A horizontal `TabsList` scrolls sideways when its tabs don't fit, and tab
+  labels stay on one line. There are no scroll buttons or overflow menu. The
+  focus ring of a horizontal tab is drawn inside the tab, so the scrolling list
+  doesn't clip it.
 - The tab panel has `tabIndex={0}`, so keyboard users can reach it.
   `ds-tabs-content` sets `outline: none` and defines no focus style. A focused
   panel shows no ring. If you need one, add a `:focus-visible` rule for
