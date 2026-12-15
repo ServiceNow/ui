@@ -119,8 +119,8 @@ Also accepts every prop of `NowListCommonProps`.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. |
-| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. |
+| `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. Changing it resets the list. |
+| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. Changing it returns to page 1. |
 | `defaultLimit` | `number` | No | `50` | Initial page size (rows per fetch). The "records per page" selector changes it thereafter. |
 | `fields` | `string[]` | No | - | Restrict fetched fields. Defaults to the `columns` fields, or to the user's saved "Edit columns" selection. When set, it also restricts that selection: a column the user adds outside `fields` renders empty. `record.sysId` is populated either way. |
 | `view` | `string` | No | - | List view whose layout (columns and labels) applies. Falls back to the platform default when omitted. |
@@ -581,15 +581,15 @@ export default function Example() {
 | First load (table mode) | The root with `aria-busy="true"`, the caption, and a skeleton table hidden from assistive tech: one column per `columns` entry (4 without it) and up to 10 rows. The styled CSS keeps the skeleton hidden for its first 200 ms. The live region announces "Loading…". |
 | Refetch (page, sort, filter, `reload()`) | The previous rows stay. The root gets `data-loading` and `aria-busy="true"`, and a progress bar shows. |
 | Zero rows | Headers and filter row stay (except in one data-mode case, see Caveats). One spanning body row shows `emptyMessage` (default "No records."). |
-| Load failure (table mode) | The caption and a `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list.". The table, toolbar, filter row and pager don't render. |
+| Load failure (table mode) | A `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list." above the table. The rest of the list stays. |
 
 On a load failure NowList calls `onError` once per distinct error string. Call
-`event.preventDefault()` to hide the banner; the caption stays. Without
+`event.preventDefault()` to hide the banner. Without
 `onError`, NowList logs `[ui-react] NowList failed to load {table}: {error}`
 with `console.error`. The raw error never renders.
 
-The list recovers when a prop that feeds the request changes, such as `query`.
-NowList renders no retry control in the error state.
+Refresh retries the load, as does changing a filter, the sort, the page or a
+prop that feeds the request, such as `query`.
 
 ## Accessibility
 
@@ -627,15 +627,9 @@ NowList renders no retry control in the error state.
 
 ## Caveats
 
-- **Changing `query` keeps the current page.** The new result can start past its
-  end, which renders an empty page with the pager still available. To reset, pass
-  `key={query}`.
 - **Whether an `ORDERBY` in `query` stays the primary sort is unverified.** NowList appends its
   `ORDERBY` after `query`. Whether the instance then treats the `query` clause as the
   primary sort is not verified. Leave `ORDERBY` out of `query` and use `defaultSort`.
-- **The UI can't remove a failing filter.** The error state hides the
-  filter row, and NowList keeps the filter. To recover, remount the list with a
-  new `key`.
 - **Data mode with inferred columns loses its filter inputs at zero rows.**
   NowList infers the columns from the first filtered row. A filter that matches
   nothing removes them. Only "Clear all filters" remains. Pass `columns` to keep the

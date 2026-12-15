@@ -318,9 +318,9 @@ export type NowListCommonProps = {
  * server-side sorting, filtering, grouping, and pagination.
  */
 export type NowListTableProps = NowListCommonProps & {
-	/** Glide table name. The list fetches its own rows. */
+	/** Glide table name. The list fetches its own rows. Changing it resets the list. */
 	table: string;
-	/** Encoded query (`sysparm_query`), e.g. `active=true`. */
+	/** Encoded query (`sysparm_query`), e.g. `active=true`. Changing it returns to page 1. */
 	query?: string;
 	/**
 	 * Initial page size (rows per fetch). The "records per page" selector
@@ -425,7 +425,8 @@ export type NowListProps = NowListTableProps | NowListDataProps;
 
 export function NowList(props: NowListProps) {
 	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedList {...(props as NowListTableProps)} />
+		// Keyed so a new table starts from its own defaults.
+		<GlideBackedList key={props.table} {...(props as NowListTableProps)} />
 	) : (
 		<DataList {...(props as NowListDataProps)} />
 	);
@@ -502,6 +503,12 @@ function GlideBackedList(props: NowListTableProps) {
 	const [filters, setFilters] = React.useState<ListFilters>({});
 	const [pageSize, setPageSize] = React.useState(defaultLimit);
 	const [offset, setOffset] = React.useState(0);
+	// Reset during render so the first request for a new `query` asks for page 1.
+	const [pagedQuery, setPagedQuery] = React.useState(query);
+	if (query !== pagedQuery) {
+		setPagedQuery(query);
+		setOffset(0);
+	}
 	// The platform pages grouped results by a fixed server-side window (≈ its
 	// default list page size), independent of the request `limit` (which caps
 	// rows *within* each group). It isn't reported directly, so we learn it from
@@ -560,6 +567,13 @@ function GlideBackedList(props: NowListTableProps) {
 	});
 
 	const grouped = !!groupBy;
+
+	// The offset of the rows on screen: the hook only replaces `records` on success.
+	const [loaded, setLoaded] = React.useState({ records, offset });
+	if (records !== loaded.records) setLoaded({ records, offset });
+	// Once any load has finished or failed, retries keep the list mounted.
+	const [settled, setSettled] = React.useState(false);
+	if (!settled && (records !== null || error)) setSettled(true);
 
 	// Report a load failure once per distinct error, not per render. `onError`
 	// may suppress the default banner, so that verdict is state the render
@@ -715,31 +729,7 @@ function GlideBackedList(props: NowListTableProps) {
 		void reload();
 	}
 
-	if (error) {
-		return (
-			<>
-				<ListSrStatus text="" />
-				<div className={cx("ds-list", props.className)}>
-					{props.caption ? (
-						<div className="ds-list__caption">
-							<span className="ds-list__caption-text">{props.caption}</span>
-						</div>
-					) : null}
-					{errorSuppressed ? null : (
-						<div className="ds-list__error">
-							{/* `level="negative"` carries its own role="alert". The raw
-							    failure is deliberately not rendered — resolver paths and
-							    package tags are for `onError`, not for the reader. */}
-							<NotificationMessage level="negative">
-								{errorMessage ?? "Couldn't load this list."}
-							</NotificationMessage>
-						</div>
-					)}
-				</div>
-			</>
-		);
-	}
-	if (records === null) {
+	if (!settled) {
 		// First load only — refetches keep the previous rows visible.
 		return (
 			<>
@@ -759,6 +749,19 @@ function GlideBackedList(props: NowListTableProps) {
 		);
 	}
 
+	const shownRecords = records ?? [];
+	const errorBanner =
+		error && !errorSuppressed ? (
+			<div className="ds-list__error">
+				{/* `level="negative"` carries its own role="alert". The raw
+				    failure is deliberately not rendered — resolver paths and
+				    package tags are for `onError`, not for the reader. */}
+				<NotificationMessage level="negative">
+					{errorMessage ?? "Couldn't load this list."}
+				</NotificationMessage>
+			</div>
+		) : null;
+
 	// While grouped, `offset` pages the groups and the footer counts groups
 	// (total is `groupCount`); the pager steps by the server's group window, not
 	// by `pageSize` (which sets rows per group). Ungrouped, it pages records as
@@ -770,10 +773,10 @@ function GlideBackedList(props: NowListTableProps) {
 		: pageSize;
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
-				offset,
+				offset: error ? loaded.offset : offset,
 				pageSize,
 				pageStep: groupsPerPage,
-				count: grouped ? (groups?.length ?? 0) : records.length,
+				count: grouped ? (groups?.length ?? 0) : shownRecords.length,
 				total: grouped ? groupCount : total,
 				pageSizeOptions,
 				grouped,
@@ -788,9 +791,10 @@ function GlideBackedList(props: NowListTableProps) {
 
 	return (
 		<>
-			<ListSrStatus text={listStatusText(records, total)} />
+			<ListSrStatus text={error ? "" : listStatusText(shownRecords, total)} />
 			<ListView
-				records={records}
+				records={shownRecords}
+				notice={errorBanner}
 				columns={effectiveColumns}
 				sort={activeSort}
 				onSort={handleSort}
@@ -806,6 +810,9 @@ function GlideBackedList(props: NowListTableProps) {
 				onRefresh={reload}
 				onEditColumns={() => setColumnsDialogOpen(true)}
 				{...rest}
+				emptyMessage={
+					error && shownRecords.length === 0 ? "" : rest.emptyMessage
+				}
 			/>
 			<EditColumnsDialog
 				open={columnsDialogOpen}
@@ -970,6 +977,8 @@ type ListViewProps = NowListCommonProps & {
 	onRefresh?: () => Promise<void>;
 	/** Open the "Edit columns" dialog (table mode only). Adds an "Edit columns" toolbar button. */
 	onEditColumns?: () => void;
+	/** Rendered after the toolbar, above the table (e.g. a load-error banner). */
+	notice?: React.ReactNode;
 };
 
 /** A run of records sharing the same grouped-field value. */
@@ -1493,6 +1502,7 @@ function ListView({
 	table,
 	onRefresh,
 	onEditColumns,
+	notice,
 }: ListViewProps) {
 	// The caption is arbitrary nodes, so the table takes its name by reference
 	// rather than as an `aria-label` string.
@@ -1729,6 +1739,7 @@ function ListView({
 					</div>
 				) : null}
 
+				{notice}
 				{loading ? (
 					<div className="ds-list__progress" aria-hidden="true" />
 				) : null}

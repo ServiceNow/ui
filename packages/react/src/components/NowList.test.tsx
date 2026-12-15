@@ -671,6 +671,209 @@ describe("NowList — table mode", () => {
 		);
 	});
 
+	describe("recovering from a failed load", () => {
+		const columns = [
+			{
+				name: "number",
+				label: "Number",
+				internalType: "string",
+				sortable: true,
+			},
+		];
+		const rows = [
+			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
+		];
+
+		it("keeps the toolbar, filter row, pager and last rows after a failed load", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const refetch = vi.fn();
+			// The hook keeps the last good rows when a refetch fails.
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: rows,
+					total: 25,
+					columns,
+					error: "Request failed with status code 503",
+					refetch,
+				}),
+			);
+			render(
+				<NowList
+					table="incident"
+					caption="Incidents"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			expect(screen.getByRole("alert")).toHaveTextContent(
+				"Couldn't load this list.",
+			);
+			expect(screen.getByText("INC001")).toBeInTheDocument();
+			expect(
+				screen.getByRole("textbox", { name: /filter value for number/i }),
+			).toBeInTheDocument();
+			expect(
+				screen.getByRole("navigation", { name: "Pagination" }),
+			).toBeInTheDocument();
+			fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+			expect(refetch).toHaveBeenCalledTimes(1);
+			log.mockRestore();
+		});
+
+		it("doesn't claim there are no records when the first load failed", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: null, error: "Network failure" }),
+			);
+			render(<NowList table="incident" />);
+			expect(screen.getByRole("alert")).toBeInTheDocument();
+			expect(screen.queryByText("No records.")).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Refresh" }),
+			).toBeInTheDocument();
+			log.mockRestore();
+		});
+
+		it("keeps the list mounted when retrying after a failed first load", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: null, error: "Network failure" }),
+			);
+			const { rerender } = render(<NowList table="incident" />);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: null, loading: true }),
+			);
+			rerender(<NowList table="incident" />);
+			expect(
+				screen.getByRole("button", { name: "Refresh" }),
+			).toBeInTheDocument();
+			log.mockRestore();
+		});
+
+		it("shows the last page that loaded in the pager while the error shows", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const page1 = Array.from({ length: 10 }, (_, i) =>
+				makeRecord(String(i), {
+					number: { value: `INC${i}`, displayValue: `INC${i}` },
+				}),
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: page1, total: 25, columns }),
+			);
+			const { rerender } = render(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: "Last page" }));
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: page1,
+					total: 25,
+					columns,
+					error: "Request failed with status code 503",
+				}),
+			);
+			rerender(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			expect(screen.getByText(/Showing 1-10 of 25/)).toBeInTheDocument();
+			log.mockRestore();
+		});
+	});
+
+	describe("changing table or query", () => {
+		const columns = [
+			{
+				name: "number",
+				label: "Number",
+				internalType: "string",
+				sortable: true,
+			},
+		];
+		const rows = Array.from({ length: 10 }, (_, i) =>
+			makeRecord(String(i), {
+				number: { value: `INC00${i}`, displayValue: `INC00${i}` },
+			}),
+		);
+
+		beforeEach(() => {
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 30, columns }),
+			);
+		});
+
+		it("starts a new table from its defaults, not the previous table's state", () => {
+			const { rerender } = render(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /^number/i }));
+			const input = screen.getByRole("textbox", {
+				name: /filter value for number/i,
+			});
+			fireEvent.change(input, { target: { value: "INC" } });
+			fireEvent.blur(input);
+			fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({
+					offset: 10,
+					orderBy: "number",
+					filters: { number: { operator: "contains", value: "INC" } },
+				}),
+			);
+
+			rerender(
+				<NowList
+					table="problem"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			const [table, options] = vi.mocked(useGlideList).mock.lastCall ?? [];
+			expect(table).toBe("problem");
+			expect(options).toMatchObject({ limit: 10, offset: 0, filters: {} });
+			expect(options?.orderBy).toBeUndefined();
+		});
+
+		it("goes back to the first page when query changes", () => {
+			const { rerender } = render(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ offset: 10 }),
+			);
+			rerender(
+				<NowList
+					table="incident"
+					query="active=true"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ query: "active=true", offset: 0 }),
+			);
+		});
+	});
+
 	it("renders records returned by useGlideList", () => {
 		const records = [
 			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
