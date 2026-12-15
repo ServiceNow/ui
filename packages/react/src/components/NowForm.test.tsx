@@ -1574,6 +1574,66 @@ describe("NowForm — table mode", () => {
 		expect(submit).not.toHaveBeenCalled();
 	});
 
+	it("preventDefault() blocks the submit: no onSuccess or onError", async () => {
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideForm).mockReturnValue({
+			form: makeFormResult(),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const onSubmit = vi.fn(
+			({ preventDefault }: { preventDefault: () => void }) => {
+				preventDefault();
+			},
+		);
+		const onSuccess = vi.fn();
+		const onError = vi.fn();
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="abc123"
+				actions={{ submit: { onSubmit }, onSuccess, onError }}
+			/>,
+		);
+		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+		// Let the rest of handleSubmit settle before asserting what didn't run.
+		await act(async () => {});
+		expect(submit).not.toHaveBeenCalled();
+		expect(onSuccess).not.toHaveBeenCalled();
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it("preventDefault() keeps the form dirty", async () => {
+		const onSubmit = vi.fn(
+			({ preventDefault }: { preventDefault: () => void }) => {
+				preventDefault();
+			},
+		);
+		render(
+			<NowFormProvider>
+				<DirtyProbe />
+				<NowForm
+					schema={simpleSchema}
+					defaultData={{ name: "", email: "" }}
+					actions={{ submit: { onSubmit } }}
+				/>
+			</NowFormProvider>,
+		);
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Alice" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+		await act(async () => {});
+		expect(screen.getByTestId("dirty-probe")).toHaveTextContent("true:name");
+	});
+
 	/* ─── business rules ─── */
 
 	/**
@@ -3745,7 +3805,7 @@ describe("NowForm — onSuccess", () => {
 		);
 	});
 
-	it("fires even when onSubmit calls preventDefault (there's no default save to skip in schema mode)", async () => {
+	it("does not fire when onSubmit calls preventDefault, in schema mode too", async () => {
 		const onSuccess = vi.fn();
 		const onSubmit = vi.fn((e: { preventDefault: () => void }) =>
 			e.preventDefault(),
@@ -3759,7 +3819,9 @@ describe("NowForm — onSuccess", () => {
 			/>,
 		);
 		submitForm(container);
-		await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		await act(async () => {});
+		expect(onSuccess).not.toHaveBeenCalled();
 	});
 
 	it("does not fire when validation blocks the submit", async () => {

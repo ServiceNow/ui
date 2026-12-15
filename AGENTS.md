@@ -52,7 +52,7 @@ Props split into two mutually-exclusive modes:
 | `data` | `Record<string, unknown>` | controlled | Current values. Pair with `onChange`. |
 | `defaultData` | `Record<string, unknown>` | uncontrolled | Initial values; form owns the state. |
 | `onChange` | `(data, { field, value }) => void` | no | Fires on every edit. |
-| `actions` | `NowFormActionsConfig` | no | `actions.submit.onSubmit` is wired to the default Save button; `preventDefault` is a no-op in BYO mode (no default save). See [Intercepting submit](#intercepting-submit). |
+| `actions` | `NowFormActionsConfig` | no | `actions.submit.onSubmit` is wired to the default Save button; `preventDefault()` blocks the submit (no `onSuccess`, form stays dirty). See [Intercepting submit](#intercepting-submit). |
 | `messageOptions` | `FormMessageOptions` | no | Where each kind of form message renders (`load` / `action` / `session`), and `onMessage` to observe, suppress or retarget one. |
 | `displayValues` | `Record<string, string>` | no | Resolved labels (e.g. reference field display values). |
 | `selective` | `boolean` | no | Render only listed `<NowField>` children. |
@@ -64,7 +64,8 @@ Mixing the two (e.g. `table` and `schema` both set) is a TS error.
 ### Intercepting submit
 
 The form's default save (Glide save + reload in table mode) runs
-**after** your `onSubmit` resolves, **unless** you call `preventDefault()`.
+**after** your `onSubmit` resolves, **unless** you call `preventDefault()`,
+which blocks the submit: no save, no `onSuccess`, and the form stays dirty.
 Async work in your handler is awaited first, so the default never
 races your code.
 
@@ -83,11 +84,11 @@ actions={{ submit: { onSubmit: ({ data, preventDefault }) => {
     }
 }}}}
 
-// 3) Replace the default entirely.
-actions={{ submit: { onSubmit: ({ data, preventDefault }) => {
-    preventDefault()
-    myCustomFlow(data)
-}}}}
+// 3) Save it yourself: use schema mode (no default save) and don't call
+//    preventDefault(), so the form marks itself clean and fires onSuccess.
+<NowForm schema={schema} actions={{ submit: { onSubmit: async ({ data }) => {
+    await myCustomFlow(data)
+}}}} />
 
 // 4) Notify after the save without writing your own chain — onSuccess fires
 //    once the default save (or your own intercept) actually resolves.
@@ -108,14 +109,14 @@ actions={{
 - The default save can also report a *partial* outcome — the row was written,
   but the server didn't keep every value it was sent. It surfaces that on the
   form itself; a chained `submit` has to check `status` (see 4 above).
-- In schema mode (BYO) there is no default save, so `preventDefault()`
-  is a no-op.
+- `preventDefault()` blocks the submit in both modes: no save, no
+  `onSuccess`, and the form keeps its unsaved changes.
 
 **To transform data before save** (e.g. normalize values, strip empty
-strings, inject audit fields), call `preventDefault()` and invoke
-`useGlideSubmit`'s `submit` with the transformed data — the default
-path doesn't expose a way to mutate `data` in flight on purpose, to
-keep the contract above simple.
+strings, inject audit fields), use a schema-mode form and call
+`useGlideSubmit`'s `submit` with the transformed data from `onSubmit`,
+without calling `preventDefault()`. The default path doesn't expose a way
+to mutate `data` in flight on purpose, to keep the contract above simple.
 
 ### `<NowField>`
 
