@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { type ReactNode, useLayoutEffect } from "react";
+import { expect, fn } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
@@ -401,3 +402,45 @@ export default function Story() {
 }
 `.trim(),
 });
+
+/* Undoes Storybook's global box-sizing reset, which would hide the bug. */
+function WithoutGlobalBoxSizingReset({ children }: { children: ReactNode }) {
+	useLayoutEffect(() => {
+		const style = document.createElement("style");
+		style.textContent = `
+			@layer ui { *, *::before, *::after { box-sizing: content-box; } }
+			*, *::before, *::after { box-sizing: revert-layer; }
+		`;
+		document.head.append(style);
+		return () => style.remove();
+	}, []);
+	return <>{children}</>;
+}
+
+export const FitsViewportWithoutReset: Story = {
+	name: "Fits the viewport without a global reset (interaction)",
+	tags: ["!dev", "interaction"],
+	render: (args) => (
+		<WithoutGlobalBoxSizingReset>
+			<Dialog {...args} defaultOpen>
+				<DialogContent>
+					<DialogTitle>Padded dialog</DialogTitle>
+					<DialogDescription>
+						Padding counts inside the width.
+					</DialogDescription>
+				</DialogContent>
+			</Dialog>
+		</WithoutGlobalBoxSizingReset>
+	),
+	play: async () => {
+		const content = document.querySelector(".ds-dialog-content");
+		await expect(content).not.toBeNull();
+		await Promise.all(
+			(content as HTMLElement).getAnimations().map((a) => a.finished),
+		);
+		const rect = (content as HTMLElement).getBoundingClientRect();
+		await expect(rect.width).toBeLessThanOrEqual(512);
+		await expect(rect.left).toBeGreaterThanOrEqual(0);
+		await expect(rect.right).toBeLessThanOrEqual(window.innerWidth);
+	},
+};
