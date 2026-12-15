@@ -173,9 +173,9 @@ Also accepts every field of `RequestOptions`.
 | `offset` | `number` | No | - | Row offset for paging. Defaults to 0. |
 | `view` | `string` | No | - | List view whose column set + ACLs apply. |
 | `queryCategory` | `string` | No | - | List context category. Defaults to `list`. |
-| `orderBy` | `string` | No | - | Sort field. Appended to the query as an `ORDERBY` clause (server-side sort), so it composes with any `ORDERBY` already in `query`. |
+| `orderBy` | `string` | No | - | Sort field for a server-side `ORDERBY` clause. It replaces any `ORDERBY` in `query`, as a header click does in the platform list. When omitted, an `ORDERBY` in `query` stays. |
 | `orderDir` | `'asc' \| 'desc'` | No | - | Sort direction for `orderBy`. Defaults to `asc`. |
-| `groupBy` | `string` | No | - | Group field. Appended to the query as a `GROUPBY{field}` clause. The server buckets every matching row by this field and returns one group per distinct value with its true total count (across all pages) plus a page of the group's records. Surfaced as `groups`. |
+| `groupBy` | `string` | No | - | Group field for a server-side `GROUPBY{field}` clause. The server buckets every matching row by this field and returns one group per distinct value with its true total count (across all pages) plus a page of the group's records. Surfaced as `groups`. `fetchRecordList` always drops a `GROUPBY` in `query`, because only `groupBy` selects the grouped response. To group by a field, pass it as `groupBy`. |
 | `filters` | `ListFilters` | No | - | Per-column filters, keyed by field. Encoded via `buildFilterQuery` and composed into the query (before any `GROUPBY`/`ORDERBY`), so filtering runs server-side alongside sort and grouping. Blank-value filters are ignored. |
 
 ### `RecordListResult`

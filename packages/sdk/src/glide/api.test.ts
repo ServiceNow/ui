@@ -1316,7 +1316,50 @@ describe("fetchRecordList", () => {
 			instance: { httpClient: client },
 		});
 		const vars = (calls[0].opts as any).data.variables;
-		expect(vars.query).toContain("ORDERBYnumber");
+		expect(vars.query).toBe("active=true^ORDERBYnumber");
+	});
+
+	it.each([
+		{
+			name: "replaces an ORDERBY in query with orderBy",
+			query: "active=true^ORDERBYnumber",
+			options: { orderBy: "priority" },
+			sent: "active=true^ORDERBYpriority",
+		},
+		{
+			name: "replaces an ORDERBYDESC in query with orderBy",
+			query: "active=true^ORDERBYDESCnumber",
+			options: { orderBy: "priority" },
+			sent: "active=true^ORDERBYpriority",
+		},
+		{
+			name: "keeps an ORDERBY in query without orderBy",
+			query: "active=true^ORDERBYnumber",
+			options: {},
+			sent: "active=true^ORDERBYnumber",
+		},
+		{
+			name: "replaces a GROUPBY in query with groupBy",
+			query: "active=true^GROUPBYstate",
+			options: { groupBy: "impact" },
+			sent: "active=true^GROUPBYimpact",
+		},
+		{
+			name: "drops a GROUPBY in query without groupBy",
+			query: "active=true^GROUPBYstate",
+			options: {},
+			sent: "active=true",
+		},
+	])("$name", async ({ query, options, sent }) => {
+		const { client, calls } = fakeClient(LIST_GQL);
+		await fetchRecordList({
+			table: "incident",
+			query,
+			...options,
+			instance: { httpClient: client },
+		});
+		const vars = (calls[0].opts as any).data.variables;
+		expect(vars.query).toBe(sent);
 	});
 
 	it("composes filters into the query before GROUPBY/ORDERBY", async () => {
