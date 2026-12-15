@@ -7,10 +7,18 @@ import { hasStoredConnection } from "../stories/connect";
 import { formFixtures, sysUserFixture } from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Input, Switch } from "../unstyled";
+import { Button } from "./Button";
 import { Card, CardBody, CardFooter, CardHeader, CardTitle } from "./Card";
 import { NowField } from "./NowField";
 import type { NowFormProps, NowFormSubmitEvent } from "./NowForm";
 import { NowForm, NowFormActions, NowFormProvider } from "./NowForm";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+	DialogTrigger,
+} from "./unstyled/Dialog";
 
 // `onSubmit` here is a Storybook arg, not a real `NowForm` prop (that's
 // `actions.submit.onSubmit` now) — kept as its own synthetic arg so every
@@ -867,6 +875,142 @@ export default function Story() {
 }
 `.trim(),
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * 5. All field types — one field per built-in widget, except reference.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const allFieldTypesSchema: JSONSchema7 = {
+	type: "object",
+	properties: {
+		name: { type: "string", title: "Text" },
+		notes: { type: "string", title: "Text area" },
+		secret: { type: "string", title: "Password" },
+		email: { type: "string", format: "email", title: "Email" },
+		website: { type: "string", format: "uri", title: "URL" },
+		start_date: { type: "string", format: "date", title: "Date" },
+		opened_at: { type: "string", format: "date-time", title: "Date and time" },
+		start_time: { type: "string", format: "time", title: "Time" },
+		price: { type: "number", title: "Number (min -100)", minimum: -100 },
+		quantity: { type: "integer", title: "Integer (min -100)", minimum: -100 },
+		active: { type: "boolean", title: "Boolean" },
+		state: {
+			type: "string",
+			title: "Select",
+			oneOf: [
+				{ const: "new", title: "New" },
+				{ const: "in_progress", title: "In progress" },
+				{ const: "closed", title: "Closed" },
+			],
+		},
+		impact: {
+			type: "string",
+			title: "Radio",
+			oneOf: [
+				{ const: "1", title: "High" },
+				{ const: "2", title: "Medium" },
+				{ const: "3", title: "Low" },
+			],
+		},
+	},
+	required: ["name"],
+};
+
+const allFieldTypesUi = {
+	fields: {
+		notes: { "ui:widget": "textarea", "ui:options": { rows: 3 } },
+		secret: { "ui:widget": "password" },
+		impact: { "ui:widget": "radio" },
+	},
+};
+
+export const AllFieldTypes: Story = {
+	name: "All field types",
+	parameters: {
+		connect: false,
+		docs: {
+			description: {
+				story:
+					"One field for each built-in widget: text, text area, password, email, URL, date, date and time, time, number, integer, boolean, select and radio. The reference widget isn't shown, because it looks records up on an instance.",
+			},
+		},
+	},
+	render: ({ onSubmit }) => {
+		const [data, setData] = useState<Record<string, unknown>>({
+			name: "Ada Lovelace",
+			email: "ada@example.com",
+			website: "https://example.com",
+			start_date: "2026-12-14",
+			opened_at: "2026-12-14T09:30:00",
+			start_time: "01:30:00",
+			price: 1.05,
+			quantity: 2,
+			active: true,
+			state: "in_progress",
+			impact: "2",
+		});
+		return (
+			<NowForm
+				schema={allFieldTypesSchema}
+				ui={allFieldTypesUi}
+				data={data}
+				onChange={(next) => setData(next)}
+				actions={{ submit: { onSubmit, label: "Save" } }}
+			/>
+		);
+	},
+};
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * 6. In a Dialog
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const InDialog: Story = {
+	name: "In a dialog",
+	parameters: {
+		connect: false,
+		docs: {
+			description: {
+				story:
+					"A `NowForm` as the body of a modal `Dialog`. The form's own Save closes the dialog. It starts open.",
+			},
+		},
+	},
+	render: ({ onSubmit }) => {
+		const [open, setOpen] = useState(true);
+		const [data, setData] = useState<Record<string, unknown>>(
+			formFixtures.byoSchema.data,
+		);
+		return (
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogTrigger asChild>
+					<Button>Edit post</Button>
+				</DialogTrigger>
+				<DialogContent>
+					<DialogTitle>Edit post</DialogTitle>
+					<DialogDescription>
+						Changes are saved when you press Save.
+					</DialogDescription>
+					<NowForm
+						schema={formFixtures.byoSchema.schema}
+						ui={formFixtures.byoSchema.ui}
+						data={data}
+						onChange={(next) => setData(next)}
+						actions={{
+							submit: {
+								label: "Save",
+								onSubmit: async (event) => {
+									await onSubmit?.(event);
+									setOpen(false);
+								},
+							},
+						}}
+					/>
+				</DialogContent>
+			</Dialog>
+		);
+	},
+};
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Interaction tests — NOT wrapped with makeLiveEditStory.

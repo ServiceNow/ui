@@ -25,6 +25,8 @@
 import { canonicalDateTime } from "@servicenow/ui-sdk";
 import { useMemo } from "react";
 
+const BARE_TIME = /^\d{2}:\d{2}(:\d{2})?$/;
+
 export type DirtyCheckResult = {
 	/** Whether any field differs from the baseline. */
 	isDirty: boolean;
@@ -43,6 +45,9 @@ export function fieldsEqual(a: unknown, b: unknown): boolean {
 		const canonicalA = canonicalDateTime(a);
 		if (canonicalA !== undefined && canonicalA === canonicalDateTime(b))
 			return true;
+		// A time input emits `01:30` for `01:30:00`.
+		if (BARE_TIME.test(a) && BARE_TIME.test(b))
+			return a.padEnd(8, ":00") === b.padEnd(8, ":00");
 	}
 	if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
 	return JSON.stringify(a) === JSON.stringify(b);

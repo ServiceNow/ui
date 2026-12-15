@@ -114,7 +114,11 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 		expect(
 			formLayoutToJsonSchema(layoutWithInternalType("integer")).properties
 				?.field,
-		).toMatchObject({ type: "integer" });
+		).toMatchObject({
+			type: "integer",
+			minimum: -2147483648,
+			maximum: 2147483647,
+		});
 	});
 
 	it("maps longint as type: integer", () => {
@@ -171,11 +175,11 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 		).toMatchObject({ type: "string", format: "date-time" });
 	});
 
-	it("maps glide_time as type: string, format: date-time", () => {
+	it("maps glide_time as type: string, format: time", () => {
 		expect(
 			formLayoutToJsonSchema(layoutWithInternalType("glide_time")).properties
 				?.field,
-		).toMatchObject({ type: "string", format: "date-time" });
+		).toMatchObject({ type: "string", format: "time" });
 	});
 
 	it("maps url as type: string, format: uri with maxLength", () => {

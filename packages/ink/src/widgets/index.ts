@@ -19,6 +19,7 @@ import { referenceWidget } from "./Reference";
 import { selectWidget } from "./Select";
 import { stringWidget } from "./String";
 import { textareaWidget } from "./Textarea";
+import { timeWidget } from "./Time";
 import { urlWidget } from "./Url";
 
 const defaultWidgets: Record<WidgetKind, InkWidget> = {
@@ -28,6 +29,7 @@ const defaultWidgets: Record<WidgetKind, InkWidget> = {
 	radio: radioWidget,
 	date: dateWidget,
 	datetime: datetimeWidget,
+	time: timeWidget,
 	email: emailWidget,
 	url: urlWidget,
 	boolean: booleanWidget,
