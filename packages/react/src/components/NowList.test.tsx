@@ -750,6 +750,105 @@ describe("NowList — table mode", () => {
 			log.mockRestore();
 		});
 
+		it("hides the empty message while retrying a failed first load", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: null, error: "Network failure" }),
+			);
+			const { rerender } = render(<NowList table="incident" />);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: null, loading: true }),
+			);
+			rerender(<NowList table="incident" />);
+			expect(screen.queryByText("No records.")).toBeNull();
+			expect(screen.queryByText("0 records")).toBeNull();
+			log.mockRestore();
+		});
+
+		it("retries a failed page when its pager button is clicked again", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const refetch = vi.fn();
+			const page1 = Array.from({ length: 10 }, (_, i) =>
+				makeRecord(String(i), {
+					number: { value: `INC${i}`, displayValue: `INC${i}` },
+				}),
+			);
+			const list = () => (
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: page1, total: 25, columns, refetch }),
+			);
+			const { rerender } = render(list());
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: page1,
+					total: 25,
+					columns,
+					refetch,
+					error: "Request failed with status code 503",
+				}),
+			);
+			rerender(list());
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+			expect(refetch).toHaveBeenCalledTimes(1);
+			log.mockRestore();
+		});
+
+		it("keeps the pager on the loaded page size after a failed page-size change", async () => {
+			const userEvent = (await import("@testing-library/user-event")).default;
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const rows = (from: number) =>
+				Array.from({ length: 10 }, (_, i) =>
+					makeRecord(String(from + i), {
+						number: {
+							value: `INC${from + i}`,
+							displayValue: `INC${from + i}`,
+						},
+					}),
+				);
+			const page2 = rows(10);
+			const list = () => (
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+					pageSizeOptions={[10, 20]}
+				/>
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows(0), total: 25, columns }),
+			);
+			const { rerender } = render(list());
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: page2, total: 25, columns }),
+			);
+			rerender(list());
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: page2,
+					total: 25,
+					columns,
+					error: "Request failed with status code 503",
+				}),
+			);
+			await userEvent.click(
+				screen.getByRole("combobox", { name: /records per page/i }),
+			);
+			await userEvent.click(screen.getByRole("option", { name: "20" }));
+			expect(screen.getByText(/Showing 11-20 of 25/)).toBeInTheDocument();
+			expect(
+				screen.getByRole("button", { name: "Previous page" }),
+			).toBeEnabled();
+			log.mockRestore();
+		});
+
 		it("shows the last page that loaded in the pager while the error shows", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
 			const page1 = Array.from({ length: 10 }, (_, i) =>

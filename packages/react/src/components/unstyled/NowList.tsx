@@ -568,9 +568,9 @@ function GlideBackedList(props: NowListTableProps) {
 
 	const grouped = !!groupBy;
 
-	// The offset of the rows on screen: the hook only replaces `records` on success.
-	const [loaded, setLoaded] = React.useState({ records, offset });
-	if (records !== loaded.records) setLoaded({ records, offset });
+	// The paging of the rows on screen: the hook only replaces `records` on success.
+	const [loaded, setLoaded] = React.useState({ records, offset, pageSize });
+	if (records !== loaded.records) setLoaded({ records, offset, pageSize });
 	// Once any load has finished or failed, retries keep the list mounted.
 	const [settled, setSettled] = React.useState(false);
 	if (!settled && (records !== null || error)) setSettled(true);
@@ -771,17 +771,23 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
+	const shownPageSize = error ? loaded.pageSize : pageSize;
+	const shownPageStep = grouped ? groupsPerPage : shownPageSize;
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset: error ? loaded.offset : offset,
-				pageSize,
-				pageStep: groupsPerPage,
+				pageSize: shownPageSize,
+				pageStep: shownPageStep,
 				count: grouped ? (groups?.length ?? 0) : shownRecords.length,
 				total: grouped ? groupCount : total,
 				pageSizeOptions,
 				grouped,
-				goToPage: (pageIndex) =>
-					setOffset(Math.max(0, pageIndex) * groupsPerPage),
+				goToPage: (pageIndex) => {
+					const next = Math.max(0, pageIndex) * shownPageStep;
+					// The failed page is still the requested one, so re-request it.
+					if (error && next === offset) refetch();
+					else setOffset(next);
+				},
 				onPageSize: (size) => {
 					setPageSize(size);
 					setOffset(0);
@@ -791,7 +797,7 @@ function GlideBackedList(props: NowListTableProps) {
 
 	return (
 		<>
-			<ListSrStatus text={error ? "" : listStatusText(shownRecords, total)} />
+			<ListSrStatus text={error ? "" : listStatusText(records, total)} />
 			<ListView
 				records={shownRecords}
 				notice={errorBanner}
@@ -811,7 +817,9 @@ function GlideBackedList(props: NowListTableProps) {
 				onEditColumns={() => setColumnsDialogOpen(true)}
 				{...rest}
 				emptyMessage={
-					error && shownRecords.length === 0 ? "" : rest.emptyMessage
+					shownRecords.length === 0 && (records === null || error)
+						? ""
+						: rest.emptyMessage
 				}
 			/>
 			<EditColumnsDialog
