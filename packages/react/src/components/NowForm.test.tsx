@@ -3348,6 +3348,56 @@ describe("NowForm — table mode", () => {
 			});
 		});
 
+		it.each([
+			[
+				"insert",
+				{
+					operation: "insert",
+					record: { sys_id: "new123", table: "incident" },
+				},
+				true,
+			],
+			[
+				"non-insert",
+				{ record: { sys_id: "new123", table: "incident" } },
+				false,
+			],
+		] as const)("on a create form, a %s action result decides between onCreated and a draft reload", async (_name, result, inserted) => {
+			const reload = vi.fn().mockResolvedValue(undefined);
+			const onCreated = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a1",
+						name: "Assign to me",
+						actionName: "assign_to_me",
+						order: 1,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(executeFormAction).mockResolvedValueOnce(result);
+			render(<NowForm table="incident" sysId="-1" onCreated={onCreated} />);
+			fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+			await waitFor(() => expect(executeFormAction).toHaveBeenCalled());
+			if (inserted) {
+				await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+				expect(onCreated).toHaveBeenCalledWith("new123");
+				expect(reload).not.toHaveBeenCalled();
+			} else {
+				await waitFor(() => expect(reload).toHaveBeenCalled());
+				expect(onCreated).not.toHaveBeenCalled();
+			}
+		});
+
 		it("skips fetching platform actions when hidePlatformActions is set", () => {
 			vi.mocked(useGlideForm).mockReturnValue({
 				form: makeFormResult(),
