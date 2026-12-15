@@ -170,7 +170,7 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 Notes:
 
 - `PopoverContent` renders the portal for you and defaults `sideOffset` to `6`. `side`, `align` and the other Radix content props pass through.
-- `className` and `ref` on `PopoverContent` reach the panel `<div>`, which carries `ds-panel` and `ds-popover-content`. It has `max-width: 24rem`.
+- `className` and `ref` on `PopoverContent` reach the panel `<div>`, which carries `ds-panel` and `ds-popover-content`. It has `max-width: 24rem`, and is never taller than the space beside the trigger: longer content scrolls inside the panel.
 - `hideArrow` only toggles the visual pointer. It doesn't change semantics.
 
 ## Types
