@@ -5,7 +5,7 @@ import {
 	type WidgetContext,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
-import { type SyntheticEvent, useState } from "react";
+import { type SyntheticEvent, useRef, useState } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
@@ -23,8 +23,12 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	const [draft, setDraft] = useState<{ text: string; value: unknown } | null>(
 		null,
 	);
+	const lastEdit = useRef<{ text: string; value: unknown } | null>(null);
 	// A value set from outside the field replaces the draft for good.
-	if (draft && !Object.is(draft.value, v)) setDraft(null);
+	if (draft && !Object.is(draft.value, v)) {
+		setDraft(null);
+		lastEdit.current = null;
+	}
 
 	const empty = v == null || v === "" || Number.isNaN(v);
 	const displayValue =
@@ -42,8 +46,11 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 			const n = Number(raw);
 			next = Number.isFinite(n) ? n : undefined;
 		}
-		if (draft?.text === raw && Object.is(draft.value, next)) return;
-		setDraft({ text: raw, value: next });
+		// Both handlers run for one edit, before `draft` updates.
+		const last = lastEdit.current;
+		if (last?.text === raw && Object.is(last.value, next)) return;
+		lastEdit.current = { text: raw, value: next };
+		setDraft(lastEdit.current);
 		ctx.setValue(next);
 	};
 

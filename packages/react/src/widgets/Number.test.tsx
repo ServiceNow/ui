@@ -100,6 +100,16 @@ describe("numberWidget", () => {
 			expect(setValue).toHaveBeenLastCalledWith(1000);
 		});
 
+		it("calls setValue once per edit, though onInput and onChange both run", () => {
+			const setValue = vi.fn();
+			render(numberWidget(makeCtx({ setValue, schema: { type: "number" } })));
+			fireEvent.input(screen.getByRole("spinbutton"), {
+				target: { value: "5" },
+			});
+			expect(setValue).toHaveBeenCalledTimes(1);
+			expect(setValue).toHaveBeenCalledWith(5);
+		});
+
 		it("calls setValue with parsed float for number type", () => {
 			const setValue = vi.fn();
 			render(numberWidget(makeCtx({ setValue, schema: { type: "number" } })));

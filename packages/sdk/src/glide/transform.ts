@@ -103,6 +103,13 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 		case "boolean":
 			return { ...base, type: "boolean" };
 		case "integer":
+			// The server caps out-of-range values without an error.
+			return {
+				...base,
+				type: "integer",
+				minimum: -2147483648,
+				maximum: 2147483647,
+			};
 		case "longint":
 			return { ...base, type: "integer" };
 		case "decimal":

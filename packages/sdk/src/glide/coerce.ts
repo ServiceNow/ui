@@ -96,8 +96,9 @@ export function recordValuesToData(
 
 /**
  * The reverse of {@link recordValuesToData}: add seconds to date-times and
- * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and ignores
- * `HH:mm`.
+ * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and clears
+ * `HH:mm`, and write numbers without an exponent, which the server misreads as
+ * display text (`1e-7` as 1.07).
  *
  * @internal Used by the NowForm adapters before saving.
  */
@@ -108,6 +109,17 @@ export function dataToWriteValues(
 	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
 	const out = { ...data };
 	for (const [name, value] of Object.entries(data)) {
+		if (
+			typeof value === "number" &&
+			Number.isFinite(value) &&
+			/e/i.test(String(value))
+		) {
+			out[name] = value.toLocaleString("en-US", {
+				useGrouping: false,
+				maximumFractionDigits: 20,
+			});
+			continue;
+		}
 		if (typeof value !== "string") continue;
 		const prop = properties[name];
 		if (!prop || typeof prop !== "object") continue;

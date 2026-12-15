@@ -327,6 +327,17 @@ describe("dataToWriteValues", () => {
 		});
 	});
 
+	it("writes very small and very large numbers without an exponent", () => {
+		expect(
+			dataToWriteValues({ a: 1e-7, b: 1e21, c: 1.5, d: -2.5e-7 }, schema),
+		).toEqual({
+			a: "0.0000001",
+			b: "1000000000000000000000",
+			c: 1.5,
+			d: "-0.00000025",
+		});
+	});
+
 	it("leaves values that already have seconds or aren't strings", () => {
 		expect(
 			dataToWriteValues({ start_time: "02:15:30", other: 5 }, schema),

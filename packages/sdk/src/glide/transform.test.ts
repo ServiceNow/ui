@@ -114,7 +114,11 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 		expect(
 			formLayoutToJsonSchema(layoutWithInternalType("integer")).properties
 				?.field,
-		).toMatchObject({ type: "integer" });
+		).toMatchObject({
+			type: "integer",
+			minimum: -2147483648,
+			maximum: 2147483647,
+		});
 	});
 
 	it("maps longint as type: integer", () => {
