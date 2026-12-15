@@ -119,6 +119,7 @@ import type { NowFieldProps } from "./NowField";
 import { NowFormActions } from "./NowFormActions";
 import { useInstanceOptions } from "./NowInstanceProvider";
 import { ReadOnlyValue } from "./ReadOnlyValue";
+import { Skeleton } from "./Skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
 
 export type {
@@ -826,7 +827,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		);
 	}
 	if (!form) {
-		return <NotificationMessage>Loading…</NotificationMessage>;
+		return <FormSkeleton className={className} />;
 	}
 	if (!isCreate && (!form.meta.isValid || !form.meta.canRead)) {
 		return (
@@ -916,6 +917,39 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	 */
 	dirty?: DirtyFields;
 };
+
+function FormSkeleton({ className }: { className?: string }) {
+	return (
+		<>
+			<span role="status" className="ds-form__sr-status">
+				Loading…
+			</span>
+			<div
+				className={`ds-form${className ? ` ${className}` : ""}`}
+				aria-busy="true"
+			>
+				<div className="ds-form__section">
+					<div className="ds-form__section-rows">
+						{[0, 1, 2].map((row) => (
+							<div
+								key={row}
+								className="ds-form__row"
+								style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+							>
+								{[0, 1].map((cell) => (
+									<div key={cell} className="ds-form__field">
+										<Skeleton width="30%" />
+										<Skeleton height={40} radius="var(--ds-radius-md)" />
+									</div>
+								))}
+							</div>
+						))}
+					</div>
+				</div>
+			</div>
+		</>
+	);
+}
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const {

@@ -114,6 +114,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "./Select";
+import { Skeleton } from "./Skeleton";
 import {
 	Tooltip,
 	TooltipContent,
@@ -743,11 +744,16 @@ function GlideBackedList(props: NowListTableProps) {
 		return (
 			<>
 				<ListSrStatus text="Loading…" />
-				<div className={cx("ds-list", props.className)}>
-					{/* Decorative: the live region above is what announces the load. */}
-					<div className="ds-list__status" aria-hidden="true">
-						Loading…
-					</div>
+				<div className={cx("ds-list", props.className)} aria-busy="true">
+					{props.caption ? (
+						<div className="ds-list__caption">
+							<span className="ds-list__caption-text">{props.caption}</span>
+						</div>
+					) : null}
+					<ListSkeleton
+						columns={effectiveColumns?.length || 4}
+						rows={Math.min(pageSize, 10)}
+					/>
 				</div>
 			</>
 		);
@@ -851,6 +857,44 @@ function DataList(props: NowListDataProps) {
 				{...rest}
 			/>
 		</>
+	);
+}
+
+const SKELETON_WIDTHS = ["8rem", "12rem", "6rem", "10rem"];
+
+function ListSkeleton({ columns, rows }: { columns: number; rows: number }) {
+	const cells = Array(columns)
+		.fill(0)
+		.map((_, i) => i);
+	return (
+		<div className="ds-list__scroll">
+			<table className="ds-list__table" aria-hidden="true">
+				<thead className="ds-list__head">
+					<tr>
+						{cells.map((i) => (
+							<th key={i} className="ds-list__th">
+								<Skeleton width="6rem" />
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{Array(rows)
+						.fill(0)
+						.map((_, r) => (
+							<tr key={r} className="ds-list__row">
+								{cells.map((i) => (
+									<td key={i} className="ds-list__cell">
+										<Skeleton
+											width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]}
+										/>
+									</td>
+								))}
+							</tr>
+						))}
+				</tbody>
+			</table>
+		</div>
 	);
 }
 
