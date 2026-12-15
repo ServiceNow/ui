@@ -1,6 +1,7 @@
 # Icons
 
-The icon set the components use themselves, re-exported from `@radix-ui/react-icons`.
+The icon set the components use themselves, re-exported from `@radix-ui/react-icons`, plus
+a loading spinner of this package's own.
 
 ```ts
 import { PlusIcon } from "@servicenow/ui-react/icons";
@@ -9,12 +10,13 @@ import { PlusIcon } from "@servicenow/ui-react/icons";
 ## When to use
 
 - For an icon in a [Button](./Button.md) (`startIcon`, `endIcon`, or the child of an `iconOnly` button), a menu item, or beside text.
+- For a loading state, use [`SpinnerIcon`](#spinnericon).
 
 Import icons from `@servicenow/ui-react/icons`, not from `@radix-ui/react-icons`. That package is a dependency of this one, not of your app. A direct import works only while your package manager hoists it.
 
 ## Names
 
-This entry re-exports every icon in [Radix Icons](https://www.radix-ui.com/icons). Each name is PascalCase and ends in `Icon`. The entry adds no icons of its own.
+This entry re-exports every icon in [Radix Icons](https://www.radix-ui.com/icons). Each name is PascalCase and ends in `Icon`. The entry adds one icon of its own, [`SpinnerIcon`](#spinnericon).
 
 Names follow the icon gallery: `magnifying-glass` there is `MagnifyingGlassIcon` here. Several names end in a number (`Pencil1Icon`, `Cross2Icon`). A wrong name is a type error, so check the gallery or let your editor complete the import.
 
@@ -36,3 +38,35 @@ The icons set no `aria-hidden`, `role` or title, so an icon has no accessible na
 - If a label sits next to the icon, set `aria-hidden="true"` on the icon.
 - For an `iconOnly` [Button](./Button.md), set `aria-label` on the button.
 - A standalone meaningful icon needs `role="img"` and an `aria-label` on the icon.
+
+## SpinnerIcon
+
+A ring that turns, for a loading state. It replaces `Loader` from
+`@servicenow/react-components`.
+
+```tsx
+import { SpinnerIcon } from "@servicenow/ui-react/icons";
+
+<SpinnerIcon role="status" aria-label="Loading" />
+```
+
+It takes the same props as the other icons. `color` sets the stroke of the ring, and
+the default `"currentColor"` follows the text color. Its `ds-spinner` class runs the
+animation, so the icons entry loads `tokens.css` and the spinner's CSS. Under
+`prefers-reduced-motion: reduce` it turns three times slower instead of stopping, so it
+doesn't read as a hang.
+
+For accessibility:
+
+- On its own, give it `role="status"` and an `aria-label`, as above.
+- Next to a text label such as "Saving…", set `aria-hidden="true"` and let the text say
+  what is happening.
+
+In a [Button](./Button.md) with a pending action, pass it as `startIcon` and keep the
+label:
+
+```tsx
+<Button startIcon={<SpinnerIcon aria-hidden="true" />} disabled>
+	Saving…
+</Button>
+```

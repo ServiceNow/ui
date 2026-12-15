@@ -1,0 +1,16 @@
+.ds-spinner {
+	animation: ds-spin 0.8s linear infinite;
+}
+
+@keyframes ds-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Slower rather than still: a spinner that stops reads as a hang. */
+@media (prefers-reduced-motion: reduce) {
+	.ds-spinner {
+		animation-duration: 2.4s;
+	}
+}
