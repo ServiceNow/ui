@@ -143,14 +143,14 @@ _`Tooltip` exports no additional types._
 
 | Part | What it does |
 | --- | --- |
-| `TooltipProvider` | Shares timing across the tooltips inside it. Required ancestor of `Tooltip`. |
+| `TooltipProvider` | Shares timing across the tooltips inside it. Optional: a `Tooltip` without one renders its own. |
 | `Tooltip` | Root. One per trigger and content pair. Takes `open`, `defaultOpen`, `onOpenChange` and its own `delayDuration`. |
 | `TooltipTrigger` | The hover and focus target. Use `asChild`. |
 | `TooltipContent` | The bubble. Adds the portal and an arrow. |
 
 ## Provider and timing
 
-`Tooltip` throws an error ("`Tooltip` must be used within `TooltipProvider`") when no `TooltipProvider` is above it. Mount one near the app root, or per region:
+A `Tooltip` with no `TooltipProvider` above it renders its own, with the default timing. To share timing across tooltips, so that moving between triggers skips the delay, mount one near the app root, or per region:
 
 ```tsx
 <TooltipProvider delayDuration={300} skipDelayDuration={300}>

@@ -101,7 +101,7 @@ Result of a save.
 
 The save options `useGlideSubmit` passes through: all but the record and its values.
 
-Also accepts 'ignoreFields' \| 'baseline' of `SaveRecordOptions`.
+Also accepts 'ignoreFields' \| 'baseline' \| 'inputDisplayValue' of `SaveRecordOptions`.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Insert vs. update
@@ -142,6 +142,7 @@ numerically (`"1.50"` equals `1.5`), and date/time strings compare after normali
 | --- | --- | --- |
 | `ignoreFields` | `string[]` | Fields left out of the comparison. Journal fields (`work_notes`, `comments`) need this: the write succeeds but the column reads back empty. Build the list with `isJournalInternalType(prop["x-snc-internal-type"])` from `@servicenow/ui-sdk`. |
 | `baseline` | `Record<string, unknown>` | The record as loaded. Without it, a value the server derives (such as `priority` from `impact` and `urgency`) reports as discarded input. |
+| `inputDisplayValue` | `boolean` | Set it when the data came from the form loader: its date-times are in the user's time zone, and without this the server reads them as UTC, so every save shifts each date-time by the user's offset. Leave it off for values read from the Table API (UTC). `NowForm` sets it. Defaults to `false`. |
 
 `submit` reads `options` at call time, so a fresh object on every render keeps `submit`
 stable and uses the latest values. `submit` changes identity only when `table`, `sysId` or the

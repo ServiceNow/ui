@@ -472,11 +472,36 @@ function toWriteRecordResult(body: unknown): WriteRecordResult {
 	const result = (body as { result?: unknown } | undefined)?.result;
 	return {
 		record:
-			typeof result === "object" && result !== null
-				? (result as WriteRecordResult["record"])
-				: {},
+			typeof result === "object" && result !== null ? recordOf(result) : {},
 		messages: readSessionMessages(body),
 	};
+}
+
+/**
+ * How the server should read the values of a write.
+ *
+ * @category Form API
+ */
+export type WriteFormatOptions = {
+	/**
+	 * Read date-times in the user's time zone, as {@link loadGlideForm} returns them, rather than UTC.
+	 *
+	 * @default false
+	 */
+	inputDisplayValue?: boolean;
+};
+
+function writeParams(options: WriteFormatOptions): {
+	params?: Record<string, unknown>;
+} {
+	return options.inputDisplayValue
+		? {
+				params: {
+					sysparm_input_display_value: "true",
+					sysparm_display_value: "all",
+				},
+			}
+		: {};
 }
 
 /** @category Form API */
@@ -484,7 +509,8 @@ export type UpdateRecordOptions = {
 	table: string;
 	sysId: string;
 	payload: Record<string, unknown>;
-} & RequestOptions;
+} & WriteFormatOptions &
+	RequestOptions;
 
 /**
  * Update a record. Still uses the REST GlideRecord endpoint — we'll
@@ -509,7 +535,11 @@ export async function updateRecord(
 		const body = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"PUT",
-			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
+			{
+				data: payload,
+				headers: { ...SESSION_MESSAGE_HEADERS },
+				...writeParams(options),
+			},
 			options.instance,
 		);
 		assertWriteSucceeded(body);
@@ -523,7 +553,18 @@ export async function updateRecord(
 export type InsertRecordOptions = {
 	table: string;
 	payload: Record<string, unknown>;
-} & RequestOptions;
+} & WriteFormatOptions &
+	RequestOptions;
+
+/** The echoed record, with `sys_id` as a string even when echoed as an object. */
+function recordOf(
+	result: unknown,
+): { sys_id?: string } & Record<string, unknown> {
+	const record = (result ?? {}) as Record<string, unknown>;
+	return record.sys_id == null
+		? record
+		: { ...record, sys_id: scalarOf(record.sys_id) };
+}
 
 /**
  * Insert a new record. POSTs to the REST GlideRecord collection endpoint
@@ -543,7 +584,11 @@ export async function insertRecord(
 		const body = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
 			"POST",
-			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
+			{
+				data: payload,
+				headers: { ...SESSION_MESSAGE_HEADERS },
+				...writeParams(options),
+			},
 			options.instance,
 		);
 		assertWriteSucceeded(body);
@@ -666,7 +711,8 @@ export type SaveRecordOptions = {
 	 * serve the same purpose.
 	 */
 	baseline?: Record<string, unknown>;
-} & RequestOptions;
+} & WriteFormatOptions &
+	RequestOptions;
 
 /**
  * Dictionary types whose value is stored outside the record's own column.
@@ -707,6 +753,9 @@ const NUMERIC_TEXT = /^-?\d{1,15}(?:\.\d+)?$/;
  */
 const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;
 
+/** A time with no date, which the server echoes as `1970-01-01 HH:mm:ss`. */
+const BARE_TIME_TEXT = /^\d{2}:\d{2}(:\d{2})?$/;
+
 /**
  * Reduce a date/time to the platform's format so the shapes compare equal.
  * Textual only — deliberately not parsed to an instant, since interpreting
@@ -725,11 +774,27 @@ export function canonicalDateTime(text: string): string | undefined {
  * Compare loosely: the server answers in its own canonical form, not the one it
  * was handed, and the difference is not the user's input being discarded.
  * Verified against an instance — a float column stores `1.5` for the `"1.50"` it
- * was sent, and a `glide_date_time` stores `2026-08-18 11:00:00` for the
- * `2026-08-18T11:00` the datetime widget submits.
+ * was sent, and date-times compare textually (`2026-08-18T11:00` matches
+ * `2026-08-18 11:00:00`).
  */
-function sameValue(submitted: unknown, stored: unknown): boolean {
+function sameValue(
+	submitted: unknown,
+	stored: unknown,
+	userZone = false,
+): boolean {
 	const sent = scalarOf(submitted);
+	// A user-zone date-time or time matches only the display value, never UTC.
+	if (
+		userZone &&
+		(DATE_TIME_TEXT.exec(sent)?.[2] || BARE_TIME_TEXT.test(sent)) &&
+		typeof stored === "object" &&
+		stored !== null &&
+		"display_value" in stored
+	)
+		return sameValue(
+			submitted,
+			(stored as { display_value?: unknown }).display_value,
+		);
 	const kept = scalarOf(stored);
 	if (sent === kept) return true;
 	if (
@@ -770,7 +835,7 @@ function reconcileSubmitted(
 		if (baseline && field in baseline && sameValue(submitted, baseline[field]))
 			continue;
 		const value = stored[field];
-		if (sameValue(submitted, value)) continue;
+		if (sameValue(submitted, value, options.inputDisplayValue)) continue;
 		const storedText = scalarOf(value);
 		serverValues[field] = storedText;
 		fieldErrors.push({
@@ -814,6 +879,7 @@ export async function saveRecord(
 			table,
 			payload,
 			instance: options.instance,
+			inputDisplayValue: options.inputDisplayValue,
 		});
 		const { fieldErrors, serverValues } = reconcileSubmitted(
 			payload,
@@ -834,6 +900,7 @@ export async function saveRecord(
 		sysId: sysId as string,
 		payload,
 		instance: options.instance,
+		inputDisplayValue: options.inputDisplayValue,
 	});
 	// No echoed record (an instance that answers differently) leaves `stored`
 	// empty: every field is then unreadable, so nothing is reported, and the
@@ -847,8 +914,7 @@ export async function saveRecord(
 	return {
 		status: fieldErrors.length > 0 ? "partial" : "success",
 		fieldErrors,
-		// Raw values only — the write endpoint echoes no display values, so a
-		// caller that needs labels re-reads the record.
+		// Raw values only; a caller that needs labels re-reads the record.
 		serverValues,
 		serverMessages,
 	};

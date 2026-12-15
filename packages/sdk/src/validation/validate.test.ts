@@ -70,6 +70,22 @@ describe("validateFieldValue — constraints", () => {
 		).toEqual([]);
 	});
 
+	it("validates a time of day", () => {
+		const f = field("t", { type: "string", format: "time" });
+		expect(validateFieldValue(f, "01:30:00")).toEqual([]);
+		expect(validateFieldValue(f, "01:30")).toEqual([]);
+		expect(validateFieldValue(f, "09:00:00Z")).toEqual([]);
+		expect(validateFieldValue(f, "09:00:00.250")).toEqual([]);
+		expect(validateFieldValue(f, "09:00:00+05:30")).toEqual([]);
+		expect(validateFieldValue(f, "1:30")).toEqual(["Enter a valid time"]);
+		expect(validateFieldValue(f, "23:59:59")).toEqual([]);
+		for (const bad of ["24:00", "25:61:99", "09:60", "09:00:60", "09:00+99:99"])
+			expect(validateFieldValue(f, bad)).toEqual(["Enter a valid time"]);
+		expect(validateFieldValue(f, "2025-10-20T09:00")).toEqual([
+			"Enter a valid time",
+		]);
+	});
+
 	it("validates pattern", () => {
 		const f = field("p", { type: "string", pattern: "^[0-9]+$" });
 		expect(validateFieldValue(f, "12a")).toEqual([
@@ -92,6 +108,8 @@ describe("validateFieldValue — constraints", () => {
 	it("validates numeric type and bounds", () => {
 		const f = field("n", { type: "integer", minimum: 1, maximum: 10 });
 		expect(validateFieldValue(f, "abc")).toEqual(["Enter a valid number"]);
+		// What the number widget stores for text the browser can't read.
+		expect(validateFieldValue(f, Number.NaN)).toEqual(["Enter a valid number"]);
 		expect(validateFieldValue(f, "1.5")).toEqual(["Enter a whole number"]);
 		expect(validateFieldValue(f, "0")).toEqual(["Must be at least 1"]);
 		expect(validateFieldValue(f, "11")).toEqual(["Must be at most 10"]);

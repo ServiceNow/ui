@@ -29,6 +29,7 @@ import type { FormActionRecord, UIOptions } from "@servicenow/ui-sdk";
 import {
 	createValidationEngine,
 	customFieldRule,
+	dataToWriteValues,
 	displayStringOf,
 	executeFormAction,
 	type FieldSpec,
@@ -647,6 +648,8 @@ function GlideBackedForm(props: NowFormTableProps) {
 	);
 	const { submit } = useGlideSubmit(table, loadSysId, {
 		ignoreFields: journalFields,
+		// The loader's date-times are in the user's zone, not UTC.
+		inputDisplayValue: true,
 		// The form submits every field it holds, so without the loaded record as a
 		// baseline, values the server derives (priority from impact + urgency)
 		// would be reported as though the user's input had been discarded.
@@ -728,7 +731,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 		async (
 			next: Record<string, unknown>,
 		): Promise<DefaultSaveOutcome | undefined> => {
-			const result = await submit(next);
+			const result = await submit(
+				form ? dataToWriteValues(next, form.schema) : next,
+			);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
 			//
@@ -752,7 +757,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			await reload();
 			return toSaveOutcome(result);
 		},
-		[submit, reload, isCreate, onCreated],
+		[submit, reload, isCreate, onCreated, form],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
@@ -777,7 +782,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 				title: a.hint,
 				variant: formActionStyleToVariant(a.formStyle),
 				onClick: async (ctx) => {
-					await executeFormAction({
+					const result = await executeFormAction({
 						actionId: a.id,
 						table,
 						sysId: loadSysId,
@@ -785,6 +790,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 						encodedRecord,
 						instance,
 					});
+					const insertedId =
+						result.operation === "insert" ? result.record?.sys_id : undefined;
+					if (isCreate && insertedId) {
+						onCreated?.(insertedId);
+						return;
+					}
 					// reload() re-fetches the form, which re-fetches its combined
 					// actions too; only refresh the standalone fallback separately.
 					await reload();
@@ -795,6 +806,8 @@ function GlideBackedForm(props: NowFormTableProps) {
 		uiActions,
 		table,
 		loadSysId,
+		isCreate,
+		onCreated,
 		displayValues,
 		encodedRecord,
 		reload,
