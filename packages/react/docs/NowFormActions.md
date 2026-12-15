@@ -136,14 +136,14 @@ Each bar also mounts its own `actionbar` message placement. With two bars, every
 
 ### `FormAction`
 
-One footer action — the shape of each entry in `actions.custom` (`NowFormActionsConfig.custom`, in `./NowForm`). - `submit: true` marks the form's primary submit action. It renders as a `type="submit"` button and runs the form's submit pipeline (`actions.submit.onSubmit` then the auto-wired default save); its `onClick` is ignored. At most one action should set this — the built-in Save already does, so a `custom` entry never needs to. - Every other action is a `type="button"` whose `onClick` the form awaits, tracking a per-action busy state and surfacing thrown errors.
+One footer action — the shape of each entry in `actions.custom` (`NowFormActionsConfig.custom` in the React adapter). - `submit: true` marks the form's primary submit action. It renders as a `type="submit"` button and runs the form's submit pipeline (`actions.submit.onSubmit` then the auto-wired default save); its `onClick` is ignored. At most one action should set this — the built-in Save already does, so a `custom` entry never needs to. - Every other action is a `type="button"` whose `onClick` the form awaits, tracking a per-action busy state and surfacing thrown errors.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `name` | `string` | Yes | - | Stable identifier, e.g. `"save"`, `"delete"`, `"cancel"`. |
 | `label` | `string` | Yes | - | Button label. |
 | `title` | `string` | No | - | Tooltip text (the button's `title` attribute). Not rendered on the submit action. |
-| `variant` | `ButtonVariant` | No | - | Button variant. Defaults to `"secondary"`, or `"primary"` for the submit action. |
+| `variant` | `ActionVariant` | No | - | Button variant. Defaults to `"secondary"`, or `"primary"` for the submit action. |
 | `submit` | `boolean` | No | - | Marks this as the form's submit action (see type docs). |
 | `confirm` | `string \| FormActionConfirm` | No | - | Require confirmation before the handler runs. The form shows an `<AlertDialog>` (not `window.confirm`); the handler runs only if the user confirms. A plain string is used as the dialog body; pass a `FormActionConfirm` for a title + custom button labels. Used for destructive actions like Delete. |
 | `hidden` | `(ctx: FormActionContext) => boolean` | No | - | Hide the action for the current form context. |
@@ -160,7 +160,7 @@ Rich confirmation for an action (see `confirm`). Rendered in the form's `<AlertD
 | `description` | `string` | No | - | Body text explaining the consequence. |
 | `confirmLabel` | `string` | No | - | Confirm button label. Defaults to the action's `label`, else `"Confirm"`. |
 | `cancelLabel` | `string` | No | - | Cancel button label. Defaults to `"Cancel"`. |
-| `confirmVariant` | `ButtonVariant` | No | - | Confirm button variant. Defaults to `"primary"`: the confirm is the dialog's forward action. |
+| `confirmVariant` | `ActionVariant` | No | - | Confirm button variant. Defaults to `"primary"`: the confirm is the dialog's forward action. |
 
 ### `FormActionContext`
 

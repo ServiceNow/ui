@@ -98,20 +98,20 @@ function IncidentForm({
 | `fields` | `DataLookupField[]` | No | - | Data-lookup field map from the loaded form (`LoadGlideFormResult`). |
 | `encodedRecord` | `string` | No | - | The record's encoded state (form layout `encodedRecord`). |
 
-### `DataLookupUpdates`
-
-Fields a recompute changed: new raw values and their resolved labels.
-
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `values` | `Record<string, string>` | Yes | - | Raw value per field name, for every field any lookup returned (changed or not). |
-| `displayValues` | `Record<string, string>` | Yes | - | Display value per field name, for the same fields as `values`. |
-
 ### `UseDataLookupResult`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `recompute` | `(changedField: string, data: Record<string, unknown>, displayValues?: Record<string, string>) => Promise<DataLookupUpdates \| null>` | Yes | - | Recompute derived fields after `changedField` changed. Pass the form's values after the change. Resolves to `null` when no lookup returns a field. Never rejects: the hook skips a failed request. |
+
+### `DataLookupUpdates`
+
+Fields a recompute returned: raw values and their resolved labels.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `values` | `Record<string, string>` | Yes | - | Raw value per field name, for every field any lookup returned (changed or not). |
+| `displayValues` | `Record<string, string>` | Yes | - | Display value per field name, for the same fields as `values`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## How a recompute goes

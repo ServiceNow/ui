@@ -1,16 +1,8 @@
-import { placeholderOf } from "@servicenow/ui-sdk";
+import { parseNumberInput, placeholderOf } from "@servicenow/ui-sdk";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";
-
-/** Keep a clean number in the data, but tolerate mid-entry strings (`-`, `1.`). */
-function coerce(raw: string): unknown {
-	if (raw === "") return undefined;
-	const num = Number(raw);
-	const looksNumeric = /^-?\d*\.?\d*$/.test(raw) && raw !== "-" && raw !== ".";
-	return Number.isFinite(num) && looksNumeric ? num : raw;
-}
 
 export const numberWidget: InkWidget = {
 	focusable: editable,
@@ -19,7 +11,10 @@ export const numberWidget: InkWidget = {
 			<FieldWrapper ctx={ctx} focused={focused} active={active}>
 				<TextInput
 					value={valueString(ctx)}
-					onChange={(v) => ctx.setValue(coerce(v))}
+					// Keep a clean number in the data, but tolerate mid-entry text (`-`, `1e`).
+					onChange={(v) =>
+						ctx.setValue(parseNumberInput(v, undefined, { keepPartial: true }))
+					}
 					focus={active && editable(ctx)}
 					showCursor={active}
 					placeholder={placeholderOf(ctx) || "0"}

@@ -150,6 +150,16 @@ describe("radioWidget", () => {
 			await userEvent.click(screen.getByRole("radio", { name: "high" }));
 			expect(setValue).toHaveBeenCalledWith("high");
 		});
+		it("keeps a numeric enum value's type", async () => {
+			const setValue = vi.fn();
+			render(
+				radioWidget(
+					makeCtx({ schema: { type: "integer", enum: [1, 2, 3] }, setValue }),
+				),
+			);
+			await userEvent.click(screen.getByRole("radio", { name: "2" }));
+			expect(setValue).toHaveBeenCalledWith(2);
+		});
 	});
 
 	describe("disabled", () => {

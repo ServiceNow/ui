@@ -29,7 +29,21 @@
  */
 
 import type { UIOptions } from "@servicenow/ui-sdk";
-import { optionsOf, type UISchema, walkSchema } from "@servicenow/ui-sdk";
+import {
+	createFormController,
+	createFormMessages,
+	createValidationEngine,
+	type FieldSpec,
+	type FormSubmitEvent,
+	fieldSpecOf,
+	journalFieldsOf,
+	mergeFieldUi,
+	optionsOf,
+	type SaveOutcome,
+	toSaveOutcome,
+	type UISchema,
+	walkSchema,
+} from "@servicenow/ui-sdk";
 import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import {
@@ -41,6 +55,7 @@ import {
 	useEffect,
 	useMemo,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import { useGlideForm } from "../hooks/useGlideForm";
 import { useGlideSubmit } from "../hooks/useGlideSubmit";
@@ -62,23 +77,17 @@ import { NowField, type NowFieldProps } from "./NowField";
  * }}
  * ```
  *
- * - Throwing from the handler prevents the default; the error becomes
- *   `submitError` on the form.
+ * - Throwing from the handler prevents the default; the form's status line
+ *   shows the (normalized) error.
+ * - The SDK's `FormSubmitEvent`: `validateField`, `validateForm`,
+ *   `setFieldErrors` and `setFormMessages` reach the form's validation.
  * - `preventDefault()` is idempotent.
  * - In schema mode (BYO) there's no default save; `preventDefault` is
  *   a no-op.
  * - To transform `data` before saving, call `preventDefault()` and use
  *   `useGlideSubmit`'s `submit` with the transformed object.
  */
-export type NowFormSubmitEvent = {
-	/** Current form values at the moment the user pressed Save / Ctrl+S. */
-	data: Record<string, unknown>;
-	/**
-	 * Skip the auto-wired default save (Glide save + reload in table
-	 * mode). No-op in schema mode (BYO — no default).
-	 */
-	preventDefault: () => void;
-};
+export type NowFormSubmitEvent = FormSubmitEvent;
 
 type SubmitHandler = (event: NowFormSubmitEvent) => void | Promise<void>;
 
@@ -252,7 +261,16 @@ function GlideBackedForm(props: TableModeProps) {
 		children,
 	} = props;
 	const { form, error, reload } = useGlideForm(table, sysId);
-	const { submit } = useGlideSubmit(table, sysId);
+	// Journal fields read back empty, and the loaded record is the baseline —
+	// without both, a successful save would look partial (see React's form).
+	const journalFields = useMemo(
+		() => journalFieldsOf(form?.schema),
+		[form?.schema],
+	);
+	const { submit } = useGlideSubmit(table, sysId, {
+		ignoreFields: journalFields,
+		baseline: form?.data,
+	});
 	const [data, setData] = useState<Record<string, unknown>>({});
 
 	useEffect(() => {
@@ -260,13 +278,16 @@ function GlideBackedForm(props: TableModeProps) {
 	}, [form]);
 
 	// Save, then re-fetch so the form reflects whatever the server changed
-	// (derived/recalculated fields, normalized values). Reload only on success,
-	// so a failed save keeps the user's edits intact. A consumer-supplied
-	// onSubmit owns its own refresh, so we don't reload after it.
+	// (derived/recalculated fields, normalized values). Reload only once the
+	// row is written — a rejected save throws first, keeping the user's edits.
+	// A partial save still reloads (the server is now authoritative) and
+	// reports what it replaced. A consumer-supplied onSubmit owns its own
+	// refresh, so we don't reload after it.
 	const saveAndRefresh = useCallback(
-		async (next: Record<string, unknown>) => {
-			await submit(next);
+		async (next: Record<string, unknown>): Promise<SaveOutcome | undefined> => {
+			const result = await submit(next);
 			await reload();
+			return toSaveOutcome({ ...result, fieldErrors: result.fieldWriteErrors });
 		},
 		[submit, reload],
 	);
@@ -309,7 +330,9 @@ type SchemaDrivenFormProps = SchemaModeProps & {
 	glideTable?: string;
 	glideSysId?: string;
 	/** Auto-wired Glide save threaded from the table-mode wrapper. */
-	defaultSave?: (data: Record<string, unknown>) => Promise<void>;
+	defaultSave?: (
+		data: Record<string, unknown>,
+	) => Promise<SaveOutcome | undefined>;
 };
 
 function SchemaDrivenForm(props: SchemaDrivenFormProps) {
@@ -340,6 +363,31 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 	const currentData = isControlled ? data : internalData;
 
+	// The submit pipeline — validation, the intercept, the default save and
+	// the messages they produce — is the SDK's form controller, the same one
+	// the React adapter binds. The terminal has one message surface, the
+	// status line, so a single placement is registered for everything.
+	const [messages] = useState(() => {
+		const service = createFormMessages();
+		service.register("top");
+		return service;
+	});
+	const engine = useMemo(() => createValidationEngine(), []);
+	const [controller] = useState(() =>
+		createFormController({ messages, data: currentData, fields: [], engine }),
+	);
+	const { fieldErrors, submitting, submitError } = useSyncExternalStore(
+		controller.subscribe,
+		controller.getState,
+		controller.getState,
+	);
+	useSyncExternalStore(
+		messages.subscribe,
+		messages.getState,
+		messages.getState,
+	);
+	const formMessages = messages.messagesFor("top");
+
 	// Tracks whether the form has unsaved edits since load / last save. Every
 	// mutation flows through setValue, so flagging it here is enough to drive
 	// the top status indicator.
@@ -351,8 +399,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			onChange?.(next, { field: name, value });
 			setDirty(true);
 			setSaved(false);
+			// Editing a field clears its own stale validation error.
+			controller.noteEdit(name);
 		},
-		[currentData, isControlled, onChange],
+		[currentData, isControlled, onChange, controller],
 	);
 
 	// Display labels picked at runtime (e.g. a reference selection). The form
@@ -407,24 +457,20 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	// Resolve every ordered field to its widget once per data-independent change.
 	const resolved = useMemo<Record<string, ResolvedField>>(() => {
-		const props = (schema.properties ?? {}) as Record<string, JSONSchema7>;
-		const required = new Set(
-			Array.isArray(schema.required) ? schema.required : [],
-		);
-		const uiFields = ui.fields ?? {};
 		const out: Record<string, ResolvedField> = {};
 		for (const name of orderedNames) {
-			const prop = props[name];
-			if (!prop) continue;
+			const spec = fieldSpecOf(schema, ui, name);
+			if (!spec) continue;
+			const prop = spec.schema;
 			const override = overrides.byName[name];
-			const mergedUi = mergeUi(uiFields[name], override?.props);
+			const mergedUi = mergeFieldUi(spec.ui, override?.props);
 			// A custom-render field owns its own UI and isn't part of focus nav.
 			if (override?.props.render) {
 				out[name] = {
 					name,
 					schema: prop,
 					ui: mergedUi,
-					required: required.has(name),
+					required: spec.required,
 					override,
 					widget: CUSTOM_RENDER_WIDGET,
 					focusable: false,
@@ -436,7 +482,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				name,
 				prop,
 				mergedUi,
-				required.has(name),
+				spec.required,
 				glideTable,
 				glideSysId,
 			);
@@ -447,7 +493,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				name,
 				schema: prop,
 				ui: mergedUi,
-				required: required.has(name),
+				required: spec.required,
 				override,
 				widget,
 				focusable,
@@ -456,36 +502,39 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return out;
 	}, [schema, ui, orderedNames, overrides, glideTable, glideSysId]);
 
-	// Submit flow.
-	const [submitting, setSubmitting] = useState(false);
-	const [submitError, setSubmitError] = useState<string | null>(null);
+	// Submit flow (see `FormController.submit`): validate, then onSubmit, then
+	// the default save unless prevented.
 	const [saved, setSaved] = useState(false);
-	const doSubmit = useCallback(async () => {
-		if (!hasSubmit || submitting) return;
-		setSubmitting(true);
-		setSubmitError(null);
-		setSaved(false);
-		try {
-			let defaultPrevented = false;
-			if (onSubmit) {
-				await onSubmit({
-					data: currentData,
-					preventDefault: () => {
-						defaultPrevented = true;
-					},
-				});
-			}
-			if (!defaultPrevented && defaultSave) {
-				await defaultSave(currentData);
-			}
+	const validationFields = useMemo<FieldSpec[]>(
+		() =>
+			orderedNames
+				.map((name) => resolved[name])
+				.filter((f): f is ResolvedField => !!f)
+				.map(({ name, schema: fieldSchema, ui: fieldUi, required }) => ({
+					name,
+					schema: fieldSchema,
+					ui: fieldUi,
+					required,
+				})),
+		[orderedNames, resolved],
+	);
+	controller.setConfig({
+		messages,
+		data: currentData,
+		fields: validationFields,
+		engine,
+		onSubmit,
+		defaultSave,
+		onSaved: () => {
 			setSaved(true);
 			setDirty(false);
-		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : String(err));
-		} finally {
-			setSubmitting(false);
-		}
-	}, [hasSubmit, onSubmit, defaultSave, submitting, currentData]);
+		},
+	});
+	const doSubmit = useCallback(async () => {
+		if (!hasSubmit || controller.getState().submitting) return;
+		setSaved(false);
+		await controller.submit();
+	}, [hasSubmit, controller]);
 
 	const ctxForField = useCallback(
 		(field: ResolvedField): InkWidgetContext => ({
@@ -496,6 +545,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			setValue: (next: unknown) => setValue(field.name, next),
 			displayValue: effectiveDisplayValues[field.name],
 			setDisplayValue: (label: string) => setDisplayValue(field.name, label),
+			errors: fieldErrors[field.name],
 			required: field.required,
 			table: glideTable,
 			sysId: glideSysId,
@@ -505,6 +555,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			effectiveDisplayValues,
 			setValue,
 			setDisplayValue,
+			fieldErrors,
 			glideTable,
 			glideSysId,
 		],
@@ -806,6 +857,11 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return (
 			<Box key={name} flexDirection="column">
 				{field.widget.render(ctx, { focused, active })}
+				{ctx.errors?.map((message) => (
+					<Text key={message} color="red">
+						✗ {message}
+					</Text>
+				))}
 			</Box>
 		);
 	};
@@ -1002,7 +1058,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	// Top-of-form status: save errors win, then in-flight, then dirty/saved/clean.
 	const status: { icon: string; text: string; color: string } = submitError
-		? { icon: "✗", text: submitError, color: "red" }
+		? { icon: "✗", text: submitError.message, color: "red" }
 		: submitting
 			? { icon: "●", text: "Saving…", color: "yellow" }
 			: dirty
@@ -1019,6 +1075,21 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						{status.icon} {status.text}
 					</Text>
 				</Box>
+				{formMessages.map((m) => (
+					<Text
+						key={m.id}
+						color={
+							m.level === "negative"
+								? "red"
+								: m.level === "caution"
+									? "yellow"
+									: undefined
+						}
+					>
+						{m.text}
+						{m.detail ? ` — ${m.detail}` : ""}
+					</Text>
+				))}
 				{interactive && moreAbove > 0 ? (
 					<Text dimColor>↑ {moreAbove} more above</Text>
 				) : null}
@@ -1081,44 +1152,18 @@ function extractOverrides(children: ReactNode): {
 		if (!isValidElement(child)) return;
 		if ((child as ReactElement).type !== NowField) return;
 		const props = child.props as NowFieldProps;
-		if (!props.name || props.name in byName) return;
+		if (!props.name) {
+			console.warn('[ui] <NowField> needs a "name" prop. Ignoring.');
+			return;
+		}
+		if (props.name in byName) {
+			console.warn(
+				`[ui] Duplicate <NowField name="${props.name}">. Keeping the first.`,
+			);
+			return;
+		}
 		order.push(props.name);
 		byName[props.name] = { props };
 	});
 	return { order, byName };
-}
-
-function mergeUi(
-	baseUi: UIOptions | undefined,
-	overrideProps: NowFieldProps | undefined,
-): UIOptions | undefined {
-	if (!overrideProps) return baseUi;
-	const { "ui:options": baseNestedOpts, ...baseRest } = baseUi ?? {};
-	const { "ui:options": overrideNestedOpts, ...overrideRest } =
-		overrideProps.uiOptions ?? {};
-	const merged: UIOptions = { ...baseRest, ...overrideRest };
-	if (baseNestedOpts || overrideNestedOpts) {
-		merged["ui:options"] = {
-			...(baseNestedOpts ?? {}),
-			...(overrideNestedOpts ?? {}),
-		};
-	}
-	if (overrideProps.widget !== undefined)
-		merged["ui:widget"] = overrideProps.widget;
-	if (overrideProps.label !== undefined)
-		merged["ui:title"] = overrideProps.label;
-	if (overrideProps.description !== undefined)
-		merged["ui:description"] = overrideProps.description;
-	if (overrideProps.placeholder !== undefined)
-		merged["ui:placeholder"] = overrideProps.placeholder;
-	if (overrideProps.readOnly !== undefined)
-		merged["ui:readonly"] = overrideProps.readOnly;
-	if (overrideProps.disabled !== undefined)
-		merged["ui:disabled"] = overrideProps.disabled;
-	if (overrideProps.rows !== undefined) {
-		const opts =
-			(merged["ui:options"] as Record<string, unknown> | undefined) ?? {};
-		merged["ui:options"] = { ...opts, rows: overrideProps.rows };
-	}
-	return merged;
 }

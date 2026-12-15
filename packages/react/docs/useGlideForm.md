@@ -83,7 +83,7 @@ export default function Example({ sysId }: { sysId: string }) {
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
+| `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while new inputs load. |
 | `error` | `string \| null` | Yes | - | The last load or reload failure's message. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->

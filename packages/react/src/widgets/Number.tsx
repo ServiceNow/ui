@@ -1,41 +1,30 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
-import type { JSONSchema7 } from "json-schema";
+import {
+	isDisabled,
+	isReadOnly,
+	numberConstraints,
+	parseNumberInput,
+	placeholderOf,
+	valueString,
+} from "@servicenow/ui-sdk";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
 export const numberWidget: ReactWidget = (ctx) => {
-	const s = ctx.schema as JSONSchema7;
-	const step =
-		typeof s.multipleOf === "number"
-			? String(s.multipleOf)
-			: s.type === "integer"
-				? "1"
-				: "any";
-	const v = ctx.value;
-	const displayValue = v == null || v === "" ? "" : String(v);
+	const { step, min, max } = numberConstraints(ctx.schema);
 
 	return (
 		<FieldWrapper ctx={ctx}>
 			<Input
 				type="number"
 				name={ctx.name}
-				value={displayValue}
+				value={valueString(ctx.value)}
 				step={step}
-				min={typeof s.minimum === "number" ? s.minimum : undefined}
-				max={typeof s.maximum === "number" ? s.maximum : undefined}
-				onChange={(e) => {
-					const raw = e.target.value;
-					if (raw === "") {
-						ctx.setValue(undefined);
-						return;
-					}
-					const n =
-						s.type === "integer"
-							? Number.parseInt(raw, 10)
-							: Number.parseFloat(raw);
-					ctx.setValue(Number.isFinite(n) ? n : undefined);
-				}}
+				min={min}
+				max={max}
+				onChange={(e) =>
+					ctx.setValue(parseNumberInput(e.target.value, ctx.schema))
+				}
 				required={ctx.required || undefined}
 				readOnly={isReadOnly(ctx) || undefined}
 				disabled={isDisabled(ctx) || undefined}

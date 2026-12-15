@@ -172,3 +172,66 @@ export async function resolveInitialUserToken(
 		? ((window as { g_ck?: string }).g_ck ?? "")
 		: "";
 }
+
+/**
+ * A holder that turns a caller's instance configuration — often a fresh
+ * inline object with inline auth closures on every render — into one whose
+ * identity changes only when the instance really does.
+ *
+ * @category Glide Config
+ */
+export type StableInstance = {
+	/**
+	 * The stable copy of `instance`. It is the same object as the last call's
+	 * until `baseUrl` or `withCredentials` changes value, `httpClient` changes
+	 * identity, or an auth hook is added or removed. Its auth hooks delegate to
+	 * the most recent `instance` passed, so a new closure takes effect without
+	 * a new identity.
+	 */
+	resolve(instance: InstanceOptions): InstanceOptions;
+};
+
+/**
+ * Create a {@link StableInstance}. Framework adapters keep one per provider
+ * and pass its `resolve` result down, so consumers can key requests on the
+ * configuration's identity.
+ *
+ * @category Glide Config
+ */
+export function createStableInstance(): StableInstance {
+	let latest: InstanceOptions = {};
+	let cached: InstanceOptions | undefined;
+	let key: readonly unknown[] = [];
+
+	return {
+		resolve(instance) {
+			latest = instance;
+			const { baseUrl, withCredentials, httpClient } = instance;
+			const hasAuthHeaders = Boolean(instance.getAuthHeaders);
+			const hasUserToken = Boolean(instance.getUserToken);
+			const next = [
+				baseUrl,
+				withCredentials,
+				httpClient,
+				hasAuthHeaders,
+				hasUserToken,
+			];
+			if (cached && next.every((v, i) => Object.is(v, key[i]))) return cached;
+			key = next;
+			cached = {
+				baseUrl,
+				...(withCredentials === undefined ? {} : { withCredentials }),
+				...(httpClient ? { httpClient } : {}),
+				...(hasAuthHeaders
+					? {
+							getAuthHeaders: (request) => latest.getAuthHeaders?.(request),
+						}
+					: {}),
+				...(hasUserToken
+					? { getUserToken: () => latest.getUserToken?.() }
+					: {}),
+			};
+			return cached;
+		},
+	};
+}

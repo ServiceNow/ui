@@ -1,12 +1,8 @@
-import { hintOf, labelOf } from "@servicenow/ui-sdk";
+import { hintOf, labelOf, toBoolean } from "@servicenow/ui-sdk";
 import { Box, Text } from "ink";
 import { fieldMarker } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable } from "./shared";
-
-function isChecked(value: unknown): boolean {
-	return value === true || value === "true";
-}
 
 export const booleanWidget: InkWidget = {
 	focusable: editable,
@@ -21,7 +17,7 @@ export const booleanWidget: InkWidget = {
 			key.downArrow ||
 			input === "x"
 		) {
-			ctx.setValue(!isChecked(ctx.value));
+			ctx.setValue(!toBoolean(ctx.value));
 		} else if (input === "y") {
 			ctx.setValue(true);
 		} else if (input === "n") {
@@ -29,7 +25,7 @@ export const booleanWidget: InkWidget = {
 		}
 	},
 	render(ctx, { focused, active }) {
-		const checked = isChecked(ctx.value);
+		const checked = toBoolean(ctx.value);
 		const hint = hintOf(ctx);
 		const { pointer, color } = fieldMarker(focused, active);
 		return (

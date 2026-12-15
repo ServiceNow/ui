@@ -7,6 +7,7 @@ import {
 	updateRecord,
 } from "./api";
 import {
+	createStableInstance,
 	resolveInitialUserToken,
 	resolveInstanceConfig,
 	resolveInstanceUrl,
@@ -364,5 +365,43 @@ describe("resolveInitialUserToken", () => {
 	it("resolves empty off-platform, where there is neither", async () => {
 		const config = resolveInstanceConfig();
 		await expect(resolveInitialUserToken(config)).resolves.toBe("");
+	});
+});
+
+describe("createStableInstance", () => {
+	it("keeps the same object while the identity holds", () => {
+		const stable = createStableInstance();
+		const a = stable.resolve({
+			baseUrl: "https://a",
+			getAuthHeaders: () => ({}),
+		});
+		const b = stable.resolve({
+			baseUrl: "https://a",
+			getAuthHeaders: () => ({}),
+		});
+		expect(b).toBe(a);
+	});
+
+	it("delegates auth hooks to the latest options", async () => {
+		const stable = createStableInstance();
+		const first = stable.resolve({ baseUrl: "", getUserToken: () => "one" });
+		stable.resolve({ baseUrl: "", getUserToken: () => "two" });
+		expect(await first.getUserToken?.()).toBe("two");
+	});
+
+	it("changes identity when addressing, transport or hook presence changes", () => {
+		const stable = createStableInstance();
+		const a = stable.resolve({ baseUrl: "https://a" });
+		const b = stable.resolve({ baseUrl: "https://b" });
+		expect(b).not.toBe(a);
+		const c = stable.resolve({ baseUrl: "https://b", withCredentials: true });
+		expect(c).not.toBe(b);
+		const d = stable.resolve({
+			baseUrl: "https://b",
+			withCredentials: true,
+			getAuthHeaders: () => ({}),
+		});
+		expect(d).not.toBe(c);
+		expect(Object.keys(a)).toEqual(["baseUrl"]);
 	});
 });

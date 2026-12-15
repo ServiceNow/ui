@@ -74,20 +74,7 @@ export default function Example() {
 <!-- The below content is automatically added from ./generated/useGlideSubmit.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `SubmitStatus` | `'idle' \| 'saving' \| 'error'` | `"error"` lasts until the next `submit`. |
-
-### `SubmitResult`
-
-Result of a save.
-
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `sysId` | `string` | No | - | The new record's sys_id, on insert. Absent on update. |
-| `status` | `'success' \| 'partial'` | Yes | - | `'partial'` when the server didn't keep every submitted value. |
-| `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into a form's inline errors. |
-| `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
-| `serverValues` | `Record<string, string>` | Yes | - | Stored values for the fields the server changed. |
-| `serverMessages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said, via `gs.addInfoMessage`. Not a failure signal: a rule may narrate a save it allowed. |
+| `SubmitStatus` | `'idle' \| 'saving' \| 'error'` | A save's status. `"error"` lasts until the next save. |
 
 ### `UseGlideSubmitResult`
 
@@ -96,6 +83,19 @@ Result of a save.
 | `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - | Insert (`sysId` is `""` or `"-1"`) or update the record. Rejects after setting `error`. |
 | `status` | `SubmitStatus` | Yes | - |  |
 | `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
+
+### `SubmitResult`
+
+The result of a save.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `sysId` | `string` | No | - | The new record's sys_id, on insert. Absent on update. |
+| `status` | `'success' \| 'partial'` | Yes | - | `'partial'` when the server didn't keep every submitted value. |
+| `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into inline errors. |
+| `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
+| `serverValues` | `Record<string, string>` | Yes | - | Stored values for the fields the server changed. |
+| `serverMessages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said, via `gs.addInfoMessage`. Not a failure signal: a rule may narrate a save it allowed. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Insert vs. update

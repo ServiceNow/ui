@@ -79,9 +79,9 @@ export default function Example({
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` until the first successful response and while `enabled` is false. Kept during a refetch. |
-| `loading` | `boolean` | Yes | - | True while a fetch is in flight. |
-| `error` | `string \| null` | Yes | - | The last fetch failure's message. |
+| `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` until the first successful response and while disabled. Kept during a refetch. |
+| `loading` | `boolean` | Yes | - | True while a load is in flight. |
+| `error` | `string \| null` | Yes | - | The last failure's message. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

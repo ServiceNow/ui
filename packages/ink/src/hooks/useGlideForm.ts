@@ -1,59 +1,58 @@
 /**
  * Loads a Glide form (schema + UI layout + record values + display values)
  * for a (table, sysId) pair via the core `loadGlideForm` GraphQL call.
- * Same contract as the React adapter's hook.
+ * Same contract as the React adapter's hook — both bind the SDK's
+ * `createFormLoader` — including the optional `options` (`view`, `query`, …).
  *
  * Note: `loadGlideForm` relies on `sn-http-request`, which only resolves
  * inside a ServiceNow runtime. A plain-Node CLI won't have that backend, so
- * table mode is for Ink UIs hosted on-platform; offline CLIs use schema mode.
+ * table mode is for Ink UIs hosted on-platform (or wrapped in an
+ * `<InstanceProvider>`); offline CLIs use schema mode.
  */
 
-import { type LoadGlideFormResult, loadGlideForm } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useState } from "react";
+import {
+	createFormLoader,
+	type FormLoaderState,
+	type LoadGlideFormOptions,
+	loadGlideForm,
+} from "@servicenow/ui-sdk";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 
-export type UseGlideFormState = {
-	form: LoadGlideFormResult | null;
-	error: string | null;
+export type UseGlideFormState = FormLoaderState & {
 	/**
-	 * Re-fetch the record from the server (e.g. after a save) and replace the
-	 * form in place — keeps the current form visible while it refreshes, so
-	 * server-recalculated fields (business rules, derived values) show up
-	 * without blanking the screen.
+	 * Re-fetch the record and replace `form` in place. The current `form` stays
+	 * visible meanwhile. Never rejects: a failure sets `error`.
 	 */
 	reload: () => Promise<void>;
 };
 
-export function useGlideForm(table: string, sysId: string): UseGlideFormState {
+export function useGlideForm(
+	table: string,
+	sysId: string | null,
+	options?: LoadGlideFormOptions,
+): UseGlideFormState {
 	const instance = useInstanceOptions();
-	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
-	const [error, setError] = useState<string | null>(null);
-
+	// The SDK's loader compares options by value, so a new object literal from
+	// the caller doesn't reload unless the values actually changed.
+	const [loader] = useState(createFormLoader);
+	// The provider's instance wins, as it always has for this hook.
+	const { instance: _instance, ...loadOptions } = options ?? {};
 	useEffect(() => {
-		let cancelled = false;
-		setForm(null);
-		setError(null);
-		loadGlideForm(table, sysId, { instance })
-			.then((result) => {
-				if (!cancelled) setForm(result);
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [table, sysId, instance]);
+		loader.setInputs({
+			table,
+			sysId,
+			options: loadOptions,
+			instance,
+			load: loadGlideForm,
+		});
+	});
+	useEffect(() => () => loader.dispose(), [loader]);
 
-	const reload = useCallback(async () => {
-		try {
-			const result = await loadGlideForm(table, sysId, { instance });
-			setForm(result);
-			setError(null);
-		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : String(e));
-		}
-	}, [table, sysId, instance]);
-
-	return { form, error, reload };
+	const state = useSyncExternalStore(
+		loader.subscribe,
+		loader.getState,
+		loader.getState,
+	);
+	return { ...state, reload: loader.reload };
 }

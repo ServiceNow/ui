@@ -32,4 +32,12 @@ runTypedocSplitByCategory({
 	// "Field Validate" and "Schema Walker" — all thin, single-purpose pages
 	// in the same validation subsystem, better read as one.
 	"Validation Engine": "engine",
+	// The framework-neutral form model: messages, actions, field resolution,
+	// dirty tracking and save outcomes an adapter's form renders from.
+	"Form Model": "form-model",
+	// The pure list-view model: grouping, paging, sorting, columns, filters.
+	"List Model": "list-model",
+	// Stateful controllers (`getState`/`subscribe` stores) that each adapter
+	// binds to its own reactivity.
+	Controllers: "controllers",
 });

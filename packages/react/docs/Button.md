@@ -146,7 +146,7 @@ Also accepts every prop of `ButtonCommonProps`.
 <!-- The below content is automatically added from ./generated/Button.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'negative' \| 'bare'` | Visual emphasis of a button. One `primary` per view; `negative` for destructive actions; `bare` for chrome that shouldn't compete with content. |
+| `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'negative' \| 'bare'` | Visual emphasis of a button. One `primary` per view; `negative` for destructive actions; `bare` for chrome that shouldn't compete with content. The SDK's `ActionVariant`, so a form action's `variant` is always a valid button variant. |
 | `ButtonSize` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Button height/padding scale. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 

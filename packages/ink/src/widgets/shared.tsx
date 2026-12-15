@@ -9,11 +9,11 @@
  */
 
 import type { WidgetContext } from "@servicenow/ui-sdk";
-import { isEditable } from "@servicenow/ui-sdk";
+import { valueString as coreValueString, isEditable } from "@servicenow/ui-sdk";
 
 /** Current value as a display string (never null/undefined). */
 export function valueString(ctx: WidgetContext): string {
-	return ctx.value == null ? "" : String(ctx.value);
+	return coreValueString(ctx.value);
 }
 
 /**

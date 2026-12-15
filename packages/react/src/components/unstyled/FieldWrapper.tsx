@@ -12,8 +12,14 @@
  * control) rather than inline subtext, matching the platform form.
  */
 
-import type { UIOptions, WidgetContext } from "@servicenow/ui-sdk";
-import { hintOf, isDisplayMode, isEditable, labelOf } from "@servicenow/ui-sdk";
+import type { WidgetContext } from "@servicenow/ui-sdk";
+import {
+	extraHtmlAttrs,
+	hintOf,
+	isDisplayMode,
+	isEditable,
+	labelOf,
+} from "@servicenow/ui-sdk";
 import {
 	type CSSProperties,
 	createContext,
@@ -95,20 +101,8 @@ export type FieldWrapperProps = {
 	children: ReactNode;
 };
 
-export function extraHtmlAttrs(ui: UIOptions | undefined): {
-	extraClass: string | undefined;
-	attrs: Record<string, unknown>;
-} {
-	if (!ui) return { extraClass: undefined, attrs: {} };
-	let extraClass: string | undefined;
-	const attrs: Record<string, unknown> = {};
-	for (const [key, val] of Object.entries(ui)) {
-		if (key.startsWith("ui:")) continue;
-		if (key === "class" || key === "className") extraClass = val as string;
-		else attrs[key] = val;
-	}
-	return { extraClass, attrs };
-}
+/** The SDK's `extraHtmlAttrs`, re-exported for the widgets that import it here. */
+export { extraHtmlAttrs };
 
 /**
  * Standard "visually hidden, still in the accessibility tree" recipe. Inline

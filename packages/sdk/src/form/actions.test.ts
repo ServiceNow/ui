@@ -3,7 +3,7 @@ import {
 	buildDefaultActions,
 	type DefaultActionOptions,
 	type FormActionContext,
-} from "./formActions";
+} from "./actions";
 
 const LABELS = {
 	submitLabel: "Save",

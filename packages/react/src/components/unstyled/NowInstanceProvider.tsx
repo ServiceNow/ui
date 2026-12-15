@@ -8,14 +8,8 @@
  *     </NowInstanceProvider>
  */
 
-import type { InstanceOptions } from "@servicenow/ui-sdk";
-import {
-	createContext,
-	type ReactNode,
-	useContext,
-	useMemo,
-	useRef,
-} from "react";
+import { createStableInstance, type InstanceOptions } from "@servicenow/ui-sdk";
+import { createContext, type ReactNode, useContext, useState } from "react";
 
 /** Instance configuration from the nearest provider. */
 const InstanceContext = createContext<InstanceOptions | undefined>(undefined);
@@ -49,33 +43,10 @@ export function NowInstanceProvider({
 	instance,
 	children,
 }: NowInstanceProviderProps) {
-	// Keeps the current options reachable for the delegated closures below.
-	const latest = useRef(instance);
-	latest.current = instance;
-
-	// Instance identity: addressing options by value, auth hooks by presence,
-	// httpClient by identity.
-	const { baseUrl, withCredentials, httpClient } = instance;
-	const hasAuthHeaders = Boolean(instance.getAuthHeaders);
-	const hasUserToken = Boolean(instance.getUserToken);
-
-	const value = useMemo<InstanceOptions>(
-		() => ({
-			baseUrl,
-			...(withCredentials === undefined ? {} : { withCredentials }),
-			...(httpClient ? { httpClient } : {}),
-			...(hasAuthHeaders
-				? {
-						getAuthHeaders: (request) =>
-							latest.current.getAuthHeaders?.(request),
-					}
-				: {}),
-			...(hasUserToken
-				? { getUserToken: () => latest.current.getUserToken?.() }
-				: {}),
-		}),
-		[baseUrl, withCredentials, httpClient, hasAuthHeaders, hasUserToken],
-	);
+	// One holder per provider: the SDK keeps the value's identity stable and
+	// delegates its auth hooks to the latest prop (see `createStableInstance`).
+	const [stable] = useState(createStableInstance);
+	const value = stable.resolve(instance);
 
 	return (
 		<InstanceContext.Provider value={value}>

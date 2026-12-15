@@ -195,6 +195,19 @@ function toFormMessages(result: LoadGlideFormResult, options?: ToFormMessagesOpt
 | `options` | `ToFormMessagesOptions` | No | `{}` |  |
 
 
+### `recomputeDataLookups`
+
+Recompute derived fields after `changedField` changed — the platform form's data-lookup behavior (incident `priority` from `impact` + `urgency`). Every definition the field drives is evaluated in turn; if a recomputed field itself drives a lookup, its definitions are queued and run too, each seeing the results so far. A failing definition is skipped, not fatal. Resolves to `null` when no lookup returned a field.
+
+```ts
+function recomputeDataLookups(params: RecomputeDataLookupsParams): Promise<DataLookupUpdates \| null>;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `params` | `RecomputeDataLookupsParams` | Yes | - |  |
+
+
 ### `stripMessageHtml`
 
 Reduce an HTML fragment to its text content, for a surface that renders these messages as text. Both channels can carry markup: a scope conflict names the application as a link, and a rule may pass markup to `gs.addInfoMessage`. Lossy: an encoded `&lt;d&gt;` decodes to `<d>` and is then stripped as a tag.
@@ -246,6 +259,21 @@ function lookupReferences(options: LookupReferencesOptions): Promise<ReferenceOp
 | Param | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `options` | `LookupReferencesOptions` | Yes | - |  |
+
+
+### `reconcileReferenceDisplay`
+
+Keep a reference field's shown selection in step with its stored value and display value. A new value replaces the selection (labelled by `displayValue`, else the sys_id); an unchanged value picks up a `displayValue` that arrives later, but only to replace a bare sys_id placeholder — never a label the user just picked. Returns `prev` itself when nothing changes.
+
+```ts
+function reconcileReferenceDisplay(prev: ReferenceSelection, value: unknown, displayValue: string \| undefined): ReferenceSelection;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `prev` | `ReferenceSelection` | Yes | - |  |
+| `value` | `unknown` | Yes | - |  |
+| `displayValue` | `string \| undefined` | Yes | - |  |
 <!-- The below content is automatically added from ./generated/form-api.functions.generated.md -->
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -498,6 +526,33 @@ Also accepts every field of `FormQueryVariables` except 'table' \| 'sysId', plus
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `stripMarkup` | `boolean` | No | `true` | Reduce each message to its text content. On by default: a scope conflict names the application as an anchor, and a surface rendering text would otherwise show the markup verbatim. |
+
+### `RecomputeDataLookupsParams`
+
+Inputs for `recomputeDataLookups`.
+
+Also accepts every field of `RequestOptions`.
+
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `table` | `string` | Yes | - | Table being edited. |
+| `sysId` | `string` | No | - | Record sys_id. Omit it for a new record. |
+| `fields` | `readonly DataLookupField[] \| undefined` | Yes | - | Data-lookup field map from the loaded form (`LoadGlideFormResult`). |
+| `encodedRecord` | `string` | No | - | The record's encoded state (form layout `encodedRecord`). |
+| `changedField` | `string` | Yes | - | The field that just changed. |
+| `data` | `Record<string, unknown>` | Yes | - | The form's values after the change. |
+| `displayValues` | `Record<string, string>` | No | - | The form's display values. |
+| `run` | `(params: RunDataLookupParams) => Promise<DataLookupResult[]>` | No | - | Evaluates one definition. Defaults to `runDataLookup`; pass your own to add caching, or to stub the request. |
+
+### `DataLookupUpdates`
+
+Fields a recompute returned: raw values and their resolved labels.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `values` | `Record<string, string>` | Yes | - | Raw value per field name, for every field any lookup returned (changed or not). |
+| `displayValues` | `Record<string, string>` | Yes | - | Display value per field name, for the same fields as `values`. |
 
 ### `ReferenceSelection`
 

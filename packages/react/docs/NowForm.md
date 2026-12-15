@@ -182,7 +182,7 @@ Notes:
 <!-- The below content is automatically added from ./generated/NowForm.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `FormOperation` | `'submit' \| 'delete'` | Which operation completed or failed — see `onSuccess`/`onError`. |
+| `FormOperation` | `'submit' \| 'delete'` | Which pipeline finished. |
 
 ### `NowFormActionsConfig`
 
@@ -211,7 +211,7 @@ Configuration for the built-in submit ("Save"/"Create") action — see `submit`.
 
 ### `NowFormSubmitEvent`
 
-Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - Throwing skips the default save and fires `onError`. - `preventDefault()` still counts as success: `onSuccess` fires. - `preventDefault()` is idempotent. - In schema mode there's no default save, so `preventDefault` is a no-op.
+Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validation (mandatory + JSON-Schema + data-type) has already passed by the time this runs; the form's default save runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Async handlers are awaited first, so the default never races your code. For custom form-wide validation, do it here: run your checks (optionally reusing the engine via `validateField` / `validateForm`), surface messages with `setFieldErrors` / `setFormMessages`, and `preventDefault()` to stop the save. - Throwing skips the default save and fires `onError`. - `preventDefault()` still counts as success: `onSuccess` fires. - `preventDefault()` is idempotent. - In schema mode there's no default save, so `preventDefault` is a no-op. The SDK's `FormSubmitEvent`, shared with every framework adapter.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -221,10 +221,6 @@ Argument passed to a consumer's `actions.submit.onSubmit`. The built-in validati
 | `validateForm` | `() => Promise<ValidationResult>` | Yes | - | Run the validation engine on the whole form. |
 | `setFieldErrors` | `(errors: Record<string, string[]>) => void` | Yes | - | Merge field errors into the form's inline error UI — keys not present in `errors` are left untouched, so independent checks can each report their own field without clobbering one another. |
 | `setFormMessages` | `(messages: ValidationFormMessage[]) => void` | Yes | - | Append summary messages to the form's error UI (does not replace existing messages from this or an earlier `setFormMessages` call). |
-
-### `UnknownFieldError`
-
-Thrown by `validateField(name)` for a name not in this form. Distinct from `Error` so `handleSubmit` can tell a typo'd field name (programmer error) apart from a real submit failure — it fails loud in dev instead of showing a misleading `submitError` banner to the end user.
 
 ### `NowFormDeleteAction`
 
@@ -239,7 +235,7 @@ Configuration for the built-in Delete action — see `delete`.
 
 ### `DeleteEvent`
 
-Argument passed to a consumer's `actions.delete.onDelete`. Mirrors `NowFormSubmitEvent`: the form's default delete (Glide delete in table mode) runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Your handler runs only after the user confirms the built-in "Delete this record" dialog, so don't open a confirmation of your own here (that would confirm twice). Use the intercept to run a soft delete or replace the default entirely.
+Argument passed to a consumer's `actions.delete.onDelete`. Mirrors `NowFormSubmitEvent`: the form's default delete (Glide delete in table mode) runs AFTER your handler resolves, UNLESS you call `preventDefault()`. Your handler runs only after the user confirms the built-in "Delete this record" dialog, so don't open a confirmation of your own here (that would confirm twice). Use the intercept to run a soft delete or replace the default entirely. The SDK's `FormDeleteEvent`, shared with every framework adapter.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -257,24 +253,28 @@ Configuration for the built-in Cancel action — see `cancel`.
 | `hideAction` | `boolean` | No | - | `true` hides Cancel even when `onCancel` is set. |
 | `onCancel` | `() => void` | No | - | Cancel renders only when this is set. The form doesn't reset values. |
 
-### `FormResultEvent`
+### `UnknownFieldError`
 
-Passed to `onSuccess`.
-
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `operation` | `FormOperation` | Yes | - | `"submit"` or `"delete"`. |
-| `preventDefault` | `() => void` | Yes | - | Skip the form's own default follow-up messaging for this success. |
+Thrown by `validateField(name)` for a name not in the form. Distinct from `Error` so the submit pipeline can tell a typo'd field name (programmer error) apart from a real submit failure — it fails loud in dev instead of showing a misleading banner to the end user.
 
 ### `FormErrorEvent`
 
-Passed to `onError`.
+Passed to a form's `onError`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `operation` | `FormOperation` | Yes | - | `"submit"` or `"delete"`. |
 | `error` | `GlideWriteError` | Yes | - | The normalized failure. |
 | `preventDefault` | `() => void` | Yes | - | Skip the form's own default negative banner for this failure. |
+
+### `FormResultEvent`
+
+Passed to a form's `onSuccess`.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `operation` | `FormOperation` | Yes | - | `"submit"` or `"delete"`. |
+| `preventDefault` | `() => void` | Yes | - | Skip the form's own default follow-up messaging for this success. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Table mode and schema mode
