@@ -1535,6 +1535,97 @@ describe("NowForm — table mode", () => {
 		});
 	});
 
+	it("tells the server the submitted date-times are in the user's zone", () => {
+		render(<NowForm table="incident" sysId="abc123" />);
+		expect(vi.mocked(useGlideSubmit)).toHaveBeenCalledWith(
+			"incident",
+			"abc123",
+			expect.objectContaining({ inputDisplayValue: true }),
+		);
+	});
+
+	it("writes date-times with seconds and times of day padded to seconds", async () => {
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideForm).mockReturnValue({
+			loading: false,
+			form: makeFormResult({
+				schema: {
+					type: "object",
+					properties: {
+						name: { type: "string", title: "Name" },
+						opened_at: { type: "string", format: "date-time" },
+						start_time1: { type: "string", format: "time" },
+						note: { type: "string", title: "Note" },
+					},
+				},
+				data: {
+					name: "",
+					opened_at: "2025-10-20T09:00",
+					start_time1: "01:30",
+					note: "2025-10-20T09:00",
+				},
+			}),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		fireEvent.submit(required(container, "form") as HTMLFormElement);
+		await waitFor(() =>
+			expect(submit).toHaveBeenCalledWith({
+				name: "",
+				opened_at: "2025-10-20 09:00:00",
+				start_time1: "01:30:00",
+				// Not a date-time field: left as typed.
+				note: "2025-10-20T09:00",
+			}),
+		);
+	});
+
+	it("writes a new record's date-times with seconds, as display values", async () => {
+		const submit = vi.fn().mockResolvedValue(submitResult({ sysId: "new1" }));
+		const onCreated = vi.fn();
+		vi.mocked(useGlideForm).mockReturnValue({
+			loading: false,
+			form: makeFormResult({
+				schema: {
+					type: "object",
+					properties: {
+						opened_at: { type: "string", format: "date-time" },
+						start_time1: { type: "string", format: "time" },
+					},
+				},
+				data: { opened_at: "2025-10-20T09:00", start_time1: "01:30" },
+				meta: { ...makeFormResult().meta, sysId: "-1" },
+			}),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(
+			<NowForm table="incident" onCreated={onCreated} />,
+		);
+		expect(vi.mocked(useGlideSubmit)).toHaveBeenCalledWith(
+			"incident",
+			"-1",
+			expect.objectContaining({ inputDisplayValue: true }),
+		);
+		fireEvent.submit(required(container, "form") as HTMLFormElement);
+		await waitFor(() => expect(onCreated).toHaveBeenCalledWith("new1"));
+		expect(submit).toHaveBeenCalledWith({
+			opened_at: "2025-10-20 09:00:00",
+			start_time1: "01:30:00",
+		});
+	});
+
 	it("runs onSubmit then the Glide save when onSubmit does not call preventDefault", async () => {
 		const submit = vi.fn().mockResolvedValue(submitResult());
 		const reload = vi.fn().mockResolvedValue(undefined);
@@ -3255,6 +3346,55 @@ describe("NowForm — table mode", () => {
 				expect(reload).toHaveBeenCalled();
 				expect(reloadActions).toHaveBeenCalled();
 			});
+		});
+
+		function renderCreateWithAction(
+			result: Awaited<ReturnType<typeof executeFormAction>>,
+		) {
+			const reload = vi.fn().mockResolvedValue(undefined);
+			const onCreated = vi.fn();
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				loading: false,
+				error: null,
+				reload,
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a1",
+						name: "Assign to me",
+						actionName: "assign_to_me",
+						order: 1,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(executeFormAction).mockResolvedValueOnce(result);
+			render(<NowForm table="incident" sysId="-1" onCreated={onCreated} />);
+			fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+			return { reload, onCreated };
+		}
+
+		it("hands over the new sys_id when an action on a create form inserts", async () => {
+			const { reload, onCreated } = renderCreateWithAction({
+				operation: "insert",
+				record: { sys_id: "new123", table: "incident" },
+			});
+			await waitFor(() => expect(onCreated).toHaveBeenCalledWith("new123"));
+			expect(onCreated).toHaveBeenCalledTimes(1);
+			expect(reload).not.toHaveBeenCalled();
+		});
+
+		it("reloads the draft when an action on a create form doesn't insert", async () => {
+			const { reload, onCreated } = renderCreateWithAction({
+				record: { sys_id: "new123", table: "incident" },
+			});
+			await waitFor(() => expect(reload).toHaveBeenCalled());
+			expect(onCreated).not.toHaveBeenCalled();
 		});
 
 		it("skips fetching platform actions when hidePlatformActions is set", () => {

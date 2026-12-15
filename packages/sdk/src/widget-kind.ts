@@ -19,6 +19,7 @@ export type WidgetKind =
 	| "radio"
 	| "date"
 	| "datetime"
+	| "time"
 	| "email"
 	| "url"
 	| "boolean"
@@ -34,7 +35,7 @@ export type WidgetKind =
  *   2. explicit `ui:widget` — `password` / `textarea` (string fields),
  *      `radio` (fields with options)
  *   3. a string longer than 255 characters with no `ui:widget` → `textarea`
- *   4. string `format` — `date`, `date-time`, `email`, `uri`/`url`
+ *   4. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url`
  *   5. `type: "boolean"` → `boolean` (even with an `enum`)
  *   6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`,
  *      `string`
@@ -65,6 +66,8 @@ export function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind {
 				return "date";
 			case "date-time":
 				return "datetime";
+			case "time":
+				return "time";
 			case "email":
 				return "email";
 			case "uri":

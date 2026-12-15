@@ -103,6 +103,13 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 		case "boolean":
 			return { ...base, type: "boolean" };
 		case "integer":
+			// The server caps out-of-range values without an error.
+			return {
+				...base,
+				type: "integer",
+				minimum: -2147483648,
+				maximum: 2147483647,
+			};
 		case "longint":
 			return { ...base, type: "integer" };
 		case "decimal":
@@ -114,8 +121,10 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 			return { ...base, type: "string", format: "date" };
 		case "glide_date_time":
 		case "datetime":
-		case "glide_time":
 			return { ...base, type: "string", format: "date-time" };
+		case "glide_time":
+			// A bare time of day (`01:30:00`), not a date-time.
+			return { ...base, type: "string", format: "time" };
 		case "url":
 			return {
 				...base,

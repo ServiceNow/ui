@@ -62,9 +62,11 @@ export {
 	serializeFormFields,
 	type UpdateRecordOptions,
 	updateRecord,
+	type WriteFormatOptions,
 	type WriteRecordResult,
 } from "./glide/api";
 export {
+	dataToWriteValues,
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
@@ -77,6 +79,7 @@ export {
 	resolveInstanceConfig,
 	resolveInstanceUrl,
 } from "./glide/config";
+export { getQueryGroupBy } from "./glide/encoded-query";
 export {
 	type GlideWriteError,
 	type GlideWriteErrorKind,

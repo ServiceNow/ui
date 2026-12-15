@@ -77,6 +77,23 @@ describe("useGlideSubmit", () => {
 			});
 		});
 
+		it("forwards inputDisplayValue to saveRecord", async () => {
+			const { result } = renderHook(() =>
+				useGlideSubmit("incident", "abc123", { inputDisplayValue: true }),
+			);
+			await act(async () => {
+				await result.current.submit({ state: "1" });
+			});
+			expect(vi.mocked(saveRecord)).toHaveBeenCalledWith({
+				table: "incident",
+				sysId: "abc123",
+				payload: { state: "1" },
+				ignoreFields: [],
+				inputDisplayValue: true,
+				instance: undefined,
+			});
+		});
+
 		it("reports success with no field errors", async () => {
 			const { result } = renderHook(() => useGlideSubmit("incident", "abc123"));
 			let res: Awaited<ReturnType<typeof result.current.submit>> | undefined;
