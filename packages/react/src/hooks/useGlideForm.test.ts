@@ -82,6 +82,40 @@ describe("useGlideForm", () => {
 			expect(result.current.loading).toBe(false);
 			expect(result.current.error).toBe("boom");
 		});
+
+		it.each([
+			["loaded", () => Promise.resolve(mockForm)],
+			["failed", () => Promise.reject(new Error("boom"))],
+		])("reports loading with no form or error on the first render for a new sysId after the old one %s", async (_, loadOld) => {
+			vi.mocked(loadGlideForm).mockImplementationOnce(loadOld);
+			const renders: {
+				sysId: string;
+				loading: boolean;
+				error: string | null;
+			}[] = [];
+			const { result, rerender } = renderHook(
+				({ sysId }) => {
+					const state = useGlideForm("incident", sysId);
+					renders.push({
+						sysId,
+						form: state.form,
+						loading: state.loading,
+						error: state.error,
+					});
+					return state;
+				},
+				{ initialProps: { sysId: "old" } },
+			);
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			rerender({ sysId: "new" });
+			await waitFor(() => expect(result.current.form).toEqual(mockForm));
+			expect(renders.find((r) => r.sysId === "new")).toEqual({
+				sysId: "new",
+				form: null,
+				loading: true,
+				error: null,
+			});
+		});
 	});
 
 	describe("stale responses", () => {

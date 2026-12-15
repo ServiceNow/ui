@@ -492,7 +492,11 @@ export type NowFormTableProps = NowFormCommonProps & {
 	/**
 	 * Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record
 	 * form: the form loads the table's create layout with default values and
-	 * inserts on save. Changing it reloads the form and drops unsaved edits.
+	 * inserts on save. Changing it (or `table`) mounts a fresh form: unsaved
+	 * edits are dropped, the loading skeleton shows until the new record
+	 * arrives, and anything the form renders, `<NowField render>` and
+	 * `widgetMap` widgets included, starts over with its state reset. That
+	 * includes setting `sysId` from `onCreated`.
 	 */
 	sysId?: string;
 	/**

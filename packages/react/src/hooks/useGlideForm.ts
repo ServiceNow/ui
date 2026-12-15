@@ -35,13 +35,24 @@ export type UseGlideFormState = {
 	 * new `table`, `sysId` or option loads.
 	 */
 	form: LoadGlideFormResult | null;
-	/** True from the first render until a load settles, and during every refetch. */
+	/**
+	 * True until a load for the current `table`, `sysId` and options settles,
+	 * and during every refetch.
+	 */
 	loading: boolean;
-	/** The last load or reload failure's message. Cleared when a load starts. */
+	/**
+	 * The last load or reload failure's message for the current `table`,
+	 * `sysId` and options. Cleared when a load starts.
+	 */
 	error: string | null;
 	/**
 	 * Re-fetch the record and replace `form` in place. The current `form` stays
 	 * visible meanwhile. Never rejects: a failure sets `error`.
+	 *
+	 * Does nothing (and resolves) if the hook's arguments have changed since this
+	 * `reload` was created, so a stale reference can't load one record over
+	 * another. It also does nothing before the hook's first load has started,
+	 * e.g. when called from a child component's mount effect.
 	 */
 	reload: () => Promise<void>;
 };
@@ -56,8 +67,11 @@ export function useGlideForm(
 		request: object;
 		form: LoadGlideFormResult;
 	} | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
+	const [status, setStatus] = useState<{
+		request: object;
+		loading: boolean;
+		error: string | null;
+	} | null>(null);
 	// Bumped by every load, so a slow earlier response can't overwrite a newer one.
 	const requestId = useRef(0);
 	const activeRequest = useRef<object | null>(null);
@@ -98,17 +112,15 @@ export function useGlideForm(
 	const reload = useCallback(async () => {
 		if (activeRequest.current !== request) return;
 		const id = ++requestId.current;
-		setLoading(true);
-		setError(null);
+		setStatus({ request, loading: true, error: null });
+		let error: string | null = null;
 		try {
 			const form = await loadGlideForm(request);
 			if (id === requestId.current) setLoaded({ request, form });
 		} catch (e: unknown) {
-			if (id === requestId.current)
-				setError(e instanceof Error ? e.message : String(e));
-		} finally {
-			if (id === requestId.current) setLoading(false);
+			error = e instanceof Error ? e.message : String(e);
 		}
+		if (id === requestId.current) setStatus({ request, loading: false, error });
 	}, [request]);
 
 	useEffect(() => {
@@ -121,5 +133,7 @@ export function useGlideForm(
 	}, [request, reload]);
 
 	const form = loaded?.request === request ? loaded.form : null;
+	const { loading, error } =
+		status?.request === request ? status : { loading: true, error: null };
 	return { form, loading, error, reload };
 }

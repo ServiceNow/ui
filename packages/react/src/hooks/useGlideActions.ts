@@ -43,7 +43,13 @@ export type UseGlideActionsState = {
 	loading: boolean;
 	/** The last fetch failure's message. Cleared when a fetch starts. */
 	error: string | null;
-	/** Re-fetch. Never rejects: a failure sets `error`. */
+	/**
+	 * Re-fetch. Never rejects: a failure sets `error`.
+	 *
+	 * Does nothing (and resolves) if the hook's arguments (including
+	 * `encodedRecord`) have changed since this `reload` was created, or before
+	 * the hook's first fetch has started.
+	 */
 	reload: () => Promise<void>;
 };
 

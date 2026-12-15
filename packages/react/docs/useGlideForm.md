@@ -90,9 +90,9 @@ Also accepts every field of `LoadGlideFormOptions` except 'table' \| 'sysId'.
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
-| `loading` | `boolean` | Yes | - | True from the first render until a load settles, and during every refetch. |
-| `error` | `string \| null` | Yes | - | The last load or reload failure's message. Cleared when a load starts. |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
+| `loading` | `boolean` | Yes | - | True until a load for the current `table`, `sysId` and options settles, and during every refetch. |
+| `error` | `string \| null` | Yes | - | The last load or reload failure's message for the current `table`, `sysId` and options. Cleared when a load starts. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. Does nothing (and resolves) if the hook's arguments have changed since this `reload` was created, so a stale reference can't load one record over another. It also does nothing before the hook's first load has started, e.g. when called from a child component's mount effect. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `form` is a `LoadGlideFormResult` from `@servicenow/ui-sdk`:
