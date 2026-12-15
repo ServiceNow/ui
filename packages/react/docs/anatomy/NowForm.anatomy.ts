@@ -51,7 +51,7 @@ export default defineAnatomy({
 			element: "form",
 			className: "ds-form",
 			props: ["table", "schema", "mode"] satisfies FormProp[],
-			note: "Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a Loading or error notification replaces the `<form>` until the record loads.",
+			note: "Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a loading skeleton or an error notification replaces the `<form>` until the record loads.",
 			matchByClass: true,
 			box: form,
 			label: "right",

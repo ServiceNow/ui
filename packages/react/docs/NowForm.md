@@ -121,7 +121,7 @@ Each field the form renders has this structure.
 <!-- The below content is automatically added from ./generated/NowForm.props.generated.md -->
 ### `NowForm`
 
-Renders `<form>` with the class `ds-form`. Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a Loading or error notification replaces the `<form>` until the record loads.
+Renders `<form>` with the class `ds-form`. Root. `table` loads a Glide record (table mode); `schema` renders your data (schema mode). It also portals toast messages and the confirm dialog to `<body>`. In table mode, a loading skeleton or an error notification replaces the `<form>` until the record loads.
 
 One of `NowFormTableProps` or `NowFormSchemaProps`, documented below — the two are mutually exclusive.
 
@@ -508,9 +508,9 @@ Each row is a CSS grid with one equal column per cell. The form skips a layout f
 
 ## Loading and errors (table mode)
 
-Until the schema and record arrive, a table-mode form renders a `NotificationMessage` reading "Loading…" and no `<form>`. If the load fails, it renders a `negative` notification reading "Error loading {table}: {error}" instead. With no form mounted, `useFormActions()` and `useFormDirty()` return `null`.
+Until the schema and record arrive, a table-mode form renders a skeleton of form fields and no `<form>`. The skeleton root has `aria-busy="true"` and holds a `role="status"` reading "Loading…". The styled CSS hides the status visually, and keeps the skeleton hidden for its first 200 ms so a fast load doesn't flash it. With the unstyled entry, hide `.ds-form__sr-status` yourself. If the load fails, it renders a `negative` notification reading "Error loading {table}: {error}" instead. With no form mounted, `useFormActions()` and `useFormDirty()` return `null`.
 
-- Changing `table`, `sysId` or `view` reloads the form. The form shows "Loading…" again and drops unsaved edits without a prompt.
+- Changing `table`, `sysId` or `view` reloads the form. The form shows the skeleton again and drops unsaved edits without a prompt.
 - The form reloads the record after each successful update and each platform UI Action. If that reload fails, the error notification replaces the whole form, even though the write succeeded.
 - After an insert, the form calls `onCreated(sysId)` and doesn't reload. It stays in create mode until you change `sysId`.
 

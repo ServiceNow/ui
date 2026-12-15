@@ -527,19 +527,40 @@ describe("NowList — typeRenderers", () => {
 /* ─── table mode ─── */
 
 describe("NowList — table mode", () => {
-	it("shows loading status on first load (records is null)", () => {
+	it("shows a skeleton table sized to the columns and page on first load", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null }),
+		);
+		const { container } = render(
+			<NowList
+				table="incident"
+				caption="Incidents"
+				columns={[{ field: "number" }, { field: "short_description" }]}
+				defaultLimit={5}
+			/>,
+		);
+		const table = container.querySelector(".ds-list__table");
+		expect(table).toHaveAttribute("aria-hidden", "true");
+		expect(table?.querySelectorAll("thead th")).toHaveLength(2);
+		expect(table?.querySelectorAll("tbody tr")).toHaveLength(5);
+		expect(table?.querySelectorAll("tbody td .ds-skeleton")).toHaveLength(10);
+		expect(screen.getByText("Incidents")).toBeInTheDocument();
+		expect(container.querySelector(".ds-list")).toHaveAttribute(
+			"aria-busy",
+			"true",
+		);
+		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
+			"Loading…",
+		);
+	});
+
+	it("defaults the skeleton to 4 columns and at most 10 rows", () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records: null }),
 		);
 		const { container } = render(<NowList table="incident" />);
-		// Two nodes say "Loading…" by design: the visible indicator and the
-		// live region that announces it.
-		expect(container.querySelector(".ds-list__status")).toHaveTextContent(
-			/loading/i,
-		);
-		expect(container.querySelector(".ds-list__sr-status")).toHaveTextContent(
-			/loading/i,
-		);
+		expect(container.querySelectorAll("thead th")).toHaveLength(4);
+		expect(container.querySelectorAll("tbody tr")).toHaveLength(10);
 	});
 
 	it("shows error status when error is set", () => {

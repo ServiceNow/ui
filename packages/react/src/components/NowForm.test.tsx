@@ -1376,14 +1376,20 @@ describe("NowForm — schema mode", () => {
 /* ─── table mode ─── */
 
 describe("NowForm — table mode", () => {
-	it("shows a loading indicator while form is null", () => {
+	it("shows a skeleton and a Loading status while form is null", () => {
 		vi.mocked(useGlideForm).mockReturnValue({
 			form: null,
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
 		});
-		render(<NowForm table="incident" sysId="abc123" />);
-		expect(screen.getByRole("status")).toHaveTextContent(/loading/i);
+		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		expect(screen.getByRole("status")).toHaveTextContent("Loading…");
+		expect(container.querySelector(".ds-form")).toHaveAttribute(
+			"aria-busy",
+			"true",
+		);
+		expect(container.querySelectorAll(".ds-skeleton")).toHaveLength(12);
+		expect(container.querySelector("form")).toBeNull();
 	});
 
 	it("shows an error message when useGlideForm returns an error", () => {
