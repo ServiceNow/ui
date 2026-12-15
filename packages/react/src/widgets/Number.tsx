@@ -26,8 +26,7 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	// A value set from outside the field replaces the draft for good.
 	if (draft && !Object.is(draft.value, v)) setDraft(null);
 
-	const empty =
-		v == null || v === "" || (typeof v === "number" && Number.isNaN(v));
+	const empty = v == null || v === "" || Number.isNaN(v);
 	const displayValue =
 		draft && Object.is(draft.value, v) ? draft.text : empty ? "" : String(v);
 

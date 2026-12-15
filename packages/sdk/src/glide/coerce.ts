@@ -13,6 +13,8 @@
  * entries and sys_ids respectively.
  */
 
+import type { JSONSchema7 } from "json-schema";
+import { canonicalDateTime } from "./api";
 import type { ElementData, ElementDictionary, RecordValue } from "./types";
 
 function isReferenceField(el: ElementData): boolean {
@@ -89,6 +91,32 @@ export function recordValuesToData(
 		if (coerced !== undefined) out[rv.name] = coerced;
 	}
 
+	return out;
+}
+
+/**
+ * The reverse of {@link recordValuesToData}: add seconds to date-times and
+ * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and ignores
+ * `HH:mm`.
+ *
+ * @internal Used by the NowForm adapters before saving.
+ */
+export function dataToWriteValues(
+	data: Record<string, unknown>,
+	schema: JSONSchema7,
+): Record<string, unknown> {
+	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
+	const out = { ...data };
+	for (const [name, value] of Object.entries(data)) {
+		if (typeof value !== "string") continue;
+		const prop = properties[name];
+		if (!prop || typeof prop !== "object") continue;
+		if (prop.format === "date-time") {
+			out[name] = canonicalDateTime(value) ?? value;
+		} else if (prop.format === "time" && /^\d{2}:\d{2}$/.test(value)) {
+			out[name] = `${value}:00`;
+		}
+	}
 	return out;
 }
 

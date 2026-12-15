@@ -560,13 +560,9 @@ function recordOf(
 	result: unknown,
 ): { sys_id?: string } & Record<string, unknown> {
 	const record = (result ?? {}) as Record<string, unknown>;
-	const id = record.sys_id;
-	if (typeof id === "object" && id !== null && "value" in id)
-		return {
-			...record,
-			sys_id: String((id as { value?: unknown }).value ?? ""),
-		};
-	return record as { sys_id?: string } & Record<string, unknown>;
+	return record.sys_id == null
+		? record
+		: { ...record, sys_id: scalarOf(record.sys_id) };
 }
 
 /**

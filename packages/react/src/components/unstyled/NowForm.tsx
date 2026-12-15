@@ -27,9 +27,9 @@
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import type { FormActionRecord, UIOptions } from "@servicenow/ui-sdk";
 import {
-	canonicalDateTime,
 	createValidationEngine,
 	customFieldRule,
+	dataToWriteValues,
 	displayStringOf,
 	executeFormAction,
 	type FieldSpec,
@@ -595,29 +595,6 @@ function resolveStripMarkup(
 	return explicit ?? (allowDangerousMarkup ? false : undefined);
 }
 
-/**
- * Add seconds to date-times and times: the server stores `YYYY-MM-DDTHH:mm` as
- * midnight and ignores `HH:mm`.
- */
-function toGlideWriteValues(
-	data: Record<string, unknown>,
-	schema: JSONSchema7,
-): Record<string, unknown> {
-	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
-	const out = { ...data };
-	for (const [name, value] of Object.entries(data)) {
-		if (typeof value !== "string") continue;
-		const prop = properties[name];
-		if (!prop || typeof prop !== "object") continue;
-		if (prop.format === "date-time") {
-			out[name] = canonicalDateTime(value) ?? value;
-		} else if (prop.format === "time" && /^\d{2}:\d{2}$/.test(value)) {
-			out[name] = `${value}:00`;
-		}
-	}
-	return out;
-}
-
 function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
@@ -755,7 +732,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			next: Record<string, unknown>,
 		): Promise<DefaultSaveOutcome | undefined> => {
 			const result = await submit(
-				form ? toGlideWriteValues(next, form.schema) : next,
+				form ? dataToWriteValues(next, form.schema) : next,
 			);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.

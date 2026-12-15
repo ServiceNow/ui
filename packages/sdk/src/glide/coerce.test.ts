@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
+import {
+	dataToWriteValues,
+	recordValuesToData,
+	recordValuesToDisplayValues,
+} from "./coerce";
 import type { ElementData, RecordValue } from "./types";
 
 function makeEl(
@@ -297,5 +301,35 @@ describe("recordValuesToDisplayValues", () => {
 
 	it("returns {} for null recordValues", () => {
 		expect(recordValuesToDisplayValues(null as any)).toEqual({});
+	});
+});
+
+describe("dataToWriteValues", () => {
+	const schema = {
+		type: "object" as const,
+		properties: {
+			opened_at: { type: "string" as const, format: "date-time" },
+			start_time: { type: "string" as const, format: "time" },
+			name: { type: "string" as const },
+		},
+	};
+
+	it("adds seconds to date-times and times", () => {
+		expect(
+			dataToWriteValues(
+				{ opened_at: "2026-08-18T11:00", start_time: "02:15", name: "12:30" },
+				schema,
+			),
+		).toEqual({
+			opened_at: "2026-08-18 11:00:00",
+			start_time: "02:15:00",
+			name: "12:30",
+		});
+	});
+
+	it("leaves values that already have seconds or aren't strings", () => {
+		expect(
+			dataToWriteValues({ start_time: "02:15:30", other: 5 }, schema),
+		).toEqual({ start_time: "02:15:30", other: 5 });
 	});
 });

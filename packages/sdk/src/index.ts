@@ -66,6 +66,7 @@ export {
 	type WriteRecordResult,
 } from "./glide/api";
 export {
+	dataToWriteValues,
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
