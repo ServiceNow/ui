@@ -41,8 +41,7 @@ The icons set no `aria-hidden`, `role` or title, so an icon has no accessible na
 
 ## SpinnerIcon
 
-A ring that turns, for a loading state. It replaces `Loader` from
-`@servicenow/react-components`.
+A ring that turns, for a loading state.
 
 ```tsx
 import { SpinnerIcon } from "@servicenow/ui-react/icons";

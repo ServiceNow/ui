@@ -14,11 +14,10 @@ export interface SpinnerIconProps extends React.SVGAttributes<SVGElement> {
 }
 
 /**
- * A spinning ring for a loading state, the replacement for `Loader` from
- * `@servicenow/react-components`. It follows the conventions of the other
- * icons (a `forwardRef` `<svg>`, 15×15 by default, `currentColor`), and its
- * `ds-spinner` class turns it. Under `prefers-reduced-motion: reduce` it turns
- * three times slower.
+ * A spinning ring for a loading state. It follows the conventions of the
+ * other icons (a `forwardRef` `<svg>`, 15×15 by default, `currentColor`),
+ * and its `ds-spinner` class turns it. Under `prefers-reduced-motion: reduce`
+ * it turns three times slower.
  *
  * It has no accessible name. On its own, give it `role="status"` and an
  * `aria-label` such as "Loading"; next to a text label, set
