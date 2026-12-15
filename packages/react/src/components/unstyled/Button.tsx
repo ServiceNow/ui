@@ -97,8 +97,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 					className,
 				)}
 				{...rest}
-				aria-busy={loading || undefined}
-				aria-disabled={loading || undefined}
+				{...(loading && { "aria-busy": true, "aria-disabled": true })}
 				onClick={(event) => {
 					if (loading) {
 						event.preventDefault();

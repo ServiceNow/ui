@@ -179,11 +179,12 @@ describe("Button", () => {
 	});
 
 	describe("loading", () => {
-		it("is not busy by default", () => {
-			render(<Button>Save</Button>);
-			const button = screen.getByRole("button");
-			expect(button).not.toHaveAttribute("aria-busy");
-			expect(button).not.toHaveAttribute("aria-disabled");
+		it("keeps a consumer's aria-disabled when not loading", () => {
+			render(<Button aria-disabled="true">Save</Button>);
+			expect(screen.getByRole("button")).toHaveAttribute(
+				"aria-disabled",
+				"true",
+			);
 		});
 
 		it("exposes a busy, non-disabled button with a hidden spinner", () => {

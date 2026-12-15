@@ -35,11 +35,11 @@
 	user-select: none;
 }
 
-.ds-button:hover:not(:disabled):not([data-disabled]) {
+.ds-button:hover:not(:disabled):not([data-disabled]):not(.ds-button--loading) {
 	background: var(--_bg-hover);
 }
 
-.ds-button:active:not(:disabled):not([data-disabled]) {
+.ds-button:active:not(:disabled):not([data-disabled]):not(.ds-button--loading) {
 	background: var(--_bg-active);
 }
 
@@ -156,7 +156,6 @@
 	height: 20px;
 }
 
-/* ----- Loading ----- */
 .ds-button--loading {
 	position: relative;
 	color: transparent;
@@ -164,12 +163,7 @@
 	transition: none;
 }
 
-.ds-button--loading:hover,
-.ds-button--loading:active {
-	background: var(--_bg);
-}
-
-.ds-button--loading .ds-button__icon {
+.ds-button--loading > :not(.ds-button__spinner) {
 	visibility: hidden;
 }
 

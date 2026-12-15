@@ -186,6 +186,19 @@ export const Loading: Story = {
 		);
 		await expect(save).toHaveAttribute("aria-busy", "true");
 		await expect(save.getBoundingClientRect().width).toBe(idleWidth);
+		const pressStyleRules = [...document.styleSheets]
+			.flatMap((sheet) => [...sheet.cssRules])
+			.flatMap((rule) =>
+				rule instanceof CSSLayerBlockRule ? [...rule.cssRules] : [rule],
+			)
+			.filter(
+				(rule): rule is CSSStyleRule =>
+					rule instanceof CSSStyleRule &&
+					/:(hover|active)/.test(rule.selectorText) &&
+					rule.style.cssText.includes("background") &&
+					save.matches(rule.selectorText.replace(/:(hover|active)/g, "")),
+			);
+		await expect(pressStyleRules).toHaveLength(0);
 		await userEvent.click(save);
 		await expect(args.onClick).not.toHaveBeenCalled();
 	},
