@@ -945,6 +945,33 @@ describe("NowList — table mode", () => {
 			expect(options?.orderBy).toBeUndefined();
 		});
 
+		it("starts from page 1 when the instance changes", () => {
+			const rows = Array.from({ length: 10 }, (_, i) =>
+				makeRecord(String(i), {
+					number: { value: `INC${i}`, displayValue: `INC${i}` },
+				}),
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 25, columns }),
+			);
+			const list = (baseUrl: string) => (
+				<NowInstanceProvider instance={{ baseUrl }}>
+					<NowList
+						table="incident"
+						columns={[{ field: "number", label: "Number" }]}
+						defaultLimit={10}
+					/>
+				</NowInstanceProvider>
+			);
+			const { rerender } = render(list("https://a.example.com"));
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+			rerender(list("https://b.example.com"));
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ offset: 0 }),
+			);
+		});
+
 		it("goes back to the first page when query changes", () => {
 			const { rerender } = render(
 				<NowList

@@ -424,9 +424,13 @@ export type NowListDataProps = NowListCommonProps & {
 export type NowListProps = NowListTableProps | NowListDataProps;
 
 export function NowList(props: NowListProps) {
+	const baseUrl = useInstanceOptions()?.baseUrl ?? "";
 	return "table" in props && typeof props.table === "string" ? (
-		// Keyed so a new table starts from its own defaults.
-		<GlideBackedList key={props.table} {...(props as NowListTableProps)} />
+		// Keyed so a new table or instance starts from its own defaults.
+		<GlideBackedList
+			key={`${baseUrl}|${props.table}`}
+			{...(props as NowListTableProps)}
+		/>
 	) : (
 		<DataList {...(props as NowListDataProps)} />
 	);
