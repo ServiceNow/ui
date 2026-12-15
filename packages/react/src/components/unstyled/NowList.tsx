@@ -269,8 +269,7 @@ export type NowListCommonProps = {
 	 * display value, and groups start collapsed.
 	 *
 	 * Read on mount only. In table mode, when this prop is omitted, a `GROUPBY`
-	 * in `query` sets the starting group. After that, each column header's menu
-	 * changes the grouping.
+	 * in `query` sets the group. Each column header's menu changes the grouping.
 	 */
 	defaultGroupBy?: string;
 	/**
@@ -325,7 +324,8 @@ export type NowListTableProps = NowListCommonProps & {
 	/**
 	 * Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the
 	 * query sets the initial order. A header click replaces it. Without
-	 * `defaultGroupBy`, a `GROUPBY` in the query sets the starting group.
+	 * `defaultGroupBy`, a `GROUPBY` in the query sets the group, also when
+	 * `query` changes, until the user picks a group from a column menu.
 	 */
 	query?: string;
 	/**
@@ -476,7 +476,6 @@ function GlideBackedList(props: NowListTableProps) {
 		hidePagination = false,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
-		// Seeds the initial grouping; the column-header menu drives it thereafter.
 		// Renamed out of `...rest` so the raw prop can't reach ListView — the live
 		// state is passed to it explicitly below.
 		defaultGroupBy: initialGroupBy,
@@ -516,10 +515,25 @@ function GlideBackedList(props: NowListTableProps) {
 
 	// Changing the grouping re-buckets server-side, so reset to the first page
 	// and forget the learned group window (the new field re-paginates).
-	function handleGroupBy(field: string | undefined) {
+	function applyGroupBy(field: string | undefined) {
 		setOffset(0);
 		setGroupWindow(null);
 		setGroupBy(field);
+	}
+
+	const [groupPicked, setGroupPicked] = React.useState(false);
+	function handleGroupBy(field: string | undefined) {
+		setGroupPicked(true);
+		applyGroupBy(field);
+	}
+
+	const [groupQuery, setGroupQuery] = React.useState(query);
+	if (query !== groupQuery) {
+		setGroupQuery(query);
+		const queryGroupBy = getQueryGroupBy(query);
+		if (!initialGroupBy && !groupPicked && queryGroupBy !== groupBy) {
+			applyGroupBy(queryGroupBy);
+		}
 	}
 
 	// Changing a filter re-queries server-side, so reset to the first page (the

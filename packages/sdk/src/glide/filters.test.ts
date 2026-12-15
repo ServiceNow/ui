@@ -124,6 +124,7 @@ describe("buildFilterQuery", () => {
 
 	it.each([
 		["contains", "a^b", "fLIKEa^^b"],
+		["contains", "a^", "fLIKEa^^"],
 		["contains", "zzz^ORactive=true", "fLIKEzzz^^ORactive=true"],
 		["is", "zzz^NQactive=true", "f=zzz^^NQactive=true"],
 		["contains", "zzz^ORDERBYnumber", "fLIKEzzz^^ORDERBYnumber"],
