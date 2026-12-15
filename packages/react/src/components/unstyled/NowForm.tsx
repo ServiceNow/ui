@@ -58,6 +58,7 @@ import {
 	useEffect,
 	useId,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
@@ -502,10 +503,22 @@ export type NowFormTableProps = NowFormCommonProps & {
 	 * actions; set this to avoid the extra round-trip.
 	 */
 	hidePlatformActions?: boolean;
+	/**
+	 * Initial values for a new record, layered over the defaults the table's
+	 * create layout loads with. Keys are field names, and values take the same
+	 * shape the form holds (a reference field takes its sys_id). A field that
+	 * isn't on the form view is still submitted with the insert.
+	 *
+	 * Create mode only: ignored when `sysId` names an existing record. Read when
+	 * the form loads (and again on a reload), not on every render, so passing a
+	 * new object each render doesn't reset the user's edits. The prefilled
+	 * values are the form's starting point, so they don't count as unsaved
+	 * changes by themselves.
+	 */
+	defaultData?: Record<string, unknown>;
 	schema?: never;
 	ui?: never;
 	data?: never;
-	defaultData?: never;
 	onChange?: never;
 	displayValues?: never;
 };
@@ -591,6 +604,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		onCreated,
 		view,
 		hidePlatformActions = false,
+		defaultData,
 		actions,
 		mode,
 		selective,
@@ -678,18 +692,39 @@ function GlideBackedForm(props: NowFormTableProps) {
 		encodedRecord: form?.meta.encodedRecord,
 	});
 
+	// Read through a ref so the seed below picks up the latest `defaultData`
+	// without depending on its identity — an inline object literal would
+	// otherwise re-seed on every render and wipe the user's edits.
+	const defaultDataRef = useRef(defaultData);
+	defaultDataRef.current = defaultData;
+
 	// Seed local data + labels once the form arrives (and on reload after save);
 	// let edits flow through useState.
 	useEffect(() => {
 		if (form) {
-			setData(form.data);
-			setDisplayValues(form.displayValues);
-			// The record as loaded is the dirty-check baseline — "as last saved"
-			// after a post-save reload, so anything typed since either point counts
-			// as dirty and nothing else does.
-			rebaseDirty(form.data);
+			// A new record starts from the create layout's defaults with the
+			// consumer's `defaultData` on top.
+			const seeded =
+				isCreate && defaultDataRef.current
+					? { ...form.data, ...defaultDataRef.current }
+					: form.data;
+			setData(seeded);
+			// A loaded label belongs to the loaded value: drop it for any field
+			// `defaultData` changed, so a reference shows its raw sys_id rather
+			// than the name of the record it replaced.
+			const labels = { ...form.displayValues };
+			for (const name of Object.keys(labels)) {
+				if (seeded[name] !== form.data[name]) delete labels[name];
+			}
+			setDisplayValues(labels);
+			// What the form starts from is the dirty-check baseline — "as last
+			// saved" after a post-save reload, so anything typed since either
+			// point counts as dirty and nothing else does. The submit baseline
+			// above stays the server's own `form.data`, so a rule that rewrites a
+			// prefilled value is still reported.
+			rebaseDirty(seeded);
 		}
-	}, [form, rebaseDirty]);
+	}, [form, rebaseDirty, isCreate]);
 
 	// Apply a field edit, then run any data lookups it triggers and merge the
 	// recomputed values + labels back in.

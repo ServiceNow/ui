@@ -33,3 +33,20 @@ export default function Example() {
 		</NowForm>
 	);
 }
+
+export function CreateExample() {
+	return (
+		// Create mode: no sysId, so the form loads the table's create layout and
+		// inserts on save. `defaultData` prefills fields on top of the layout's
+		// own defaults — including ones not on the view, like `cmdb_ci` here,
+		// which are still sent with the insert.
+		<NowForm
+			table="incident"
+			defaultData={{
+				short_description: "Expense report page won't load",
+				cmdb_ci: "27d32778c0a8000b00db970eeaa60f16",
+			}}
+			onCreated={(sysId) => console.log(`created incident ${sysId}`)}
+		/>
+	);
+}

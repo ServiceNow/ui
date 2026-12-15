@@ -869,6 +869,89 @@ export default function Story() {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────
+ * 5. Create with defaults — a new-record form (no sysId) with `defaultData`
+ * prefilling fields on top of the create layout's own defaults. The schema-
+ * mode fallback uses `defaultData` the same way, minus the create layout.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+const createDefaults = {
+	first_name: "Ada",
+	last_name: "Lovelace",
+	title: "Contractor",
+};
+
+export const CreateWithDefaults: Story = {
+	name: "Create with defaults",
+	render: ({ onSubmit }) =>
+		useLiveProxy ? (
+			<NowForm
+				table="sys_user"
+				defaultData={createDefaults}
+				actions={{ submit: { onSubmit } }}
+			/>
+		) : (
+			<NowForm
+				schema={sysUserFixture.schema}
+				ui={sysUserFixture.ui}
+				defaultData={createDefaults}
+				mode="create"
+				actions={{ submit: { onSubmit } }}
+			/>
+		),
+};
+
+const createLiveSnippet = `
+// Table mode, create — no sysId, so the form loads sys_user's create layout and
+// inserts on save. \`defaultData\` is layered over the layout's own defaults.
+// Fetches via \`storybook dev\`'s /api proxy, or once you connect via the
+// "Connect to a live instance" banner above. Saving creates a real user.
+
+import React from "react";
+import { NowForm } from "@servicenow/nui-react";
+
+export default function Story() {
+  return (
+    <NowForm
+      table="sys_user"
+      defaultData={{ first_name: "Ada", last_name: "Lovelace", title: "Contractor" }}
+      onCreated={(sysId) => console.log("created", sysId)}
+    />
+  );
+}
+`.trim();
+
+const createSchemaSnippet = `
+// Schema mode (BYO) — the same prefill, with no live instance required.
+
+import React from "react";
+import { NowForm } from "@servicenow/nui-react";
+import { schema, ui } from "story:preset";
+
+export default function Story() {
+  return (
+    <NowForm
+      schema={schema}
+      ui={ui}
+      defaultData={{ first_name: "Ada", last_name: "Lovelace", title: "Contractor" }}
+      mode="create"
+    />
+  );
+}
+`.trim();
+
+makeLiveEditStory(CreateWithDefaults, {
+	availableImports: sysUserImports,
+	code: `
+${useLiveProxy ? createLiveSnippet : createSchemaSnippet}
+
+
+/**
+${useLiveProxy ? createSchemaSnippet : createLiveSnippet}
+*/
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
  * Interaction tests — NOT wrapped with makeLiveEditStory.
  *
  * Each story below is a dedicated interaction-test variant of the demo story
