@@ -57,6 +57,7 @@ import {
 	SN_REFERENCE_DATA_OPERATION_NAME,
 	SN_REFERENCE_DATA_QUERY,
 } from "./queries";
+import { isNewRecord, toRequestSysId } from "./sys-id";
 import type {
 	ChoiceDataOption,
 	DataLookupField,
@@ -81,16 +82,50 @@ import type {
 	ReferenceDataRetriever,
 } from "./types";
 
-// `sn-http-request` ships without TypeScript types today; declared as a
-// loose factory contract here. Tighten when upstream ships d.ts.
-/** @category Glide Config */
+/**
+ * What {@link SnHttpClient.request} resolves: the response, with the parsed
+ * body under `data` — the shape axios and `sn-http-request` already return.
+ *
+ * Don't resolve the bare body. A GraphQL body is itself `{ data, errors }`, so
+ * a bare body can't be told apart from a response, and reading it as one loses
+ * the data or the errors. A client that resolves the bare body makes the call
+ * reject with an error that says so.
+ *
+ * @category Glide Config
+ */
+export type SnHttpResponse<T = unknown> = {
+	/** The parsed response body. */
+	data: T;
+	/** The HTTP status. Optional: nothing reads it on a resolved response. */
+	status?: number;
+};
+
+/**
+ * A transport for instance requests. `request` resolves an
+ * {@link SnHttpResponse} for any 2xx answer and rejects otherwise.
+ *
+ * A fetch-based client wraps the parsed body:
+ *
+ * ```ts
+ * const httpClient: SnHttpClient = {
+ *   async request(url, method, { headers, params, data }) {
+ *     const target = new URL(url)
+ *     for (const [k, v] of Object.entries(params ?? {})) target.searchParams.set(k, String(v))
+ *     const res = await fetch(target, { method, headers: headers as HeadersInit, body: data === undefined ? undefined : JSON.stringify(data) })
+ *     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status })
+ *     return { data: await res.json(), status: res.status }
+ *   },
+ * }
+ * ```
+ *
+ * @category Glide Config
+ */
 export type SnHttpClient = {
 	request: (
 		url: string,
 		method: HttpMethod,
 		options: SnHttpRequestOptions,
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	) => Promise<any>;
+	) => Promise<SnHttpResponse>;
 };
 
 /**
@@ -130,17 +165,22 @@ async function resolveHttpClient(
 
 /**
  * Issue one instance request: resolve `path` against the configured base URL,
- * attach the configured auth headers, and hand it to the transport.
+ * attach the configured auth headers, hand it to the transport, and return the
+ * parsed body.
  *
  * `instance` overrides the base URL, auth, and HTTP client for this request;
  * omitted, defaults apply. A header in `options` wins over the auth hooks.
+ *
+ * Throws when the transport resolves something other than an
+ * {@link SnHttpResponse}: guessing whether a value is a response or a bare
+ * body is what lost GraphQL data and errors before.
  */
 async function instanceRequest(
 	path: string,
 	method: HttpMethod,
 	options: SnHttpRequestOptions = {},
 	instance?: InstanceOptions,
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	// Each caller types the body it reads, so the body is left untyped here.
 ): Promise<any> {
 	const config = resolveInstanceConfig(instance);
 	const http = await resolveHttpClient(config);
@@ -148,7 +188,7 @@ async function instanceRequest(
 	const authHeaders = await resolveAuthHeaders({ path, url, method }, config);
 	const { withCredentials } = config;
 	const headers = { ...authHeaders, ...options.headers };
-	return http.request(url, method, {
+	const response: unknown = await http.request(url, method, {
 		...options,
 		// Omit both keys when there's nothing to send: a client that checks for
 		// the key rather than its value would read an empty `headers` or an
@@ -156,10 +196,32 @@ async function instanceRequest(
 		...(Object.keys(headers).length > 0 ? { headers } : {}),
 		...(withCredentials === undefined ? {} : { withCredentials }),
 	});
+	if (!hasKey(response, "data")) throw httpContractError();
+	const body = response.data;
+	// A GraphQL body always has `data` or `errors`. One without either is the
+	// inside of a bare body that a client resolved as if it were the response.
+	if (path === GRAPHQL_PATH && !hasKey(body, "data") && !hasKey(body, "errors"))
+		throw httpContractError();
+	return body;
+}
+
+const GRAPHQL_PATH = "/api/now/graphql";
+
+function hasKey<K extends string>(
+	value: unknown,
+	key: K,
+): value is Record<K, unknown> {
+	return typeof value === "object" && value !== null && key in value;
+}
+
+function httpContractError(): Error {
+	return new Error(
+		"[ui] httpClient.request must resolve { data: <parsed body> }, as axios and sn-http-request do, not the parsed body itself: return { data: await res.json() }.",
+	);
 }
 
 /** @category Form API */
-export type FormQueryVariables = {
+export type FetchFormDataOptions = {
 	table: string;
 	sysId?: string;
 	view?: string;
@@ -207,32 +269,30 @@ export type FetchFormDataResult = {
  * for that instead unless bypassing the loader entirely.
  */
 export async function fetchFormData(
-	variables: FormQueryVariables,
+	options: FetchFormDataOptions,
 ): Promise<FetchFormDataResult> {
 	const requestVariables = {
-		table: variables.table,
-		view: variables.view ?? "default",
-		// The form layout and the actions sub-query use SEPARATE sysId args:
-		//  - `layoutSysId` keeps the layout's historical new-record value ("")
-		//    so the empty-form layout is unchanged.
-		//  - `sysId` feeds the actions sub-query, which needs "-1" to evaluate a
-		//    new-record draft (an empty string drops create-mode actions like
-		//    "Assign to me"). Both are the real sys_id for an existing record.
-		layoutSysId: variables.sysId ?? "",
-		sysId: variables.sysId?.length ? variables.sysId : "-1",
-		query: variables.query ?? "",
+		table: options.table,
+		view: options.view ?? "default",
+		// The form layout and the actions sub-query take separate sysId args, and
+		// both need "-1" for a new record: an empty layout sysId loads an empty,
+		// invalid form with no fields (verified live), and an empty actions sysId
+		// drops create-mode actions like "Assign to me".
+		layoutSysId: toRequestSysId(options.sysId),
+		sysId: toRequestSysId(options.sysId),
+		query: options.query ?? "",
 		// Initial load has no in-progress edits, so actions evaluate against the
 		// persisted record.
 		encodedRecord: "",
-		parentTable: variables.parentTable ?? "",
-		parentRecordSysId: variables.parentRecordSysId ?? "",
-		expandGlideVars: variables.expandGlideVars ?? true,
-		skipRelatedListEval: variables.skipRelatedListEval ?? true,
+		parentTable: options.parentTable ?? "",
+		parentRecordSysId: options.parentRecordSysId ?? "",
+		expandGlideVars: options.expandGlideVars ?? true,
+		skipRelatedListEval: options.skipRelatedListEval ?? true,
 	};
 
 	const post = async (query: string): Promise<GraphQLFormLayoutResponse> => {
-		const response = await instanceRequest(
-			"/api/now/graphql",
+		return instanceRequest(
+			GRAPHQL_PATH,
 			"POST",
 			{
 				data: {
@@ -241,11 +301,8 @@ export async function fetchFormData(
 					variables: requestVariables,
 				},
 			},
-			variables.instance,
+			options.instance,
 		);
-		// sn-http-request follows axios-style: response.data is the parsed body.
-		// Some wrappers return the body directly — fall through if so.
-		return response?.data ?? response;
 	};
 
 	let body = await post(buildFormQuery());
@@ -289,9 +346,9 @@ export async function fetchFormData(
  * unless bypassing the loader entirely.
  */
 export async function fetchFormLayout(
-	variables: FormQueryVariables,
+	options: FetchFormDataOptions,
 ): Promise<FormLayout> {
-	return (await fetchFormData(variables)).layout;
+	return (await fetchFormData(options)).layout;
 }
 
 /* ─── data lookup (derived field recompute) ─── */
@@ -326,7 +383,7 @@ export function serializeFormFields(
 }
 
 /** @category Form API */
-export type RunDataLookupParams = {
+export type RunDataLookupOptions = {
 	/** The data-lookup definition's sys_id (from {@link DataLookupField}). */
 	definitionSysId: string;
 	/** Table being edited (e.g. `incident`). */
@@ -348,24 +405,23 @@ export type RunDataLookupParams = {
  * @category Form API
  */
 export async function runDataLookup(
-	params: RunDataLookupParams,
+	options: RunDataLookupOptions,
 ): Promise<DataLookupResult[]> {
-	const response = await instanceRequest(
-		`/api/now/ui/datalookup/${encodeURIComponent(params.definitionSysId)}`,
+	const body = await instanceRequest(
+		`/api/now/ui/datalookup/${encodeURIComponent(options.definitionSysId)}`,
 		"POST",
 		{
 			params: {
-				sysparm_table: params.table,
-				sysparm_sys_id: params.sysId?.length ? params.sysId : "-1",
+				sysparm_table: options.table,
+				sysparm_sys_id: toRequestSysId(options.sysId),
 			},
 			data: {
-				fields: params.fields,
-				encoded_record: params.encodedRecord ?? "",
+				fields: options.fields,
+				encoded_record: options.encodedRecord ?? "",
 			},
 		},
-		params.instance,
+		options.instance,
 	);
-	const body = response?.data ?? response;
 	return (body?.result as DataLookupResult[] | undefined) ?? [];
 }
 
@@ -384,6 +440,44 @@ function assertWriteSucceeded(body: unknown): void {
 
 /* ─── single-record writes ─── */
 
+/**
+ * What {@link insertRecord} and {@link updateRecord} resolve.
+ *
+ * @category Form API
+ */
+export type WriteRecordResult = {
+	/**
+	 * The record as the server stored it, *after* before rules ran, keyed by
+	 * field name. `record.sys_id` is the record's id. Empty when the instance
+	 * echoes no record.
+	 */
+	record: { sys_id?: string } & Record<string, unknown>;
+	/** What the rules that ran said, via `gs.addInfoMessage` and the like. */
+	messages: ValidationFormMessage[];
+};
+
+/**
+ * What {@link deleteRecord} resolves.
+ *
+ * @category Form API
+ */
+export type DeleteRecordResult = {
+	/** What the rules that ran said about the delete they allowed. */
+	messages: ValidationFormMessage[];
+};
+
+/** Read a write response's echoed record and the messages the rules pushed. */
+function toWriteRecordResult(body: unknown): WriteRecordResult {
+	const result = (body as { result?: unknown } | undefined)?.result;
+	return {
+		record:
+			typeof result === "object" && result !== null
+				? (result as WriteRecordResult["record"])
+				: {},
+		messages: readSessionMessages(body),
+	};
+}
+
 /** @category Form API */
 export type UpdateRecordOptions = {
 	table: string;
@@ -399,29 +493,26 @@ export type UpdateRecordOptions = {
  * {@link import('./errors').GlideWriteFailure}: `message` is user-safe, and
  * `glideError.detail` keeps the server's own text.
  *
- * The resolved body carries the record as the server stored it, *after* before
- * rules ran, so a recalculated field is reflected without a re-read. It does not
- * tell you a rule discarded a value you submitted — see {@link saveRecord}.
- *
- * The body also carries any message a rule pushed — read it with
- * `readSessionMessages`, or let {@link saveRecord} do it.
+ * Resolves the record as the server stored it, *after* before rules ran, so a
+ * recalculated field is reflected without a re-read, plus any message a rule
+ * pushed. It does not tell you a rule discarded a value you submitted — see
+ * {@link saveRecord}.
  *
  * @category Form API
  */
 export async function updateRecord(
 	options: UpdateRecordOptions,
-): Promise<unknown> {
+): Promise<WriteRecordResult> {
 	const { table, sysId, payload } = options;
 	try {
-		const response = await instanceRequest(
+		const body = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"PUT",
 			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
 			options.instance,
 		);
-		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
-		return body;
+		return toWriteRecordResult(body);
 	} catch (err) {
 		throwGlideWriteError(err);
 	}
@@ -438,29 +529,24 @@ export type InsertRecordOptions = {
  * (no sys_id). A rejected insert throws a
  * {@link import('./errors').GlideWriteFailure} (see {@link updateRecord}).
  *
- * Returns the created record (`record.sys_id` is the new id) *and* what the
- * rules that ran said.
+ * Resolves the created record (`record.sys_id` is the new id) *and* what the
+ * rules that ran said — the same shape as {@link updateRecord}.
  *
  * @category Form API
  */
-export async function insertRecord(options: InsertRecordOptions): Promise<{
-	record: { sys_id?: string } & Record<string, unknown>;
-	messages: ValidationFormMessage[];
-}> {
+export async function insertRecord(
+	options: InsertRecordOptions,
+): Promise<WriteRecordResult> {
 	const { table, payload } = options;
 	try {
-		const response = await instanceRequest(
+		const body = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
 			"POST",
 			{ data: payload, headers: { ...SESSION_MESSAGE_HEADERS } },
 			options.instance,
 		);
-		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
-		return {
-			record: (body?.result as { sys_id?: string }) ?? {},
-			messages: readSessionMessages(body),
-		};
+		return toWriteRecordResult(body);
 	} catch (err) {
 		throwGlideWriteError(err);
 	}
@@ -474,30 +560,27 @@ export type DeleteRecordOptions = {
 
 /**
  * Delete a record. Uses the same REST GlideRecord endpoint as
- * {@link updateRecord}, with the DELETE verb. Resolves with the response body
- * once the server confirms the delete; a rule that blocks the delete throws a
+ * {@link updateRecord}, with the DELETE verb. Resolves once the server confirms
+ * the delete, with any message a rule pushed about the delete it allowed. A
+ * rule that blocks the delete throws a
  * {@link import('./errors').GlideWriteFailure}, with the rule's own message on
  * `glideError.serverMessages`.
- *
- * A rule can also narrate a delete it allowed — read those off the resolved
- * body with `readSessionMessages`.
  *
  * @category Form API
  */
 export async function deleteRecord(
 	options: DeleteRecordOptions,
-): Promise<unknown> {
+): Promise<DeleteRecordResult> {
 	const { table, sysId } = options;
 	try {
-		const response = await instanceRequest(
+		const body = await instanceRequest(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"DELETE",
 			{ headers: { ...SESSION_MESSAGE_HEADERS } },
 			options.instance,
 		);
-		const body = response?.data ?? response;
 		assertWriteSucceeded(body);
-		return body;
+		return { messages: readSessionMessages(body) };
 	} catch (err) {
 		throwGlideWriteError(err);
 	}
@@ -544,6 +627,14 @@ export type SaveRecordResult = {
 
 /** @category Form API */
 export type SaveRecordOptions = {
+	table: string;
+	/**
+	 * The record to update. Omitted, `""` or `"-1"` inserts a new record (see
+	 * {@link isNewRecord}).
+	 */
+	sysId?: string;
+	/** The field values to write, keyed by field name. */
+	payload: Record<string, unknown>;
 	/**
 	 * Fields to leave out of the comparison.
 	 *
@@ -706,20 +797,18 @@ function reconcileSubmitted(
  * they aren't errors, and a caller that wants them should re-read the record
  * (which is what the table-mode form does after every save).
  *
- * Pass `""` or `"-1"` for `sysId` to create a new record — this dispatches to
- * {@link insertRecord} internally; any other value dispatches to
+ * Omit `sysId` (or pass `""` or `"-1"`) to create a new record — this
+ * dispatches to {@link insertRecord} internally; any other value dispatches to
  * {@link updateRecord}. Prefer this over calling either directly: it's the
  * one place that does the partial-write reconciliation above for both.
  *
  * @category Form API
  */
 export async function saveRecord(
-	table: string,
-	sysId: string,
-	payload: Record<string, unknown>,
-	options: SaveRecordOptions = {},
+	options: SaveRecordOptions,
 ): Promise<SaveRecordResult> {
-	if (!sysId || sysId === "-1") {
+	const { table, sysId, payload } = options;
+	if (isNewRecord(sysId)) {
 		const { record: created, messages } = await insertRecord({
 			table,
 			payload,
@@ -739,26 +828,15 @@ export async function saveRecord(
 		};
 	}
 
-	const body = (await updateRecord({
+	const { record: stored, messages: serverMessages } = await updateRecord({
 		table,
-		sysId,
+		sysId: sysId as string,
 		payload,
 		instance: options.instance,
-	})) as { result?: Record<string, unknown> } | undefined;
-	const serverMessages = readSessionMessages(body);
-	const stored = body?.result;
-	// No echoed record (an instance that answers differently) — nothing to
-	// compare, and the write didn't throw, so treat it as saved rather than
-	// inventing a failure.
-	if (!stored || typeof stored !== "object") {
-		return {
-			status: "success",
-			fieldErrors: [],
-			serverValues: {},
-			serverMessages,
-		};
-	}
-
+	});
+	// No echoed record (an instance that answers differently) leaves `stored`
+	// empty: every field is then unreadable, so nothing is reported, and the
+	// write didn't throw, so it reads as saved rather than an invented failure.
 	const { fieldErrors, serverValues } = reconcileSubmitted(
 		payload,
 		stored,
@@ -816,7 +894,7 @@ export type FormActionsResult = {
 };
 
 /** @category Form API */
-export type FormActionsVariables = {
+export type FetchFormActionsOptions = {
 	/** Table to read actions for (e.g. `incident`). */
 	table: string;
 	/** Record sys_id, or omitted/empty for a new record. */
@@ -898,36 +976,35 @@ function mapUiActionsResult(ui: {
  * @category Form API
  */
 export async function fetchFormActions(
-	variables: FormActionsVariables,
+	options: FetchFormActionsOptions,
 ): Promise<FormActionsResult> {
 	const post = async (
 		operationName: string,
 		query: string,
 	): Promise<GraphQLFormActionsResponse> => {
-		const response = await instanceRequest(
-			"/api/now/graphql",
+		return instanceRequest(
+			GRAPHQL_PATH,
 			"POST",
 			{
 				data: {
 					operationName,
 					query,
 					variables: {
-						table: variables.table,
-						view: variables.view ?? "default",
+						table: options.table,
+						view: options.view ?? "default",
 						// New records must evaluate against the `-1` draft sentinel (same
 						// as the execute path). An empty string yields an incomplete
 						// action set — verified against a live instance: a new incident
 						// returns `Save, Assign to me, Resolve` for `-1` but drops
 						// `Assign to me` for `""`.
-						sysId: variables.sysId?.length ? variables.sysId : "-1",
-						query: variables.query ?? "",
-						encodedRecord: variables.encodedRecord ?? "",
+						sysId: toRequestSysId(options.sysId),
+						query: options.query ?? "",
+						encodedRecord: options.encodedRecord ?? "",
 					},
 				},
 			},
-			variables.instance,
+			options.instance,
 		);
-		return response?.data ?? response;
 	};
 
 	// Primary backend (uiActions); fall back to the Lit getFormActions shape.
@@ -979,7 +1056,7 @@ export type ExecuteFormActionResult = {
 };
 
 /** @category Form API */
-export type ExecuteFormActionParams = {
+export type ExecuteFormActionOptions = {
 	/** UI Action sys_id (from {@link FormActionRecord.id}). */
 	actionId: string;
 	/** Table the record belongs to. */
@@ -1005,24 +1082,23 @@ export type ExecuteFormActionParams = {
  * @category Form API
  */
 export async function executeFormAction(
-	params: ExecuteFormActionParams,
+	options: ExecuteFormActionOptions,
 ): Promise<ExecuteFormActionResult> {
-	const response = await instanceRequest(
-		`/api/now/ui/ui_action/${encodeURIComponent(params.actionId)}`,
+	const body = await instanceRequest(
+		`/api/now/ui/ui_action/${encodeURIComponent(options.actionId)}`,
 		"POST",
 		{
 			params: {
-				sysparm_table: params.table,
-				sysparm_sys_id: params.sysId?.length ? params.sysId : "-1",
+				sysparm_table: options.table,
+				sysparm_sys_id: toRequestSysId(options.sysId),
 			},
 			data: {
-				encodedRecord: params.encodedRecord ?? "",
-				fields: params.fields,
+				encodedRecord: options.encodedRecord ?? "",
+				fields: options.fields,
 			},
 		},
-		params.instance,
+		options.instance,
 	);
-	const body = response?.data ?? response;
 	// The endpoint wraps the outcome in a `result` envelope — verified against a
 	// live instance, where BOTH success (`operation`/`record`/`redirect`) and
 	// failure (`status: "failure"` + `error`) live inside `result`, e.g.
@@ -1043,7 +1119,7 @@ export async function executeFormAction(
 /* ─── record list (GlideListLayout GraphQL) ─── */
 
 /** @category List API */
-export type RecordListVariables = {
+export type FetchRecordListOptions = {
 	/** Table to read (e.g. `incident`). */
 	table: string;
 	/**
@@ -1100,7 +1176,7 @@ export type RecordListResult = {
 	 * requested, this is the table's configured default order — use it to
 	 * reflect the initial sort in the UI.
 	 */
-	defaultSort?: { field: string; dir: "asc" | "desc" };
+	appliedSort?: { field: string; dir: "asc" | "desc" };
 	/**
 	 * Present only when `groupBy` was requested: one bucket per distinct value,
 	 * each with its server-side total count. `records` is the same rows flattened
@@ -1128,7 +1204,7 @@ export type RecordListResult = {
  * for that instead unless bypassing the loader entirely.
  */
 export async function fetchRecordList(
-	variables: RecordListVariables,
+	options: FetchRecordListOptions,
 ): Promise<RecordListResult> {
 	const {
 		table,
@@ -1143,7 +1219,7 @@ export async function fetchRecordList(
 		orderDir,
 		groupBy,
 		filters,
-	} = variables;
+	} = options;
 
 	// Server-side filter + sort + grouping: ServiceNow encodes all three in the
 	// query string — filter conditions (see `buildFilterQuery`), `GROUPBY{field}`,
@@ -1159,8 +1235,8 @@ export async function fetchRecordList(
 		.filter(Boolean)
 		.join("^");
 
-	const response = await instanceRequest(
-		"/api/now/graphql",
+	const body: GraphQLRecordListResponse = await instanceRequest(
+		GRAPHQL_PATH,
 		"POST",
 		{
 			data: {
@@ -1180,10 +1256,8 @@ export async function fetchRecordList(
 				},
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
-
-	const body: GraphQLRecordListResponse = response?.data ?? response;
 
 	if (body.errors?.length) {
 		throw new Error(
@@ -1202,7 +1276,7 @@ export async function fetchRecordList(
 	const orderByColumn = layout.layoutQuery?.orderByColumn;
 	const total = typeof count === "number" && count >= 0 ? count : undefined;
 	const columns = (layout.allColumns ?? []).map(toListColumn);
-	const defaultSort = orderByColumn
+	const appliedSort = orderByColumn
 		? {
 				field: orderByColumn,
 				dir: (layout.layoutQuery?.orderByIsDescending ? "desc" : "asc") as
@@ -1242,7 +1316,7 @@ export async function fetchRecordList(
 			total,
 			columns,
 			tableLabel: layout.tableLabel,
-			defaultSort,
+			appliedSort,
 			groups,
 			groupCount:
 				typeof groupCount === "number" && groupCount >= 0
@@ -1261,7 +1335,7 @@ export async function fetchRecordList(
 		total,
 		columns,
 		tableLabel: layout.tableLabel,
-		defaultSort,
+		appliedSort,
 	};
 }
 
@@ -1324,7 +1398,7 @@ export type AvailableColumn = {
 };
 
 /** @category List API */
-export type FetchAvailableColumnsVariables = {
+export type FetchAvailableColumnsOptions = {
 	/** Table to list fields for (e.g. `incident`). */
 	table: string;
 	/**
@@ -1345,10 +1419,10 @@ export type FetchAvailableColumnsVariables = {
  * @category List API
  */
 export async function fetchAvailableColumns(
-	variables: FetchAvailableColumnsVariables,
+	options: FetchAvailableColumnsOptions,
 ): Promise<AvailableColumn[]> {
-	const response = await instanceRequest(
-		"/api/now/graphql",
+	const body: GraphQLFieldNameListResponse = await instanceRequest(
+		GRAPHQL_PATH,
 		"POST",
 		{
 			data: {
@@ -1356,15 +1430,14 @@ export async function fetchAvailableColumns(
 				query: SN_FIELD_NAME_LIST_QUERY,
 				variables: {
 					tableName: "",
-					referenceFieldTableName: variables.table,
-					allowExtendedFields: variables.allowExtendedFields ?? true,
+					referenceFieldTableName: options.table,
+					allowExtendedFields: options.allowExtendedFields ?? true,
 				},
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
 
-	const body: GraphQLFieldNameListResponse = response?.data ?? response;
 	if (body.errors?.length) {
 		throw new Error(
 			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
@@ -1385,7 +1458,7 @@ export async function fetchAvailableColumns(
 }
 
 /** @category List API */
-export type SaveListColumnsVariables = {
+export type SaveListColumnsOptions = {
 	/** Table whose column preference is being saved. */
 	table: string;
 	/** Field names to persist as the displayed columns, in order. */
@@ -1404,30 +1477,30 @@ export type SaveListColumnsVariables = {
  * @category List API
  */
 export async function saveListColumns(
-	variables: SaveListColumnsVariables,
+	options: SaveListColumnsOptions,
 ): Promise<void> {
 	await instanceRequest(
-		`/api/now/ui/personalize_columns/${encodeURIComponent(variables.table)}`,
+		`/api/now/ui/personalize_columns/${encodeURIComponent(options.table)}`,
 		"PATCH",
 		{
 			params: {
-				sysparm_fields: variables.fields.join(","),
-				sysparm_view: variables.view ?? "",
+				sysparm_fields: options.fields.join(","),
+				sysparm_view: options.view ?? "",
 				sysparm_relationship_id: "",
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
 }
 
 /**
- * Variables for the reference typeahead. `table` + `field` identify the
+ * Options for the reference typeahead. `table` + `field` identify the
  * reference field on the parent record; the server resolves the target
  * table and applies the field's reference qualifier itself.
  *
  * @category Form API
  */
-export type ReferenceDataVariables = {
+export type FetchReferenceDataOptions = {
 	/** Parent record's table (e.g. `sc_req_item`). */
 	table: string;
 	/** Reference field name on that table (e.g. `watch_list`). */
@@ -1462,43 +1535,41 @@ export type ReferenceDataVariables = {
 /**
  * Run the reference field lookup. Returns the raw `referenceDataRetriever`
  * payload (recent + matched lists). Throws on GraphQL errors or a missing
- * payload. See {@link ReferenceDataVariables} for `chars` / `*` semantics.
+ * payload. See {@link FetchReferenceDataOptions} for `chars` / `*` semantics.
  *
  * @internal Raw wire fetch — see {@link lookupReferences} for the normalized,
  * `ReferenceOption`-returning entry point most callers want.
  */
 export async function fetchReferenceData(
-	variables: ReferenceDataVariables,
+	options: FetchReferenceDataOptions,
 ): Promise<ReferenceDataRetriever> {
-	const response = await instanceRequest(
-		"/api/now/graphql",
+	const body: GraphQLReferenceDataResponse = await instanceRequest(
+		GRAPHQL_PATH,
 		"POST",
 		{
 			data: {
 				operationName: SN_REFERENCE_DATA_OPERATION_NAME,
 				query: SN_REFERENCE_DATA_QUERY,
 				variables: {
-					table: variables.table,
-					field: variables.field,
-					chars: variables.chars,
-					sys_id: variables.sysId ?? "",
-					encodedRecord: variables.encodedRecord ?? "",
-					serializedChanges: variables.serializedChanges ?? "{}",
-					ignoreRefQual: variables.ignoreRefQual ?? false,
-					paginationLimit: variables.limit ?? 25,
-					paginationOffset: variables.offset ?? 0,
-					sortBy: variables.sortBy ?? "",
-					referenceKey: variables.referenceKey ?? "",
-					overrideReferenceTable: variables.overrideReferenceTable ?? "",
-					query: variables.query ?? "",
-					orderByDisplayColumn: variables.orderByDisplayColumn ?? true,
+					table: options.table,
+					field: options.field,
+					chars: options.chars,
+					sys_id: toRequestSysId(options.sysId),
+					encodedRecord: options.encodedRecord ?? "",
+					serializedChanges: options.serializedChanges ?? "{}",
+					ignoreRefQual: options.ignoreRefQual ?? false,
+					paginationLimit: options.limit ?? 25,
+					paginationOffset: options.offset ?? 0,
+					sortBy: options.sortBy ?? "",
+					referenceKey: options.referenceKey ?? "",
+					overrideReferenceTable: options.overrideReferenceTable ?? "",
+					query: options.query ?? "",
+					orderByDisplayColumn: options.orderByDisplayColumn ?? true,
 				},
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
-
-	const body: GraphQLReferenceDataResponse = response?.data ?? response;
 
 	if (body.errors?.length) {
 		throw new Error(
@@ -1516,7 +1587,7 @@ export async function fetchReferenceData(
 /* ─── dependent choice list (choiceDataRetriever GraphQL) ─── */
 
 /** @category List API */
-export type ChoiceDataVariables = {
+export type FetchChoiceDataOptions = {
 	/** Table the field belongs to (e.g. `incident`). */
 	table: string;
 	/** The choice field's name (e.g. `subcategory`). */
@@ -1540,27 +1611,25 @@ export type ChoiceDataVariables = {
  * @category List API
  */
 export async function fetchChoiceData(
-	variables: ChoiceDataVariables,
+	options: FetchChoiceDataOptions,
 ): Promise<ChoiceDataOption[]> {
-	const response = await instanceRequest(
-		"/api/now/graphql",
+	const body: GraphQLChoiceDataResponse = await instanceRequest(
+		GRAPHQL_PATH,
 		"POST",
 		{
 			data: {
 				operationName: SN_CHOICE_DATA_OPERATION_NAME,
 				query: SN_CHOICE_DATA_QUERY,
 				variables: {
-					table: variables.table,
-					field: variables.field,
-					sysId: variables.sysId ?? "",
-					serializedChanges: variables.serializedChanges ?? "{}",
+					table: options.table,
+					field: options.field,
+					sysId: toRequestSysId(options.sysId),
+					serializedChanges: options.serializedChanges ?? "{}",
 				},
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
-
-	const body: GraphQLChoiceDataResponse = response?.data ?? response;
 
 	if (body.errors?.length) {
 		throw new Error(
@@ -1578,7 +1647,7 @@ export async function fetchChoiceData(
 }
 
 /** @category List API */
-export type TableChoiceOptionsVariables = {
+export type ChoiceListOptions = {
 	/** Table the choice list is scoped to (e.g. `incident`). */
 	table: string;
 	/** The choice field's name (e.g. `state`). */
@@ -1604,20 +1673,19 @@ export type TableChoiceOptionsVariables = {
  * @category List API
  */
 export async function fetchTableChoiceOptions(
-	variables: TableChoiceOptionsVariables,
+	options: ChoiceListOptions,
 ): Promise<ChoiceDataOption[]> {
-	const response = await instanceRequest(
+	const body = await instanceRequest(
 		"/api/now/table/sys_choice",
 		"GET",
 		{
 			params: {
-				sysparm_query: `name=${variables.table}^element=${variables.field}^inactive=false^ORDERBYsequence`,
+				sysparm_query: `name=${options.table}^element=${options.field}^inactive=false^ORDERBYsequence`,
 				sysparm_fields: "value,label",
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
-	const body = response?.data ?? response;
 	const rows: { value?: string; label?: string }[] = body?.result ?? [];
 	return rows.map((r) => ({ value: r.value ?? "", label: r.label ?? "" }));
 }
@@ -1632,15 +1700,15 @@ export async function fetchTableChoiceOptions(
  * @category List API
  */
 export async function fetchListFilterChoiceOptions(
-	variables: TableChoiceOptionsVariables,
+	options: ChoiceListOptions,
 ): Promise<ChoiceDataOption[]> {
-	const ownChoices = await fetchTableChoiceOptions(variables);
+	const ownChoices = await fetchTableChoiceOptions(options);
 	if (ownChoices.length > 0) return ownChoices;
-	return fetchChoiceData(variables);
+	return fetchChoiceData(options);
 }
 
 /** @internal Only used by {@link fetchTableChoiceOptionsBatch}/{@link fetchListFilterChoiceOptionsBatch}. */
-export type TableChoiceOptionsBatchVariables = {
+export type ChoiceListBatchOptions = {
 	/** Table the choice lists are scoped to (e.g. `incident`). */
 	table: string;
 	/** Field names to fetch choices for, e.g. every filterable list column. */
@@ -1656,24 +1724,23 @@ export type TableChoiceOptionsBatchVariables = {
  * @internal Transport-optimization variant — see {@link fetchTableChoiceOptions}.
  */
 export async function fetchTableChoiceOptionsBatch(
-	variables: TableChoiceOptionsBatchVariables,
+	options: ChoiceListBatchOptions,
 ): Promise<Record<string, ChoiceDataOption[]>> {
 	const result: Record<string, ChoiceDataOption[]> = {};
-	for (const field of variables.fields) result[field] = [];
-	if (variables.fields.length === 0) return result;
+	for (const field of options.fields) result[field] = [];
+	if (options.fields.length === 0) return result;
 
-	const response = await instanceRequest(
+	const body = await instanceRequest(
 		"/api/now/table/sys_choice",
 		"GET",
 		{
 			params: {
-				sysparm_query: `name=${variables.table}^elementIN${variables.fields.join(",")}^inactive=false^ORDERBYelement^ORDERBYsequence`,
+				sysparm_query: `name=${options.table}^elementIN${options.fields.join(",")}^inactive=false^ORDERBYelement^ORDERBYsequence`,
 				sysparm_fields: "element,value,label",
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
-	const body = response?.data ?? response;
 	const rows: { element?: string; value?: string; label?: string }[] =
 		body?.result ?? [];
 	for (const r of rows) {
@@ -1684,14 +1751,14 @@ export async function fetchTableChoiceOptionsBatch(
 }
 
 /** @internal Only used by {@link fetchChoiceDataBatch}. */
-export type ChoiceDataBatchVariables = {
+export type FetchChoiceDataBatchOptions = {
 	/** Table the fields belong to (e.g. `incident`). */
 	table: string;
 	/** Field names to fetch choices for. */
 	fields: string[];
 	/** Record sys_id, for dependency context. */
 	sysId?: string;
-	/** Serialized field changes — see {@link ChoiceDataVariables.serializedChanges}. */
+	/** Serialized field changes — see {@link FetchChoiceDataOptions.serializedChanges}. */
 	serializedChanges?: string;
 } & RequestOptions;
 
@@ -1703,17 +1770,17 @@ export type ChoiceDataBatchVariables = {
  * @internal Transport-optimization variant — see {@link fetchChoiceData}.
  */
 export async function fetchChoiceDataBatch(
-	variables: ChoiceDataBatchVariables,
+	options: FetchChoiceDataBatchOptions,
 ): Promise<Record<string, ChoiceDataOption[]>> {
 	const result: Record<string, ChoiceDataOption[]> = {};
-	for (const field of variables.fields) result[field] = [];
-	if (variables.fields.length === 0) return result;
+	for (const field of options.fields) result[field] = [];
+	if (options.fields.length === 0) return result;
 
 	const alias = (i: number) => `f${i}`;
-	const fieldArgs = variables.fields
+	const fieldArgs = options.fields
 		.map((_, i) => `$field${i}: String!`)
 		.join("\n        ");
-	const selections = variables.fields
+	const selections = options.fields
 		.map(
 			(_, i) => `            ${alias(i)}: choiceDataRetriever(
                 tableName: $table
@@ -1738,16 +1805,16 @@ ${selections}
     }`;
 
 	const gqlVariables: Record<string, unknown> = {
-		table: variables.table,
-		sysId: variables.sysId ?? "",
-		serializedChanges: variables.serializedChanges ?? "{}",
+		table: options.table,
+		sysId: toRequestSysId(options.sysId),
+		serializedChanges: options.serializedChanges ?? "{}",
 	};
-	variables.fields.forEach((field, i) => {
+	options.fields.forEach((field, i) => {
 		gqlVariables[`field${i}`] = field;
 	});
 
-	const response = await instanceRequest(
-		"/api/now/graphql",
+	const body: GraphQLChoiceDataBatchResponse = await instanceRequest(
+		GRAPHQL_PATH,
 		"POST",
 		{
 			data: {
@@ -1756,17 +1823,16 @@ ${selections}
 				variables: gqlVariables,
 			},
 		},
-		variables.instance,
+		options.instance,
 	);
 
-	const body: GraphQLChoiceDataBatchResponse = response?.data ?? response;
 	if (body.errors?.length) {
 		throw new Error(
 			`[ui] GraphQL error: ${body.errors.map((e) => e.message).join("; ")}`,
 		);
 	}
 	const layer = body.data?.GlideLayout_Query ?? {};
-	variables.fields.forEach((field, i) => {
+	options.fields.forEach((field, i) => {
 		result[field] = layer[alias(i)]?.choice ?? [];
 	});
 	return result;
@@ -1793,19 +1859,19 @@ ${selections}
  * @internal Transport-optimization variant — see {@link fetchListFilterChoiceOptions}.
  */
 export async function fetchListFilterChoiceOptionsBatch(
-	variables: TableChoiceOptionsBatchVariables,
+	options: ChoiceListBatchOptions,
 ): Promise<Record<string, ChoiceDataOption[]>> {
-	if (variables.fields.length === 0) return {};
+	if (options.fields.length === 0) return {};
 	const [own, fallback] = await Promise.all([
-		fetchTableChoiceOptionsBatch(variables),
+		fetchTableChoiceOptionsBatch(options),
 		fetchChoiceDataBatch({
-			table: variables.table,
-			fields: variables.fields,
-			instance: variables.instance,
+			table: options.table,
+			fields: options.fields,
+			instance: options.instance,
 		}),
 	]);
 	const merged: Record<string, ChoiceDataOption[]> = {};
-	for (const field of variables.fields) {
+	for (const field of options.fields) {
 		merged[field] = own[field].length > 0 ? own[field] : fallback[field];
 	}
 	return merged;

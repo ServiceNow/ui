@@ -139,10 +139,19 @@ export {
 	useDependentChoices,
 } from "./hooks/useDependentChoices";
 export { type DirtyCheckResult, useDirtyCheck } from "./hooks/useDirtyCheck";
-export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
-export { type UseGlideListState, useGlideList } from "./hooks/useGlideList";
+export {
+	type UseGlideFormOptions,
+	type UseGlideFormState,
+	useGlideForm,
+} from "./hooks/useGlideForm";
+export {
+	type UseGlideListOptions,
+	type UseGlideListState,
+	useGlideList,
+} from "./hooks/useGlideList";
 export {
 	type SubmitStatus,
+	type UseGlideSubmitOptions,
 	type UseGlideSubmitResult,
 	useGlideSubmit,
 } from "./hooks/useGlideSubmit";

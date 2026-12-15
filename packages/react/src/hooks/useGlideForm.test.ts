@@ -53,6 +53,63 @@ describe("useGlideForm", () => {
 		});
 	});
 
+	describe("loading", () => {
+		it("is true from the first render until the load settles", async () => {
+			const { result } = renderHook(() => useGlideForm("incident", "abc123"));
+			expect(result.current.loading).toBe(true);
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			expect(result.current.form).toEqual(mockForm);
+		});
+
+		it("is true during a refetch, and false once it fails", async () => {
+			const { result } = renderHook(() => useGlideForm("incident", "abc123"));
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			let fail!: (e: Error) => void;
+			vi.mocked(loadGlideForm).mockReturnValueOnce(
+				new Promise((_, reject) => {
+					fail = reject;
+				}),
+			);
+			let done!: Promise<void>;
+			act(() => {
+				done = result.current.reload();
+			});
+			expect(result.current.loading).toBe(true);
+			await act(async () => {
+				fail(new Error("boom"));
+				await done;
+			});
+			expect(result.current.loading).toBe(false);
+			expect(result.current.error).toBe("boom");
+		});
+	});
+
+	describe("stale responses", () => {
+		it("ignores a slow load for a sysId that has since changed", async () => {
+			let resolveOld!: (f: typeof mockForm) => void;
+			vi.mocked(loadGlideForm)
+				.mockReturnValueOnce(
+					new Promise((res) => {
+						resolveOld = res;
+					}),
+				)
+				.mockResolvedValueOnce({
+					...mockForm,
+					meta: { ...mockForm.meta, sysId: "new" },
+				});
+			const { result, rerender } = renderHook(
+				({ sysId }) => useGlideForm("incident", sysId),
+				{ initialProps: { sysId: "old" } },
+			);
+			rerender({ sysId: "new" });
+			await waitFor(() => expect(result.current.form?.meta.sysId).toBe("new"));
+			await act(async () => {
+				resolveOld({ ...mockForm, meta: { ...mockForm.meta, sysId: "old" } });
+			});
+			expect(result.current.form?.meta.sysId).toBe("new");
+		});
+	});
+
 	describe("successful load", () => {
 		it("sets form once loadGlideForm resolves", async () => {
 			const { result } = renderHook(() => useGlideForm("incident", "abc123"));
@@ -65,20 +122,20 @@ describe("useGlideForm", () => {
 			renderHook(() => useGlideForm("sys_user", "user123"));
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideForm)).toHaveBeenCalledWith(
-					"sys_user",
-					"user123",
-					expect.objectContaining({ instance: undefined }),
+					expect.objectContaining({
+						table: "sys_user",
+						sysId: "user123",
+						instance: undefined,
+					}),
 				),
 			);
 		});
 
-		it("passes null sysId as undefined to loadGlideForm", async () => {
-			renderHook(() => useGlideForm("incident", null));
+		it("passes an omitted sysId through, for the SDK to load the create form", async () => {
+			renderHook(() => useGlideForm("incident"));
 			await waitFor(() =>
 				expect(vi.mocked(loadGlideForm)).toHaveBeenCalledWith(
-					"incident",
-					undefined,
-					expect.objectContaining({ instance: undefined }),
+					expect.objectContaining({ table: "incident", sysId: undefined }),
 				),
 			);
 		});
@@ -214,9 +271,9 @@ describe("useGlideForm", () => {
 		});
 	});
 
-	describe("reload with null sysId", () => {
-		it("passes undefined when reload is called and sysId is null", async () => {
-			const { result } = renderHook(() => useGlideForm("incident", null));
+	describe("reload with no sysId", () => {
+		it("passes the omitted sysId through again", async () => {
+			const { result } = renderHook(() => useGlideForm("incident"));
 			await waitFor(() => expect(result.current.form).not.toBeNull());
 
 			await act(async () => {
@@ -224,9 +281,7 @@ describe("useGlideForm", () => {
 			});
 
 			expect(vi.mocked(loadGlideForm)).toHaveBeenLastCalledWith(
-				"incident",
-				undefined,
-				expect.objectContaining({ instance: undefined }),
+				expect.objectContaining({ table: "incident", sysId: undefined }),
 			);
 		});
 	});

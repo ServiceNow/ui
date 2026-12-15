@@ -35,7 +35,7 @@ function blockedDelete(
 }
 
 beforeEach(() => {
-	vi.mocked(deleteRecord).mockResolvedValue(undefined as never);
+	vi.mocked(deleteRecord).mockResolvedValue({ messages: [] });
 });
 
 afterEach(() => {
@@ -66,8 +66,8 @@ describe("useGlideDelete", () => {
 	it("sets status to deleting then back to idle", async () => {
 		let resolve!: () => void;
 		vi.mocked(deleteRecord).mockReturnValue(
-			new Promise<never>((res) => {
-				resolve = () => res(undefined as never);
+			new Promise((res) => {
+				resolve = () => res({ messages: [] });
 			}),
 		);
 		const { result } = renderHook(() => useGlideDelete("incident", "abc123"));
@@ -143,12 +143,10 @@ describe("useGlideDelete", () => {
 		it("resolves with what a rule said while allowing the delete", async () => {
 			// The record is gone, so this response is the only place they exist.
 			vi.mocked(deleteRecord).mockResolvedValue({
-				session: {
-					notifications: [
-						{ type: "info", text: "Linked tasks were reassigned." },
-					],
-				},
-			} as never);
+				messages: [
+					{ level: "neutral", message: "Linked tasks were reassigned." },
+				],
+			});
 			const { result } = renderHook(() => useGlideDelete("incident", "abc123"));
 			let messages:
 				| Awaited<ReturnType<typeof result.current.remove>>

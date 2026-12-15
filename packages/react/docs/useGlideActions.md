@@ -8,7 +8,7 @@ conditions and access controls. `useGlideActions` calls `fetchFormActions` from 
 ```ts
 function useGlideActions(
 	table: string,
-	sysId: string | null,
+	sysId?: string,
 	options?: UseGlideActionsOptions,
 ): UseGlideActionsState;
 ```
@@ -80,8 +80,8 @@ export default function Example({
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` until the first successful response and while `enabled` is false. Kept during a refetch. |
-| `loading` | `boolean` | Yes | - | True while a fetch is in flight. |
-| `error` | `string \| null` | Yes | - | The last fetch failure's message. |
+| `loading` | `boolean` | Yes | - | True from the first render until a fetch settles, and during every refetch. False while `enabled` is false. |
+| `error` | `string \| null` | Yes | - | The last fetch failure's message. Cleared when a fetch starts. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -105,19 +105,18 @@ always `[]` from the `uiActions` backend and has entries only from the fallback 
 
 | Moment | `actions` | `loading` | `error` |
 | --- | --- | --- | --- |
-| First render | `null` | `false` | `null` |
+| First render | `null` | `true` (`false` when `enabled` is `false`) | `null` |
 | Fetch starts | kept | `true` | cleared to `null` |
 | Fetch resolves | the result | `false` | `null` |
 | Fetch rejects | kept (`null` on the first fetch) | `false` | message |
-| `enabled` becomes `false` | `null` | unchanged | unchanged |
+| `enabled` becomes `false` | `null` | `false` | unchanged |
 
-`loading` is `false` on the first render, before the fetch effect runs. Treat `actions === null`
-with `error === null` as "not loaded yet". `error` is the thrown `Error`'s `message`, or
-`String(value)` for a non-`Error`.
+`error` is the thrown `Error`'s `message`, or `String(value)` for a non-`Error`.
 
 `reload()` re-fetches with the current arguments and resolves to `void`. It never rejects: a
 failure sets `error`. When `enabled` is `false`, `reload()` sets `actions` to `null` and sends no
-request.
+request. Only the latest fetch applies its result: one that an argument change, a later
+`reload()` or an unmount overtakes is discarded.
 
 ## Conditions re-evaluate as `encodedRecord` changes
 
@@ -130,7 +129,7 @@ A provider reaches the hook only when both come from one barrel, because the `/h
 Pass `encodedRecord` (the serialized record state, from `form.meta.encodedRecord`) to evaluate
 conditions against that state. Without it, the hook sends an empty `encoded_record`. The hook
 sends no field values, so conditions never see unsaved edits. They re-evaluate when a reload
-brings a new `encodedRecord`.
+of the form brings a new `encodedRecord`.
 A new `encodedRecord` value refetches, and the previous `actions` stay visible meanwhile.
 
 ## Running an action
@@ -173,7 +172,7 @@ const extra = actions?.buttons.filter(
 
 `useGlideActions` sends `POST /api/now/graphql`. It asks the `uiActions` backend first and, when
 that returns no data, the older `getFormActions` backend, so one fetch can send two requests.
-It sends `sysId` `null` or `""` as `"-1"` (a new record), and `view` defaults to `"default"`.
+It sends an omitted or `""` `sysId` as `"-1"` (a new record), and `view` defaults to `"default"`.
 
 The fetch rejects on a transport error, or when neither backend returns data and the second
 response has GraphQL errors. Otherwise an empty result is
@@ -181,8 +180,4 @@ response has GraphQL errors. Otherwise an empty result is
 
 ## Caveats
 
-- If `enabled` turns `false` while a fetch is in flight, `loading` stays `true` until `enabled`
-  turns back on. Don't drive a spinner from `loading` alone when you toggle `enabled`.
 - `enabled: false` doesn't clear a previous `error`. Check `enabled` before rendering `error`.
-- `reload()` has no stale-response guard. If `sysId` changes while a reload is in flight, the
-  late response can replace `actions` with the previous record's set.

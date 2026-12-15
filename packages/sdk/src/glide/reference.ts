@@ -15,7 +15,7 @@
  */
 
 import type { JSONSchema7 } from "json-schema";
-import { fetchReferenceData, type ReferenceDataVariables } from "./api";
+import { type FetchReferenceDataOptions, fetchReferenceData } from "./api";
 import type { RequestOptions } from "./config";
 import type { ReferenceDataRecord } from "./types";
 
@@ -128,7 +128,7 @@ export type ReferenceOption = {
  * @category Schema Helpers
  */
 export type ReferenceQueryParams = Pick<
-	ReferenceDataVariables,
+	FetchReferenceDataOptions,
 	| "query"
 	| "ignoreRefQual"
 	| "referenceKey"
