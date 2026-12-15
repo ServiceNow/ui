@@ -554,6 +554,22 @@ describe("NowList — table mode", () => {
 		);
 	});
 
+	it("renders the skeleton when Array.from ignores its map function, as Prototype.js does", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: null }),
+		);
+		const spy = vi
+			.spyOn(Array, "from")
+			.mockImplementation((items: ArrayLike<unknown>) =>
+				Array.prototype.slice.call(items),
+			);
+		const { container } = render(<NowList table="incident" />);
+		spy.mockRestore();
+		expect(container.querySelectorAll("tbody td .ds-skeleton")).toHaveLength(
+			40,
+		);
+	});
+
 	it("defaults the skeleton to 4 columns and at most 10 rows", () => {
 		vi.mocked(useGlideList).mockReturnValue(
 			makeUseGlideListResult({ records: null }),

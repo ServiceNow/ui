@@ -862,7 +862,9 @@ function DataList(props: NowListDataProps) {
 const SKELETON_WIDTHS = ["8rem", "12rem", "6rem", "10rem"];
 
 function ListSkeleton({ columns, rows }: { columns: number; rows: number }) {
-	const cells = Array.from({ length: columns }, (_, i) => i);
+	const cells = Array(columns)
+		.fill(0)
+		.map((_, i) => i);
 	return (
 		<div className="ds-list__scroll">
 			<table className="ds-list__table" aria-hidden="true">
@@ -876,17 +878,19 @@ function ListSkeleton({ columns, rows }: { columns: number; rows: number }) {
 					</tr>
 				</thead>
 				<tbody>
-					{Array.from({ length: rows }, (_, r) => (
-						<tr key={r} className="ds-list__row">
-							{cells.map((i) => (
-								<td key={i} className="ds-list__cell">
-									<Skeleton
-										width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]}
-									/>
-								</td>
-							))}
-						</tr>
-					))}
+					{Array(rows)
+						.fill(0)
+						.map((_, r) => (
+							<tr key={r} className="ds-list__row">
+								{cells.map((i) => (
+									<td key={i} className="ds-list__cell">
+										<Skeleton
+											width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]}
+										/>
+									</td>
+								))}
+							</tr>
+						))}
 				</tbody>
 			</table>
 		</div>
