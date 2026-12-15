@@ -2,7 +2,7 @@
 
 <h1>ServiceNow UI</h1>
 
-<p><strong>Schema-driven forms, lists, and components for ServiceNow apps, in any client framework.</strong></p>
+<p><strong>Schema-driven forms, lists, and components for ServiceNow apps. React today, other frameworks planned.</strong></p>
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 ![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)
@@ -16,14 +16,20 @@
 
 ---
 
-ServiceNow UI is a component library for building
-[ServiceNow](https://www.servicenow.com) apps. Its
-framework-neutral core reads ServiceNow schemas and data. Each client framework
-gets its own adapter package built on the same components and concepts.
+ServiceNow UI is an open-source component library for building
+[ServiceNow](https://www.servicenow.com) apps with the SDK. It is an option for
+teams that have standardized on React, the first supported framework. It does
+not replace Lux or any other UI framework on the ServiceNow AI Platform. Its
+framework-neutral core reads ServiceNow schemas and data, and each client
+framework gets its own adapter package built on the same components and
+concepts.
 
-Point a `<NowForm>` at a table and a `sys_id`, and it loads the form layout,
-fetches the record, and saves your edits. You can also pass in your own
-[JSON Schema](https://json-schema.org) and data.
+Point a `<NowForm>` at a table and a `sys_id`, and it loads the form layout from
+your instance, fetches the record, and renders the fields. When the user saves,
+the write goes through the platform, so business rules, data policies, and ACLs
+still decide what is stored. If the platform rejects a write or keeps only part
+of it, the form shows the failure and your code can read the status. You can
+also pass in your own [JSON Schema](https://json-schema.org) and data.
 
 - **Shared concepts, many frameworks.** Every adapter offers the same
   components, such as `<NowForm>`, `<NowField>`, and `<NowList>`, with props
@@ -46,6 +52,23 @@ fetches the record, and saves your edits. You can also pass in your own
 | --- | --- | --- |
 | [React](https://react.dev) | [`@servicenow/ui-react`](./packages/react) | Available. [Get started](https://servicenow.github.io/ui/docs/react/getting-started). |
 | Any other framework | [`@servicenow/ui-sdk`](./packages/sdk) | Use the core directly to build your own adapter. |
+
+## How this differs from Lux
+
+Lux and this library solve different parts of the build for different teams.
+
+- **Choose this library** if you build with the SDK, have standardized on
+  React, and want a published component library for record forms and lists.
+- **Stay on Lux** if you are building on it. Nothing about your approach
+  changes.
+
+This library also works outside the instance. A standalone React app can pass an
+instance URL and auth headers, and one page can show data from two instances.
+
+## Preview status
+
+This is a 0.x preview. Forms and lists cover the core cases. Related lists, UI
+policies, and the activity stream are not included yet.
 
 ## Getting started
 
@@ -74,6 +97,11 @@ has guides, an API reference for every component and hook, and live examples,
 organized by framework. The
 [playground](https://servicenow.github.io/ui/playground) lets
 you edit components in the browser.
+
+For coding agents, see
+[Build with AI](https://servicenow.github.io/ui/docs/react/ai-development). The
+site also publishes [`llms.txt`](https://servicenow.github.io/ui/llms.txt) and
+[`llms-full.txt`](https://servicenow.github.io/ui/llms-full.txt).
 
 ## Examples
 
