@@ -476,6 +476,8 @@ type PaginationState = {
 	 * `pageSize` = rows shown per group.
 	 */
 	grouped?: boolean;
+	/** Hide "Showing X-Y of Z": after a failed load the range isn't known. */
+	hideRange?: boolean;
 };
 
 function GlideBackedList(props: NowListTableProps) {
@@ -586,9 +588,14 @@ function GlideBackedList(props: NowListTableProps) {
 
 	const grouped = !!groupBy;
 
-	// The paging of the rows on screen: the hook only replaces `records` on success.
-	const [loaded, setLoaded] = React.useState({ records, offset, pageSize });
-	if (records !== loaded.records) setLoaded({ records, offset, pageSize });
+	// Rows from before a failed load stay hidden until a load succeeds, so the
+	// controls, which show the failed request, never sit above other rows.
+	const [failedRecords, setFailedRecords] = React.useState<ListRecord[] | null>(
+		null,
+	);
+	if (error && records !== null && records !== failedRecords)
+		setFailedRecords(records);
+	const stale = records !== null && records === failedRecords;
 	// Once any load has finished or failed, retries keep the list mounted.
 	const [settled, setSettled] = React.useState(false);
 	if (!settled && (records !== null || error)) setSettled(true);
@@ -767,7 +774,7 @@ function GlideBackedList(props: NowListTableProps) {
 		);
 	}
 
-	const shownRecords = records ?? [];
+	const shownRecords = stale ? [] : (records ?? []);
 	const errorBanner =
 		error && !errorSuppressed ? (
 			<div className="ds-list__error">
@@ -789,35 +796,38 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
-	const shownPageSize = error ? loaded.pageSize : pageSize;
-	const shownPageStep = grouped ? groupsPerPage : shownPageSize;
-	function requestPage(nextOffset: number, nextPageSize: number) {
-		// Re-requesting the page that failed changes no state, so retry it.
-		if (error && nextOffset === offset && nextPageSize === pageSize) {
-			void reload();
-			return;
-		}
-		setPageSize(nextPageSize);
-		setOffset(nextOffset);
-	}
+	// The total is from an earlier request, so a failed one shows no range and
+	// pages as if its size were unknown.
+	const pageTotal = stale ? undefined : grouped ? groupCount : total;
+	const pageCount = stale
+		? groupsPerPage
+		: grouped
+			? (groups?.length ?? 0)
+			: shownRecords.length;
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
-				offset: error ? loaded.offset : offset,
-				pageSize: shownPageSize,
-				pageStep: shownPageStep,
-				count: grouped ? (groups?.length ?? 0) : shownRecords.length,
-				total: grouped ? groupCount : total,
+				offset,
+				pageSize,
+				pageStep: groupsPerPage,
+				count: pageCount,
+				total: pageTotal,
 				pageSizeOptions,
 				grouped,
+				hideRange: stale || records === null,
 				goToPage: (pageIndex) =>
-					requestPage(Math.max(0, pageIndex) * shownPageStep, shownPageSize),
-				onPageSize: (size) => requestPage(0, size),
+					setOffset(Math.max(0, pageIndex) * groupsPerPage),
+				onPageSize: (size) => {
+					setPageSize(size);
+					setOffset(0);
+				},
 			}
 		: undefined;
 
 	return (
 		<>
-			<ListSrStatus text={error ? "" : listStatusText(records, total)} />
+			<ListSrStatus
+				text={error ? "" : listStatusText(stale ? null : records, total)}
+			/>
 			<ListView
 				records={shownRecords}
 				notice={errorBanner}
@@ -826,7 +836,7 @@ function GlideBackedList(props: NowListTableProps) {
 				onSort={handleSort}
 				pagination={pagination}
 				loading={loading}
-				groups={groups}
+				groups={stale ? undefined : groups}
 				defaultGroupBy={groupBy}
 				onGroupByChange={handleGroupBy}
 				filters={filters}
@@ -834,13 +844,14 @@ function GlideBackedList(props: NowListTableProps) {
 				filterDebounceMs={FILTER_DEBOUNCE_MS}
 				table={table}
 				onRefresh={reload}
-				onEditColumns={() => setColumnsDialogOpen(true)}
-				{...rest}
-				emptyMessage={
-					shownRecords.length === 0 && (records === null || error)
-						? ""
-						: rest.emptyMessage
+				// Without a loaded layout, a save would replace the saved columns.
+				onEditColumns={
+					effectiveColumns?.length
+						? () => setColumnsDialogOpen(true)
+						: undefined
 				}
+				{...rest}
+				emptyMessage={records === null || stale ? "" : rest.emptyMessage}
 			/>
 			<EditColumnsDialog
 				open={columnsDialogOpen}
@@ -2615,6 +2626,7 @@ function Pager({
 	goToPage,
 	onPageSize,
 	grouped,
+	hideRange,
 }: PaginationState) {
 	// Navigation strides by `pageStep` (groups-per-page when grouped); the size
 	// selector below still shows `pageSize` (rows per group when grouped).
@@ -2649,8 +2661,12 @@ function Pager({
 	return (
 		<div className="ds-list__footer">
 			<span className="ds-list__count">
-				Showing {from}-{to}
-				{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}
+				{hideRange ? null : (
+					<>
+						Showing {from}-{to}
+						{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}
+					</>
+				)}
 			</span>
 
 			{navigable ? (
