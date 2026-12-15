@@ -581,7 +581,7 @@ export default function Example() {
 | First load (table mode) | The root with `aria-busy="true"`, the caption, and a skeleton table hidden from assistive tech: one column per `columns` entry (4 without it) and up to 10 rows. The styled CSS keeps the skeleton hidden for its first 200 ms. The live region announces "Loading…". |
 | Refetch (page, sort, filter, `reload()`) | The previous rows stay. The root gets `data-loading` and `aria-busy="true"`, and a progress bar shows. |
 | Zero rows | Headers and filter row stay (except in one data-mode case, see Caveats). One spanning body row shows `emptyMessage` (default "No records."). |
-| Load failure (table mode) | A `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list." above the table. The toolbar, filters and pager stay; the table body is empty. |
+| Load failure (table mode) | A `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list." above the table. The toolbar, filters and pager stay. Rows from a different request are hidden until a load succeeds. |
 
 On a load failure NowList calls `onError` once per distinct error string. Call
 `event.preventDefault()` to hide the banner. Without

@@ -476,8 +476,11 @@ type PaginationState = {
 	 * `pageSize` = rows shown per group.
 	 */
 	grouped?: boolean;
-	/** Hide "Showing X-Y of Z": after a failed load the range isn't known. */
-	hideRange?: boolean;
+	/**
+	 * After a failed load the range isn't known: hide "Showing X-Y of Z" and
+	 * disable Next, but keep the other controls.
+	 */
+	countUnknown?: boolean;
 };
 
 function GlideBackedList(props: NowListTableProps) {
@@ -588,14 +591,43 @@ function GlideBackedList(props: NowListTableProps) {
 
 	const grouped = !!groupBy;
 
-	// Rows from before a failed load stay hidden until a load succeeds, so the
-	// controls, which show the failed request, never sit above other rows.
-	const [failedRecords, setFailedRecords] = React.useState<ListRecord[] | null>(
-		null,
-	);
-	if (error && records !== null && records !== failedRecords)
-		setFailedRecords(records);
-	const stale = records !== null && records === failedRecords;
+	// The request the rows on screen came from: the hook only replaces
+	// `records` on success.
+	// Built from values in a fixed order, so the same request always gives the
+	// same key however its sort or filter objects were created.
+	const requestKey = JSON.stringify([
+		query,
+		offset,
+		pageSize,
+		fetchFields,
+		view,
+		sort ? [sort.field, sort.dir] : null,
+		groupBy,
+		Object.keys(filters)
+			.sort()
+			.map((field) => [field, filters[field]?.operator, filters[field]?.value]),
+	]);
+	const [loaded, setLoaded] = React.useState({ records, key: requestKey });
+	if (records !== loaded.records) setLoaded({ records, key: requestKey });
+	// After a failed load, rows from a different request stay hidden until a
+	// load succeeds, so the controls never sit above rows they don't describe.
+	// A failed Refresh of the same request keeps its rows.
+	const [failed, setFailed] = React.useState<{
+		records: ListRecord[];
+		key: string;
+	} | null>(null);
+	// Recorded only as the error appears: the hook clears it when the next
+	// request starts, so it can still be set on the render that changes the key.
+	const [seenError, setSeenError] = React.useState(error);
+	if (error !== seenError) {
+		setSeenError(error);
+		if (error && records !== null) setFailed({ records, key: requestKey });
+	}
+	const stale =
+		records !== null &&
+		failed?.records === records &&
+		failed.key !== loaded.key &&
+		requestKey !== loaded.key;
 	// Once any load has finished or failed, retries keep the list mounted.
 	const [settled, setSettled] = React.useState(false);
 	if (!settled && (records !== null || error)) setSettled(true);
@@ -796,14 +828,9 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
-	// The total is from an earlier request, so a failed one shows no range and
-	// pages as if its size were unknown.
+	// Hidden rows came from another request, so their total doesn't apply.
 	const pageTotal = stale ? undefined : grouped ? groupCount : total;
-	const pageCount = stale
-		? groupsPerPage
-		: grouped
-			? (groups?.length ?? 0)
-			: shownRecords.length;
+	const pageCount = grouped ? (groups?.length ?? 0) : shownRecords.length;
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset,
@@ -813,7 +840,7 @@ function GlideBackedList(props: NowListTableProps) {
 				total: pageTotal,
 				pageSizeOptions,
 				grouped,
-				hideRange: stale || records === null,
+				countUnknown: stale || records === null,
 				goToPage: (pageIndex) =>
 					setOffset(Math.max(0, pageIndex) * groupsPerPage),
 				onPageSize: (size) => {
@@ -844,9 +871,9 @@ function GlideBackedList(props: NowListTableProps) {
 				filterDebounceMs={FILTER_DEBOUNCE_MS}
 				table={table}
 				onRefresh={reload}
-				// Without a loaded layout, a save would replace the saved columns.
+				// Before a load succeeds, a save would replace the saved columns.
 				onEditColumns={
-					effectiveColumns?.length
+					records !== null && effectiveColumns?.length
 						? () => setColumnsDialogOpen(true)
 						: undefined
 				}
@@ -2626,7 +2653,7 @@ function Pager({
 	goToPage,
 	onPageSize,
 	grouped,
-	hideRange,
+	countUnknown,
 }: PaginationState) {
 	// Navigation strides by `pageStep` (groups-per-page when grouped); the size
 	// selector below still shows `pageSize` (rows per group when grouped).
@@ -2639,8 +2666,11 @@ function Pager({
 	const canPrev = current > 0;
 	// When total is unknown, use the heuristic: a full page suggests there may be
 	// more. `count >= step` (not ===) to be safe if count ever exceeds the window.
-	const canNext =
-		totalPages != null ? current < totalPages - 1 : count > 0 && count >= step;
+	const canNext = countUnknown
+		? false
+		: totalPages != null
+			? current < totalPages - 1
+			: count > 0 && count >= step;
 	// Always offer the current size, even if it isn't one of the presets.
 	// Dedupe with concat + filter (not `new Set` / `Array.from`): Prototype.js
 	// on classic UI pages returns [] for `Array.from(set)`, which would empty
@@ -2656,12 +2686,12 @@ function Pager({
 	// stays, since "Showing 0-0 of 0" is the useful part. Controls return once the
 	// user has paged past the end, which is the one empty page they must navigate
 	// off.
-	const navigable = offset > 0 || (total ?? count) > 0;
+	const navigable = countUnknown || offset > 0 || (total ?? count) > 0;
 
 	return (
 		<div className="ds-list__footer">
 			<span className="ds-list__count">
-				{hideRange ? null : (
+				{countUnknown ? null : (
 					<>
 						Showing {from}-{to}
 						{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}

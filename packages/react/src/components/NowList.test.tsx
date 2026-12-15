@@ -684,10 +684,23 @@ describe("NowList — table mode", () => {
 			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
 		];
 
-		it("keeps the toolbar, filter row and pager after a failed load, without the old rows", () => {
+		it("keeps the toolbar, filter row and pager after a failed page change, without the old rows", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
 			const reload = vi.fn();
-			// The hook keeps the last good rows when a reload fails.
+			const list = () => (
+				<NowList
+					table="incident"
+					caption="Incidents"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 25, columns, reload }),
+			);
+			const { rerender } = render(list());
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+			// The hook keeps the last good rows when a request fails.
 			vi.mocked(useGlideList).mockReturnValue(
 				makeUseGlideListResult({
 					records: rows,
@@ -697,14 +710,7 @@ describe("NowList — table mode", () => {
 					reload,
 				}),
 			);
-			render(
-				<NowList
-					table="incident"
-					caption="Incidents"
-					columns={[{ field: "number", label: "Number" }]}
-					defaultLimit={10}
-				/>,
-			);
+			rerender(list());
 			expect(screen.getByRole("alert")).toHaveTextContent(
 				"Couldn't load this list.",
 			);
@@ -712,11 +718,109 @@ describe("NowList — table mode", () => {
 			expect(
 				screen.getByRole("textbox", { name: /filter value for number/i }),
 			).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
 			expect(
-				screen.getByRole("navigation", { name: "Pagination" }),
-			).toBeInTheDocument();
+				screen.getByRole("button", { name: "Previous page" }),
+			).toBeEnabled();
 			fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
 			expect(reload).toHaveBeenCalledTimes(1);
+			log.mockRestore();
+		});
+
+		it("treats a repeated sort as the same request, whatever its key order", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const list = () => (
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultSort={{ dir: "asc", field: "number" }}
+					defaultLimit={10}
+				/>
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 25, columns }),
+			);
+			const { rerender } = render(list());
+			fireEvent.click(screen.getByRole("button", { name: /number/i }));
+			fireEvent.click(screen.getByRole("button", { name: /number/i }));
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: rows,
+					total: 25,
+					columns,
+					error: "Request failed with status code 503",
+				}),
+			);
+			rerender(list());
+			expect(screen.getByText("INC001")).toBeInTheDocument();
+			expect(screen.getByText(/Showing 1-1 of 25/)).toBeInTheDocument();
+			log.mockRestore();
+		});
+
+		it("keeps the previous rows on a later page change after a failed Refresh", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const list = () => (
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 25, columns }),
+			);
+			const { rerender } = render(list());
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: rows,
+					total: 25,
+					columns,
+					error: "Request failed with status code 503",
+				}),
+			);
+			rerender(list());
+			// The hook clears the error only once the next request starts, so the
+			// click renders once with the old error and the new request.
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: rows,
+					total: 25,
+					columns,
+					loading: true,
+				}),
+			);
+			rerender(list());
+			expect(screen.getByText("INC001")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
+			log.mockRestore();
+		});
+
+		it("keeps the rows and the pager when Refresh fails on the same request", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			const list = () => (
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>
+			);
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 25, columns }),
+			);
+			const { rerender } = render(list());
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({
+					records: rows,
+					total: 25,
+					columns,
+					error: "Request failed with status code 503",
+				}),
+			);
+			rerender(list());
+			expect(screen.getByRole("alert")).toBeInTheDocument();
+			expect(screen.getByText("INC001")).toBeInTheDocument();
+			expect(screen.getByText(/Showing 1-1 of 25/)).toBeInTheDocument();
 			log.mockRestore();
 		});
 
@@ -812,17 +916,19 @@ describe("NowList — table mode", () => {
 				<NowList
 					table="incident"
 					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
 				/>
 			);
 			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: rows, total: 1, columns }),
+				makeUseGlideListResult({ records: rows, total: 25, columns }),
 			);
 			const { rerender } = render(list());
 			expect(screen.getByText("INC001")).toBeInTheDocument();
+			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 			vi.mocked(useGlideList).mockReturnValue(
 				makeUseGlideListResult({
 					records: rows,
-					total: 1,
+					total: 25,
 					columns,
 					error: "Request failed with status code 503",
 				}),
@@ -831,7 +937,7 @@ describe("NowList — table mode", () => {
 			vi.mocked(useGlideList).mockReturnValue(
 				makeUseGlideListResult({
 					records: rows,
-					total: 1,
+					total: 25,
 					columns,
 					loading: true,
 				}),
@@ -845,10 +951,25 @@ describe("NowList — table mode", () => {
 				}),
 			];
 			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: fresh, total: 1, columns }),
+				makeUseGlideListResult({ records: fresh, total: 25, columns }),
 			);
 			rerender(list());
 			expect(screen.getByText("INC002")).toBeInTheDocument();
+			log.mockRestore();
+		});
+
+		it("hides Edit columns before a load succeeds, even with a columns prop", () => {
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: null, error: "Network failure" }),
+			);
+			render(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+				/>,
+			);
+			expect(screen.queryByRole("button", { name: "Edit columns" })).toBeNull();
 			log.mockRestore();
 		});
 
@@ -1895,6 +2016,44 @@ describe("NowList — table mode grouping", () => {
 			"incident",
 			expect.objectContaining({ groupBy: "priority", offset: 0 }),
 		);
+	});
+
+	it("hides group rows and the pager range after a failed group page", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		const groups = [makeGroup("1", "Critical", 42), makeGroup("2", "High", 17)];
+		const result = {
+			records: groups.flatMap((g) => g.records),
+			groups,
+			groupCount: 5,
+		};
+		const list = () => (
+			<NowList
+				table="incident"
+				columns={[{ field: "number" }]}
+				defaultGroupBy="priority"
+			/>
+		);
+		vi.mocked(useGlideList).mockReturnValue(makeUseGlideListResult(result));
+		const { rerender } = render(list());
+		expect(
+			screen.getByRole("button", { name: /Critical/ }),
+		).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				...result,
+				error: "Request failed with status code 503",
+			}),
+		);
+		rerender(list());
+		expect(screen.queryByRole("button", { name: /Critical/ })).toBeNull();
+		expect(screen.queryByText(/Showing/)).toBeNull();
+		expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();
+		fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+		expect(
+			screen.getByRole("button", { name: /Critical/ }),
+		).toBeInTheDocument();
+		log.mockRestore();
 	});
 });
 

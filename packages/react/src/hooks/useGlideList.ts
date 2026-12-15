@@ -102,9 +102,14 @@ export function useGlideList(
 	// After unmount, `inputs` still holds the old instance, while the provider's
 	// auth hooks read the current one. A retained `reload` must not fetch then.
 	const mounted = useRef(false);
+	// A reload while a Suspense boundary hides the list runs when it reappears.
+	const reloadOnReconnect = useRef(false);
 
 	const reload = useCallback(async () => {
-		if (!mounted.current) return;
+		if (!mounted.current) {
+			reloadOnReconnect.current = true;
+			return;
+		}
 		const { table, optionsKey, instance } = inputs.current;
 		const id = ++requestId.current;
 		// Keep the current rows visible while the next page/sort loads.
@@ -135,10 +140,14 @@ export function useGlideList(
 	// Layout cleanup runs as the list is removed, before any passive cleanup.
 	useLayoutEffect(() => {
 		mounted.current = true;
+		if (reloadOnReconnect.current) {
+			reloadOnReconnect.current = false;
+			void reload();
+		}
 		return () => {
 			mounted.current = false;
 		};
-	}, []);
+	}, [reload]);
 
 	useEffect(() => {
 		inputs.current = { table, optionsKey, instance };
