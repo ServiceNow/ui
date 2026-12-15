@@ -620,7 +620,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// For the UI-action calls below; the hooks read the instance themselves.
 	const instance = useInstanceOptions();
 
-	const { form, error, refetch } = useGlideForm(
+	const { form, error, reload } = useGlideForm(
 		table,
 		loadSysId,
 		view ? { view } : undefined,
@@ -660,7 +660,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	const combinedActions = hidePlatformActions ? null : (form?.actions ?? null);
 	const needsActionFallback =
 		!hidePlatformActions && !!form && combinedActions === null;
-	const { actions: fallbackActions, refetch: refetchFallbackActions } =
+	const { actions: fallbackActions, reload: reloadFallbackActions } =
 		useGlideActions(table, loadSysId, {
 			view,
 			encodedRecord,
@@ -748,10 +748,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 			// now authoritative, and re-reading is how the form picks up correctly
 			// typed values for whatever a business rule replaced. (The raw
 			// `serverValues` are strings; the loader coerces them per field type.)
-			await refetch();
+			await reload();
 			return toSaveOutcome(result);
 		},
-		[submit, refetch, isCreate, onCreated],
+		[submit, reload, isCreate, onCreated],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
@@ -784,10 +784,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 						encodedRecord,
 						instance,
 					});
-					// refetch() re-fetches the form, which re-fetches its combined
+					// reload() re-fetches the form, which re-fetches its combined
 					// actions too; only refresh the standalone fallback separately.
-					await refetch();
-					if (needsActionFallback) await refetchFallbackActions();
+					await reload();
+					if (needsActionFallback) await reloadFallbackActions();
 				},
 			}));
 	}, [
@@ -796,9 +796,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 		loadSysId,
 		displayValues,
 		encodedRecord,
-		refetch,
+		reload,
 		needsActionFallback,
-		refetchFallbackActions,
+		reloadFallbackActions,
 		instance,
 	]);
 
@@ -846,7 +846,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			dirty={dirty}
 			defaultSave={saveAndRefresh}
 			defaultDelete={deleteRecord}
-			reload={refetch}
+			reload={reload}
 			actions={actions}
 			platformExtraActions={platformExtraActions}
 			mode={derivedMode}

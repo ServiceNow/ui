@@ -37,13 +37,13 @@ export type UseGlideFormState = {
 	form: LoadGlideFormResult | null;
 	/** True from the first render until a load settles, and during every refetch. */
 	loading: boolean;
-	/** The last load or refetch failure's message. Cleared when a load starts. */
+	/** The last load or reload failure's message. Cleared when a load starts. */
 	error: string | null;
 	/**
 	 * Re-fetch the record and replace `form` in place. The current `form` stays
 	 * visible meanwhile. Never rejects: a failure sets `error`.
 	 */
-	refetch: () => Promise<void>;
+	reload: () => Promise<void>;
 };
 
 export function useGlideForm(
@@ -86,7 +86,7 @@ export function useGlideForm(
 		],
 	);
 
-	const refetch = useCallback(async () => {
+	const reload = useCallback(async () => {
 		const id = ++requestId.current;
 		setLoading(true);
 		setError(null);
@@ -110,12 +110,12 @@ export function useGlideForm(
 		// A new record or option set: drop the old form instead of showing it
 		// under the new identity.
 		setForm(null);
-		void refetch();
+		void reload();
 		return () => {
 			// Unmounting, or about to load something else: ignore what's in flight.
 			requestId.current++;
 		};
-	}, [refetch]);
+	}, [reload]);
 
-	return { form, loading, error, refetch };
+	return { form, loading, error, reload };
 }

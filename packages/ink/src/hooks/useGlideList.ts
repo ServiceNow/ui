@@ -16,7 +16,7 @@
  *     })
  *
  * On a refetch (paging / sorting / query change, or calling the returned
- * `refetch`) the previous `records` are kept and `loading` flips true, so the list doesn't blank out between pages.
+ * `reload`) the previous `records` are kept and `loading` flips true, so the list doesn't blank out between pages.
  * `records` is `null` only until the first response arrives. Options are
  * compared by value, so an inline object won't re-fetch every render.
  *
@@ -62,7 +62,7 @@ export type UseGlideListState = {
 	 * Re-run the last fetch with the same table and options. Never rejects: a
 	 * failure sets `error`.
 	 */
-	refetch: () => Promise<void>;
+	reload: () => Promise<void>;
 };
 
 export function useGlideList(
@@ -88,7 +88,7 @@ export function useGlideList(
 	// without triggering a fetch on every render.
 	const optionsKey = JSON.stringify(options);
 
-	const refetch = useCallback(async () => {
+	const reload = useCallback(async () => {
 		const id = ++requestId.current;
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
@@ -116,11 +116,11 @@ export function useGlideList(
 	}, [table, optionsKey, instance]);
 
 	useEffect(() => {
-		void refetch();
+		void reload();
 		return () => {
 			requestId.current++;
 		};
-	}, [refetch]);
+	}, [reload]);
 
 	return {
 		records,
@@ -132,6 +132,6 @@ export function useGlideList(
 		groupCount,
 		loading,
 		error,
-		refetch,
+		reload,
 	};
 }

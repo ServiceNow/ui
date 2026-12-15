@@ -39,7 +39,7 @@ function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 }
 
 export default function Example({ sysId }: { sysId: string }) {
-	const { form, error, refetch } = useGlideForm("incident", sysId, {
+	const { form, error, reload } = useGlideForm("incident", sysId, {
 		view: "default",
 	});
 	const { submit } = useGlideSubmit("incident", sysId);
@@ -65,7 +65,7 @@ export default function Example({ sysId }: { sysId: string }) {
 				submit: {
 					onSubmit: async (event) => {
 						await submit(event.data);
-						await refetch();
+						await reload();
 					},
 				},
 			}}
@@ -91,8 +91,8 @@ Also accepts every field of `LoadGlideFormOptions` except 'table' \| 'sysId'.
 | --- | --- | --- | --- | --- |
 | `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
 | `loading` | `boolean` | Yes | - | True from the first render until a load settles, and during every refetch. |
-| `error` | `string \| null` | Yes | - | The last load or refetch failure's message. Cleared when a load starts. |
-| `refetch` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
+| `error` | `string \| null` | Yes | - | The last load or reload failure's message. Cleared when a load starts. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `form` is a `LoadGlideFormResult` from `@servicenow/ui-sdk`:
@@ -117,11 +117,11 @@ Also accepts every field of `LoadGlideFormOptions` except 'table' \| 'sysId'.
 | Load resolves | the result | `false` | `null` |
 | Load rejects | `null` | `false` | message |
 | `table`, `sysId`, an option value or the instance changes | reset to `null` | `true` | reset to `null` |
-| `refetch()` starts | previous result, kept | `true` | reset to `null` |
-| `refetch()` resolves | the new result | `false` | `null` |
-| `refetch()` rejects | previous result, kept | `false` | message |
+| `reload()` starts | previous result, kept | `true` | reset to `null` |
+| `reload()` resolves | the new result | `false` | `null` |
+| `reload()` rejects | previous result, kept | `false` | message |
 
-After a failed `refetch()`, `form` and `error` are both set. The basic example returns early on `error`, so it hides the record in that case. If you
+After a failed `reload()`, `form` and `error` are both set. The basic example returns early on `error`, so it hides the record in that case. If you
 want to keep the record on screen, render `error` next to the form instead.
 
 `error` is the thrown `Error`'s `message`, or `String(value)` for a non-`Error`. A GraphQL
@@ -157,24 +157,24 @@ For a new record, omit `sysId`, or pass `""` or `"-1"`. All three load the table
 with its default values, the same as NowForm. `isNewRecord(sysId)` from `@servicenow/ui-sdk`
 tells you which case you have.
 
-## Refetching
+## Reloading
 
-`refetch()` re-fetches with the current arguments and replaces `form` in place. The current
-`form` stays visible while it refreshes. Call `refetch()` after a save so server-recalculated
+`reload()` re-fetches with the current arguments and replaces `form` in place. The current
+`form` stays visible while it refreshes. Call `reload()` after a save so server-recalculated
 fields appear. NowForm reads `defaultData` only on mount, so key it on `form.meta.modCount` to
-show the refetched values.
+show the reloaded values.
 
-`refetch()` resolves to `void` and never rejects. Read `error` to detect a failure.
+`reload()` resolves to `void` and never rejects. Read `error` to detect a failure.
 
 ```ts
 await submit(data);
-await refetch();
+await reload();
 ```
 
 ## Concurrency and unmount
 
-- Only the latest load or `refetch()` applies its result. One that `table`, `sysId`, an option
-  change, a later `refetch()` or an unmount overtakes is discarded, so a slow response for an
+- Only the latest load or `reload()` applies its result. One that `table`, `sysId`, an option
+  change, a later `reload()` or an unmount overtakes is discarded, so a slow response for an
   earlier `sysId` never replaces a newer one, and the React StrictMode remount leaves no stale
   state.
 

@@ -128,7 +128,7 @@ export type NowListCellContext = {
 	 * row's delete button removes the record. Table mode only; a no-op in data
 	 * mode, where you update `records` yourself.
 	 */
-	refetch: () => void;
+	reload: () => void;
 };
 
 export type NowListColumn = {
@@ -542,7 +542,7 @@ function GlideBackedList(props: NowListTableProps) {
 		groupCount,
 		loading,
 		error,
-		refetch,
+		reload,
 	} = useGlideList(table, {
 		query,
 		limit: pageSize,
@@ -710,7 +710,7 @@ function GlideBackedList(props: NowListTableProps) {
 		await saveListColumns({ table, view, fields: persistedFields, instance });
 		setPersonalizedFields(fields);
 		setColumnsDialogOpen(false);
-		refetch();
+		reload();
 	}
 
 	if (error) {
@@ -796,7 +796,7 @@ function GlideBackedList(props: NowListTableProps) {
 				onFilterChange={handleFilterChange}
 				filterDebounceMs={FILTER_DEBOUNCE_MS}
 				table={table}
-				onRefresh={refetch}
+				onRefresh={reload}
 				onEditColumns={() => setColumnsDialogOpen(true)}
 				{...rest}
 			/>
@@ -1463,7 +1463,7 @@ function ListView({
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
 	const cellContext = React.useMemo<NowListCellContext>(
-		() => ({ refetch: onRefresh ?? (() => {}) }),
+		() => ({ reload: onRefresh ?? (() => {}) }),
 		[onRefresh],
 	);
 	const canEditColumns = !!onEditColumns;

@@ -168,7 +168,7 @@ describe("useGlideList", () => {
 		});
 	});
 
-	describe("refetch", () => {
+	describe("reload", () => {
 		it("re-runs the same fetch with unchanged table/options when called", async () => {
 			const { result } = renderHook(() =>
 				useGlideList("incident", { limit: 25 }),
@@ -177,7 +177,7 @@ describe("useGlideList", () => {
 				expect(vi.mocked(loadGlideList)).toHaveBeenCalledOnce(),
 			);
 			await act(async () => {
-				await result.current.refetch();
+				await result.current.reload();
 			});
 			expect(vi.mocked(loadGlideList)).toHaveBeenCalledTimes(2);
 			expect(vi.mocked(loadGlideList)).toHaveBeenLastCalledWith(

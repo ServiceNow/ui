@@ -20,7 +20,7 @@ export type UseGlideFormState = {
 	form: LoadGlideFormResult | null;
 	/** True from the first render until a load settles, and during every refetch. */
 	loading: boolean;
-	/** The last load or refetch failure's message. Cleared when a load starts. */
+	/** The last load or reload failure's message. Cleared when a load starts. */
 	error: string | null;
 	/**
 	 * Re-fetch the record from the server (e.g. after a save) and replace the
@@ -28,7 +28,7 @@ export type UseGlideFormState = {
 	 * server-recalculated fields (business rules, derived values) show up
 	 * without blanking the screen. Never rejects: a failure sets `error`.
 	 */
-	refetch: () => Promise<void>;
+	reload: () => Promise<void>;
 };
 
 export function useGlideForm(table: string, sysId?: string): UseGlideFormState {
@@ -39,7 +39,7 @@ export function useGlideForm(table: string, sysId?: string): UseGlideFormState {
 	// Bumped by every load, so a slow earlier response can't overwrite a newer one.
 	const requestId = useRef(0);
 
-	const refetch = useCallback(async () => {
+	const reload = useCallback(async () => {
 		const id = ++requestId.current;
 		setLoading(true);
 		setError(null);
@@ -56,11 +56,11 @@ export function useGlideForm(table: string, sysId?: string): UseGlideFormState {
 
 	useEffect(() => {
 		setForm(null);
-		void refetch();
+		void reload();
 		return () => {
 			requestId.current++;
 		};
-	}, [refetch]);
+	}, [reload]);
 
-	return { form, loading, error, refetch };
+	return { form, loading, error, reload };
 }

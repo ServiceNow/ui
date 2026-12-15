@@ -82,7 +82,7 @@ export default function Example({
 | `actions` | `FormActionsResult \| null` | Yes | - | The action set. `null` until the first successful response and while `enabled` is false. Kept during a refetch. |
 | `loading` | `boolean` | Yes | - | True from the first render until a fetch settles, and during every refetch. False while `enabled` is false. |
 | `error` | `string \| null` | Yes | - | The last fetch failure's message. Cleared when a fetch starts. |
-| `refetch` | `() => Promise<void>` | Yes | - | Re-fetch. Never rejects: a failure sets `error`. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 `actions` is a `FormActionsResult`, `{ buttons, links, contextMenu }`. Each bucket is an array of
@@ -113,10 +113,10 @@ always `[]` from the `uiActions` backend and has entries only from the fallback 
 
 `error` is the thrown `Error`'s `message`, or `String(value)` for a non-`Error`.
 
-`refetch()` re-fetches with the current arguments and resolves to `void`. It never rejects: a
-failure sets `error`. When `enabled` is `false`, `refetch()` sets `actions` to `null` and sends no
+`reload()` re-fetches with the current arguments and resolves to `void`. It never rejects: a
+failure sets `error`. When `enabled` is `false`, `reload()` sets `actions` to `null` and sends no
 request. Only the latest fetch applies its result: one that an argument change, a later
-`refetch()` or an unmount overtakes is discarded.
+`reload()` or an unmount overtakes is discarded.
 
 ## Conditions re-evaluate as `encodedRecord` changes
 
@@ -128,7 +128,7 @@ A provider reaches the hook only when both come from one barrel, because the `/h
 
 Pass `encodedRecord` (the serialized record state, from `form.meta.encodedRecord`) to evaluate
 conditions against that state. Without it, the hook sends an empty `encoded_record`. The hook
-sends no field values, so conditions never see unsaved edits. They re-evaluate when a refetch
+sends no field values, so conditions never see unsaved edits. They re-evaluate when a reload
 of the form brings a new `encodedRecord`.
 A new `encodedRecord` value refetches, and the previous `actions` stay visible meanwhile.
 
@@ -153,7 +153,7 @@ await executeFormAction({
 	encodedRecord,
 	instance,
 });
-await refetch();
+await reload();
 ```
 
 ## Filtering out the save verbs

@@ -13,7 +13,7 @@ function trimToFields(schema: JSONSchema7 | undefined, keep: string[]) {
 }
 
 export default function Example({ sysId }: { sysId: string }) {
-	const { form, error, refetch } = useGlideForm("incident", sysId, {
+	const { form, error, reload } = useGlideForm("incident", sysId, {
 		view: "default",
 	});
 	const { submit } = useGlideSubmit("incident", sysId);
@@ -39,7 +39,7 @@ export default function Example({ sysId }: { sysId: string }) {
 				submit: {
 					onSubmit: async (event) => {
 						await submit(event.data);
-						await refetch();
+						await reload();
 					},
 				},
 			}}

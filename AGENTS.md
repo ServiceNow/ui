@@ -228,7 +228,7 @@ type NowListColumn = {
     field: string                                  // key into record.fields
     label?: React.ReactNode                        // defaults to the field name
     raw?: boolean                                  // show value instead of displayValue
-    render?: (record: ListRecord, list: { refetch(): void }) => React.ReactNode  // fully custom cell; list.refetch() reloads in place
+    render?: (record: ListRecord, list: { reload(): void }) => React.ReactNode  // fully custom cell; list.reload() reloads in place
     width?: number | string
     align?: 'start' | 'center' | 'end'             // defaults to 'start'
     sortable?: boolean                             // table mode; default sortable
@@ -376,7 +376,7 @@ two hooks are exported from the React package:
 ```tsx
 import { useGlideForm, useGlideSubmit } from '@servicenow/ui-react'
 
-const { form, loading, error, refetch } = useGlideForm('incident', sysId)
+const { form, loading, error, reload } = useGlideForm('incident', sysId)
 // form.schema, form.ui, form.data, form.displayValues, form.meta, ...
 const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
 // submit(data)  resolves with { status, fieldErrors, fieldWriteErrors, serverValues };

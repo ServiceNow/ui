@@ -44,7 +44,7 @@ export type UseGlideActionsState = {
 	/** The last fetch failure's message. Cleared when a fetch starts. */
 	error: string | null;
 	/** Re-fetch. Never rejects: a failure sets `error`. */
-	refetch: () => Promise<void>;
+	reload: () => Promise<void>;
 };
 
 export function useGlideActions(
@@ -60,7 +60,7 @@ export function useGlideActions(
 	// Bumped by every fetch, so a slow earlier response can't overwrite a newer one.
 	const requestId = useRef(0);
 
-	const refetch = useCallback(async () => {
+	const reload = useCallback(async () => {
 		const id = ++requestId.current;
 		if (!enabled) {
 			setActions(null);
@@ -88,11 +88,11 @@ export function useGlideActions(
 	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
 
 	useEffect(() => {
-		void refetch();
+		void reload();
 		return () => {
 			requestId.current++;
 		};
-	}, [refetch]);
+	}, [reload]);
 
-	return { actions, loading, error, refetch };
+	return { actions, loading, error, reload };
 }

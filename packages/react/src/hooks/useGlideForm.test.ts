@@ -72,7 +72,7 @@ describe("useGlideForm", () => {
 			);
 			let done!: Promise<void>;
 			act(() => {
-				done = result.current.refetch();
+				done = result.current.reload();
 			});
 			expect(result.current.loading).toBe(true);
 			await act(async () => {
@@ -158,7 +158,7 @@ describe("useGlideForm", () => {
 		});
 	});
 
-	describe("refetch", () => {
+	describe("reload", () => {
 		it("re-fetches and replaces the form", async () => {
 			const { result } = renderHook(() => useGlideForm("incident", "abc123"));
 			await waitFor(() => expect(result.current.form).not.toBeNull());
@@ -167,34 +167,34 @@ describe("useGlideForm", () => {
 			vi.mocked(loadGlideForm).mockResolvedValue(updatedForm);
 
 			await act(async () => {
-				await result.current.refetch();
+				await result.current.reload();
 			});
 
 			expect(result.current.form).toEqual(updatedForm);
 			expect(result.current.error).toBeNull();
 		});
 
-		it("sets error when refetch fails", async () => {
+		it("sets error when reload fails", async () => {
 			const { result } = renderHook(() => useGlideForm("incident", "abc123"));
 			await waitFor(() => expect(result.current.form).not.toBeNull());
 
 			vi.mocked(loadGlideForm).mockRejectedValue(new Error("Reload failed"));
 
 			await act(async () => {
-				await result.current.refetch();
+				await result.current.reload();
 			});
 
 			expect(result.current.error).toBe("Reload failed");
 		});
 
-		it("coerces non-Error refetch failures to strings", async () => {
+		it("coerces non-Error reload failures to strings", async () => {
 			const { result } = renderHook(() => useGlideForm("incident", "abc123"));
 			await waitFor(() => expect(result.current.form).not.toBeNull());
 
 			vi.mocked(loadGlideForm).mockRejectedValue("plain string");
 
 			await act(async () => {
-				await result.current.refetch();
+				await result.current.reload();
 			});
 
 			expect(result.current.error).toBe("plain string");
@@ -271,13 +271,13 @@ describe("useGlideForm", () => {
 		});
 	});
 
-	describe("refetch with no sysId", () => {
+	describe("reload with no sysId", () => {
 		it("passes the omitted sysId through again", async () => {
 			const { result } = renderHook(() => useGlideForm("incident"));
 			await waitFor(() => expect(result.current.form).not.toBeNull());
 
 			await act(async () => {
-				await result.current.refetch();
+				await result.current.reload();
 			});
 
 			expect(vi.mocked(loadGlideForm)).toHaveBeenLastCalledWith(
