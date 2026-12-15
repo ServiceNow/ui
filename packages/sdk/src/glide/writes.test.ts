@@ -339,6 +339,25 @@ describe("write format options", () => {
 		expect(result.status).toBe("partial");
 	});
 
+	it("matches a time against the echoed display_value", async () => {
+		const { client } = okClient({
+			result: {
+				start_time: {
+					value: "1970-01-01 02:15:30",
+					display_value: "02:15:30",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { start_time: "02:15:30" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
+
 	it("still compares references by sys_id", async () => {
 		const { client } = okClient({
 			result: { caller_id: { value: "u1", display_value: "Abel Tuter" } },

@@ -756,6 +756,9 @@ const NUMERIC_TEXT = /^-?\d{1,15}(?:\.\d+)?$/;
  */
 const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;
 
+/** A time with no date, which the server echoes as `1970-01-01 HH:mm:ss`. */
+const BARE_TIME_TEXT = /^\d{2}:\d{2}(:\d{2})?$/;
+
 /**
  * Reduce a date/time to the platform's format so the shapes compare equal.
  * Textual only — deliberately not parsed to an instant, since interpreting
@@ -783,10 +786,10 @@ function sameValue(
 	userZone = false,
 ): boolean {
 	const sent = scalarOf(submitted);
-	// A user-zone date-time matches only the user-zone display value, never UTC.
+	// A user-zone date-time or time matches only the display value, never UTC.
 	if (
 		userZone &&
-		DATE_TIME_TEXT.exec(sent)?.[2] &&
+		(DATE_TIME_TEXT.exec(sent)?.[2] || BARE_TIME_TEXT.test(sent)) &&
 		typeof stored === "object" &&
 		stored !== null &&
 		"display_value" in stored
