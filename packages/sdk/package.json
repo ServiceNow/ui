@@ -41,8 +41,8 @@
 	},
 	"dependencies": {
 		"@types/json-schema": "catalog:",
-		"sn-http-request": "catalog:",
-		"string-strip-html": "catalog:"
+		"entities": "catalog:",
+		"sn-http-request": "catalog:"
 	},
 	"devDependencies": {
 		"@vitest/coverage-istanbul": "4.1.9",

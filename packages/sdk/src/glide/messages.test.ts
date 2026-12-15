@@ -202,4 +202,50 @@ describe("stripMessageHtml", () => {
 	it("costs an encoded tag — decoded, then stripped", () => {
 		expect(stripMessageHtml("use &lt;name&gt; here")).toBe("use here");
 	});
+
+	it("decodes named entities beyond the common few", () => {
+		expect(stripMessageHtml("caf&eacute; &copy; &hellip;")).toBe("café © …");
+	});
+
+	it("decodes once, so double-encoded text stays visible", () => {
+		expect(stripMessageHtml("&amp;lt;b&amp;gt;")).toBe("&lt;b&gt;");
+	});
+
+	it("joins inline tags to their neighbours", () => {
+		expect(stripMessageHtml("x<b>bold</b>y")).toBe("xboldy");
+		expect(
+			stripMessageHtml(
+				"Record <a href='a.do'>INC001</a> updated, see <a href=b>log</a>.",
+			),
+		).toBe("Record INC001 updated, see log.");
+	});
+
+	it("separates words at line breaks and block tags", () => {
+		expect(stripMessageHtml("a<br>b")).toBe("a b");
+		expect(stripMessageHtml("a<br />b")).toBe("a b");
+		expect(stripMessageHtml("<p>one</p><p>two</p>")).toBe("one two");
+		expect(stripMessageHtml("<ul><li>one</li><li>two</li></ul>")).toBe(
+			"one two",
+		);
+	});
+
+	it("adds no space before a line break or at either end", () => {
+		expect(stripMessageHtml("line1<br>\nline2")).toBe("line1\nline2");
+		expect(stripMessageHtml("<br>start")).toBe("start");
+		expect(stripMessageHtml("end<br>")).toBe("end");
+	});
+
+	it("drops scripts, styles and comments with their content", () => {
+		expect(stripMessageHtml("<script>alert(1)</script>after")).toBe("after");
+		expect(stripMessageHtml("<style>.a{}</style>after")).toBe("after");
+		expect(stripMessageHtml("a<!-- c -->b")).toBe("a b");
+	});
+
+	it("strips a tag left open at the end", () => {
+		expect(stripMessageHtml("a <b")).toBe("a");
+	});
+
+	it("keeps text that only looks like a tag", () => {
+		expect(stripMessageHtml("x<5 and 1<2>3")).toBe("x<5 and 1<2>3");
+	});
 });
