@@ -819,6 +819,13 @@ function GlideBackedForm(props: NowFormTableProps) {
 	if (!form) {
 		return <NotificationMessage>Loading…</NotificationMessage>;
 	}
+	if (!isCreate && (!form.meta.isValid || !form.meta.canRead)) {
+		return (
+			<NotificationMessage level="negative">
+				Record not found
+			</NotificationMessage>
+		);
+	}
 
 	return (
 		<SchemaDrivenForm
