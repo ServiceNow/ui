@@ -26,7 +26,7 @@ afterEach(() => {
 
 /** The `instance` option of the nth `loadGlideList` call. */
 function instanceArg(call: number): InstanceOptions | undefined {
-	return vi.mocked(loadGlideList).mock.calls[call]?.[1]?.instance;
+	return vi.mocked(loadGlideList).mock.calls[call]?.[0]?.instance;
 }
 
 describe("useInstanceOptions", () => {

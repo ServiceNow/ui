@@ -316,7 +316,7 @@ Where a reference field points and what column it displays.
 
 Query/filter params that scope a reference lookup.
 
-Also accepts 'query' \| 'ignoreRefQual' \| 'referenceKey' \| 'overrideReferenceTable' \| 'orderByDisplayColumn' of `ReferenceDataVariables`.
+Also accepts 'query' \| 'ignoreRefQual' \| 'referenceKey' \| 'overrideReferenceTable' \| 'orderByDisplayColumn' of `FetchReferenceDataOptions`.
 
 ### `FieldLike`
 

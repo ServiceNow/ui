@@ -166,7 +166,7 @@ Passed to a column's `render` and to `typeRenderers`.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `refetch` | `() => void` | Yes | - | Re-fetch the list, keeping its page, sort and filters — e.g. after a row's delete button removes the record. Table mode only; a no-op in data mode, where you update `records` yourself. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the list, keeping its page, sort and filters — e.g. after a row's delete button removes the record. Table mode only; a no-op in data mode, where you update `records` yourself. Resolves when the fetch settles; never rejects. |
 
 ### `NowListColumn`
 
@@ -471,7 +471,7 @@ For per-row actions, add a render-only column. Its `field` names no table field,
 so set `sortable`, `groupable` and `filterable` to `false`.
 
 `render` receives the
-list context as its second argument. In table mode `list.refetch()` reloads the
+list context as its second argument. In table mode `list.reload()` reloads the
 current page with its sort and filters. In data mode it does nothing: update
 `records` instead.
 
@@ -533,7 +533,7 @@ function RowActions({
 									// `remove` rejects on failure (shown via `error` below), so
 									// the list only reloads once the record is gone.
 									remove().then(
-										() => list.refetch(),
+										() => list.reload(),
 										() => {},
 									)
 								}
@@ -579,7 +579,7 @@ export default function Example() {
 | State | What renders |
 | --- | --- |
 | First load (table mode) | The root with a "Loading…" placeholder, hidden from assistive tech. The live region announces "Loading…". |
-| Refetch (page, sort, filter, `refetch()`) | The previous rows stay. The root gets `data-loading` and `aria-busy="true"`, and a progress bar shows. |
+| Refetch (page, sort, filter, `reload()`) | The previous rows stay. The root gets `data-loading` and `aria-busy="true"`, and a progress bar shows. |
 | Zero rows | Headers and filter row stay (except in one data-mode case, see Caveats). One spanning body row shows `emptyMessage` (default "No records."). |
 | Load failure (table mode) | The caption and a `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list.". The table, toolbar, filter row and pager don't render. |
 

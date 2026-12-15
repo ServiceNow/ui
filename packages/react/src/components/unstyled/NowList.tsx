@@ -126,9 +126,10 @@ export type NowListCellContext = {
 	/**
 	 * Re-fetch the list, keeping its page, sort and filters — e.g. after a
 	 * row's delete button removes the record. Table mode only; a no-op in data
-	 * mode, where you update `records` yourself.
+	 * mode, where you update `records` yourself. Resolves when the fetch
+	 * settles; never rejects.
 	 */
-	refetch: () => void;
+	reload: () => Promise<void>;
 };
 
 export type NowListColumn = {
@@ -490,7 +491,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const instance = useInstanceOptions();
 
 	// `null` means "no explicit sort" — let the platform apply the table's
-	// configured default order, which it reports back as `serverDefaultSort`.
+	// configured default order, which it reports back as `appliedSort`.
 	const [sort, setSort] = React.useState<NowListSort | null>(
 		defaultSort ?? null,
 	);
@@ -537,12 +538,12 @@ function GlideBackedList(props: NowListTableProps) {
 		records,
 		total,
 		columns: layoutColumns,
-		defaultSort: serverDefaultSort,
+		appliedSort,
 		groups,
 		groupCount,
 		loading,
 		error,
-		refetch,
+		reload,
 	} = useGlideList(table, {
 		query,
 		limit: pageSize,
@@ -606,7 +607,7 @@ function GlideBackedList(props: NowListTableProps) {
 
 	// When the consumer hasn't sorted explicitly, follow (and display) the
 	// table's default order the platform reported.
-	const activeSort = sort ?? serverDefaultSort ?? null;
+	const activeSort = sort ?? appliedSort ?? null;
 
 	// Headers come from the layout's column metadata (the `label` in the gql
 	// response). When the consumer supplied `columns`, keep their order and any
@@ -710,7 +711,7 @@ function GlideBackedList(props: NowListTableProps) {
 		await saveListColumns({ table, view, fields: persistedFields, instance });
 		setPersonalizedFields(fields);
 		setColumnsDialogOpen(false);
-		refetch();
+		void reload();
 	}
 
 	if (error) {
@@ -796,7 +797,7 @@ function GlideBackedList(props: NowListTableProps) {
 				onFilterChange={handleFilterChange}
 				filterDebounceMs={FILTER_DEBOUNCE_MS}
 				table={table}
-				onRefresh={refetch}
+				onRefresh={reload}
 				onEditColumns={() => setColumnsDialogOpen(true)}
 				{...rest}
 			/>
@@ -922,7 +923,7 @@ type ListViewProps = NowListCommonProps & {
 	 */
 	table?: string;
 	/** Re-fetch the list's data (table mode only). Adds a "Refresh" toolbar button. */
-	onRefresh?: () => void;
+	onRefresh?: () => Promise<void>;
 	/** Open the "Edit columns" dialog (table mode only). Adds an "Edit columns" toolbar button. */
 	onEditColumns?: () => void;
 };
@@ -1463,7 +1464,7 @@ function ListView({
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
 	const cellContext = React.useMemo<NowListCellContext>(
-		() => ({ refetch: onRefresh ?? (() => {}) }),
+		() => ({ reload: onRefresh ?? (async () => {}) }),
 		[onRefresh],
 	);
 	const canEditColumns = !!onEditColumns;

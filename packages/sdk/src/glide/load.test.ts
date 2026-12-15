@@ -95,7 +95,9 @@ function makeClient(gqlBody: unknown): SnHttpClient {
 describe("loadGlideForm — orchestration", () => {
 	it("returns a JSON Schema derived from the layout", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", "abc123", {
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
 			instance: { httpClient: client },
 		});
 		expect(result.schema.type).toBe("object");
@@ -107,7 +109,8 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("returns a UISchema with layout sections", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.ui).toBeDefined();
@@ -116,7 +119,9 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("coerces record values into typed data", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", "abc123", {
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
 			instance: { httpClient: client },
 		});
 		expect(result.data.short_description).toBe("Something broke");
@@ -125,7 +130,9 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("indexes non-empty display values", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", "abc123", {
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
 			instance: { httpClient: client },
 		});
 		expect(result.displayValues.short_description).toBe("Something broke");
@@ -133,7 +140,9 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("populates meta from the layout fields", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", "abc123", {
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
 			instance: { httpClient: client },
 		});
 		expect(result.meta).toEqual({
@@ -149,7 +158,8 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("returns formMessages from the layout", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.formMessages).toHaveLength(1);
@@ -158,7 +168,8 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("returns fieldMessages from the layout", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.fieldMessages).toEqual([]);
@@ -166,7 +177,8 @@ describe("loadGlideForm — orchestration", () => {
 
 	it("returns dataLookupFields from the sibling query", async () => {
 		const client = makeClient(FORM_GQL);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.dataLookupFields).toHaveLength(1);
@@ -186,7 +198,8 @@ describe("loadGlideForm — orchestration", () => {
 			},
 		};
 		const client = makeClient(bodyWithoutEncoded);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.meta.encodedRecord).toBe("");
@@ -206,7 +219,8 @@ describe("loadGlideForm — orchestration", () => {
 			},
 		};
 		const client = makeClient(body);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.formMessages).toEqual([]);
@@ -226,7 +240,8 @@ describe("loadGlideForm — orchestration", () => {
 			},
 		};
 		const client = makeClient(bodyNoMeta);
-		const result = await loadGlideForm("incident", undefined, {
+		const result = await loadGlideForm({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.meta.modCount).toBe(0);

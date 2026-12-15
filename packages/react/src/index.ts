@@ -154,10 +154,19 @@ export {
 	type UseGlideDeleteResult,
 	useGlideDelete,
 } from "./hooks/useGlideDelete";
-export { type UseGlideFormState, useGlideForm } from "./hooks/useGlideForm";
-export { type UseGlideListState, useGlideList } from "./hooks/useGlideList";
+export {
+	type UseGlideFormOptions,
+	type UseGlideFormState,
+	useGlideForm,
+} from "./hooks/useGlideForm";
+export {
+	type UseGlideListOptions,
+	type UseGlideListState,
+	useGlideList,
+} from "./hooks/useGlideList";
 export {
 	type SubmitStatus,
+	type UseGlideSubmitOptions,
 	type UseGlideSubmitResult,
 	useGlideSubmit,
 } from "./hooks/useGlideSubmit";

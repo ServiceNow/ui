@@ -21,7 +21,6 @@
 import {
 	deleteRecord,
 	type GlideWriteError,
-	readSessionMessages,
 	toGlideWriteError,
 	type ValidationFormMessage,
 } from "@servicenow/ui-sdk";
@@ -57,9 +56,9 @@ export function useGlideDelete(
 		setStatus("deleting");
 		setError(null);
 		try {
-			const body = await deleteRecord({ table, sysId, instance });
+			const { messages } = await deleteRecord({ table, sysId, instance });
 			setStatus("idle");
-			return readSessionMessages(body);
+			return messages;
 		} catch (e: unknown) {
 			setStatus("error");
 			setError(toGlideWriteError(e));

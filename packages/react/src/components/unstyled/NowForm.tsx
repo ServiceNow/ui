@@ -36,6 +36,8 @@ import {
 	hintOf,
 	isDisplayMode,
 	isJournalInternalType,
+	isNewRecord,
+	NEW_RECORD_SYS_ID,
 	type Option,
 	serializeFormFields,
 	toFieldContext,
@@ -608,12 +610,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 		children,
 	} = props;
 
-	// A missing/`"-1"`/empty sys_id means "new record". The form-layout query
-	// needs the explicit `"-1"` sentinel to return the create layout + defaults
-	// (an empty string yields no fields), so normalize to it for every Glide
-	// call. Save then inserts (see useGlideSubmit) instead of updating.
-	const isCreate = !sysId || sysId === "-1";
-	const loadSysId = isCreate ? "-1" : sysId;
+	// A missing/`"-1"`/empty sys_id means "new record" (see `isNewRecord`). The
+	// SDK sends every one of them as `"-1"`, which loads the create layout and
+	// its defaults; `loadSysId` is that same value for the form's own context.
+	// Save then inserts (see useGlideSubmit) instead of updating.
+	const isCreate = isNewRecord(sysId);
+	const loadSysId = isCreate ? NEW_RECORD_SYS_ID : (sysId as string);
 
 	// For the UI-action calls below; the hooks read the instance themselves.
 	const instance = useInstanceOptions();

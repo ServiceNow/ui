@@ -228,7 +228,7 @@ type NowListColumn = {
     field: string                                  // key into record.fields
     label?: React.ReactNode                        // defaults to the field name
     raw?: boolean                                  // show value instead of displayValue
-    render?: (record: ListRecord, list: { refetch(): void }) => React.ReactNode  // fully custom cell; list.refetch() reloads in place
+    render?: (record: ListRecord, list: { reload(): void }) => React.ReactNode  // fully custom cell; list.reload() reloads in place
     width?: number | string
     align?: 'start' | 'center' | 'end'             // defaults to 'start'
     sortable?: boolean                             // table mode; default sortable
@@ -280,7 +280,7 @@ For a single field's resolved widget choice + UI hints:
 
 For which instance a request goes to:
 
-1. Explicit options passed to a core function (nested in parameters: `loadGlideForm(table, sysId, { instance })`)
+1. Explicit options passed to a core function (nested in parameters: `loadGlideForm({ table, sysId, instance })`)
 2. The nearest `<NowInstanceProvider instance={...}>` — how React components pick
 3. Built-ins — same origin, `window.g_ck`
 
@@ -376,7 +376,7 @@ two hooks are exported from the React package:
 ```tsx
 import { useGlideForm, useGlideSubmit } from '@servicenow/ui-react'
 
-const { form, error, reload } = useGlideForm('incident', sysId)
+const { form, loading, error, reload } = useGlideForm('incident', sysId)
 // form.schema, form.ui, form.data, form.displayValues, form.meta, ...
 const { submit, status, error: submitError } = useGlideSubmit('incident', sysId)
 // submit(data)  resolves with { status, fieldErrors, fieldWriteErrors, serverValues };
@@ -444,9 +444,12 @@ Three deliberate non-defaults, worth not "fixing":
 `httpClient` is the layer below — it replaces the transport, for a consumer
 that needs its own (a Node cookie jar, an interceptor stack, a test double).
 Base path and auth still apply, so a custom client receives already-resolved
-URLs and the resolved headers. Pass `{ instance: { httpClient } }` to API
-calls — see [`examples/ink/user-profile-cli`](./examples/ink/user-profile-cli/) for a
-minimal fetch-based client.
+URLs and the resolved headers. Its `request` must resolve `{ data: <parsed body> }`
+(an `SnHttpResponse`), as axios and `sn-http-request` do, never the bare body: a
+client that resolves the body makes the call reject with an error that says so.
+Pass `{ instance: { httpClient } }` to API calls — see
+[`examples/ink/user-profile-cli`](./examples/ink/user-profile-cli/) for a minimal
+fetch-based client.
 
 ### Two instances on one page
 

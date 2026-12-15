@@ -1,7 +1,7 @@
 /**
  * High-level loader for Glide form data.
  *
- *     const result = await loadGlideForm('sys_user', sysId)
+ *     const result = await loadGlideForm({ table: 'sys_user', sysId })
  *     // result.schema   — JSONSchema7
  *     // result.ui       — UISchema with .layout.sections populated
  *     // result.data     — typed record values
@@ -19,12 +19,11 @@
 import type { JSONSchema7 } from "json-schema";
 import type { ValidationFormMessage } from "../validation/engine";
 import {
+	type FetchFormDataOptions,
 	type FormActionsResult,
-	type FormQueryVariables,
 	fetchFormData,
 } from "./api";
 import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
-import type { RequestOptions } from "./config";
 import {
 	STRIP_MARKUP_DEFAULT,
 	stripMessageHtml,
@@ -73,26 +72,25 @@ export type LoadGlideFormMeta = {
 	encodedRecord: string;
 };
 
-/** @category Form API */
-export type LoadGlideFormOptions = Omit<FormQueryVariables, "table" | "sysId"> &
-	RequestOptions;
+/**
+ * What to load: `table`, the record's `sysId`, and the form `view`, `query`
+ * and parent context.
+ *
+ * @category Form API
+ */
+export type LoadGlideFormOptions = FetchFormDataOptions;
 
 /**
- * Fetch the schema + layout + record values for a Glide table (and
- * optionally a record). Omit `sysId` to request the empty form layout
+ * Fetch the schema + layout + record values for a Glide table and record.
+ * Omit `sysId` (or pass `""` or `"-1"`) to load the table's create form, with
+ * its default values — see {@link isNewRecord}.
  *
  * @category Form API
  */
 export async function loadGlideForm(
-	table: string,
-	sysId?: string,
-	options: LoadGlideFormOptions = {},
+	options: LoadGlideFormOptions,
 ): Promise<LoadGlideFormResult> {
-	const { layout, dataLookupFields, actions } = await fetchFormData({
-		table,
-		sysId,
-		...options,
-	});
+	const { layout, dataLookupFields, actions } = await fetchFormData(options);
 
 	return {
 		schema: formLayoutToJsonSchema(layout),
