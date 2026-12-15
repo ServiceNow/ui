@@ -28,6 +28,11 @@ export interface ButtonCommonProps
 	 * @default "md"
 	 */
 	size?: ButtonSize;
+	/**
+	 * Show a spinner over the content and ignore clicks while async work runs.
+	 * @default false
+	 */
+	loading?: boolean;
 }
 
 /** A button with a text label, and optionally an icon on either side. */
@@ -73,6 +78,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 			className,
 			children,
 			type = "button",
+			loading = false,
+			onClick,
 			...rest
 		},
 		ref,
@@ -86,15 +93,28 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 					`ds-button--${variant}`,
 					`ds-button--${size}`,
 					iconOnly && "ds-button--icon",
+					loading && "ds-button--loading",
 					className,
 				)}
 				{...rest}
+				aria-busy={loading || undefined}
+				aria-disabled={loading || undefined}
+				onClick={(event) => {
+					if (loading) {
+						event.preventDefault();
+						return;
+					}
+					onClick?.(event);
+				}}
 			>
 				{startIcon ? (
 					<span className="ds-button__icon">{startIcon}</span>
 				) : null}
 				{children}
 				{endIcon ? <span className="ds-button__icon">{endIcon}</span> : null}
+				{loading ? (
+					<span className="ds-button__spinner" aria-hidden="true" />
+				) : null}
 			</button>
 		);
 	},

@@ -178,6 +178,62 @@ describe("Button", () => {
 		});
 	});
 
+	describe("loading", () => {
+		it("is not busy by default", () => {
+			render(<Button>Save</Button>);
+			const button = screen.getByRole("button");
+			expect(button).not.toHaveAttribute("aria-busy");
+			expect(button).not.toHaveAttribute("aria-disabled");
+		});
+
+		it("exposes a busy, non-disabled button with a hidden spinner", () => {
+			render(<Button loading>Save</Button>);
+			const button = screen.getByRole("button", { name: "Save" });
+			expect(button).toHaveAttribute("aria-busy", "true");
+			expect(button).toHaveAttribute("aria-disabled", "true");
+			expect(button).not.toBeDisabled();
+			expect(button.querySelector(".ds-button__spinner")).toHaveAttribute(
+				"aria-hidden",
+				"true",
+			);
+		});
+
+		it("ignores clicks and does not submit a form", async () => {
+			const onClick = vi.fn();
+			const onSubmit = vi.fn((event: React.FormEvent) =>
+				event.preventDefault(),
+			);
+			render(
+				<form onSubmit={onSubmit}>
+					<Button type="submit" loading onClick={onClick}>
+						Save
+					</Button>
+				</form>,
+			);
+			await userEvent.click(screen.getByRole("button"));
+			expect(onClick).not.toHaveBeenCalled();
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
+
+		it("accepts clicks again once loading clears", async () => {
+			const onClick = vi.fn();
+			const { rerender } = render(
+				<Button loading onClick={onClick}>
+					Save
+				</Button>,
+			);
+			rerender(<Button onClick={onClick}>Save</Button>);
+			await userEvent.click(screen.getByRole("button"));
+			expect(onClick).toHaveBeenCalledOnce();
+		});
+
+		it("stays focusable", async () => {
+			render(<Button loading>Save</Button>);
+			await userEvent.tab();
+			expect(screen.getByRole("button")).toHaveFocus();
+		});
+	});
+
 	describe("ref", () => {
 		it("forwards ref to the button element", () => {
 			const ref = React.createRef<HTMLButtonElement>();

@@ -1,6 +1,7 @@
 import { ChevronRightIcon, PlusIcon } from "@radix-ui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
@@ -157,3 +158,35 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const Loading: Story = {
+	tags: ["!dev", "interaction"],
+	render: (args) => {
+		const [loading, setLoading] = useState(false);
+		return (
+			<div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+				<Button {...args} loading={loading}>
+					Save changes
+				</Button>
+				<Button
+					variant="secondary"
+					onClick={() => setLoading((value) => !value)}
+				>
+					Toggle loading
+				</Button>
+			</div>
+		);
+	},
+	play: async ({ canvasElement, args }) => {
+		const canvas = within(canvasElement);
+		const save = canvas.getByRole("button", { name: "Save changes" });
+		const idleWidth = save.getBoundingClientRect().width;
+		await userEvent.click(
+			canvas.getByRole("button", { name: "Toggle loading" }),
+		);
+		await expect(save).toHaveAttribute("aria-busy", "true");
+		await expect(save.getBoundingClientRect().width).toBe(idleWidth);
+		await userEvent.click(save);
+		await expect(args.onClick).not.toHaveBeenCalled();
+	},
+};

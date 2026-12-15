@@ -107,6 +107,7 @@ Also accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from
 | --- | --- | --- | --- | --- |
 | `variant` | `ButtonVariant` | No | `"primary"` | Visual emphasis. |
 | `size` | `ButtonSize` | No | `"md"` | Height/padding scale. |
+| `loading` | `boolean` | No | `false` | Show a spinner over the content and ignore clicks while async work runs. |
 
 ### `ButtonLabelProps`
 
@@ -184,9 +185,19 @@ With `iconOnly`, the button is square: its width follows the height of the chose
 </Button>
 ```
 
+## Loading
+
+Set `loading` while async work runs. The button shows a spinner over its label and keeps its width. It ignores clicks, and a `type="submit"` button does not submit its form.
+
+```tsx
+<Button loading={saving} onClick={save}>
+	Save
+</Button>
+```
+
 ## Accessibility
 
 - An icon-only button needs `aria-label`. Without one the button's accessible name is empty.
 - `disabled` removes the button from the tab order, so a keyboard user can't reach it to learn why it is off. If the reason matters, keep the button enabled and explain on click.
 - A `disabled` button is not focusable, so a [Tooltip](./Tooltip.md) on the button itself can't open on focus. Put the tooltip on a wrapping element.
-- While async work runs, `Button` has no pending state. Guard the click handler against repeat clicks and show progress in the label (`"Saving…"`).
+- `loading` sets `aria-busy` and `aria-disabled`, not `disabled`, so the button keeps focus. Most screen readers don't announce `aria-busy` on a button. Report the result somewhere that is announced, such as a [NotificationMessage](./NotificationMessage.md).
