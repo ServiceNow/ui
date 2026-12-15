@@ -117,7 +117,14 @@ const DEFAULTS: InstanceConfig = { baseUrl: "" };
 export function resolveInstanceConfig(
 	options?: InstanceOptions,
 ): Readonly<InstanceConfig> {
-	return { ...DEFAULTS, ...options };
+	// An explicit `undefined` means "not set", not "override the default".
+	// The instance providers pass every key through, so without this a
+	// provider given no `baseUrl` would replace the default `""` with
+	// `undefined` and every request would throw.
+	const set = Object.fromEntries(
+		Object.entries(options ?? {}).filter(([, value]) => value !== undefined),
+	) as InstanceOptions;
+	return { ...DEFAULTS, ...set };
 }
 
 /** `<scheme>://` or a protocol-relative `//host` — the transport's own rule. */
