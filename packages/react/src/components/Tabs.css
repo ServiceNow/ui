@@ -21,6 +21,11 @@
 	scrollbar-width: thin;
 }
 
+.ds-tabs-list[data-orientation="horizontal"] .ds-tabs-trigger {
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
 .ds-tabs[data-orientation="vertical"] .ds-tabs-list {
 	flex-direction: column;
 	border-bottom: 0;
@@ -33,10 +38,8 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--ds-space-2);
-	flex-shrink: 0;
 	height: 40px;
 	padding: 0 var(--ds-space-3);
-	white-space: nowrap;
 	color: var(--ds-text-tertiary);
 	font-size: var(--ds-font-size-md);
 	font-weight: var(--ds-font-weight-regular);

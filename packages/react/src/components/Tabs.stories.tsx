@@ -201,3 +201,30 @@ export const ManyTabsScroll: Story = {
 		);
 	},
 };
+
+export const VerticalTabsWrap: Story = {
+	name: "Vertical tabs wrap long labels (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<div data-testid="box" style={{ width: 240 }}>
+			<Tabs defaultValue="a" orientation="vertical">
+				<TabsList>
+					<TabsTrigger value="a">Related incidents and problems</TabsTrigger>
+					<TabsTrigger value="b">Notes</TabsTrigger>
+				</TabsList>
+				<TabsContent value="a">Panel content</TabsContent>
+			</Tabs>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const box = canvasElement.querySelector('[data-testid="box"]');
+		const panel = canvasElement.querySelector(".ds-tabs-content");
+		await expect(box).not.toBeNull();
+		await expect(panel).not.toBeNull();
+		await expect(
+			(panel as HTMLElement).getBoundingClientRect().right,
+		).toBeLessThanOrEqual(
+			(box as HTMLElement).getBoundingClientRect().right + 1,
+		);
+	},
+};
