@@ -2,8 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { renderInlineMarkdown } from "./inline-markdown";
 
-const html = (s: string) =>
-	renderToStaticMarkup(<>{renderInlineMarkdown(s)}</>);
+const html = (s: string) => renderToStaticMarkup(renderInlineMarkdown(s));
 
 describe("renderInlineMarkdown", () => {
 	it("leaves plain text alone", () => {

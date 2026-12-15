@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RadioGroup, RadioGroupItem } from "./RadioGroup";
 
 describe("RadioGroup", () => {
@@ -34,6 +35,38 @@ describe("RadioGroup", () => {
 				"ds-radio-group",
 				"extra",
 			);
+		});
+	});
+
+	describe("keyboard", () => {
+		it("checks the item an arrow key moves to, even on a quick press", async () => {
+			const onValueChange = vi.fn();
+			const onKeyDown = vi.fn();
+			const user = userEvent.setup();
+			render(
+				<RadioGroup
+					defaultValue="500"
+					onValueChange={onValueChange}
+					onKeyDown={onKeyDown}
+				>
+					<RadioGroupItem value="250" label="250 GB" />
+					<RadioGroupItem value="500" label="500 GB" />
+				</RadioGroup>,
+			);
+			const first = screen.getByRole("radio", { name: "250 GB" });
+			const second = screen.getByRole("radio", { name: "500 GB" });
+			second.focus();
+
+			await user.keyboard("{ArrowUp}");
+
+			await waitFor(() =>
+				expect(first).toHaveAttribute("aria-checked", "true"),
+			);
+			expect(first).toHaveFocus();
+			expect(second).toHaveAttribute("aria-checked", "false");
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("250");
+			expect(onKeyDown).toHaveBeenCalledTimes(1);
 		});
 	});
 
