@@ -93,8 +93,12 @@ export function useGlideList(
 	// it stays one stable function: a call from a stale closure (e.g. a delete
 	// that settles after the user paged) fetches the current page, not the old one.
 	const inputs = useRef({ table, optionsKey, instance });
+	// After unmount, `inputs` still holds the old instance, while the provider's
+	// auth hooks read the current one. A retained `reload` must not fetch then.
+	const mounted = useRef(false);
 
 	const reload = useCallback(async () => {
+		if (!mounted.current) return;
 		const { table, optionsKey, instance } = inputs.current;
 		const id = ++requestId.current;
 		// Keep the current rows visible while the next page/sort loads.
@@ -124,8 +128,10 @@ export function useGlideList(
 
 	useEffect(() => {
 		inputs.current = { table, optionsKey, instance };
+		mounted.current = true;
 		void reload();
 		return () => {
+			mounted.current = false;
 			requestId.current++;
 		};
 	}, [table, optionsKey, instance, reload]);

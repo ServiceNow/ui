@@ -36,6 +36,16 @@ afterEach(() => {
 });
 
 describe("useGlideList", () => {
+	it("doesn't fetch when a retained reload is called after unmount", async () => {
+		const { result, unmount } = renderHook(() => useGlideList("incident"));
+		await waitFor(() => expect(result.current.records).not.toBeNull());
+		const { reload } = result.current;
+		unmount();
+		vi.mocked(loadGlideList).mockClear();
+		await act(() => reload());
+		expect(loadGlideList).not.toHaveBeenCalled();
+	});
+
 	describe("initial state", () => {
 		it("starts with records = null and loading = true", () => {
 			vi.mocked(loadGlideList).mockReturnValue(new Promise(() => {}));
