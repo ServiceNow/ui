@@ -103,6 +103,7 @@ import "../src/components/RadioGroup.css";
 import "../src/components/ScrollArea.css";
 import "../src/components/Select.css";
 import "../src/components/Separator.css";
+import "../src/components/Skeleton.css";
 import "../src/components/Slider.css";
 import "../src/components/Switch.css";
 import "../src/components/Tabs.css";
@@ -140,7 +141,8 @@ const preview: Preview = {
 	// Wraps NowForm/NowList stories in the "Connect to a live instance" banner
 	// (see src/stories/connect.tsx) — collapsed and inert unless a story reads
 	// `useConnected()` and opts into fetching for real. Every other story's
-	// title doesn't match, so it renders unwrapped.
+	// title doesn't match, so it renders unwrapped. A story can opt out with
+	// `parameters: { connect: false }`.
 	decorators: [
 		(Story, context) => {
 			applyThemeGlobals(context.globals);
@@ -148,6 +150,7 @@ const preview: Preview = {
 		},
 		(Story, context) => {
 			const name = componentNameFromTitle(context.title);
+			if (context.parameters.connect === false) return <Story />;
 			return name === "NowForm" || name === "NowList" ? (
 				<Connect>
 					<Story />

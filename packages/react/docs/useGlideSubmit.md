@@ -7,8 +7,8 @@ update, and the result reports values the server didn't keep.
 ```ts
 function useGlideSubmit(
 	table: string,
-	sysId: string,
-	options: SaveRecordOptions = {},
+	sysId?: string,
+	options: UseGlideSubmitOptions = {},
 ): UseGlideSubmitResult;
 ```
 
@@ -93,16 +93,22 @@ Result of a save.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - | Insert (`sysId` is `""` or `"-1"`) or update the record. Rejects after setting `error`. |
+| `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - | Insert (`sysId` omitted, `""` or `"-1"`) or update the record. Rejects after setting `error`. |
 | `status` | `SubmitStatus` | Yes | - |  |
 | `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
+
+### `UseGlideSubmitOptions`
+
+The save options `useGlideSubmit` passes through: all but the record and its values.
+
+Also accepts 'ignoreFields' \| 'baseline' \| 'inputDisplayValue' of `SaveRecordOptions`.
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Insert vs. update
 
 | `sysId` | Request | `SubmitResult.sysId` |
 | --- | --- | --- |
-| `""` or `"-1"` | `POST /api/now/ui/glideRecord/{table}` | The new record's sys_id, when the server returns one |
+| Omitted, `""` or `"-1"` | `POST /api/now/ui/glideRecord/{table}` | The new record's sys_id, when the server returns one |
 | Any other value | `PUT /api/now/ui/glideRecord/{table}/{sysId}` | Absent |
 
 The request body is `data` as passed, serialized as JSON. Both requests send the header
@@ -136,6 +142,7 @@ numerically (`"1.50"` equals `1.5`), and date/time strings compare after normali
 | --- | --- | --- |
 | `ignoreFields` | `string[]` | Fields left out of the comparison. Journal fields (`work_notes`, `comments`) need this: the write succeeds but the column reads back empty. Build the list with `isJournalInternalType(prop["x-snc-internal-type"])` from `@servicenow/ui-sdk`. |
 | `baseline` | `Record<string, unknown>` | The record as loaded. Without it, a value the server derives (such as `priority` from `impact` and `urgency`) reports as discarded input. |
+| `inputDisplayValue` | `boolean` | Set it when the data came from the form loader: its date-times are in the user's time zone, and without this the server reads them as UTC, so every save shifts each date-time by the user's offset. Leave it off for values read from the Table API (UTC). `NowForm` sets it. Defaults to `false`. |
 
 `submit` reads `options` at call time, so a fresh object on every render keeps `submit`
 stable and uses the latest values. `submit` changes identity only when `table`, `sysId` or the

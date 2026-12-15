@@ -162,4 +162,4 @@ whose body reports `status: "failure"` or `"error"` rejects like an HTTP error.
 - `useGlideDelete` deletes on the first call and has no confirmation of its own. Put an
   [AlertDialog](./AlertDialog.md) in front of the control, as the example does.
 - Nothing else refreshes after a delete. A form or list still showing the record stays stale,
-  so navigate away or call the list's `refetch` (see [useGlideList](./useGlideList.md)).
+  so navigate away or call the list's `reload` (see [useGlideList](./useGlideList.md)).

@@ -1,0 +1,22 @@
+import { placeholderOf } from "@servicenow/ui-sdk";
+import TextInput from "ink-text-input";
+import { FieldWrapper } from "../components/FieldWrapper";
+import type { InkWidget } from "../widget-types";
+import { editable, valueString } from "./shared";
+
+export const timeWidget: InkWidget = {
+	focusable: editable,
+	render(ctx, { focused, active }) {
+		return (
+			<FieldWrapper ctx={ctx} focused={focused} active={active}>
+				<TextInput
+					value={valueString(ctx)}
+					onChange={(v) => ctx.setValue(v)}
+					focus={active && editable(ctx)}
+					showCursor={active}
+					placeholder={placeholderOf(ctx) || "HH:mm:ss"}
+				/>
+			</FieldWrapper>
+		);
+	},
+};

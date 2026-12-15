@@ -7,7 +7,7 @@ instance's `GlideListLayout` backend.
 ```ts
 function useGlideList(
 	table: string,
-	options?: LoadGlideListOptions,
+	options?: UseGlideListOptions,
 ): UseGlideListState;
 ```
 
@@ -95,6 +95,12 @@ export default function Example() {
 | `field` | `string` | Yes | - |  |
 | `dir` | `'asc' \| 'desc'` | Yes | - |  |
 
+### `UseGlideListOptions`
+
+The loader options `useGlideList` passes through: all but `table`.
+
+Also accepts every field of `LoadGlideListOptions` except 'table'.
+
 ### `UseGlideListState`
 
 | Field | Type | Required | Default | Description |
@@ -103,12 +109,12 @@ export default function Example() {
 | `total` | `number \| undefined` | Yes | - | Total matching rows, or `undefined` when the platform returns no count. |
 | `columns` | `ListColumn[]` | Yes | - | Column metadata from the resolved list layout. |
 | `tableLabel` | `string` | Yes | - | The table's label (e.g. "Incident"). |
-| `defaultSort` | `ListSort \| undefined` | Yes | - | The sort the platform applied (its default when none was requested). |
+| `appliedSort` | `ListSort \| undefined` | Yes | - | The sort the platform applied (its default when none was requested). |
 | `groups` | `ListGroup[]` | No | - | Server-computed group buckets, when the `groupBy` option was set. |
 | `groupCount` | `number` | No | - | Total number of groups across all pages (when grouped). |
 | `loading` | `boolean` | Yes | - | True from the first render until a response settles, and during every refetch. |
 | `error` | `string \| null` | Yes | - | The last fetch failure, as a message string. Cleared when a fetch starts. |
-| `refetch` | `() => void` | Yes | - | Re-runs the last fetch with the same table and options. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-run the last fetch with the same table and options. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Options
@@ -144,7 +150,7 @@ const { records } = useGlideList("incident", {
 ## Refetch triggers
 
 The fetch re-runs when `table`, the provider's instance, or `JSON.stringify(options)` changes,
-and when you call `refetch()`. An inline options object with the same values doesn't refetch.
+and when you call `reload()`. An inline options object with the same values doesn't refetch.
 Two consequences follow from the JSON comparison:
 
 - Reordering the keys of an equal object refetches once.
@@ -162,7 +168,7 @@ A provider reaches the hook only when both come from one barrel, because the `/h
 | First render | `null` | `true` | `null` |
 | Fetch resolves | the page | `false` | `null` |
 | Fetch rejects | kept (`null` if no page loaded yet) | `false` | message |
-| Inputs change or `refetch()` | kept | `true` | cleared to `null` |
+| Inputs change or `reload()` | kept | `true` | cleared to `null` |
 
 `records` is `null` only until the first response, so use it as the first-load test. On later
 fetches the previous rows stay on screen, and `total`, `columns` and `tableLabel` also keep
@@ -179,9 +185,12 @@ returns no count.
 
 ## Concurrency and unmount
 
-Each fetch discards its result if its inputs change, `refetch()` runs, or the component unmounts
+Each fetch discards its result if its inputs change, `reload()` runs, or the component unmounts
 before it settles. Only the newest request updates state, so fast paging never shows an older
 page, and the React StrictMode remount leaves no stale state.
+
+`reload()` resolves once its fetch settles, to `void`. It never rejects: a failure sets
+`error`.
 
 ## Requests
 

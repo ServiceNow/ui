@@ -6,8 +6,8 @@ It calls `loadGlideForm` from `@servicenow/ui-sdk`, which sends a GraphQL reques
 ```ts
 function useGlideForm(
 	table: string,
-	sysId: string | null,
-	options?: LoadGlideFormOptions,
+	sysId?: string,
+	options?: UseGlideFormOptions,
 ): UseGlideFormState;
 ```
 
@@ -79,12 +79,19 @@ export default function Example({ sysId }: { sysId: string }) {
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/useGlideForm.types.generated.md) -->
 <!-- The below content is automatically added from ./generated/useGlideForm.types.generated.md -->
+### `UseGlideFormOptions`
+
+The loader options `useGlideForm` passes through: all but `table` and `sysId`.
+
+Also accepts every field of `LoadGlideFormOptions` except 'table' \| 'sysId'.
+
 ### `UseGlideFormState`
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `form` | `LoadGlideFormResult \| null` | Yes | - | The loaded record. `null` until the first load succeeds, and again while a new `table`, `sysId` or option loads. |
-| `error` | `string \| null` | Yes | - | The last load or reload failure's message. |
+| `loading` | `boolean` | Yes | - | True from the first render until a load settles, and during every refetch. |
+| `error` | `string \| null` | Yes | - | The last load or reload failure's message. Cleared when a load starts. |
 | `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record and replace `form` in place. The current `form` stays visible meanwhile. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -104,19 +111,17 @@ export default function Example({ sysId }: { sysId: string }) {
 
 ## Loading and errors
 
-`useGlideForm` has no `loading` flag. Derive the state from `form` and `error`:
+| Moment | `form` | `loading` | `error` |
+| --- | --- | --- | --- |
+| First render | `null` | `true` | `null` |
+| Load resolves | the result | `false` | `null` |
+| Load rejects | `null` | `false` | message |
+| `table`, `sysId`, an option value or the instance changes | reset to `null` | `true` | reset to `null` |
+| `reload()` starts | previous result, kept | `true` | reset to `null` |
+| `reload()` resolves | the new result | `false` | `null` |
+| `reload()` rejects | previous result, kept | `false` | message |
 
-| Moment | `form` | `error` |
-| --- | --- | --- |
-| First render | `null` | `null` |
-| Load resolves | the result | `null` |
-| Load rejects | `null` | message |
-| `table`, `sysId`, an option value or the instance changes | reset to `null` | reset to `null` |
-| `reload()` resolves | the new result | `null` |
-| `reload()` rejects | previous result, kept | message |
-
-`!form && !error` is the loading test. After a failed `reload()`, `form` and `error` are both
-set. The basic example returns early on `error`, so it hides the record in that case. If you
+After a failed `reload()`, `form` and `error` are both set. The basic example returns early on `error`, so it hides the record in that case. If you
 want to keep the record on screen, render `error` next to the form instead.
 
 `error` is the thrown `Error`'s `message`, or `String(value)` for a non-`Error`. A GraphQL
@@ -148,11 +153,9 @@ A provider reaches the hook only when both come from one barrel, because the `/h
 
 ## New records
 
-For a new record, pass `"-1"`. NowForm does the same. It normalizes a missing or empty `sysId`
-to `"-1"` before it loads.
-
-`null` behaves differently. It sends `""` to the layout query and `"-1"` to the UI Actions
-query. Prefer `"-1"` so your form sends what NowForm sends.
+For a new record, omit `sysId`, or pass `""` or `"-1"`. All three load the table's create form
+with its default values, the same as NowForm. `isNewRecord(sysId)` from `@servicenow/ui-sdk`
+tells you which case you have.
 
 ## Reloading
 
@@ -170,12 +173,10 @@ await reload();
 
 ## Concurrency and unmount
 
-- A load started by `table`, `sysId` or option changes discards its result if those inputs
-  change again or the component unmounts first. A slow response for an earlier `sysId` never
-  replaces a newer one, and the React StrictMode remount leaves no stale state.
-- `reload()` has no such guard. If `sysId` changes while a reload is in flight, the late
-  response can replace `form` with the previous record. Don't call `reload()` across a `sysId`
-  change.
+- Only the latest load or `reload()` applies its result. One that `table`, `sysId`, an option
+  change, a later `reload()` or an unmount overtakes is discarded, so a slow response for an
+  earlier `sysId` never replaces a newer one, and the React StrictMode remount leaves no stale
+  state.
 
 ## Requests
 

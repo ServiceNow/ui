@@ -60,7 +60,10 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 				return { data: LIST_GQL };
 			},
 		};
-		await loadGlideList("incident", { instance: { httpClient: client } });
+		await loadGlideList({
+			table: "incident",
+			instance: { httpClient: client },
+		});
 		expect(capturedTable).toBe("incident");
 	});
 
@@ -72,7 +75,8 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 				return { data: LIST_GQL };
 			},
 		};
-		await loadGlideList("incident", {
+		await loadGlideList({
+			table: "incident",
 			fields: ["number", "short_description"],
 			query: "active=true",
 			limit: 10,
@@ -85,7 +89,8 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 
 	it("returns the RecordListResult unchanged", async () => {
 		const client: SnHttpClient = { request: async () => ({ data: LIST_GQL }) };
-		const result = await loadGlideList("incident", {
+		const result = await loadGlideList({
+			table: "incident",
 			instance: { httpClient: client },
 		});
 		expect(result.records).toHaveLength(1);
@@ -93,6 +98,6 @@ describe("loadGlideList — thin wrapper over fetchRecordList", () => {
 		expect(result.total).toBe(42);
 		expect(result.tableLabel).toBe("Incidents");
 		expect(result.columns[0].name).toBe("number");
-		expect(result.defaultSort).toEqual({ field: "number", dir: "asc" });
+		expect(result.appliedSort).toEqual({ field: "number", dir: "asc" });
 	});
 });

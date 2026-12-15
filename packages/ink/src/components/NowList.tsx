@@ -122,7 +122,7 @@ function GlideBackedList(props: TableModeProps) {
 		records,
 		total,
 		columns: layoutColumns,
-		defaultSort,
+		appliedSort,
 		loading,
 		error,
 	} = useGlideList(table, {
@@ -159,14 +159,14 @@ function GlideBackedList(props: TableModeProps) {
 			: undefined;
 
 	// The sort actually in effect: the user's choice, else the platform default.
-	const effectiveSort = sort ?? defaultSort;
+	const effectiveSort = sort ?? appliedSort;
 
 	// Set/toggle the sort column. Picking the active column flips direction;
 	// a new column starts ascending. Sorting resets to the first page.
 	const toggleSort = useCallback(
 		(field: string) => {
 			setSort((prev) => {
-				const current = prev ?? defaultSort;
+				const current = prev ?? appliedSort;
 				if (current?.field === field) {
 					return { field, dir: current.dir === "asc" ? "desc" : "asc" };
 				}
@@ -174,7 +174,7 @@ function GlideBackedList(props: TableModeProps) {
 			});
 			setOffset(0);
 		},
-		[defaultSort],
+		[appliedSort],
 	);
 
 	const changePageSize = useCallback((n: number) => {

@@ -114,6 +114,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "./Select";
+import { Skeleton } from "./Skeleton";
 import {
 	Tooltip,
 	TooltipContent,
@@ -126,9 +127,10 @@ export type NowListCellContext = {
 	/**
 	 * Re-fetch the list, keeping its page, sort and filters — e.g. after a
 	 * row's delete button removes the record. Table mode only; a no-op in data
-	 * mode, where you update `records` yourself.
+	 * mode, where you update `records` yourself. Resolves when the fetch
+	 * settles; never rejects.
 	 */
-	refetch: () => void;
+	reload: () => Promise<void>;
 };
 
 export type NowListColumn = {
@@ -490,7 +492,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const instance = useInstanceOptions();
 
 	// `null` means "no explicit sort" — let the platform apply the table's
-	// configured default order, which it reports back as `serverDefaultSort`.
+	// configured default order, which it reports back as `appliedSort`.
 	const [sort, setSort] = React.useState<NowListSort | null>(
 		defaultSort ?? null,
 	);
@@ -537,12 +539,12 @@ function GlideBackedList(props: NowListTableProps) {
 		records,
 		total,
 		columns: layoutColumns,
-		defaultSort: serverDefaultSort,
+		appliedSort,
 		groups,
 		groupCount,
 		loading,
 		error,
-		refetch,
+		reload,
 	} = useGlideList(table, {
 		query,
 		limit: pageSize,
@@ -606,7 +608,7 @@ function GlideBackedList(props: NowListTableProps) {
 
 	// When the consumer hasn't sorted explicitly, follow (and display) the
 	// table's default order the platform reported.
-	const activeSort = sort ?? serverDefaultSort ?? null;
+	const activeSort = sort ?? appliedSort ?? null;
 
 	// Headers come from the layout's column metadata (the `label` in the gql
 	// response). When the consumer supplied `columns`, keep their order and any
@@ -710,7 +712,7 @@ function GlideBackedList(props: NowListTableProps) {
 		await saveListColumns({ table, view, fields: persistedFields, instance });
 		setPersonalizedFields(fields);
 		setColumnsDialogOpen(false);
-		refetch();
+		void reload();
 	}
 
 	if (error) {
@@ -742,11 +744,16 @@ function GlideBackedList(props: NowListTableProps) {
 		return (
 			<>
 				<ListSrStatus text="Loading…" />
-				<div className={cx("ds-list", props.className)}>
-					{/* Decorative: the live region above is what announces the load. */}
-					<div className="ds-list__status" aria-hidden="true">
-						Loading…
-					</div>
+				<div className={cx("ds-list", props.className)} aria-busy="true">
+					{props.caption ? (
+						<div className="ds-list__caption">
+							<span className="ds-list__caption-text">{props.caption}</span>
+						</div>
+					) : null}
+					<ListSkeleton
+						columns={effectiveColumns?.length || 4}
+						rows={Math.min(pageSize, 10)}
+					/>
 				</div>
 			</>
 		);
@@ -796,7 +803,7 @@ function GlideBackedList(props: NowListTableProps) {
 				onFilterChange={handleFilterChange}
 				filterDebounceMs={FILTER_DEBOUNCE_MS}
 				table={table}
-				onRefresh={refetch}
+				onRefresh={reload}
 				onEditColumns={() => setColumnsDialogOpen(true)}
 				{...rest}
 			/>
@@ -850,6 +857,44 @@ function DataList(props: NowListDataProps) {
 				{...rest}
 			/>
 		</>
+	);
+}
+
+const SKELETON_WIDTHS = ["8rem", "12rem", "6rem", "10rem"];
+
+function ListSkeleton({ columns, rows }: { columns: number; rows: number }) {
+	const cells = Array(columns)
+		.fill(0)
+		.map((_, i) => i);
+	return (
+		<div className="ds-list__scroll">
+			<table className="ds-list__table" aria-hidden="true">
+				<thead className="ds-list__head">
+					<tr>
+						{cells.map((i) => (
+							<th key={i} className="ds-list__th">
+								<Skeleton width="6rem" />
+							</th>
+						))}
+					</tr>
+				</thead>
+				<tbody>
+					{Array(rows)
+						.fill(0)
+						.map((_, r) => (
+							<tr key={r} className="ds-list__row">
+								{cells.map((i) => (
+									<td key={i} className="ds-list__cell">
+										<Skeleton
+											width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]}
+										/>
+									</td>
+								))}
+							</tr>
+						))}
+				</tbody>
+			</table>
+		</div>
 	);
 }
 
@@ -922,7 +967,7 @@ type ListViewProps = NowListCommonProps & {
 	 */
 	table?: string;
 	/** Re-fetch the list's data (table mode only). Adds a "Refresh" toolbar button. */
-	onRefresh?: () => void;
+	onRefresh?: () => Promise<void>;
 	/** Open the "Edit columns" dialog (table mode only). Adds an "Edit columns" toolbar button. */
 	onEditColumns?: () => void;
 };
@@ -1463,7 +1508,7 @@ function ListView({
 		filtersEnabled && !!col.field && col.filterable !== false;
 	const canRefresh = !!onRefresh;
 	const cellContext = React.useMemo<NowListCellContext>(
-		() => ({ refetch: onRefresh ?? (() => {}) }),
+		() => ({ reload: onRefresh ?? (async () => {}) }),
 		[onRefresh],
 	);
 	const canEditColumns = !!onEditColumns;

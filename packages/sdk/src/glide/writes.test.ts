@@ -188,15 +188,13 @@ describe("single-record writes — a business rule abort", () => {
 		const { client } = okClient({
 			result: { sys_id: "abc", impact: "1", description: "by rule" },
 		});
-		const body = (await updateRecord({
+		const { record } = await updateRecord({
 			table: "incident",
 			sysId: "abc",
 			payload: {},
 			instance: { httpClient: client },
-		})) as {
-			result: Record<string, string>;
-		};
-		expect(body.result.impact).toBe("1");
+		});
+		expect(record.impact).toBe("1");
 	});
 
 	it("does not double-wrap a normalized failure", async () => {
@@ -213,16 +211,178 @@ describe("single-record writes — a business rule abort", () => {
 	});
 });
 
+describe("write format options", () => {
+	it("sends no query params unless inputDisplayValue is set", async () => {
+		const { client, calls } = okClient({ result: {} });
+		await updateRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { x: 1 },
+			instance: { httpClient: client },
+		});
+		await insertRecord({
+			table: "incident",
+			payload: { x: 1 },
+			instance: { httpClient: client },
+		});
+		for (const call of calls) expect(call.opts).not.toHaveProperty("params");
+	});
+
+	it("asks the server to read and echo display values", async () => {
+		const { client, calls } = okClient({ result: { sys_id: "new1" } });
+		const instance = { httpClient: client };
+		await updateRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: {},
+			inputDisplayValue: true,
+			instance,
+		});
+		await insertRecord({
+			table: "incident",
+			payload: {},
+			inputDisplayValue: true,
+			instance,
+		});
+		for (const call of calls)
+			expect(call.opts).toMatchObject({
+				params: {
+					sysparm_input_display_value: "true",
+					sysparm_display_value: "all",
+				},
+			});
+	});
+
+	it("returns the inserted sys_id as a string when display values are echoed", async () => {
+		const { client } = okClient({
+			result: { sys_id: { value: "new1", display_value: "new1" } },
+		});
+		const { record } = await insertRecord({
+			table: "incident",
+			payload: {},
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(record.sys_id).toBe("new1");
+	});
+
+	it("passes the option through saveRecord", async () => {
+		const { client, calls } = okClient({ result: {} });
+		await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { x: 1 },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(calls[0].opts).toMatchObject({
+			params: { sysparm_input_display_value: "true" },
+		});
+	});
+
+	it("matches a date-time against the echoed display_value", async () => {
+		const { client } = okClient({
+			result: {
+				resolved_at: {
+					value: "2025-10-15 12:17:27",
+					display_value: "2025-10-15 05:17:27",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { resolved_at: "2025-10-15 05:17:27" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+		expect(result.fieldErrors).toEqual([]);
+	});
+
+	it("still reports a value a rule replaced", async () => {
+		const { client } = okClient({
+			result: {
+				resolved_at: {
+					value: "2025-10-16 12:00:00",
+					display_value: "2025-10-16 05:00:00",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { resolved_at: "2025-10-15 05:17:27" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("partial");
+		expect(result.fieldErrors[0]?.field).toBe("resolved_at");
+	});
+
+	it("reports a date-time whose raw UTC value matches but display value doesn't", async () => {
+		const { client } = okClient({
+			result: {
+				resolved_at: {
+					value: "2025-10-15 05:17:27",
+					display_value: "2025-10-14 22:17:27",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { resolved_at: "2025-10-15 05:17:27" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("partial");
+	});
+
+	it("matches a time against the echoed display_value", async () => {
+		const { client } = okClient({
+			result: {
+				start_time: {
+					value: "1970-01-01 02:15:30",
+					display_value: "02:15:30",
+				},
+			},
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { start_time: "02:15:30" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
+
+	it("still compares references by sys_id", async () => {
+		const { client } = okClient({
+			result: { caller_id: { value: "u1", display_value: "Abel Tuter" } },
+		});
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "abc",
+			payload: { caller_id: "u1" },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
+});
+
 describe("saveRecord", () => {
 	it("inserts when the sys_id is a new-record sentinel", async () => {
 		for (const sysId of ["", "-1"]) {
 			const { client, calls } = okClient({ result: { sys_id: "new1" } });
-			const result = await saveRecord(
-				"incident",
+			const result = await saveRecord({
+				table: "incident",
 				sysId,
-				{ x: 1 },
-				{ instance: { httpClient: client } },
-			);
+				payload: { x: 1 },
+				instance: { httpClient: client },
+			});
 			expect(calls[0].method).toBe("POST");
 			expect(result.sysId).toBe("new1");
 			expect(result.status).toBe("success");
@@ -239,12 +399,12 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "new1", description: "rewritten by a rule" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"-1",
-			{ description: "mine" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "-1",
+			payload: { description: "mine" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.sysId).toBe("new1");
 		expect(result.fieldErrors).toEqual([
@@ -262,30 +422,28 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "new1", work_notes: "", priority: "1" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"-1",
-			{ work_notes: "typed", priority: "4" },
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "-1",
+			payload: { work_notes: "typed", priority: "4" },
 			// `priority` is the blank form's default, untouched by the user, so the
 			// rule deriving it is not discarded input.
-			{
-				ignoreFields: ["work_notes"],
-				baseline: { priority: "4" },
-				instance: { httpClient: client },
-			},
-		);
+			ignoreFields: ["work_notes"],
+			baseline: { priority: "4" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("treats an insert with no echoed record as saved", async () => {
 		const { client } = okClient({});
-		const result = await saveRecord(
-			"incident",
-			"-1",
-			{ description: "mine" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "-1",
+			payload: { description: "mine" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 		expect(result.sysId).toBeUndefined();
@@ -293,12 +451,12 @@ describe("saveRecord", () => {
 
 	it("PUTs the single-record endpoint for an update", async () => {
 		const { client, calls } = okClient({ result: { sys_id: "a", state: "2" } });
-		await saveRecord(
-			"incident",
-			"a",
-			{ state: "2" },
-			{ instance: { httpClient: client } },
-		);
+		await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { state: "2" },
+			instance: { httpClient: client },
+		});
 		expect(calls[0].url).toBe("/api/now/ui/glideRecord/incident/a");
 		expect(calls[0].method).toBe("PUT");
 	});
@@ -307,15 +465,15 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", state: "2", description: "mine" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				state: "2",
 				description: "mine",
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 		expect(result.serverValues).toEqual({});
@@ -329,12 +487,12 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", description: "rewritten by a rule" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ description: "mine" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { description: "mine" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors).toEqual([
 			{
@@ -352,16 +510,16 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", impact: "3", active: "true", urgency: "" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				impact: 3,
 				active: true,
 				urgency: null,
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -374,16 +532,16 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", cost: "1.0", price: "100.00", severity: "3" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				cost: "1",
 				price: "100",
 				severity: 3,
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -402,15 +560,15 @@ describe("saveRecord", () => {
 				install_date: "2026-08-18 00:00:00",
 			},
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				order_date: "2026-08-18T11:00",
 				install_date: "2026-08-18",
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -419,26 +577,26 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", order_date: "2026-09-01 11:00:00" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				order_date: "2026-08-18T11:00",
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("order_date");
 	});
 
 	it("still reports a numeric value the server actually changed", async () => {
 		const { client } = okClient({ result: { sys_id: "a", impact: "1" } });
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ impact: "3" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { impact: "3" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("impact");
 	});
@@ -446,12 +604,12 @@ describe("saveRecord", () => {
 	it("does not treat clearing a field as equal to a stored zero", async () => {
 		// `Number("")` is 0, so a blank must not compare numerically.
 		const { client } = okClient({ result: { sys_id: "a", cost: "0" } });
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ cost: "" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { cost: "" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("cost");
 	});
@@ -464,14 +622,14 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", caller_id: "12345678901234567890123456789012" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				caller_id: "12345678901234567890123456789099",
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("caller_id");
 	});
@@ -485,26 +643,27 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", work_notes: "", description: "mine" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ work_notes: "I called the user back", description: "mine" },
-			{ ignoreFields: ["work_notes"], instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { work_notes: "I called the user back", description: "mine" },
+			ignoreFields: ["work_notes"],
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
 
 	it("would flag an ignored field if it weren't ignored (guards the fixture)", async () => {
 		const { client } = okClient({ result: { sys_id: "a", work_notes: "" } });
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: {
 				work_notes: "I called the user back",
 			},
-			{ instance: { httpClient: client } },
-		);
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("work_notes");
 	});
@@ -524,12 +683,12 @@ describe("saveRecord", () => {
 				},
 			},
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ caller_id: "6816f79c" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { caller_id: "6816f79c" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -538,12 +697,12 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", caller_id: { link: "…", value: "someone-else" } },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ caller_id: "6816f79c" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { caller_id: "6816f79c" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0]).toMatchObject({
 			field: "caller_id",
@@ -561,15 +720,13 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", priority: "1", description: "mine" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ priority: "4", description: "mine" },
-			{
-				baseline: { priority: "4", description: "was" },
-				instance: { httpClient: client },
-			},
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { priority: "4", description: "mine" },
+			baseline: { priority: "4", description: "was" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.fieldErrors).toEqual([]);
 	});
@@ -578,12 +735,13 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", description: "rewritten by a rule" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ description: "mine" },
-			{ baseline: { description: "was" }, instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { description: "mine" },
+			baseline: { description: "was" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("partial");
 		expect(result.fieldErrors[0].field).toBe("description");
 	});
@@ -593,24 +751,24 @@ describe("saveRecord", () => {
 		const { client } = okClient({ result: { sys_id: "a", priority: "1" } });
 		expect(
 			(
-				await saveRecord(
-					"incident",
-					"a",
-					{ priority: "4" },
-					{ instance: { httpClient: client } },
-				)
+				await saveRecord({
+					table: "incident",
+					sysId: "a",
+					payload: { priority: "4" },
+					instance: { httpClient: client },
+				})
 			).status,
 		).toBe("partial");
 	});
 
 	it("ignores a field the server didn't echo — unreadable, not unchanged", async () => {
 		const { client } = okClient({ result: { sys_id: "a" } });
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ secret: "x" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { secret: "x" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 	});
 
@@ -619,12 +777,12 @@ describe("saveRecord", () => {
 		const { client } = okClient({
 			result: { sys_id: "a", state: "2", impact: "1" },
 		});
-		const result = await saveRecord(
-			"incident",
-			"a",
-			{ state: "2" },
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { state: "2" },
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.serverValues.impact).toBeUndefined();
 	});
@@ -632,7 +790,12 @@ describe("saveRecord", () => {
 	it("throws when a rule aborted the write", async () => {
 		const client = failingClient(403, ABORT_BODY);
 		const err = await expectFailure(
-			saveRecord("incident", "a", {}, { instance: { httpClient: client } }),
+			saveRecord({
+				table: "incident",
+				sysId: "a",
+				payload: {},
+				instance: { httpClient: client },
+			}),
 		);
 		expect(err.glideError.kind).toBe("business-rule-abort");
 	});
@@ -642,12 +805,12 @@ describe("saveRecord", () => {
 		const { client } = okClient({});
 		expect(
 			(
-				await saveRecord(
-					"incident",
-					"a",
-					{},
-					{ instance: { httpClient: client } },
-				)
+				await saveRecord({
+					table: "incident",
+					sysId: "a",
+					payload: {},
+					instance: { httpClient: client },
+				})
 			).status,
 		).toBe("success");
 	});
@@ -655,7 +818,12 @@ describe("saveRecord", () => {
 	it("propagates a transport failure", async () => {
 		const client = failingClient(500, {});
 		const err = await expectFailure(
-			saveRecord("incident", "a", {}, { instance: { httpClient: client } }),
+			saveRecord({
+				table: "incident",
+				sysId: "a",
+				payload: {},
+				instance: { httpClient: client },
+			}),
 		);
 		expect(err.glideError.kind).toBe("transport");
 	});
@@ -723,12 +891,12 @@ describe("session messages", () => {
 	it("carries a rule's message on a failed write", async () => {
 		const client = failingClient(403, ABORT_WITH_MESSAGE);
 		const err = await expectFailure(
-			saveRecord(
-				"x_1234_expense_claim",
-				"a",
-				{},
-				{ instance: { httpClient: client } },
-			),
+			saveRecord({
+				table: "x_1234_expense_claim",
+				sysId: "a",
+				payload: {},
+				instance: { httpClient: client },
+			}),
 		);
 		expect(err.glideError.kind).toBe("business-rule-abort");
 		expect(err.glideError.serverMessages).toEqual([
@@ -744,12 +912,12 @@ describe("session messages", () => {
 			result: { sys_id: "a" },
 			session: { notifications: [{ type: "info", text: "claim queued" }] },
 		});
-		const result = await saveRecord(
-			"x_1234_expense_claim",
-			"a",
-			{},
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "x_1234_expense_claim",
+			sysId: "a",
+			payload: {},
+			instance: { httpClient: client },
+		});
 		expect(result.status).toBe("success");
 		expect(result.serverMessages).toEqual([
 			{ level: "neutral", message: "claim queued" },
@@ -762,12 +930,12 @@ describe("session messages", () => {
 			result: { sys_id: "new1" },
 			session: { notifications: [{ type: "error", text: "review required" }] },
 		});
-		const result = await saveRecord(
-			"x_1234_expense_claim",
-			"-1",
-			{},
-			{ instance: { httpClient: client } },
-		);
+		const result = await saveRecord({
+			table: "x_1234_expense_claim",
+			sysId: "-1",
+			payload: {},
+			instance: { httpClient: client },
+		});
 		expect(result.sysId).toBe("new1");
 		expect(result.serverMessages).toEqual([
 			{ level: "negative", message: "review required" },
@@ -778,12 +946,12 @@ describe("session messages", () => {
 		const { client } = okClient({ result: { sys_id: "a" } });
 		expect(
 			(
-				await saveRecord(
-					"incident",
-					"a",
-					{},
-					{ instance: { httpClient: client } },
-				)
+				await saveRecord({
+					table: "incident",
+					sysId: "a",
+					payload: {},
+					instance: { httpClient: client },
+				})
 			).serverMessages,
 		).toEqual([]);
 	});

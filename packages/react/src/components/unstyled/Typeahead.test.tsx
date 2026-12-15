@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
+import { Dialog, DialogContent, DialogTitle } from "./Dialog";
 import { FieldA11yContext } from "./FieldWrapper";
 import { Typeahead } from "./Typeahead";
 
@@ -444,6 +445,46 @@ describe("Typeahead", () => {
 			expect(screen.getByRole("listbox")).toHaveStyle({ maxHeight: "40px" });
 			rect.mockRestore();
 			vi.unstubAllGlobals();
+		});
+	});
+
+	describe("inside a modal Dialog", () => {
+		function setupInDialog() {
+			const onOpenChange = vi.fn();
+			const onSelect = vi.fn();
+			render(
+				<Dialog open onOpenChange={onOpenChange}>
+					<DialogContent>
+						<DialogTitle>Edit</DialogTitle>
+						<Typeahead
+							aria-label="Requested for"
+							options={OPTIONS}
+							onSearch={vi.fn()}
+							onSelect={onSelect}
+						/>
+					</DialogContent>
+				</Dialog>,
+			);
+			return { onOpenChange, onSelect, input: screen.getByRole("combobox") };
+		}
+
+		it("selects an option by mouse (the panel isn't pointer-events: none)", async () => {
+			const { onSelect, onOpenChange, input } = setupInDialog();
+			await userEvent.click(input);
+			await userEvent.click(screen.getByRole("option", { name: "Banana" }));
+			expect(onSelect).toHaveBeenCalledWith(OPTIONS[1]);
+			expect(onOpenChange).not.toHaveBeenCalled();
+		});
+
+		it("Escape closes only the list; a second Escape closes the dialog", async () => {
+			const { onOpenChange, input } = setupInDialog();
+			await userEvent.click(input);
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			await userEvent.keyboard("{Escape}");
+			expect(screen.queryByRole("listbox")).toBeNull();
+			expect(onOpenChange).not.toHaveBeenCalled();
+			await userEvent.keyboard("{Escape}");
+			expect(onOpenChange).toHaveBeenCalledWith(false);
 		});
 	});
 });

@@ -11,7 +11,7 @@
  *       actions={{ submit: { onSubmit: (e) => submit(e.data) } }}
  *     />
  *
- * When `sysId` is a new-record sentinel (empty or `"-1"`), `submit` inserts a
+ * When `sysId` is omitted or a new-record sentinel (`""` or `"-1"`), `submit` inserts a
  * new record and resolves with its `sysId`; otherwise it updates in place.
  *
  * A save can end three ways, and the caller needs to tell them apart:
@@ -36,6 +36,8 @@
  * fields, chiefly), and `baseline` — the record as loaded — so untouched fields the
  * server derives aren't mistaken for discarded input. `<NowForm>` supplies both
  * from its own schema and loaded record.
+ *
+ * Set `inputDisplayValue` for data from `loadGlideForm`, whose date-times are in the user's time zone.
  */
 
 import {
@@ -76,8 +78,8 @@ export type SubmitResult = {
 
 export type UseGlideSubmitResult = {
 	/**
-	 * Insert (`sysId` is `""` or `"-1"`) or update the record. Rejects after
-	 * setting `error`.
+	 * Insert (`sysId` omitted, `""` or `"-1"`) or update the record. Rejects
+	 * after setting `error`.
 	 */
 	submit: (data: Record<string, unknown>) => Promise<SubmitResult>;
 	status: SubmitStatus;
@@ -88,10 +90,16 @@ export type UseGlideSubmitResult = {
 	error: GlideWriteError | null;
 };
 
+/** The save options `useGlideSubmit` passes through: all but the record and its values. */
+export type UseGlideSubmitOptions = Pick<
+	SaveRecordOptions,
+	"ignoreFields" | "baseline" | "inputDisplayValue"
+>;
+
 export function useGlideSubmit(
 	table: string,
-	sysId: string,
-	options: SaveRecordOptions = {},
+	sysId?: string,
+	options: UseGlideSubmitOptions = {},
 ): UseGlideSubmitResult {
 	const instance = useInstanceOptions();
 	const [status, setStatus] = useState<SubmitStatus>("idle");
@@ -114,10 +122,18 @@ export function useGlideSubmit(
 			setStatus("saving");
 			setError(null);
 			try {
-				const { ignoreFields = [], baseline } = optionsRef.current;
-				const result = await saveRecord(table, sysId, data, {
+				const {
+					ignoreFields = [],
+					baseline,
+					inputDisplayValue,
+				} = optionsRef.current;
+				const result = await saveRecord({
+					table,
+					sysId,
+					payload: data,
 					ignoreFields,
 					...(baseline ? { baseline } : {}),
+					...(inputDisplayValue ? { inputDisplayValue } : {}),
 					instance,
 				});
 				const fieldErrors: Record<string, string[]> = {};

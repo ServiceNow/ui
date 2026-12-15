@@ -4,7 +4,17 @@
  */
 
 .ds-menu-content {
-	min-width: 200px;
+	box-sizing: border-box;
+	min-width: calc(200px + 2 * var(--ds-space-2) + 2px);
+	max-width: var(
+		--radix-dropdown-menu-content-available-width,
+		var(--radix-context-menu-content-available-width)
+	);
+	max-height: var(
+		--radix-dropdown-menu-content-available-height,
+		var(--radix-context-menu-content-available-height)
+	);
+	overflow: hidden auto;
 	padding: var(--ds-space-2);
 	font-size: var(--ds-font-size-md);
 	z-index: var(--ds-z-popover);

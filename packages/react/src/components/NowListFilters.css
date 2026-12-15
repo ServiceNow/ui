@@ -376,14 +376,6 @@
 	font-size: var(--ds-font-size-md);
 }
 
-/* Loading and error states (the empty state is a body row — see above). */
-.ds-list__status {
-	padding: var(--ds-space-5) var(--ds-space-4);
-	text-align: center;
-	color: var(--ds-text-tertiary);
-	font-size: var(--ds-font-size-md);
-}
-
 /* Error banner, inset from the list's edges and in normal flow — a centred
    message floats oddly across the width of a table. */
 .ds-list__error {

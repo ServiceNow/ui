@@ -31,6 +31,9 @@ export function isEditableField(field: FieldSpec): boolean {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// RFC 3339 full-time is allowed too: fractional seconds and an offset.
+const TIME_RE =
+	/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)?$/i;
 const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/;
 
 /**
@@ -94,6 +97,8 @@ export function validateFieldValue(field: FieldSpec, value: unknown): string[] {
 			errors.push("Enter a valid date");
 		else if (s.format === "date-time" && !DATE_TIME_RE.test(str))
 			errors.push("Enter a valid date and time");
+		else if (s.format === "time" && !TIME_RE.test(str))
+			errors.push("Enter a valid time");
 	}
 
 	const options = optionsOf(field.schema);

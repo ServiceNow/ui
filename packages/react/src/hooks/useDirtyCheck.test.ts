@@ -81,4 +81,14 @@ describe("useDirtyCheck", () => {
 		expect(result.current.isDirty).toBe(true);
 		expect(result.current.dirtyFields).toEqual(["opened_at"]);
 	});
+
+	it("treats a time with and without zero seconds as equal", () => {
+		const { result } = renderHook(() =>
+			useDirtyCheck(
+				{ start: "01:30:00", end: "02:00:00" },
+				{ start: "01:30", end: "02:00:30" },
+			),
+		);
+		expect(result.current.dirtyFields).toEqual(["end"]);
+	});
 });
