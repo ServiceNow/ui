@@ -94,6 +94,29 @@ describe("Badge", () => {
 			expect(screen.getByText("3 unread")).toHaveClass("ds-badge__sr-label");
 		});
 
+		it("hides the label without the stylesheet", () => {
+			render(<Badge aria-label="3 unread">3</Badge>);
+			expect(screen.getByText("3 unread")).toHaveStyle({
+				position: "absolute",
+				overflow: "hidden",
+			});
+		});
+
+		it("puts aria-label on the badge when it has a role", () => {
+			render(<Badge role="img" aria-label="Status: online" dot />);
+			expect(
+				screen.getByRole("img", { name: "Status: online" }),
+			).toBeInTheDocument();
+			expect(document.querySelector(".ds-badge__sr-label")).toBeNull();
+		});
+
+		it("adds no empty wrapper to a dot-only badge", () => {
+			render(<Badge data-testid="badge" aria-label="Online" dot />);
+			expect(
+				screen.getByTestId("badge").querySelectorAll("[aria-hidden]"),
+			).toHaveLength(1);
+		});
+
 		it("leaves children unwrapped without aria-label", () => {
 			render(<Badge data-testid="badge">3</Badge>);
 			const el = screen.getByTestId("badge");
