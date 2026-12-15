@@ -187,7 +187,7 @@ With `iconOnly`, the button is square: its width follows the height of the chose
 
 ## Loading
 
-Set `loading` while async work runs. The button shows a spinner over its label and keeps its width. It ignores clicks, and a `type="submit"` button does not submit its form.
+Set `loading` while async work runs. The button shows a spinner over its label and keeps its width. It ignores clicks. A `type="submit"` button does not submit its form.
 
 ```tsx
 <Button loading={saving} onClick={save}>
@@ -200,4 +200,4 @@ Set `loading` while async work runs. The button shows a spinner over its label a
 - An icon-only button needs `aria-label`. Without one the button's accessible name is empty.
 - `disabled` removes the button from the tab order, so a keyboard user can't reach it to learn why it is off. If the reason matters, keep the button enabled and explain on click.
 - A `disabled` button is not focusable, so a [Tooltip](./Tooltip.md) on the button itself can't open on focus. Put the tooltip on a wrapping element.
-- `loading` sets `aria-busy` and `aria-disabled`, not `disabled`, so the button keeps focus. Most screen readers don't announce `aria-busy` on a button. Report the result somewhere that is announced, such as a [NotificationMessage](./NotificationMessage.md).
+- `loading` sets `aria-busy` and `aria-disabled`, not `disabled`, so the button keeps focus. Don't rely on `aria-busy` alone to tell users the work finished. Report the result somewhere that is announced, such as a [NotificationMessage](./NotificationMessage.md).

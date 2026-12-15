@@ -227,12 +227,6 @@ describe("Button", () => {
 			await userEvent.click(screen.getByRole("button"));
 			expect(onClick).toHaveBeenCalledOnce();
 		});
-
-		it("stays focusable", async () => {
-			render(<Button loading>Save</Button>);
-			await userEvent.tab();
-			expect(screen.getByRole("button")).toHaveFocus();
-		});
 	});
 
 	describe("ref", () => {

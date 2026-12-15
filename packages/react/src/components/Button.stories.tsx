@@ -184,11 +184,12 @@ export const Loading: Story = {
 		await userEvent.click(
 			canvas.getByRole("button", { name: "Toggle loading" }),
 		);
-		await expect(save).toHaveAttribute("aria-busy", "true");
-		await expect(canvas.getByRole("button", { name: "Save changes" })).toBe(
-			save,
-		);
+		await expect(
+			canvas.getByRole("button", { name: "Save changes" }),
+		).toHaveAttribute("aria-busy", "true");
 		await expect(save.getBoundingClientRect().width).toBe(idleWidth);
+		save.focus();
+		await expect(save).toHaveFocus();
 		await userEvent.click(save);
 		await expect(args.onClick).not.toHaveBeenCalled();
 	},
