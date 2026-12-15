@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, waitFor } from "@testing-library/react";
+import { createElement, useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
@@ -36,6 +37,25 @@ afterEach(() => {
 });
 
 describe("useGlideList", () => {
+	it("doesn't fetch when a retained reload is called as the list is replaced", async () => {
+		let retained: (() => Promise<void>) | undefined;
+		function List() {
+			retained = useGlideList("incident").reload;
+			return null;
+		}
+		function Replacement() {
+			useLayoutEffect(() => {
+				void retained?.();
+			}, []);
+			return null;
+		}
+		const { rerender } = render(createElement(List));
+		await waitFor(() => expect(loadGlideList).toHaveBeenCalledTimes(1));
+		vi.mocked(loadGlideList).mockClear();
+		rerender(createElement(Replacement));
+		expect(loadGlideList).not.toHaveBeenCalled();
+	});
+
 	it("doesn't fetch when a retained reload is called after unmount", async () => {
 		const { result, unmount } = renderHook(() => useGlideList("incident"));
 		await waitFor(() => expect(result.current.records).not.toBeNull());

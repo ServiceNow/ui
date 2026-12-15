@@ -30,7 +30,13 @@ import {
 	type LoadGlideListOptions,
 	loadGlideList,
 } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
@@ -126,12 +132,18 @@ export function useGlideList(
 		}
 	}, []);
 
-	useEffect(() => {
-		inputs.current = { table, optionsKey, instance };
+	// Layout cleanup runs as the list is removed, before any passive cleanup.
+	useLayoutEffect(() => {
 		mounted.current = true;
-		void reload();
 		return () => {
 			mounted.current = false;
+		};
+	}, []);
+
+	useEffect(() => {
+		inputs.current = { table, optionsKey, instance };
+		void reload();
+		return () => {
 			requestId.current++;
 		};
 	}, [table, optionsKey, instance, reload]);
