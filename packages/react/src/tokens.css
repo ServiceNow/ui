@@ -1,94 +1,229 @@
 /*
- * Design tokens — Horizon 2.0.
+ * Design tokens — Horizon 2.0, bridged to the host theme.
  *
- * Values are the resolved defaults of `@servicenow/aiux-theme`
- * (karuna/libraries/theme-generation) for its DEFAULT_THEME. They are
- * fixed: host theme variables (--now-*, --theme-level-*) are not read.
- * Override a --ds-* token directly to retheme.
+ * Inside ServiceNow, color and font-family tokens read the Now Design
+ * System variables (--now-*) that <sdk:now-ux-globals> delivers, so
+ * components follow the instance theme. Outside ServiceNow (or when a
+ * variable is missing) each falls back to the resolved default of
+ * `@servicenow/aiux-theme` (karuna/libraries/theme-generation) for its
+ * DEFAULT_THEME. Sizing, radius, shadow and motion tokens stay fixed at
+ * their Horizon values. Override a --ds-* token directly to retheme.
+ *
+ * Now color variables are bare RGB triplets (e.g. `255,255,255`), so every
+ * color token wraps them in rgb() and its fallback is a triplet too; the
+ * comment beside each gives the Horizon hex and scale step.
  *
  * Light is the default. `data-theme="dark"` and `data-density="comfy"` /
- * `"cozy"` switch the subtree they're set on (Horizon's attributes).
+ * `"cozy"` switch the subtree they're set on (Horizon's attributes); the
+ * dark values are fixed Horizon values and don't read the host theme.
  */
 
 :root {
 	/* ===== Brand (Horizon primary scale) ===== */
-	--ds-color-accent-1: #dbe1e5; /* primary-100 */
-	--ds-color-accent-3: #c0cbd2; /* primary-200 */
-	--ds-color-accent-5: #738a9a; /* primary-500 */
-	--ds-color-accent-6: #426174; /* primary-700 */
-	--ds-color-accent-7: #00283c; /* primary-950 — --color-primary */
-	--ds-color-accent-8: #143a50; /* primary-900 — --color-primary-hover */
-	--ds-color-accent-9: #2a4d61; /* primary-800 — --color-primary-active */
+	--ds-color-accent-1: rgb(
+		var(--now-color--primary-brand-1, 219, 225, 229)
+	); /* #dbe1e5 primary-100 */
+	--ds-color-accent-3: rgb(
+		var(--now-color--primary-brand-2, 192, 203, 210)
+	); /* #c0cbd2 primary-200 */
+	--ds-color-accent-5: rgb(
+		var(--now-color--primary-brand-6, 115, 138, 154)
+	); /* #738a9a primary-500 */
+	--ds-color-accent-6: rgb(
+		var(--now-color--primary-brand-13, 66, 97, 116)
+	); /* #426174 primary-700 */
+	--ds-color-accent-7: rgb(
+		var(--now-button--primary--background-color, 0, 40, 60)
+	); /* #00283c primary-950 — --color-primary */
+	--ds-color-accent-8: rgb(
+		var(--now-button--primary--background-color--hover, 20, 58, 80)
+	); /* #143a50 primary-900 — --color-primary-hover */
+	--ds-color-accent-9: rgb(
+		var(--now-button--primary--background-color--active, 42, 77, 97)
+	); /* #2a4d61 primary-800 — --color-primary-active */
 
 	/* ===== Neutrals ===== */
-	--ds-color-neutral-1: #ffffff;
-	--ds-color-neutral-2: #f4f3f0; /* neutral-100 */
-	--ds-color-neutral-3: #edece9; /* neutral-200 */
-	--ds-color-neutral-4: #e3e2df; /* neutral-300 */
-	--ds-color-neutral-5: #c2c1be; /* neutral-400 */
-	--ds-color-neutral-6: #8a8986; /* neutral-500 */
-	--ds-color-neutral-7: #656462; /* neutral-600 */
-	--ds-color-neutral-8: #4d4c4a; /* neutral-700 */
-	--ds-color-neutral-9: #343331; /* neutral-800 */
-	--ds-color-neutral-10: #171614; /* neutral-950 */
+	--ds-color-neutral-1: rgb(
+		var(--now-color--neutral-0, 255, 255, 255)
+	); /* #ffffff */
+	--ds-color-neutral-2: rgb(
+		var(--now-color--neutral-1, 244, 243, 240)
+	); /* #f4f3f0 neutral-100 */
+	--ds-color-neutral-3: rgb(
+		var(--now-color--neutral-2, 237, 236, 233)
+	); /* #edece9 neutral-200 */
+	--ds-color-neutral-4: rgb(
+		var(--now-color--neutral-3, 227, 226, 223)
+	); /* #e3e2df neutral-300 */
+	--ds-color-neutral-5: rgb(
+		var(--now-color--neutral-4, 194, 193, 190)
+	); /* #c2c1be neutral-400 */
+	--ds-color-neutral-6: rgb(
+		var(--now-color--neutral-6, 138, 137, 134)
+	); /* #8a8986 neutral-500 */
+	--ds-color-neutral-7: rgb(
+		var(--now-color--neutral-8, 101, 100, 98)
+	); /* #656462 neutral-600 */
+	--ds-color-neutral-8: rgb(
+		var(--now-color--neutral-10, 77, 76, 74)
+	); /* #4d4c4a neutral-700 */
+	--ds-color-neutral-9: rgb(
+		var(--now-color--neutral-13, 52, 51, 49)
+	); /* #343331 neutral-800 */
+	--ds-color-neutral-10: rgb(
+		var(--now-color--neutral-16, 23, 22, 20)
+	); /* #171614 neutral-950 */
 
-	/* ===== Status ===== */
-	--ds-color-positive-1: #f1fcf5; /* green-50 */
-	--ds-color-positive-2: #a1f1c5; /* green-100 */
-	--ds-color-positive-7: #00834f; /* green-600 — --color-success */
-	--ds-color-positive-8: #006b3f; /* green-700 */
-	--ds-color-positive-9: #005430; /* green-800 */
+	/* ===== Status (host --now-color--alert-* has six steps, 0–5) ===== */
+	--ds-color-positive-1: rgb(
+		var(--now-color--alert-positive-0, 241, 252, 245)
+	); /* #f1fcf5 green-50 */
+	--ds-color-positive-2: rgb(
+		var(--now-color--alert-positive-0, 161, 241, 197)
+	); /* #a1f1c5 green-100 */
+	--ds-color-positive-7: rgb(
+		var(--now-color--alert-positive-3, 0, 131, 79)
+	); /* #00834f green-600 — --color-success */
+	--ds-color-positive-8: rgb(
+		var(--now-color--alert-positive-4, 0, 107, 63)
+	); /* #006b3f green-700 */
+	--ds-color-positive-9: rgb(
+		var(--now-color--alert-positive-5, 0, 84, 48)
+	); /* #005430 green-800 */
 
-	--ds-color-negative-1: #fff7f6; /* red-50 */
-	--ds-color-negative-2: #ffd8d0; /* red-100 */
-	--ds-color-negative-3: #ffb8ad; /* red-200 */
-	--ds-color-negative-4: #ff9688; /* red-300 */
-	--ds-color-negative-7: #e2161c; /* red-600 — --color-error */
-	--ds-color-negative-8: #be0003; /* red-700 */
-	--ds-color-negative-9: #970000; /* red-800 */
+	--ds-color-negative-1: rgb(
+		var(--now-color--alert-critical-0, 255, 247, 246)
+	); /* #fff7f6 red-50 */
+	--ds-color-negative-2: rgb(
+		var(--now-color--alert-critical-0, 255, 216, 208)
+	); /* #ffd8d0 red-100 */
+	--ds-color-negative-3: rgb(
+		var(--now-color--alert-critical-1, 255, 184, 173)
+	); /* #ffb8ad red-200 */
+	--ds-color-negative-4: rgb(
+		var(--now-color--alert-critical-1, 255, 150, 136)
+	); /* #ff9688 red-300 */
+	--ds-color-negative-7: rgb(
+		var(--now-color--alert-critical-3, 226, 22, 28)
+	); /* #e2161c red-600 — --color-error */
+	--ds-color-negative-8: rgb(
+		var(--now-color--alert-critical-4, 190, 0, 3)
+	); /* #be0003 red-700 */
+	--ds-color-negative-9: rgb(
+		var(--now-color--alert-critical-5, 151, 0, 0)
+	); /* #970000 red-800 */
 
-	--ds-color-caution-1: #fffbc9; /* yellow-50 */
-	--ds-color-caution-2: #ffe04d; /* yellow-100 */
-	--ds-color-caution-7: #8d6e00; /* yellow-600 — --color-warning */
-	--ds-color-caution-8: #735a00; /* yellow-700 */
-	--ds-color-caution-9: #5c4600; /* yellow-800 */
+	--ds-color-caution-1: rgb(
+		var(--now-color--alert-high-0, 255, 251, 201)
+	); /* #fffbc9 yellow-50 */
+	--ds-color-caution-2: rgb(
+		var(--now-color--alert-high-0, 255, 224, 77)
+	); /* #ffe04d yellow-100 */
+	--ds-color-caution-7: rgb(
+		var(--now-color--alert-high-3, 141, 110, 0)
+	); /* #8d6e00 yellow-600 — --color-warning */
+	--ds-color-caution-8: rgb(
+		var(--now-color--alert-high-4, 115, 90, 0)
+	); /* #735a00 yellow-700 */
+	--ds-color-caution-9: rgb(
+		var(--now-color--alert-high-5, 92, 70, 0)
+	); /* #5c4600 yellow-800 */
 
-	/* ===== Surfaces ===== */
-	--ds-bg-page: #edece9; /* --theme-background */
-	--ds-bg-surface: #ffffff;
-	--ds-bg-surface-raised: #ffffff;
-	--ds-bg-subtle: #f4f3f0;
-	--ds-bg-hover: #edece9;
-	--ds-bg-active: #e3e2df;
-	--ds-bg-selected: #e3e7ea; /* primary at 10% on white */
-	--ds-bg-disabled: #e3e2df;
-	--ds-bg-overlay: rgb(0 0 0 / 50%);
+	/* ===== Surfaces =====
+	 * Host --now-color_background--primary is the white card/dialog surface;
+	 * --secondary is the page canvas.
+	 */
+	--ds-bg-page: rgb(
+		var(--now-color_background--secondary, 237, 236, 233)
+	); /* #edece9 --theme-background */
+	--ds-bg-surface: rgb(
+		var(--now-color_background--primary, 255, 255, 255)
+	); /* #ffffff */
+	--ds-bg-surface-raised: rgb(
+		var(--now-color_background--primary, 255, 255, 255)
+	); /* #ffffff */
+	--ds-bg-subtle: rgb(
+		var(--now-color_background--neutral-3, 244, 243, 240)
+	); /* #f4f3f0 */
+	--ds-bg-hover: rgb(
+		var(--now-color_background--secondary, 237, 236, 233)
+	); /* #edece9 */
+	--ds-bg-active: rgb(
+		var(--now-color_background--tertiary, 227, 226, 223)
+	); /* #e3e2df */
+	--ds-bg-selected: rgb(
+		var(--now-color_selection--secondary-0, 227, 231, 234)
+	); /* #e3e7ea primary at 10% on white */
+	--ds-bg-disabled: rgb(
+		var(--now-color_background--tertiary, 227, 226, 223)
+	); /* #e3e2df */
+	/* Comma syntax: the host color is a comma triplet, so `/ alpha` won't parse. */
+	--ds-bg-overlay: rgba(
+		var(--now-modal_overlay--background-color, 0, 0, 0),
+		var(--now-modal_overlay--background-color-alpha, 0.5)
+	);
 
 	/* ===== Text ===== */
-	--ds-text-primary: #000000;
-	--ds-text-secondary: #4d4c4a;
-	--ds-text-tertiary: #656462;
-	--ds-text-inverse: #ffffff;
-	--ds-text-accent: #1b59bb; /* --color-link */
-	--ds-text-positive: #00834f;
-	--ds-text-negative: #e2161c;
-	--ds-text-caution: #8d6e00;
-	--ds-text-disabled: #c2c1be;
+	--ds-text-primary: rgb(var(--now-color_text--primary, 0, 0, 0)); /* #000000 */
+	--ds-text-secondary: rgb(
+		var(--now-color_text--secondary, 77, 76, 74)
+	); /* #4d4c4a */
+	--ds-text-tertiary: rgb(
+		var(--now-color_text--tertiary, 101, 100, 98)
+	); /* #656462 */
+	--ds-text-inverse: rgb(
+		var(--now-color_text--primary-actionable, 255, 255, 255)
+	); /* #ffffff */
+	--ds-text-accent: rgb(
+		var(--now-text-link--primary--color, 27, 89, 187)
+	); /* #1b59bb --color-link */
+	--ds-text-positive: rgb(
+		var(--now-color--alert-positive-3, 0, 131, 79)
+	); /* #00834f */
+	--ds-text-negative: rgb(
+		var(--now-color--alert-critical-3, 226, 22, 28)
+	); /* #e2161c */
+	--ds-text-caution: rgb(
+		var(--now-color--alert-high-3, 141, 110, 0)
+	); /* #8d6e00 */
+	--ds-text-disabled: rgb(
+		var(--now-color--neutral-4, 194, 193, 190)
+	); /* #c2c1be */
 
 	/* ===== Borders ===== */
-	--ds-border-subtle: #e3e2df;
-	--ds-border-default: #8a8986;
-	--ds-border-strong: #00283c;
-	--ds-border-accent: #00283c;
-	--ds-border-focus: #000000; /* --color-focus-ring */
+	--ds-border-subtle: rgb(
+		var(--now-color_border--tertiary, 227, 226, 223)
+	); /* #e3e2df */
+	--ds-border-default: rgb(
+		var(--now-color_border--secondary, 138, 137, 134)
+	); /* #8a8986 */
+	--ds-border-strong: rgb(
+		var(--now-color_border--primary-actionable, 0, 40, 60)
+	); /* #00283c */
+	--ds-border-accent: rgb(
+		var(--now-color--interactive-2, 0, 40, 60)
+	); /* #00283c */
+	--ds-border-focus: rgb(
+		var(--now-color--focus-ring, 0, 0, 0)
+	); /* #000000 --color-focus-ring */
 	/* Offset ring: a surface-colored gap, then a 2px focus-colored band. */
 	--ds-ring-focus:
 		0 0 0 2px var(--ds-bg-surface), 0 0 0 4px var(--ds-border-focus);
 
 	/* ===== Typography ===== */
-	--ds-font-family-body:
-		"ServiceNow Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	--ds-font-family-heading: var(--ds-font-family-body);
+	--ds-font-family-body: var(
+		--now-font-family,
+		"ServiceNow Sans",
+		system-ui,
+		-apple-system,
+		"Segoe UI",
+		Roboto,
+		sans-serif
+	);
+	--ds-font-family-heading: var(
+		--now-heading--header-primary--font-family,
+		var(--ds-font-family-body)
+	);
 	--ds-font-family-mono:
 		"ServiceNow Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -221,6 +356,9 @@
 	--ds-text-primary: #e8e7e5;
 	--ds-text-secondary: #acaba9;
 	--ds-text-tertiary: #8e8d8b;
+	/* Set explicitly so the bridged light value (host actionable text) never
+	   lands on the fixed dark primary. */
+	--ds-text-inverse: #ffffff;
 	--ds-text-accent: #5095ff;
 	--ds-text-positive: #009159;
 	--ds-text-negative: #f22e2b;

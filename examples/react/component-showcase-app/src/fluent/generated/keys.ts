@@ -9,6 +9,10 @@ declare global {
                         table: 'sys_module'
                         id: '7adf734e602149a591bb4a486b7767fb'
                     }
+                    'node_modules/@servicenow/ui-react/dist/tokens.css': {
+                        table: 'sys_ux_theme_asset'
+                        id: 'e324a5aa878545a1a3ffd87a5f95aa10'
+                    }
                     package_json: {
                         table: 'sys_module'
                         id: 'a67b3668234c4f2ca08d104b9343362c'
