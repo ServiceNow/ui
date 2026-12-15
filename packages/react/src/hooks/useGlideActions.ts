@@ -13,7 +13,7 @@
  */
 
 import { type FormActionsResult, fetchFormActions } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideActionsOptions = {
@@ -43,7 +43,15 @@ export type UseGlideActionsState = {
 	loading: boolean;
 	/** The last fetch failure's message. Cleared when a fetch starts. */
 	error: string | null;
-	/** Re-fetch. Never rejects: a failure sets `error`. */
+	/**
+	 * Fetches the actions again. The promise never rejects: a failure sets
+	 * `error`.
+	 *
+	 * In these conditions, `reload` does nothing and resolves:
+	 * - An argument changed after you got this `reload`. The arguments include
+	 *   `encodedRecord` and `enabled`.
+	 * - The first fetch has not started.
+	 */
 	reload: () => Promise<void>;
 };
 
@@ -59,8 +67,15 @@ export function useGlideActions(
 	const [error, setError] = useState<string | null>(null);
 	// Bumped by every fetch, so a slow earlier response can't overwrite a newer one.
 	const requestId = useRef(0);
+	const activeRequest = useRef<object | null>(null);
+
+	const request = useMemo(
+		() => ({ table, sysId, view, query, encodedRecord, enabled, instance }),
+		[table, sysId, view, query, encodedRecord, enabled, instance],
+	);
 
 	const reload = useCallback(async () => {
+		if (activeRequest.current !== request) return;
 		const id = ++requestId.current;
 		if (!enabled) {
 			setActions(null);
@@ -70,14 +85,7 @@ export function useGlideActions(
 		setLoading(true);
 		setError(null);
 		try {
-			const result = await fetchFormActions({
-				table,
-				sysId,
-				view,
-				query,
-				encodedRecord,
-				instance,
-			});
+			const result = await fetchFormActions(request);
 			if (id === requestId.current) setActions(result);
 		} catch (e: unknown) {
 			if (id === requestId.current)
@@ -85,14 +93,16 @@ export function useGlideActions(
 		} finally {
 			if (id === requestId.current) setLoading(false);
 		}
-	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
+	}, [enabled, request]);
 
 	useEffect(() => {
+		activeRequest.current = request;
 		void reload();
 		return () => {
+			activeRequest.current = null;
 			requestId.current++;
 		};
-	}, [reload]);
+	}, [request, reload]);
 
 	return { actions, loading, error, reload };
 }
