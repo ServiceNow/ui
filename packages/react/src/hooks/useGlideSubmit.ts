@@ -36,6 +36,8 @@
  * fields, chiefly), and `baseline` — the record as loaded — so untouched fields the
  * server derives aren't mistaken for discarded input. `<NowForm>` supplies both
  * from its own schema and loaded record.
+ *
+ * Set `inputDisplayValue` for data from `loadGlideForm`, whose date-times are in the user's time zone.
  */
 
 import {
@@ -91,7 +93,7 @@ export type UseGlideSubmitResult = {
 /** The save options `useGlideSubmit` passes through: all but the record and its values. */
 export type UseGlideSubmitOptions = Pick<
 	SaveRecordOptions,
-	"ignoreFields" | "baseline"
+	"ignoreFields" | "baseline" | "inputDisplayValue"
 >;
 
 export function useGlideSubmit(
@@ -120,13 +122,18 @@ export function useGlideSubmit(
 			setStatus("saving");
 			setError(null);
 			try {
-				const { ignoreFields = [], baseline } = optionsRef.current;
+				const {
+					ignoreFields = [],
+					baseline,
+					inputDisplayValue,
+				} = optionsRef.current;
 				const result = await saveRecord({
 					table,
 					sysId,
 					payload: data,
 					ignoreFields,
 					...(baseline ? { baseline } : {}),
+					...(inputDisplayValue ? { inputDisplayValue } : {}),
 					instance,
 				});
 				const fieldErrors: Record<string, string[]> = {};

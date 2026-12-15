@@ -29,7 +29,12 @@
  */
 
 import type { UIOptions } from "@servicenow/ui-sdk";
-import { optionsOf, type UISchema, walkSchema } from "@servicenow/ui-sdk";
+import {
+	dataToWriteValues,
+	optionsOf,
+	type UISchema,
+	walkSchema,
+} from "@servicenow/ui-sdk";
 import { Box, Text, useInput, useStdin, useStdout } from "ink";
 import type { JSONSchema7 } from "json-schema";
 import {
@@ -263,10 +268,10 @@ function GlideBackedForm(props: TableModeProps) {
 	// onSubmit owns its own refresh, so we don't reload after it.
 	const saveAndRefresh = useCallback(
 		async (next: Record<string, unknown>) => {
-			await submit(next);
+			await submit(form ? dataToWriteValues(next, form.schema) : next);
 			await reload();
 		},
-		[submit, reload],
+		[submit, reload, form],
 	);
 
 	if (error) {

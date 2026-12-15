@@ -6,12 +6,15 @@
  * but widgets expect proper JS types:
  *   - boolean widget wants `true`/`false`
  *   - number widget wants a finite number
+ *   - time widget wants "HH:mm:ss" (a date prefix is dropped)
  *   - datetime widget wants "YYYY-MM-DDTHH:mm:ss" (with the `T`, not a space)
  *
  * Choice and reference values stay as strings — they match `oneOf.const`
  * entries and sys_ids respectively.
  */
 
+import type { JSONSchema7 } from "json-schema";
+import { canonicalDateTime } from "./api";
 import type { ElementData, ElementDictionary, RecordValue } from "./types";
 
 function isReferenceField(el: ElementData): boolean {
@@ -55,6 +58,9 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 		case "datetime":
 			// "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
 			return String(rawValue).replace(" ", "T");
+		case "glide_time":
+			// Drop a stray date prefix (`1970-01-01 01:30:00`).
+			return String(rawValue).replace(/^\d{4}-\d{2}-\d{2}[T ]/, "");
 		default:
 			return String(rawValue);
 	}
@@ -85,6 +91,44 @@ export function recordValuesToData(
 		if (coerced !== undefined) out[rv.name] = coerced;
 	}
 
+	return out;
+}
+
+/**
+ * The reverse of {@link recordValuesToData}: add seconds to date-times and
+ * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and clears
+ * `HH:mm`, and write numbers without an exponent, which the server misreads as
+ * display text (`1e-7` as 1.07).
+ *
+ * @internal Used by the NowForm adapters before saving.
+ */
+export function dataToWriteValues(
+	data: Record<string, unknown>,
+	schema: JSONSchema7,
+): Record<string, unknown> {
+	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
+	const out = { ...data };
+	for (const [name, value] of Object.entries(data)) {
+		if (
+			typeof value === "number" &&
+			Number.isFinite(value) &&
+			/e/i.test(String(value))
+		) {
+			out[name] = value.toLocaleString("en-US", {
+				useGrouping: false,
+				maximumFractionDigits: 20,
+			});
+			continue;
+		}
+		if (typeof value !== "string") continue;
+		const prop = properties[name];
+		if (!prop || typeof prop !== "object") continue;
+		if (prop.format === "date-time") {
+			out[name] = canonicalDateTime(value) ?? value;
+		} else if (prop.format === "time" && /^\d{2}:\d{2}$/.test(value)) {
+			out[name] = `${value}:00`;
+		}
+	}
 	return out;
 }
 

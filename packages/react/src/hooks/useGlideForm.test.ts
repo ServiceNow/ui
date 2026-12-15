@@ -82,6 +82,41 @@ describe("useGlideForm", () => {
 			expect(result.current.loading).toBe(false);
 			expect(result.current.error).toBe("boom");
 		});
+
+		it.each([
+			["loaded", () => Promise.resolve(mockForm)],
+			["failed", () => Promise.reject(new Error("boom"))],
+		])("reports loading with no form or error on the first render for a new sysId after the old one %s", async (_, loadOld) => {
+			vi.mocked(loadGlideForm).mockImplementationOnce(loadOld);
+			const renders: {
+				sysId: string;
+				form: unknown;
+				loading: boolean;
+				error: string | null;
+			}[] = [];
+			const { result, rerender } = renderHook(
+				({ sysId }) => {
+					const state = useGlideForm("incident", sysId);
+					renders.push({
+						sysId,
+						form: state.form,
+						loading: state.loading,
+						error: state.error,
+					});
+					return state;
+				},
+				{ initialProps: { sysId: "old" } },
+			);
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			rerender({ sysId: "new" });
+			await waitFor(() => expect(result.current.form).toEqual(mockForm));
+			expect(renders.find((r) => r.sysId === "new")).toEqual({
+				sysId: "new",
+				form: null,
+				loading: true,
+				error: null,
+			});
+		});
 	});
 
 	describe("stale responses", () => {
@@ -105,6 +140,28 @@ describe("useGlideForm", () => {
 			await waitFor(() => expect(result.current.form?.meta.sysId).toBe("new"));
 			await act(async () => {
 				resolveOld({ ...mockForm, meta: { ...mockForm.meta, sysId: "old" } });
+			});
+			expect(result.current.form?.meta.sysId).toBe("new");
+		});
+
+		it("ignores a reload captured before the sysId changed", async () => {
+			const formFor = (sysId: string) => ({
+				...mockForm,
+				meta: { ...mockForm.meta, sysId },
+			});
+			vi.mocked(loadGlideForm).mockImplementation(async ({ sysId }) =>
+				formFor(sysId as string),
+			);
+			const { result, rerender } = renderHook(
+				({ sysId }) => useGlideForm("incident", sysId),
+				{ initialProps: { sysId: "old" } },
+			);
+			await waitFor(() => expect(result.current.form?.meta.sysId).toBe("old"));
+			const reloadOfOld = result.current.reload;
+			rerender({ sysId: "new" });
+			await waitFor(() => expect(result.current.form?.meta.sysId).toBe("new"));
+			await act(async () => {
+				await reloadOfOld();
 			});
 			expect(result.current.form?.meta.sysId).toBe("new");
 		});

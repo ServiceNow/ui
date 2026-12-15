@@ -29,6 +29,7 @@ import type { FormActionRecord, UIOptions } from "@servicenow/ui-sdk";
 import {
 	createValidationEngine,
 	customFieldRule,
+	dataToWriteValues,
 	displayStringOf,
 	executeFormAction,
 	type FieldSpec,
@@ -489,9 +490,18 @@ export type NowFormTableProps = NowFormCommonProps & {
 	/** Glide table name. Form fetches schema, UI, and record automatically. */
 	table: string;
 	/**
-	 * Record sys_id to load. Omit (or pass `""` / `"-1"`) for a new-record
-	 * form: the form loads the table's create layout with default values and
-	 * inserts on save. Changing it reloads the form and drops unsaved edits.
+	 * The sys_id of the record to load. For a new-record form, omit `sysId` or
+	 * set it to `""` or `"-1"`. The form then loads the table's create layout
+	 * with default values. On save, the form inserts a new record.
+	 *
+	 * If you change `sysId` or `table`, a new form replaces the current form:
+	 * - The form drops unsaved edits.
+	 * - The loading skeleton shows until the new record loads.
+	 * - Components that the form renders lose their state. These include
+	 *   `<NowField render>` output and `widgetMap` widgets.
+	 *
+	 * When you set `sysId` in `onCreated`, a new form also replaces the
+	 * current form.
 	 */
 	sysId?: string;
 	/**
@@ -551,11 +561,12 @@ type FieldOverride = {
 };
 
 export function NowForm(props: NowFormProps) {
-	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedForm {...(props as NowFormTableProps)} />
-	) : (
-		<SchemaDrivenForm {...(props as NowFormSchemaProps)} />
-	);
+	if (!("table" in props && typeof props.table === "string"))
+		return <SchemaDrivenForm {...(props as NowFormSchemaProps)} />;
+	const tableProps = props as NowFormTableProps;
+	const { table, sysId } = tableProps;
+	const record = isNewRecord(sysId) ? NEW_RECORD_SYS_ID : sysId;
+	return <GlideBackedForm key={`${table}:${record}`} {...tableProps} />;
 }
 
 /* ─── table mode wrapper ─── */
@@ -647,6 +658,8 @@ function GlideBackedForm(props: NowFormTableProps) {
 	);
 	const { submit } = useGlideSubmit(table, loadSysId, {
 		ignoreFields: journalFields,
+		// The loader's date-times are in the user's zone, not UTC.
+		inputDisplayValue: true,
 		// The form submits every field it holds, so without the loaded record as a
 		// baseline, values the server derives (priority from impact + urgency)
 		// would be reported as though the user's input had been discarded.
@@ -728,7 +741,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 		async (
 			next: Record<string, unknown>,
 		): Promise<DefaultSaveOutcome | undefined> => {
-			const result = await submit(next);
+			const result = await submit(
+				form ? dataToWriteValues(next, form.schema) : next,
+			);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
 			//
@@ -752,7 +767,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			await reload();
 			return toSaveOutcome(result);
 		},
-		[submit, reload, isCreate, onCreated],
+		[submit, reload, isCreate, onCreated, form],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
@@ -777,7 +792,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 				title: a.hint,
 				variant: formActionStyleToVariant(a.formStyle),
 				onClick: async (ctx) => {
-					await executeFormAction({
+					const result = await executeFormAction({
 						actionId: a.id,
 						table,
 						sysId: loadSysId,
@@ -785,6 +800,12 @@ function GlideBackedForm(props: NowFormTableProps) {
 						encodedRecord,
 						instance,
 					});
+					const insertedId =
+						result.operation === "insert" ? result.record?.sys_id : undefined;
+					if (isCreate && insertedId) {
+						onCreated?.(insertedId);
+						return;
+					}
 					// reload() re-fetches the form, which re-fetches its combined
 					// actions too; only refresh the standalone fallback separately.
 					await reload();
@@ -795,6 +816,8 @@ function GlideBackedForm(props: NowFormTableProps) {
 		uiActions,
 		table,
 		loadSysId,
+		isCreate,
+		onCreated,
 		displayValues,
 		encodedRecord,
 		reload,

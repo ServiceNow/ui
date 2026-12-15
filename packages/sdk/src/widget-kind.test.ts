@@ -19,6 +19,7 @@ describe("widgetKindOf", () => {
 		expect(widgetKindOf({ type: "string", format: "date-time" })).toBe(
 			"datetime",
 		);
+		expect(widgetKindOf({ type: "string", format: "time" })).toBe("time");
 		expect(widgetKindOf({ type: "string", format: "email" })).toBe("email");
 		expect(widgetKindOf({ type: "string", format: "uri" })).toBe("url");
 		expect(widgetKindOf({ type: "string", format: "url" })).toBe("url");

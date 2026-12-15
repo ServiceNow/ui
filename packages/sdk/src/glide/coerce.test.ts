@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
+import {
+	dataToWriteValues,
+	recordValuesToData,
+	recordValuesToDisplayValues,
+} from "./coerce";
 import type { ElementData, RecordValue } from "./types";
 
 function makeEl(
@@ -91,6 +95,24 @@ describe("recordValuesToData — type coercion", () => {
 				[makeEl("opened_at", "glide_date_time")],
 			).opened_at,
 		).toBe("2026-01-15T09:30:00");
+	});
+
+	it("keeps a glide_time as a bare time of day", () => {
+		expect(
+			recordValuesToData(
+				[rv("start_time1", "01:30:00")],
+				[makeEl("start_time1", "glide_time")],
+			).start_time1,
+		).toBe("01:30:00");
+	});
+
+	it("drops the date from a glide_time that arrives with one", () => {
+		expect(
+			recordValuesToData(
+				[rv("start_time1", "1970-01-01 01:30:00")],
+				[makeEl("start_time1", "glide_time")],
+			).start_time1,
+		).toBe("01:30:00");
 	});
 
 	it("omits fields with empty string value", () => {
@@ -279,5 +301,46 @@ describe("recordValuesToDisplayValues", () => {
 
 	it("returns {} for null recordValues", () => {
 		expect(recordValuesToDisplayValues(null as any)).toEqual({});
+	});
+});
+
+describe("dataToWriteValues", () => {
+	const schema = {
+		type: "object" as const,
+		properties: {
+			opened_at: { type: "string" as const, format: "date-time" },
+			start_time: { type: "string" as const, format: "time" },
+			name: { type: "string" as const },
+		},
+	};
+
+	it("adds seconds to date-times and times", () => {
+		expect(
+			dataToWriteValues(
+				{ opened_at: "2026-08-18T11:00", start_time: "02:15", name: "12:30" },
+				schema,
+			),
+		).toEqual({
+			opened_at: "2026-08-18 11:00:00",
+			start_time: "02:15:00",
+			name: "12:30",
+		});
+	});
+
+	it("writes very small and very large numbers without an exponent", () => {
+		expect(
+			dataToWriteValues({ a: 1e-7, b: 1e21, c: 1.5, d: -2.5e-7 }, schema),
+		).toEqual({
+			a: "0.0000001",
+			b: "1000000000000000000000",
+			c: 1.5,
+			d: "-0.00000025",
+		});
+	});
+
+	it("leaves values that already have seconds or aren't strings", () => {
+		expect(
+			dataToWriteValues({ start_time: "02:15:30", other: 5 }, schema),
+		).toEqual({ start_time: "02:15:30", other: 5 });
 	});
 });
