@@ -7,7 +7,7 @@ instance's `GlideListLayout` backend.
 ```ts
 function useGlideList(
 	table: string,
-	options?: LoadGlideListOptions,
+	options?: UseGlideListOptions,
 ): UseGlideListState;
 ```
 
@@ -95,6 +95,12 @@ export default function Example() {
 | `field` | `string` | Yes | - |  |
 | `dir` | `'asc' \| 'desc'` | Yes | - |  |
 
+### `UseGlideListOptions`
+
+The loader options `useGlideList` passes through: all but `table`.
+
+Also accepts every field of `LoadGlideListOptions` except 'table'.
+
 ### `UseGlideListState`
 
 | Field | Type | Required | Default | Description |
@@ -103,12 +109,12 @@ export default function Example() {
 | `total` | `number \| undefined` | Yes | - | Total matching rows, or `undefined` when the platform returns no count. |
 | `columns` | `ListColumn[]` | Yes | - | Column metadata from the resolved list layout. |
 | `tableLabel` | `string` | Yes | - | The table's label (e.g. "Incident"). |
-| `defaultSort` | `ListSort \| undefined` | Yes | - | The sort the platform applied (its default when none was requested). |
+| `appliedSort` | `ListSort \| undefined` | Yes | - | The sort the platform applied (its default when none was requested). |
 | `groups` | `ListGroup[]` | No | - | Server-computed group buckets, when the `groupBy` option was set. |
 | `groupCount` | `number` | No | - | Total number of groups across all pages (when grouped). |
 | `loading` | `boolean` | Yes | - | True from the first render until a response settles, and during every refetch. |
 | `error` | `string \| null` | Yes | - | The last fetch failure, as a message string. Cleared when a fetch starts. |
-| `refetch` | `() => void` | Yes | - | Re-runs the last fetch with the same table and options. |
+| `refetch` | `() => Promise<void>` | Yes | - | Re-run the last fetch with the same table and options. Never rejects: a failure sets `error`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Options
@@ -182,6 +188,9 @@ returns no count.
 Each fetch discards its result if its inputs change, `refetch()` runs, or the component unmounts
 before it settles. Only the newest request updates state, so fast paging never shows an older
 page, and the React StrictMode remount leaves no stale state.
+
+`refetch()` resolves once its fetch settles, to `void`. It never rejects: a failure sets
+`error`.
 
 ## Requests
 

@@ -37,6 +37,18 @@ describe("useGlideActions", () => {
 		);
 	});
 
+	it("starts loading when enabled, and idle when not", () => {
+		vi.mocked(fetchFormActions).mockReturnValue(new Promise(() => {}));
+		expect(
+			renderHook(() => useGlideActions("incident", "abc")).result.current
+				.loading,
+		).toBe(true);
+		expect(
+			renderHook(() => useGlideActions("incident", "abc", { enabled: false }))
+				.result.current.loading,
+		).toBe(false);
+	});
+
 	it("does not fetch when enabled is false", () => {
 		const { result } = renderHook(() =>
 			useGlideActions("incident", "abc123", { enabled: false }),
@@ -76,44 +88,44 @@ describe("useGlideActions", () => {
 		});
 	});
 
-	it("reload() refetches on demand", async () => {
+	it("refetch() refetches on demand", async () => {
 		const { result } = renderHook(() => useGlideActions("incident", "abc123"));
 		await waitFor(() =>
 			expect(vi.mocked(fetchFormActions)).toHaveBeenCalledTimes(1),
 		);
 		await act(async () => {
-			await result.current.reload();
+			await result.current.refetch();
 		});
 		expect(vi.mocked(fetchFormActions)).toHaveBeenCalledTimes(2);
 	});
 
-	it("reload() surfaces an Error message", async () => {
+	it("refetch() surfaces an Error message", async () => {
 		const { result } = renderHook(() => useGlideActions("incident", "abc123"));
 		await waitFor(() => expect(result.current.actions).toBe(RESULT));
 		vi.mocked(fetchFormActions).mockRejectedValueOnce(new Error("reload boom"));
 		await act(async () => {
-			await result.current.reload();
+			await result.current.refetch();
 		});
 		expect(result.current.error).toBe("reload boom");
 	});
 
-	it("reload() coerces a non-Error rejection to a string", async () => {
+	it("refetch() coerces a non-Error rejection to a string", async () => {
 		const { result } = renderHook(() => useGlideActions("incident", "abc123"));
 		await waitFor(() => expect(result.current.actions).toBe(RESULT));
 		vi.mocked(fetchFormActions).mockRejectedValueOnce("reload string");
 		await act(async () => {
-			await result.current.reload();
+			await result.current.refetch();
 		});
 		expect(result.current.error).toBe("reload string");
 	});
 
-	it("reload() passes sysId as undefined when null", async () => {
-		const { result } = renderHook(() => useGlideActions("incident", null));
+	it("refetch() passes an omitted sysId through", async () => {
+		const { result } = renderHook(() => useGlideActions("incident"));
 		await waitFor(() =>
 			expect(vi.mocked(fetchFormActions)).toHaveBeenCalledTimes(1),
 		);
 		await act(async () => {
-			await result.current.reload();
+			await result.current.refetch();
 		});
 		expect(vi.mocked(fetchFormActions).mock.calls[1][0]).toMatchObject({
 			sysId: undefined,
@@ -170,19 +182,19 @@ describe("useGlideActions", () => {
 		expect(result.current.error).toBeNull();
 	});
 
-	it("reload() clears actions instead of fetching when disabled", async () => {
+	it("refetch() clears actions instead of fetching when disabled", async () => {
 		const { result } = renderHook(() =>
 			useGlideActions("incident", "abc123", { enabled: false }),
 		);
 		await act(async () => {
-			await result.current.reload();
+			await result.current.refetch();
 		});
 		expect(vi.mocked(fetchFormActions)).not.toHaveBeenCalled();
 		expect(result.current.actions).toBeNull();
 	});
 
-	it("passes sysId as undefined when null", async () => {
-		renderHook(() => useGlideActions("incident", null));
+	it("passes an omitted sysId through", async () => {
+		renderHook(() => useGlideActions("incident"));
 		await waitFor(() =>
 			expect(vi.mocked(fetchFormActions)).toHaveBeenCalledWith(
 				expect.objectContaining({

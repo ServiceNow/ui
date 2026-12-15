@@ -7,7 +7,9 @@
  * `instance` options directly to core functions:
  *
  * ```ts
- * loadGlideForm('incident', sysId, {
+ * loadGlideForm({
+ *   table: 'incident',
+ *   sysId,
  *   instance: {
  *     baseUrl: 'https://dev12345.service-now.com',
  *     getAuthHeaders: async () => ({ Authorization: `Bearer ${await accessToken()}` }),
@@ -78,7 +80,8 @@ export type InstanceConfig = {
 	/**
 	 * Transport for requests made with this configuration. Only needed when two
 	 * instances can't share one client — separate cookie jars, say, or separate
-	 * interceptor stacks.
+	 * interceptor stacks. Its `request` resolves `{ data: <parsed body> }`, not
+	 * the body itself — see {@link SnHttpResponse}.
 	 */
 	httpClient?: SnHttpClient;
 };

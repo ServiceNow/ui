@@ -6,7 +6,7 @@
  * Also exported so consumers can drive things manually — useful when they
  * need to transform the schema before passing it on.
  *
- *     const { form, error } = useGlideForm('sys_user', sysId)
+ *     const { form, loading, error } = useGlideForm('sys_user', sysId)
  *     const filtered = useMemo(() => trimFields(form?.schema), [form])
  *     <NowForm schema={filtered} ... />
  *
@@ -14,8 +14,8 @@
  * `parentTable`, etc. — so consumers can target a specific form view or
  * pass a filter without re-implementing the loader.
  *
- * `form` is `null` while loading. `sysId === null` requests the layout with
- * an empty sys_id; `<NowForm>` passes `"-1"` instead for its create form.
+ * `form` is `null` until the first load succeeds. Omit `sysId` (or pass `""`
+ * or `"-1"`) to load the table's create form — see `isNewRecord`.
  */
 
 import {
@@ -23,8 +23,11 @@ import {
 	type LoadGlideFormResult,
 	loadGlideForm,
 } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
+
+/** The loader options `useGlideForm` passes through: all but `table` and `sysId`. */
+export type UseGlideFormOptions = Omit<LoadGlideFormOptions, "table" | "sysId">;
 
 export type UseGlideFormState = {
 	/**
@@ -32,23 +35,28 @@ export type UseGlideFormState = {
 	 * new `table`, `sysId` or option loads.
 	 */
 	form: LoadGlideFormResult | null;
-	/** The last load or reload failure's message. */
+	/** True from the first render until a load settles, and during every refetch. */
+	loading: boolean;
+	/** The last load or refetch failure's message. Cleared when a load starts. */
 	error: string | null;
 	/**
 	 * Re-fetch the record and replace `form` in place. The current `form` stays
 	 * visible meanwhile. Never rejects: a failure sets `error`.
 	 */
-	reload: () => Promise<void>;
+	refetch: () => Promise<void>;
 };
 
 export function useGlideForm(
 	table: string,
-	sysId: string | null,
-	options?: LoadGlideFormOptions,
+	sysId?: string,
+	options?: UseGlideFormOptions,
 ): UseGlideFormState {
 	const instance = useInstanceOptions();
 	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
+	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	// Bumped by every load, so a slow earlier response can't overwrite a newer one.
+	const requestId = useRef(0);
 
 	// Stabilize options-by-content so a new object literal from the caller
 	// doesn't refire the effect unless the values actually changed.
@@ -59,7 +67,7 @@ export function useGlideForm(
 	const expandGlideVars = options?.expandGlideVars;
 	const skipRelatedListEval = options?.skipRelatedListEval;
 
-	const stableOptions = useMemo<LoadGlideFormOptions>(
+	const stableOptions = useMemo<UseGlideFormOptions>(
 		() => ({
 			view,
 			query,
@@ -78,34 +86,36 @@ export function useGlideForm(
 		],
 	);
 
-	useEffect(() => {
-		let cancelled = false;
-		setForm(null);
+	const refetch = useCallback(async () => {
+		const id = ++requestId.current;
+		setLoading(true);
 		setError(null);
-		loadGlideForm(table, sysId ?? undefined, { ...stableOptions, instance })
-			.then((f) => {
-				if (!cancelled) setForm(f);
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [table, sysId, stableOptions, instance]);
-
-	const reload = useCallback(async () => {
 		try {
-			const f = await loadGlideForm(table, sysId ?? undefined, {
+			const f = await loadGlideForm({
+				table,
+				sysId,
 				...stableOptions,
 				instance,
 			});
-			setForm(f);
-			setError(null);
+			if (id === requestId.current) setForm(f);
 		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : String(e));
+			if (id === requestId.current)
+				setError(e instanceof Error ? e.message : String(e));
+		} finally {
+			if (id === requestId.current) setLoading(false);
 		}
 	}, [table, sysId, stableOptions, instance]);
 
-	return { form, error, reload };
+	useEffect(() => {
+		// A new record or option set: drop the old form instead of showing it
+		// under the new identity.
+		setForm(null);
+		void refetch();
+		return () => {
+			// Unmounting, or about to load something else: ignore what's in flight.
+			requestId.current++;
+		};
+	}, [refetch]);
+
+	return { form, loading, error, refetch };
 }

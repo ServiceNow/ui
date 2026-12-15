@@ -15,8 +15,8 @@
  *         offset: 0,
  *     })
  *
- * On a refetch (paging / sorting / query change) the previous `records` are
- * kept and `loading` flips true, so the list doesn't blank out between pages.
+ * On a refetch (paging / sorting / query change, or calling the returned
+ * `refetch`) the previous `records` are kept and `loading` flips true, so the list doesn't blank out between pages.
  * `records` is `null` only until the first response arrives. Options are
  * compared by value, so an inline object won't re-fetch every render.
  *
@@ -33,10 +33,13 @@ import {
 	type LoadGlideListOptions,
 	loadGlideList,
 } from "@servicenow/ui-sdk";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
+
+/** The loader options `useGlideList` passes through: all but `table`. */
+export type UseGlideListOptions = Omit<LoadGlideListOptions, "table">;
 
 export type UseGlideListState = {
 	records: ListRecord[] | null;
@@ -46,75 +49,89 @@ export type UseGlideListState = {
 	/** The table's label (e.g. "Incident"). */
 	tableLabel: string;
 	/** The sort the platform applied (its default when none was requested). */
-	defaultSort: ListSort | undefined;
+	appliedSort: ListSort | undefined;
 	/** Server-computed group buckets, when the `groupBy` option was set. */
 	groups?: ListGroup[];
 	/** Total number of groups across all pages (when grouped). */
 	groupCount?: number;
+	/** True from the first render until a response settles, and during every refetch. */
 	loading: boolean;
+	/** The last fetch failure, as a message string. Cleared when a fetch starts. */
 	error: string | null;
+	/**
+	 * Re-run the last fetch with the same table and options. Never rejects: a
+	 * failure sets `error`.
+	 */
+	refetch: () => Promise<void>;
 };
 
 export function useGlideList(
 	table: string,
-	options: LoadGlideListOptions = {},
+	options: UseGlideListOptions = {},
 ): UseGlideListState {
 	const instance = useInstanceOptions();
 	const [records, setRecords] = useState<ListRecord[] | null>(null);
 	const [total, setTotal] = useState<number | undefined>(undefined);
 	const [columns, setColumns] = useState<ListColumn[]>([]);
 	const [tableLabel, setTableLabel] = useState("");
-	const [defaultSort, setDefaultSort] = useState<ListSort | undefined>(
+	const [appliedSort, setAppliedSort] = useState<ListSort | undefined>(
 		undefined,
 	);
 	const [groups, setGroups] = useState<ListGroup[] | undefined>(undefined);
 	const [groupCount, setGroupCount] = useState<number | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	// Bumped by every fetch, so a slow earlier response can't overwrite a newer one.
+	const requestId = useRef(0);
 
 	// Compare options by value so callers can pass an inline object literal
 	// without triggering a fetch on every render.
 	const optionsKey = JSON.stringify(options);
 
-	useEffect(() => {
-		let cancelled = false;
+	const refetch = useCallback(async () => {
+		const id = ++requestId.current;
 		// Keep the current rows visible while the next page/sort loads.
 		setLoading(true);
 		setError(null);
-		loadGlideList(table, {
-			...(JSON.parse(optionsKey) as LoadGlideListOptions),
-			instance,
-		})
-			.then((result) => {
-				if (cancelled) return;
-				setRecords(result.records);
-				setTotal(result.total);
-				setColumns(result.columns);
-				setTableLabel(result.tableLabel);
-				setDefaultSort(result.defaultSort);
-				setGroups(result.groups);
-				setGroupCount(result.groupCount);
-				setLoading(false);
-			})
-			.catch((e: unknown) => {
-				if (cancelled) return;
-				setError(e instanceof Error ? e.message : String(e));
-				setLoading(false);
+		try {
+			const result = await loadGlideList({
+				table,
+				...(JSON.parse(optionsKey) as UseGlideListOptions),
+				instance,
 			});
-		return () => {
-			cancelled = true;
-		};
+			if (id !== requestId.current) return;
+			setRecords(result.records);
+			setTotal(result.total);
+			setColumns(result.columns);
+			setTableLabel(result.tableLabel);
+			setAppliedSort(result.appliedSort);
+			setGroups(result.groups);
+			setGroupCount(result.groupCount);
+		} catch (e: unknown) {
+			if (id === requestId.current)
+				setError(e instanceof Error ? e.message : String(e));
+		} finally {
+			if (id === requestId.current) setLoading(false);
+		}
 	}, [table, optionsKey, instance]);
+
+	useEffect(() => {
+		void refetch();
+		return () => {
+			requestId.current++;
+		};
+	}, [refetch]);
 
 	return {
 		records,
 		total,
 		columns,
 		tableLabel,
-		defaultSort,
+		appliedSort,
 		groups,
 		groupCount,
 		loading,
 		error,
+		refetch,
 	};
 }

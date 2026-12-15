@@ -40,7 +40,7 @@ function makeUseGlideListResult(
 		total: 0,
 		columns: [],
 		tableLabel: "Incident",
-		defaultSort: undefined,
+		appliedSort: undefined,
 		loading: false,
 		error: null,
 		refetch: vi.fn(),
@@ -839,7 +839,7 @@ describe("NowList — table mode", () => {
 					// A default matching the first explicit toggle's direction
 					// (desc) previously caused the reset-to-default step to look
 					// like a no-op click; there's no such step to collide anymore.
-					defaultSort: { field: "number", dir: "desc" },
+					appliedSort: { field: "number", dir: "desc" },
 				}),
 			);
 			render(

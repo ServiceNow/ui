@@ -36,6 +36,8 @@ import {
 	hintOf,
 	isDisplayMode,
 	isJournalInternalType,
+	isNewRecord,
+	NEW_RECORD_SYS_ID,
 	type Option,
 	serializeFormFields,
 	toFieldContext,
@@ -608,17 +610,17 @@ function GlideBackedForm(props: NowFormTableProps) {
 		children,
 	} = props;
 
-	// A missing/`"-1"`/empty sys_id means "new record". The form-layout query
-	// needs the explicit `"-1"` sentinel to return the create layout + defaults
-	// (an empty string yields no fields), so normalize to it for every Glide
-	// call. Save then inserts (see useGlideSubmit) instead of updating.
-	const isCreate = !sysId || sysId === "-1";
-	const loadSysId = isCreate ? "-1" : sysId;
+	// A missing/`"-1"`/empty sys_id means "new record" (see `isNewRecord`). The
+	// SDK sends every one of them as `"-1"`, which loads the create layout and
+	// its defaults; `loadSysId` is that same value for the form's own context.
+	// Save then inserts (see useGlideSubmit) instead of updating.
+	const isCreate = isNewRecord(sysId);
+	const loadSysId = isCreate ? NEW_RECORD_SYS_ID : (sysId as string);
 
 	// For the UI-action calls below; the hooks read the instance themselves.
 	const instance = useInstanceOptions();
 
-	const { form, error, reload } = useGlideForm(
+	const { form, error, refetch } = useGlideForm(
 		table,
 		loadSysId,
 		view ? { view } : undefined,
@@ -658,7 +660,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	const combinedActions = hidePlatformActions ? null : (form?.actions ?? null);
 	const needsActionFallback =
 		!hidePlatformActions && !!form && combinedActions === null;
-	const { actions: fallbackActions, reload: reloadFallbackActions } =
+	const { actions: fallbackActions, refetch: refetchFallbackActions } =
 		useGlideActions(table, loadSysId, {
 			view,
 			encodedRecord,
@@ -746,10 +748,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 			// now authoritative, and re-reading is how the form picks up correctly
 			// typed values for whatever a business rule replaced. (The raw
 			// `serverValues` are strings; the loader coerces them per field type.)
-			await reload();
+			await refetch();
 			return toSaveOutcome(result);
 		},
-		[submit, reload, isCreate, onCreated],
+		[submit, refetch, isCreate, onCreated],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
@@ -782,10 +784,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 						encodedRecord,
 						instance,
 					});
-					// reload() re-fetches the form, which re-fetches its combined
+					// refetch() re-fetches the form, which re-fetches its combined
 					// actions too; only refresh the standalone fallback separately.
-					await reload();
-					if (needsActionFallback) await reloadFallbackActions();
+					await refetch();
+					if (needsActionFallback) await refetchFallbackActions();
 				},
 			}));
 	}, [
@@ -794,9 +796,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 		loadSysId,
 		displayValues,
 		encodedRecord,
-		reload,
+		refetch,
 		needsActionFallback,
-		reloadFallbackActions,
+		refetchFallbackActions,
 		instance,
 	]);
 
@@ -844,7 +846,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			dirty={dirty}
 			defaultSave={saveAndRefresh}
 			defaultDelete={deleteRecord}
-			reload={reload}
+			reload={refetch}
 			actions={actions}
 			platformExtraActions={platformExtraActions}
 			mode={derivedMode}

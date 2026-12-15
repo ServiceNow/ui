@@ -249,7 +249,7 @@ function GlideBackedForm(props: TableModeProps) {
 		viewportRows,
 		children,
 	} = props;
-	const { form, error, reload } = useGlideForm(table, sysId);
+	const { form, error, refetch } = useGlideForm(table, sysId);
 	const { submit } = useGlideSubmit(table, sysId);
 	const [data, setData] = useState<Record<string, unknown>>({});
 
@@ -264,9 +264,9 @@ function GlideBackedForm(props: TableModeProps) {
 	const saveAndRefresh = useCallback(
 		async (next: Record<string, unknown>) => {
 			await submit(next);
-			await reload();
+			await refetch();
 		},
-		[submit, reload],
+		[submit, refetch],
 	);
 
 	if (error) {

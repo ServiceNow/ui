@@ -9,51 +9,58 @@
  */
 
 import { type LoadGlideFormResult, loadGlideForm } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/InstanceProvider";
 
 export type UseGlideFormState = {
+	/**
+	 * The loaded record. `null` until the first load succeeds, and again while a
+	 * new `table` or `sysId` loads.
+	 */
 	form: LoadGlideFormResult | null;
+	/** True from the first render until a load settles, and during every refetch. */
+	loading: boolean;
+	/** The last load or refetch failure's message. Cleared when a load starts. */
 	error: string | null;
 	/**
 	 * Re-fetch the record from the server (e.g. after a save) and replace the
 	 * form in place — keeps the current form visible while it refreshes, so
 	 * server-recalculated fields (business rules, derived values) show up
-	 * without blanking the screen.
+	 * without blanking the screen. Never rejects: a failure sets `error`.
 	 */
-	reload: () => Promise<void>;
+	refetch: () => Promise<void>;
 };
 
-export function useGlideForm(table: string, sysId: string): UseGlideFormState {
+export function useGlideForm(table: string, sysId?: string): UseGlideFormState {
 	const instance = useInstanceOptions();
 	const [form, setForm] = useState<LoadGlideFormResult | null>(null);
+	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	// Bumped by every load, so a slow earlier response can't overwrite a newer one.
+	const requestId = useRef(0);
 
-	useEffect(() => {
-		let cancelled = false;
-		setForm(null);
+	const refetch = useCallback(async () => {
+		const id = ++requestId.current;
+		setLoading(true);
 		setError(null);
-		loadGlideForm(table, sysId, { instance })
-			.then((result) => {
-				if (!cancelled) setForm(result);
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [table, sysId, instance]);
-
-	const reload = useCallback(async () => {
 		try {
-			const result = await loadGlideForm(table, sysId, { instance });
-			setForm(result);
-			setError(null);
+			const result = await loadGlideForm({ table, sysId, instance });
+			if (id === requestId.current) setForm(result);
 		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : String(e));
+			if (id === requestId.current)
+				setError(e instanceof Error ? e.message : String(e));
+		} finally {
+			if (id === requestId.current) setLoading(false);
 		}
 	}, [table, sysId, instance]);
 
-	return { form, error, reload };
+	useEffect(() => {
+		setForm(null);
+		void refetch();
+		return () => {
+			requestId.current++;
+		};
+	}, [refetch]);
+
+	return { form, loading, error, refetch };
 }

@@ -490,7 +490,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const instance = useInstanceOptions();
 
 	// `null` means "no explicit sort" — let the platform apply the table's
-	// configured default order, which it reports back as `serverDefaultSort`.
+	// configured default order, which it reports back as `appliedSort`.
 	const [sort, setSort] = React.useState<NowListSort | null>(
 		defaultSort ?? null,
 	);
@@ -537,7 +537,7 @@ function GlideBackedList(props: NowListTableProps) {
 		records,
 		total,
 		columns: layoutColumns,
-		defaultSort: serverDefaultSort,
+		appliedSort,
 		groups,
 		groupCount,
 		loading,
@@ -606,7 +606,7 @@ function GlideBackedList(props: NowListTableProps) {
 
 	// When the consumer hasn't sorted explicitly, follow (and display) the
 	// table's default order the platform reported.
-	const activeSort = sort ?? serverDefaultSort ?? null;
+	const activeSort = sort ?? appliedSort ?? null;
 
 	// Headers come from the layout's column metadata (the `label` in the gql
 	// response). When the consumer supplied `columns`, keep their order and any

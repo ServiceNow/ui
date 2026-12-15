@@ -1,7 +1,8 @@
 /**
  * High-level loader for a Glide record list.
  *
- *     const { records, total, columns } = await loadGlideList('incident', {
+ *     const { records, total, columns } = await loadGlideList({
+ *         table: 'incident',
  *         fields: ['number', 'short_description', 'priority', 'state'],
  *         query: 'active=true',
  *         orderBy: 'number',
@@ -16,29 +17,26 @@
  */
 
 import {
+	type FetchRecordListOptions,
 	fetchRecordList,
 	type RecordListResult,
-	type RecordListVariables,
 } from "./api";
-import type { RequestOptions } from "./config";
 
 /** @category List API */
-export type LoadGlideListOptions = Omit<RecordListVariables, "table"> &
-	RequestOptions;
+export type LoadGlideListOptions = FetchRecordListOptions;
 
 /** @category List API */
 export type LoadGlideListResult = RecordListResult;
 
 /**
- * Fetch a page of records for `table`. Thin wrapper over
+ * Fetch a page of records for `options.table`. Thin wrapper over
  * {@link fetchRecordList} — see {@link LoadGlideListOptions} for the
  * accepted filters, sort, paging, and grouping options.
  *
  * @category List API
  */
 export async function loadGlideList(
-	table: string,
-	options: LoadGlideListOptions = {},
+	options: LoadGlideListOptions,
 ): Promise<LoadGlideListResult> {
-	return fetchRecordList({ table, ...options });
+	return fetchRecordList(options);
 }

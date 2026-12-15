@@ -13,7 +13,7 @@
  */
 
 import { type FormActionsResult, fetchFormActions } from "@servicenow/ui-sdk";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseGlideActionsOptions = {
@@ -36,28 +36,35 @@ export type UseGlideActionsState = {
 	 * `enabled` is false. Kept during a refetch.
 	 */
 	actions: FormActionsResult | null;
-	/** True while a fetch is in flight. */
+	/**
+	 * True from the first render until a fetch settles, and during every
+	 * refetch. False while `enabled` is false.
+	 */
 	loading: boolean;
-	/** The last fetch failure's message. */
+	/** The last fetch failure's message. Cleared when a fetch starts. */
 	error: string | null;
 	/** Re-fetch. Never rejects: a failure sets `error`. */
-	reload: () => Promise<void>;
+	refetch: () => Promise<void>;
 };
 
 export function useGlideActions(
 	table: string,
-	sysId: string | null,
+	sysId?: string,
 	options?: UseGlideActionsOptions,
 ): UseGlideActionsState {
 	const { view, query, encodedRecord, enabled = true } = options ?? {};
 	const instance = useInstanceOptions();
 	const [actions, setActions] = useState<FormActionsResult | null>(null);
-	const [loading, setLoading] = useState(false);
+	const [loading, setLoading] = useState(enabled);
 	const [error, setError] = useState<string | null>(null);
+	// Bumped by every fetch, so a slow earlier response can't overwrite a newer one.
+	const requestId = useRef(0);
 
-	const load = useCallback(async () => {
+	const refetch = useCallback(async () => {
+		const id = ++requestId.current;
 		if (!enabled) {
 			setActions(null);
+			setLoading(false);
 			return;
 		}
 		setLoading(true);
@@ -65,49 +72,27 @@ export function useGlideActions(
 		try {
 			const result = await fetchFormActions({
 				table,
-				sysId: sysId ?? undefined,
+				sysId,
 				view,
 				query,
 				encodedRecord,
 				instance,
 			});
-			setActions(result);
+			if (id === requestId.current) setActions(result);
 		} catch (e: unknown) {
-			setError(e instanceof Error ? e.message : String(e));
+			if (id === requestId.current)
+				setError(e instanceof Error ? e.message : String(e));
 		} finally {
-			setLoading(false);
+			if (id === requestId.current) setLoading(false);
 		}
 	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
 
 	useEffect(() => {
-		let cancelled = false;
-		if (!enabled) {
-			setActions(null);
-			return;
-		}
-		setLoading(true);
-		setError(null);
-		fetchFormActions({
-			table,
-			sysId: sysId ?? undefined,
-			view,
-			query,
-			encodedRecord,
-			instance,
-		})
-			.then((result) => {
-				if (!cancelled) setActions(result);
-			})
-			.catch((e: unknown) => {
-				if (!cancelled) setError(e instanceof Error ? e.message : String(e));
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
+		void refetch();
 		return () => {
-			cancelled = true;
+			requestId.current++;
 		};
-	}, [enabled, table, sysId, view, query, encodedRecord, instance]);
+	}, [refetch]);
 
-	return { actions, loading, error, reload: load };
+	return { actions, loading, error, refetch };
 }

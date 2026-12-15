@@ -82,7 +82,10 @@ export default function IncidentFormDialog({
 		// typed. (`ignoreFields` isn't needed here: these four fields are all plain,
 		// but a form covering `work_notes` or `comments` would have to pass them,
 		// since journal fields never echo back what was written.)
-		const result = await saveRecord("incident", sysId, data, {
+		const result = await saveRecord({
+			table: "incident",
+			sysId,
+			payload: data,
 			baseline: form?.data,
 		});
 
