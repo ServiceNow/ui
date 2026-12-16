@@ -104,6 +104,46 @@ describe("toGlideWriteError — business rule aborts", () => {
 	});
 });
 
+/** A data policy rejection, captured from a live instance. */
+const DATA_POLICY_MANDATORY = {
+	error: {
+		detail:
+			"Data Policy Exception: \n\tThe following fields are mandatory: Resolution code, Resolution notes",
+		message: "Operation Failed",
+	},
+	status: "failure",
+};
+
+describe("toGlideWriteError — data policy rejections", () => {
+	it("classifies a 403 data policy rejection as validation, not acl", () => {
+		expect(
+			toGlideWriteError(snHttpError(403, DATA_POLICY_MANDATORY)).kind,
+		).toBe("validation");
+	});
+
+	it("shows the policy's own sentence as the message", () => {
+		expect(
+			toGlideWriteError(snHttpError(403, DATA_POLICY_MANDATORY)).message,
+		).toBe(
+			"The following fields are mandatory: Resolution code, Resolution notes",
+		);
+	});
+
+	it("keeps the raw detail", () => {
+		expect(
+			toGlideWriteError(snHttpError(403, DATA_POLICY_MANDATORY)).detail,
+		).toBe(DATA_POLICY_MANDATORY.error.detail);
+	});
+
+	it("falls back to the generic validation message when the policy says nothing", () => {
+		const result = toGlideWriteError(
+			snHttpError(403, { error: { detail: "Data Policy Exception: " } }),
+		);
+		expect(result.kind).toBe("validation");
+		expect(result.message).toBe("The server rejected this change.");
+	});
+});
+
 describe("toGlideWriteError — other failures", () => {
 	it("classifies an ACL denial with no useful detail from the status", () => {
 		const result = toGlideWriteError(snHttpError(403, { error: {} }));
