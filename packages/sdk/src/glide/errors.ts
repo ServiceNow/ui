@@ -13,7 +13,8 @@
  * and its sys_id, so it is kept for logs but never becomes `message`.
  *
  * A rule that explained itself with `gs.addErrorMessage` lands on
- * `serverMessages`.
+ * `serverMessages`. A data policy's detail is written for users, so it becomes
+ * `message`.
  */
 
 import type { ValidationFormMessage } from "../validation/engine";
@@ -82,6 +83,19 @@ const MESSAGES: Record<GlideWriteErrorKind, string> = {
  * tested directly against captured instance payloads.
  */
 const ABORT_DETAIL = /aborted by Business Rule '([^^']*)/;
+
+/** Matches a data policy rejection, which arrives as a `403` like an ACL denial. */
+const DATA_POLICY_DETAIL = /^\s*Data Policy Exception:/i;
+
+/** The policy's own sentence, without the "Data Policy Exception:" prefix and tabs. */
+function dataPolicyMessage(detail: string | undefined): string | undefined {
+	if (!detail || !DATA_POLICY_DETAIL.test(detail)) return undefined;
+	const text = detail
+		.replace(DATA_POLICY_DETAIL, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	return text || undefined;
+}
 
 /** The messages a rule pushed while refusing the write. */
 function readServerMessages(err: unknown): ValidationFormMessage[] {
@@ -175,8 +189,8 @@ function readStatus(err: unknown): number | undefined {
 
 /**
  * Classify from the server text first and the HTTP status second: a business
- * rule abort and an ACL denial are both `403`, so only the detail tells them
- * apart.
+ * rule abort, a data policy rejection and an ACL denial are all `403`, so only
+ * the detail tells them apart.
  */
 function classify(
 	detail: string | undefined,
@@ -184,6 +198,7 @@ function classify(
 	fromHttpClient: boolean,
 ): GlideWriteErrorKind {
 	if (detail && ABORT_DETAIL.test(detail)) return "business-rule-abort";
+	if (detail && DATA_POLICY_DETAIL.test(detail)) return "validation";
 	const text = detail?.toLowerCase() ?? "";
 	// Whole word, not a substring: "oracle", "debacle" and "obstacle" all contain
 	// `acl`, and reading one as a permission denial misdirects the user.
@@ -229,6 +244,7 @@ export function toGlideWriteError(err: unknown): GlideWriteError {
 	const kind = classify(detail, status, fromHttpClient);
 	const businessRule = detail?.match(ABORT_DETAIL)?.[1]?.trim() || undefined;
 	const serverMessages = readServerMessages(err);
+	const policyMessage = dataPolicyMessage(detail);
 
 	// `detail` is the specific one ("aborted by Business Rule …"); the envelope's
 	// `message` is a generic header ("Operation Failed"). Keep the specific text,
@@ -240,9 +256,9 @@ export function toGlideWriteError(err: unknown): GlideWriteError {
 	// message for a reason, and replacing it with "Couldn't reach the server"
 	// would be both wrong and less useful.
 	const recognized = fromHttpClient || rawDetail !== undefined;
-	const message = recognized
-		? MESSAGES[kind]
-		: (ownMessage(err) ?? MESSAGES[kind]);
+	const message =
+		policyMessage ??
+		(recognized ? MESSAGES[kind] : (ownMessage(err) ?? MESSAGES[kind]));
 
 	return {
 		kind,

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
@@ -246,3 +246,32 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const DarkThemeOnLightHostPage: Story = {
+	name: "Dark theme on a light host page (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<div data-theme="dark" style={{ color: "#161b1c" }}>
+			<Card>
+				<CardHeader>
+					<CardTitle>Order</CardTitle>
+					<span data-testid="header-extra">Header extra</span>
+				</CardHeader>
+				<CardBody data-testid="body">Body text</CardBody>
+				<CardFooter>
+					<span data-testid="footer-text">$43.19</span>
+				</CardFooter>
+			</Card>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const colorOf = (testId: string) => {
+			const el = canvasElement.querySelector(`[data-testid="${testId}"]`);
+			if (!el) throw new Error(`missing ${testId}`);
+			return getComputedStyle(el).color;
+		};
+		const primary = colorOf("body");
+		await expect(colorOf("header-extra")).toBe(primary);
+		await expect(colorOf("footer-text")).toBe(primary);
+	},
+};
