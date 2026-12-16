@@ -220,6 +220,78 @@ describe("loadGlideForm — orchestration", () => {
 		expect(payload.short_description).toBe("Something broke");
 	});
 
+	it("keeps a hidden prefilled value on a create form, in write form", async () => {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const hiddenState = (name: string) => ({
+			name,
+			mandatory: false,
+			readonly: false,
+			hidden: true,
+		});
+		const client = makeClient({
+			...FORM_GQL,
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						sysId: "-1",
+						elementsData: [
+							...layout.elementsData,
+							{
+								name: "parent",
+								dictionary: {
+									...layout.elementsData[0].dictionary,
+									type: "reference",
+									internalType: "reference",
+									name: "parent",
+									label: "Parent",
+								},
+								reference: "task",
+							},
+							{
+								name: "follow_up",
+								dictionary: {
+									...layout.elementsData[0].dictionary,
+									type: "glide_date_time",
+									internalType: "glide_date_time",
+									name: "follow_up",
+									label: "Follow up",
+								},
+							},
+						],
+						recordValues: [
+							...layout.recordValues,
+							{
+								name: "parent",
+								value: "p1",
+								displayValue: "PRB0000001",
+								valuesList: [],
+							},
+							{
+								name: "follow_up",
+								value: "2026-12-25 09:00:00",
+								displayValue: "2026-12-25 09:00:00",
+								valuesList: [],
+							},
+						],
+						fieldStates: [hiddenState("parent"), hiddenState("follow_up")],
+					},
+				},
+			},
+		});
+		const result = await loadGlideForm({
+			table: "incident",
+			query: "parent=p1",
+			instance: { httpClient: client },
+		});
+		expect(result.schema.properties).not.toHaveProperty("parent");
+		expect(result.displayValues).not.toHaveProperty("parent");
+		const payload = dataToWriteValues(result.data, result.schema);
+		expect(payload.parent).toBe("p1");
+		expect(payload.follow_up).toBe("2026-12-25 09:00:00");
+	});
+
 	it("indexes non-empty display values", async () => {
 		const client = makeClient(FORM_GQL);
 		const result = await loadGlideForm({
