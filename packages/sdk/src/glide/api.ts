@@ -1853,23 +1853,29 @@ async function fetchSysChoiceRows(
 	return oneRowPerChoice(rows, language);
 }
 
+/** Each choice's row in `language`, else its `en` row, else its row with no language, in the kept rows' order. */
 function oneRowPerChoice(
 	rows: SysChoiceRow[],
 	language: string,
 ): SysChoiceRow[] {
-	const preference = (row: SysChoiceRow) =>
-		row.language === language
-			? 2
-			: row.language === FALLBACK_CHOICE_LANGUAGE
-				? 1
-				: 0;
-	const kept = new Map<string, SysChoiceRow>();
-	for (const row of rows) {
+	const preference = (row: SysChoiceRow) => {
+		if (row.language === language) return 3;
+		if (row.language === FALLBACK_CHOICE_LANGUAGE) return 2;
+		return row.language ? 0 : 1;
+	};
+	const kept = new Map<string, { row: SysChoiceRow; position: number }>();
+	rows.forEach((row, position) => {
+		const rank = preference(row);
+		if (rank === 0) return;
 		const key = JSON.stringify([row.element ?? "", row.value ?? ""]);
 		const current = kept.get(key);
-		if (!current || preference(row) > preference(current)) kept.set(key, row);
-	}
-	return [...kept.values()];
+		if (!current || rank > preference(current.row)) {
+			kept.set(key, { row, position });
+		}
+	});
+	return [...kept.values()]
+		.sort((a, b) => a.position - b.position)
+		.map(({ row }) => row);
 }
 
 /**

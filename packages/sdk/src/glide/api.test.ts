@@ -897,6 +897,52 @@ describe("fetchTableChoiceOptions", () => {
 		expect(options).toEqual([{ value: "1", label: "New" }]);
 	});
 
+	it("leaves out a choice that has only another language's row", async () => {
+		const { client } = choiceClient([
+			{ value: "HH.mm", label: "HH.mm (24 hour)", language: "en" },
+			{ value: "hh.mm", label: "HH.mm (24 時間制)", language: "ja" },
+		]);
+		const options = await fetchTableChoiceOptions({
+			table: "sys_user",
+			field: "time_format",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([{ value: "HH.mm", label: "HH.mm (24 hour)" }]);
+	});
+
+	it("keeps a choice whose row has no language", async () => {
+		const { client } = choiceClient([
+			{ value: "1", label: "New", language: "" },
+			{ value: "2", label: "In Progress" },
+		]);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([
+			{ value: "1", label: "New" },
+			{ value: "2", label: "In Progress" },
+		]);
+	});
+
+	it("orders each choice by the row it keeps", async () => {
+		const { client } = choiceClient([
+			{ value: "HH:mm", label: "hh:mm (12 時間制)", language: "ja" },
+			{ value: "HH:mm:ss", label: "hh:mm:ss (24 hour)", language: "en" },
+			{ value: "HH:mm", label: "HH:mm (24 hour)", language: "en" },
+		]);
+		const options = await fetchTableChoiceOptions({
+			table: "sys_user",
+			field: "time_format",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([
+			{ value: "HH:mm:ss", label: "hh:mm:ss (24 hour)" },
+			{ value: "HH:mm", label: "HH:mm (24 hour)" },
+		]);
+	});
+
 	it("uses en when the instance reports no language", async () => {
 		const { client } = choiceClient(
 			[
