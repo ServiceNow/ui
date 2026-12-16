@@ -39,6 +39,56 @@ describe("RadioGroup", () => {
 	});
 
 	describe("keyboard", () => {
+		const wait = () => new Promise((r) => setTimeout(r, 50));
+
+		// Quick: the key is released at once (automation, on-screen keyboards), so
+		// Radix does not select and the fallback has to.
+		async function pressQuick() {
+			await userEvent.setup().keyboard("{ArrowUp}");
+			await wait();
+		}
+
+		// Held: the key is still down when Radix moves focus, so Radix selects the
+		// radio itself and the fallback must not select it again.
+		async function pressHeld() {
+			const user = userEvent.setup();
+			await user.keyboard("{ArrowUp>}");
+			await wait();
+			await user.keyboard("{/ArrowUp}");
+			await wait();
+		}
+
+		// The parent keeps value="500", so the radio never shows as checked.
+		function renderParentIgnoringChanges({ inForm = false } = {}) {
+			const onValueChange = vi.fn();
+			const group = (
+				<RadioGroup value="500" name="size" onValueChange={onValueChange}>
+					<RadioGroupItem value="250" label="250 GB" />
+					<RadioGroupItem value="500" label="500 GB" />
+				</RadioGroup>
+			);
+			render(inForm ? <form>{group}</form> : group);
+			screen.getByRole("radio", { name: "500 GB" }).focus();
+			return onValueChange;
+		}
+
+		// The first radio's onFocus cancels, so Radix does not select it.
+		function renderWithCanceledFocus() {
+			const onValueChange = vi.fn();
+			render(
+				<RadioGroup defaultValue="500" onValueChange={onValueChange}>
+					<RadioGroupItem
+						value="250"
+						label="250 GB"
+						onFocus={(event) => event.preventDefault()}
+					/>
+					<RadioGroupItem value="500" label="500 GB" />
+				</RadioGroup>,
+			);
+			screen.getByRole("radio", { name: "500 GB" }).focus();
+			return onValueChange;
+		}
+
 		it("checks the item an arrow key moves to, even on a quick press", async () => {
 			const onValueChange = vi.fn();
 			const onKeyDown = vi.fn();
@@ -69,86 +119,46 @@ describe("RadioGroup", () => {
 			expect(onKeyDown).toHaveBeenCalledTimes(1);
 		});
 
-		it("fires onValueChange once when a held arrow meets a controlled value the parent does not update", async () => {
-			const onValueChange = vi.fn();
-			const user = userEvent.setup();
-			render(
-				<RadioGroup value="500" onValueChange={onValueChange}>
-					<RadioGroupItem value="250" label="250 GB" />
-					<RadioGroupItem value="500" label="500 GB" />
-				</RadioGroup>,
-			);
-			screen.getByRole("radio", { name: "500 GB" }).focus();
-
-			// Hold the key past the timers, then release it.
-			await user.keyboard("{ArrowUp>}");
-			await new Promise((r) => setTimeout(r, 50));
-			await user.keyboard("{/ArrowUp}");
-
+		it("calls onValueChange once on a quick press, even if the parent ignores it", async () => {
+			const onValueChange = renderParentIgnoringChanges();
+			await pressQuick();
 			expect(onValueChange).toHaveBeenCalledTimes(1);
 			expect(onValueChange).toHaveBeenCalledWith("250");
 		});
 
-		it("fires onValueChange once on a quick press with a controlled value the parent does not update", async () => {
-			const onValueChange = vi.fn();
-			const user = userEvent.setup();
-			render(
-				<RadioGroup value="500" onValueChange={onValueChange}>
-					<RadioGroupItem value="250" label="250 GB" />
-					<RadioGroupItem value="500" label="500 GB" />
-				</RadioGroup>,
-			);
-			screen.getByRole("radio", { name: "500 GB" }).focus();
-
-			await user.keyboard("{ArrowUp}");
-			await new Promise((r) => setTimeout(r, 50));
-
-			expect(onValueChange).toHaveBeenCalledTimes(1);
-		});
-
-		// Inside a <form> Radix also clicks a hidden input; that must not count as, or hide, the radio click.
-		it("fires onValueChange once on a held arrow inside a form when the parent does not update the value", async () => {
-			const onValueChange = vi.fn();
-			const user = userEvent.setup();
-			render(
-				<form>
-					<RadioGroup value="500" name="size" onValueChange={onValueChange}>
-						<RadioGroupItem value="250" label="250 GB" />
-						<RadioGroupItem value="500" label="500 GB" />
-					</RadioGroup>
-				</form>,
-			);
-			screen.getByRole("radio", { name: "500 GB" }).focus();
-
-			await user.keyboard("{ArrowUp>}");
-			await new Promise((r) => setTimeout(r, 50));
-			await user.keyboard("{/ArrowUp}");
-
+		it("calls onValueChange once on a quick press inside a form, even if the parent ignores it", async () => {
+			const onValueChange = renderParentIgnoringChanges({ inForm: true });
+			await pressQuick();
 			expect(onValueChange).toHaveBeenCalledTimes(1);
 			expect(onValueChange).toHaveBeenCalledWith("250");
 		});
 
-		// Inside a <form> Radix also clicks a hidden input; that must not count as, or hide, the radio click.
-		it("checks the next item on a quick press inside a form", async () => {
-			const onValueChange = vi.fn();
-			const user = userEvent.setup();
-			render(
-				<form>
-					<RadioGroup
-						defaultValue="500"
-						name="size"
-						onValueChange={onValueChange}
-					>
-						<RadioGroupItem value="250" label="250 GB" />
-						<RadioGroupItem value="500" label="500 GB" />
-					</RadioGroup>
-				</form>,
-			);
-			screen.getByRole("radio", { name: "500 GB" }).focus();
-			await user.keyboard("{ArrowUp}");
-			await waitFor(() => expect(onValueChange).toHaveBeenCalledTimes(1));
-			await new Promise((r) => setTimeout(r, 50));
+		it("calls onValueChange once on a held key, even if the parent ignores it", async () => {
+			const onValueChange = renderParentIgnoringChanges();
+			await pressHeld();
 			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("250");
+		});
+
+		it("calls onValueChange once on a held key inside a form, even if the parent ignores it", async () => {
+			const onValueChange = renderParentIgnoringChanges({ inForm: true });
+			await pressHeld();
+			expect(onValueChange).toHaveBeenCalledTimes(1);
+			expect(onValueChange).toHaveBeenCalledWith("250");
+		});
+
+		it("does not call onValueChange when the radio onFocus is canceled, on a quick press", async () => {
+			const onValueChange = renderWithCanceledFocus();
+			await pressQuick();
+			expect(screen.getByRole("radio", { name: "250 GB" })).toHaveFocus();
+			expect(onValueChange).not.toHaveBeenCalled();
+		});
+
+		it("does not call onValueChange when the radio onFocus is canceled, on a held key", async () => {
+			const onValueChange = renderWithCanceledFocus();
+			await pressHeld();
+			expect(screen.getByRole("radio", { name: "250 GB" })).toHaveFocus();
+			expect(onValueChange).not.toHaveBeenCalled();
 		});
 	});
 

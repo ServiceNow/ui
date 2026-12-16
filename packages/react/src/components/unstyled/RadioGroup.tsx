@@ -14,13 +14,23 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
 export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 	function RadioGroup(
-		{ className, orientation = "vertical", onKeyDown, ...rest },
+		{ className, orientation = "vertical", onKeyDown, onFocus, ...rest },
 		ref,
 	) {
+		// The radio that just got focus, if its own `onFocus` canceled it with
+		// `preventDefault()`. Radix skips its arrow-key selection then, so the
+		// fallback below must too.
+		const focusCanceled = React.useRef<EventTarget | null>(null);
 		return (
 			<RadixRadio.Root
 				ref={ref}
 				orientation={orientation}
+				onFocus={(e) => {
+					// Runs after the item's handler and before the caller's group-level
+					// one, so `defaultPrevented` here can only come from the item.
+					focusCanceled.current = e.defaultPrevented ? e.target : null;
+					onFocus?.(e);
+				}}
 				onKeyDown={(e) => {
 					onKeyDown?.(e);
 					if (!ARROW_KEYS.includes(e.key)) return;
@@ -28,7 +38,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 					// flag set on keydown, cleared on keyup), but RovingFocus moves focus
 					// in a setTimeout. A quick keydown/keyup (automation, some assistive
 					// tech, on-screen keyboards) clears the flag first, so the item gets
-					// focus without being checked. Radix 1.5.4 has the same code.
+					// focus without being checked. Radix 1.4.0 and 1.5.4 have the same code.
 					//
 					// This timer is queued after Radix's, so it runs once focus has
 					// moved. It clicks the focused radio unless a click already landed on
@@ -43,13 +53,18 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 					group.addEventListener("click", recordClick, true);
 					setTimeout(() => {
 						group.removeEventListener("click", recordClick, true);
-						const to = group.ownerDocument.activeElement;
+						const doc = group.ownerDocument;
+						const to = doc.activeElement;
+						// Use the group's own window: a radio rendered into an iframe is
+						// not an instance of this window's `HTMLElement`.
+						const ElementCtor = doc.defaultView?.HTMLElement ?? HTMLElement;
 						if (
-							to instanceof HTMLElement &&
+							to instanceof ElementCtor &&
 							to !== from &&
 							to.getAttribute("role") === "radio" &&
 							group.contains(to) &&
-							!clicked.has(to)
+							!clicked.has(to) &&
+							focusCanceled.current !== to
 						) {
 							to.click();
 						}
