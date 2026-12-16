@@ -134,7 +134,7 @@ Props accepted in both modes.
 | `selective` | `boolean` | No | `false` | Show only the fields listed in `<NowField>` children, in markup order. |
 | `className` | `string` | No | - | Extra class on the `<form>` element. |
 | `actions` | `NowFormActionsConfig` | No | - | Everything about the footer actions — see `NowFormActionsConfig`. |
-| `mode` | `FormMode` | No | `"edit" (table mode: derived from `sysId`)` | The form's mode: - `"create"` / `"edit"`: editable. `"create"` hides Delete. - `"readonly"`: read-only fields. Save and Delete are hidden. - `"display"`: label/value text and no actions. |
+| `mode` | `FormMode` | No | `"edit" (table mode: derived from `sysId`)` | The form's mode: - `"create"` / `"edit"`: editable. `"create"` hides Delete. - `"readonly"`: read-only fields. Save and Delete are hidden. - `"display"`: label/value text and no actions. A `user_image` field still shows its image. |
 | `messageOptions` | `FormMessageOptions` | No | - | Where this form's messages render, and how each kind is treated — see `FormMessageOptions`. `onMessage` there is also the hook for observing, suppressing or retargeting any single message. |
 | `allowDangerousMarkup` | `boolean` | No | `false` | Keep a message's text (load/session/action) exactly as the server/rule sent it, including any `<b>`/`<a>`-style markup. A per-bucket `messageOptions.*.stripMarkup` wins over this prop. This form always renders message text as plain, auto-escaped React children — never as HTML — so turning this on can't execute a script by itself. It's for keeping the literal markup characters visible (e.g. surfacing a rule's own formatting hints) or for a consumer that reads `message.text` back out via `onMessage`/`messageOptions` and renders it somewhere else. **If that downstream use ever interprets the text as HTML** (e.g. `dangerouslySetInnerHTML`, or piping it into another renderer that does), sanitize it first (e.g. with DOMPurify) — its source can be influenced by user-entered data. Logs a console reminder when enabled. |
 | `widgetMap` | `Record<string, ReactWidget>` | No | - | Map a widget name, `format`, or `type` to a widget component for this `<NowForm>` — the way to plug in custom widgets or replace a built-in one. A field with a `ui:widget` (or `<NowField widget>`) looks up that name only; any other field looks up its `format`, then its `type` (e.g. `{ rating: MyRating, boolean: MyToggle, date: MyDatePicker }`). Fields with no match use the built-in widgets. `<NowField render>` still wins. |
@@ -565,7 +565,7 @@ For forms built without `NowForm`, `@servicenow/ui-react` also exports the under
 | `"edit"` | Editable | All wired actions |
 | `"create"` | Editable | Delete hidden (unless `delete.hideAction: false`). Save label defaults to "Create". |
 | `"readonly"` | Read-only, not `disabled`. Text inputs keep their chrome (native `readOnly`), a checkbox gets `aria-readonly`, and select and radio fields show the chosen label as text. | Save and Delete always hidden. Cancel, custom and platform actions stay. |
-| `"display"` | Flat label/value text, no input chrome | None, in the footer or in any external `NowFormActions` |
+| `"display"` | Flat label/value text, no input chrome. A `user_image` field still shows its image | None, in the footer or in any external `NowFormActions` |
 
 In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `sysId`. Built-in validation skips fields that render read-only or as display text.
 

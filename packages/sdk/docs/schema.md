@@ -233,7 +233,7 @@ function hasOptions(schema: JSONSchema7): boolean;
 
 ### `widgetKindOf`
 
-Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-reference` keyword → `reference` 2. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 3. a string longer than 255 characters with no `ui:widget` → `textarea` 4. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url` 5. `type: "boolean"` → `boolean` (even with an `enum`) 6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 7. otherwise `fallback`
+Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-internal-type` of `user_image` → `image` 2. `x-snc-reference` keyword → `reference` 3. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 4. a string longer than 255 characters with no `ui:widget` → `textarea` 5. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url` 6. `type: "boolean"` → `boolean` (even with an `enum`) 7. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 8. otherwise `fallback`
 
 ```ts
 function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind;
@@ -252,7 +252,7 @@ function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind;
 <!-- The below content is automatically added from ./generated/schema.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `WidgetKind` | `'reference' \| 'password' \| 'textarea' \| 'radio' \| 'date' \| 'datetime' \| 'time' \| 'email' \| 'url' \| 'boolean' \| 'number' \| 'select' \| 'string' \| 'fallback'` | A built-in widget kind, as returned by `widgetKindOf`. |
+| `WidgetKind` | `'image' \| 'reference' \| 'password' \| 'textarea' \| 'radio' \| 'date' \| 'datetime' \| 'time' \| 'email' \| 'url' \| 'boolean' \| 'number' \| 'select' \| 'string' \| 'fallback'` | A built-in widget kind, as returned by `widgetKindOf`. |
 
 ### `UIOptions`
 

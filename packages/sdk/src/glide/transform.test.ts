@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import formLayoutFixture from "../__fixtures__/form-layout.json";
+import { widgetKindOf } from "../widget-kind";
 import { INTERNAL_TYPE_KEYWORD } from "./reference";
 import { formLayoutToJsonSchema, formLayoutToUiSchema } from "./transform";
 import type { FormLayout } from "./types";
@@ -233,6 +234,29 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		const schema = formLayoutToJsonSchema(modified);
 		expect((schema.properties?.user_name as any).readOnly).toBe(true);
 		expect(schema.required ?? []).not.toContain("user_name");
+	});
+
+	it("marks a user_image field as readOnly and not required", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "photo",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType: "user_image",
+						canWrite: true,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.photo as any).readOnly).toBe(true);
+		expect(schema.required ?? []).not.toContain("photo");
+		expect(widgetKindOf(schema.properties?.photo as any)).toBe("image");
 	});
 
 	it("leaves a field the user can write (canWrite: true) editable and required", () => {
