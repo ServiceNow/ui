@@ -20,7 +20,7 @@ function git(args, options = {}) {
 }
 
 function gitOutput(args) {
-	const result = git(args);
+	const result = git(args, { maxBuffer: Number.POSITIVE_INFINITY });
 	if (result.status !== 0) {
 		process.stderr.write(result.stderr);
 		process.exit(1);
