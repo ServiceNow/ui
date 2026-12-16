@@ -3,8 +3,7 @@
 		"agent-toolkit": {
 			"source": {
 				"source": "github",
-				"repo": "softaworks/agent-toolkit",
-				"ref": "3027f20f3181758385a1bb8c022d4041dfb4de84"
+				"repo": "softaworks/agent-toolkit"
 			}
 		}
 	},
