@@ -234,6 +234,7 @@ export {
 	type UISection,
 	type UISectionCell,
 	type UISectionRow,
+	visibleSections,
 	walkSchema,
 } from "./walk";
 export { type WidgetKind, widgetKindOf } from "./widget-kind";

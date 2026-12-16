@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SnHttpClient } from "./api";
+import { dataToWriteValues } from "./coerce";
 import {
 	type LoadGlideFormResult,
 	loadGlideForm,
@@ -126,6 +127,166 @@ describe("loadGlideForm — orchestration", () => {
 		});
 		expect(result.data.short_description).toBe("Something broke");
 		expect(result.data.active).toBe(true);
+	});
+
+	it("keeps a hidden field in the schema, data and display values, marked ui:hidden", async () => {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const client = makeClient({
+			...FORM_GQL,
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						fieldStates: [
+							{
+								name: "active",
+								mandatory: false,
+								readonly: false,
+								hidden: true,
+							},
+						],
+					},
+				},
+			},
+		});
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
+			instance: { httpClient: client },
+		});
+		expect(result.schema.properties).toHaveProperty("active");
+		expect(result.data.active).toBe(true);
+		expect(result.ui.fields?.active?.["ui:hidden"]).toBe(true);
+	});
+
+	it("converts a hidden date-time for a save, like a visible one", async () => {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const dateTime = (name: string, label: string) => ({
+			name,
+			dictionary: {
+				...layout.elementsData[0].dictionary,
+				type: "glide_date_time",
+				internalType: "glide_date_time",
+				name,
+				label,
+			},
+		});
+		const value = (name: string) => ({
+			name,
+			value: "2026-12-25 09:00:00",
+			displayValue: "2026-12-25 09:00:00",
+			valuesList: [],
+		});
+		const client = makeClient({
+			...FORM_GQL,
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						elementsData: [
+							...layout.elementsData,
+							dateTime("due_date", "Due date"),
+							dateTime("follow_up", "Follow up"),
+						],
+						recordValues: [
+							...layout.recordValues,
+							value("due_date"),
+							value("follow_up"),
+						],
+						fieldStates: [
+							{
+								name: "follow_up",
+								mandatory: false,
+								readonly: false,
+								hidden: true,
+							},
+						],
+					},
+				},
+			},
+		});
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
+			instance: { httpClient: client },
+		});
+		// What NowForm sends on save.
+		const payload = dataToWriteValues(result.data, result.schema);
+		expect(payload.follow_up).toBe("2026-12-25 09:00:00");
+		expect(payload.due_date).toBe("2026-12-25 09:00:00");
+	});
+
+	it("keeps a hidden prefilled value on a create form, in write form", async () => {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const hiddenState = (name: string) => ({
+			name,
+			mandatory: false,
+			readonly: false,
+			hidden: true,
+		});
+		const client = makeClient({
+			...FORM_GQL,
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						sysId: "-1",
+						elementsData: [
+							...layout.elementsData,
+							{
+								name: "parent",
+								dictionary: {
+									...layout.elementsData[0].dictionary,
+									type: "reference",
+									internalType: "reference",
+									name: "parent",
+									label: "Parent",
+								},
+								reference: "task",
+							},
+							{
+								name: "follow_up",
+								dictionary: {
+									...layout.elementsData[0].dictionary,
+									type: "glide_date_time",
+									internalType: "glide_date_time",
+									name: "follow_up",
+									label: "Follow up",
+								},
+							},
+						],
+						recordValues: [
+							...layout.recordValues,
+							{
+								name: "parent",
+								value: "p1",
+								displayValue: "PRB0000001",
+								valuesList: [],
+							},
+							{
+								name: "follow_up",
+								value: "2026-12-25 09:00:00",
+								displayValue: "2026-12-25 09:00:00",
+								valuesList: [],
+							},
+						],
+						fieldStates: [hiddenState("parent"), hiddenState("follow_up")],
+					},
+				},
+			},
+		});
+		const result = await loadGlideForm({
+			table: "incident",
+			query: "parent=p1",
+			instance: { httpClient: client },
+		});
+		expect(result.ui.fields?.parent?.["ui:hidden"]).toBe(true);
+		const payload = dataToWriteValues(result.data, result.schema);
+		expect(payload.parent).toBe("p1");
+		expect(payload.follow_up).toBe("2026-12-25 09:00:00");
 	});
 
 	it("indexes non-empty display values", async () => {

@@ -68,6 +68,30 @@ export type UISectionCell = {
 };
 
 /**
+ * The sections with their `ui:hidden` fields taken out. A row whose cells
+ * are all left empty is dropped, and so is a section with no rows left.
+ * Cells stay, so the remaining fields keep their columns.
+ *
+ * @internal NowForm renders its section layout with this.
+ */
+export function visibleSections(
+	sections: UISection[],
+	fields?: Record<string, UIOptions>,
+): UISection[] {
+	const shown = (name: string) => fields?.[name]?.["ui:hidden"] !== true;
+	return sections
+		.map((section) => ({
+			...section,
+			rows: section.rows
+				.map((row) =>
+					row.map((cell) => ({ ...cell, fields: cell.fields.filter(shown) })),
+				)
+				.filter((row) => row.some((cell) => cell.fields.length > 0)),
+		}))
+		.filter((section) => section.rows.length > 0);
+}
+
+/**
  * Flatten a JSON Schema object root into an ordered list of field specs.
  * Returns [] for non-object schemas.
  *

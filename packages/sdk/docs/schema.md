@@ -267,6 +267,7 @@ Subset of a UI Schema element that applies to a single Control.
 | `ui:readonly` | `boolean` | No | - |  |
 | `ui:disabled` | `boolean` | No | - |  |
 | `ui:displaymode` | `'edit' \| 'display'` | No | - | Render mode for the field. `"display"` renders the value as plain, selectable label/value text (no input chrome) — distinct from `"ui:readonly"`, which keeps the field's control affordance but blocks edits. Defaults to `"edit"`. |
+| `ui:hidden` | `boolean` | No | - | Don't render the field or validate it. Its value stays in the form data, so a save still sends it. The Glide loader sets this for a field a UI policy hides on load. |
 | `ui:help` | `string` | No | - |  |
 | `ui:options` | `Record<string, unknown>` | No | - |  |
 
