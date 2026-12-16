@@ -2,9 +2,8 @@
 
 ## Skills
 
-`.claude/settings.json` enables the `iceberg` and `writing-skills` plugins. Claude Code
-asks you to install them when you trust this folder. Install `no-use-effect` one time on
-each machine: `npx skills add alejandrobailo/no-use-effect`.
+`.claude/settings.json` enables the `iceberg`, `writing-skills`, and `react-useeffect`
+plugins. Claude Code asks you to install them when you trust this folder.
 
 - Use these skills on every prose change: pages in `packages/react/docs/`, READMEs,
   `CONTRIBUTING.md`, JSDoc that `docs:generate` reads, PR descriptions, and commit bodies.
@@ -12,8 +11,8 @@ each machine: `npx skills add alejandrobailo/no-use-effect`.
   - Write procedures, steps, and warnings with `writing-skills:asd-ste100`.
   - Before you finish, run `iceberg:score` on the changed prose. Fix each violation
     it reports, or run `iceberg:edit`.
-- Apply `no-use-effect` to each React component and hook that you write or change. Do not
-  rewrite a `useEffect` that the change does not touch.
+- Apply `react-useeffect` to each React component and hook that you write or change. Do
+  not rewrite a `useEffect` that the change does not touch.
 
 ## Code comments
 
