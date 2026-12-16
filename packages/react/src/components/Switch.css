@@ -68,5 +68,5 @@
 .ds-switch__thumb[data-state="checked"] {
 	background: var(--ds-text-inverse);
 	box-shadow: none;
-	transform: translateX(19px);
+	transform: translateX(calc(21px - 2 * var(--ds-border-width)));
 }
