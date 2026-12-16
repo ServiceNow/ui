@@ -32,6 +32,7 @@ export {
 	type FormActionRecord,
 	type FormActionStyle,
 	type FormActionsResult,
+	fetchAttachment,
 	fetchAvailableColumns,
 	fetchChoiceData,
 	fetchChoiceDataBatch,

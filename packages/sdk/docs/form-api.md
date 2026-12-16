@@ -137,6 +137,20 @@ function executeFormAction(options: ExecuteFormActionOptions): Promise<ExecuteFo
 | `options` | `ExecuteFormActionOptions` | Yes | - |  |
 
 
+### `fetchAttachment`
+
+Download an attachment's file, such as the image behind a `user_image` field.
+
+```ts
+function fetchAttachment(sysId: string, options?: RequestOptions): Promise<Blob>;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `sysId` | `string` | Yes | - |  |
+| `options` | `RequestOptions` | No | `{}` |  |
+
+
 ### `toGlideWriteError`
 
 Turn anything thrown by a write call into a `GlideWriteError`. Never throws, and never loses the original value (it's kept on `cause`), so it is safe to call in a `catch` without further guarding.

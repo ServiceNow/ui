@@ -12,6 +12,7 @@ import { dateWidget } from "./Date";
 import { datetimeWidget } from "./DateTime";
 import { emailWidget } from "./Email";
 import { fallbackWidget } from "./Fallback";
+import { imageWidget } from "./Image";
 import { numberWidget } from "./Number";
 import { passwordWidget } from "./Password";
 import { radioWidget } from "./Radio";
@@ -23,6 +24,7 @@ import { timeWidget } from "./Time";
 import { urlWidget } from "./Url";
 
 const defaultWidgets: Record<WidgetKind, ReactWidget> = {
+	image: imageWidget,
 	reference: referenceWidget,
 	password: passwordWidget,
 	textarea: textareaWidget,
