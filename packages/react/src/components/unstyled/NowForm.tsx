@@ -607,6 +607,18 @@ function resolveStripMarkup(
 	return explicit ?? (allowDangerousMarkup ? false : undefined);
 }
 
+function changedFieldsWithEmptiedAsBlank(
+	data: Record<string, unknown>,
+	changedFields: readonly string[],
+): Record<string, unknown> {
+	return Object.fromEntries(
+		changedFields.map((name) => [
+			name,
+			data[name] === undefined ? "" : data[name],
+		]),
+	);
+}
+
 function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
@@ -743,8 +755,11 @@ function GlideBackedForm(props: NowFormTableProps) {
 		async (
 			next: Record<string, unknown>,
 		): Promise<DefaultSaveOutcome | undefined> => {
+			const payload = isCreate
+				? next
+				: changedFieldsWithEmptiedAsBlank(next, dirty.dirtyFields);
 			const result = await submit(
-				form ? dataToWriteValues(next, form.schema) : next,
+				form ? dataToWriteValues(payload, form.schema) : payload,
 			);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
@@ -769,7 +784,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			await reload();
 			return toSaveOutcome(result);
 		},
-		[submit, reload, isCreate, onCreated, form],
+		[submit, reload, isCreate, onCreated, form, dirty.dirtyFields],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with

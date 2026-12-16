@@ -1,0 +1,146 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@servicenow/ui-sdk")>();
+	return {
+		...actual,
+		loadGlideForm: vi.fn(),
+		saveRecord: vi.fn(),
+		fetchFormActions: vi.fn().mockResolvedValue(null),
+	};
+});
+
+import {
+	type LoadGlideFormResult,
+	loadGlideForm,
+	saveRecord,
+} from "@servicenow/ui-sdk";
+import { NowForm } from "./NowForm";
+
+const loadedRecord = {
+	short_description: "Original title",
+	description: "Original description",
+	integer: 43,
+	decimal: 2.5,
+	date: "2026-12-01",
+	date_time: "2026-12-01T09:30:00",
+	time: "10:15:00",
+};
+
+function loadedForm(sysId: string): LoadGlideFormResult {
+	return {
+		schema: {
+			type: "object",
+			properties: {
+				short_description: { type: "string", title: "Short description" },
+				description: { type: "string", title: "Description" },
+				integer: { type: "integer", title: "Integer" },
+				decimal: { type: "number", title: "Decimal" },
+				date: { type: "string", format: "date", title: "Date" },
+				date_time: { type: "string", format: "date-time", title: "Date-time" },
+				time: { type: "string", format: "time", title: "Time" },
+			},
+		},
+		ui: {},
+		data: loadedRecord,
+		displayValues: {},
+		meta: {
+			sysId,
+			modCount: 0,
+			baseTable: "incident",
+			canRead: true,
+			isValid: true,
+			lastErrorMessage: "",
+			encodedRecord: "",
+		},
+		formMessages: [],
+		fieldMessages: [],
+		dataLookupFields: [],
+		actions: null,
+	};
+}
+
+const saved = {
+	status: "success" as const,
+	fieldErrors: [],
+	serverValues: {},
+	serverMessages: [],
+};
+
+function getForm(container: HTMLElement): HTMLFormElement {
+	const form = container.querySelector("form");
+	if (!form) throw new Error("expected a <form> to be rendered");
+	return form;
+}
+
+async function renderLoadedRecord(sysId?: string) {
+	const view = render(<NowForm table="incident" sysId={sysId} />);
+	await waitFor(() =>
+		expect(screen.getByLabelText("Description")).toHaveValue(
+			loadedRecord.description,
+		),
+	);
+	return view;
+}
+
+function savedPayload(): Record<string, unknown> {
+	return vi.mocked(saveRecord).mock.calls[0][0].payload;
+}
+
+describe("NowForm: what Save sends", () => {
+	beforeEach(() => {
+		vi.mocked(loadGlideForm).mockImplementation(async ({ sysId }) =>
+			loadedForm(sysId ?? "-1"),
+		);
+		vi.mocked(saveRecord).mockReset().mockResolvedValue(saved);
+	});
+
+	it("sends only the fields the user changed when it updates a record", async () => {
+		const { container } = await renderLoadedRecord("abc");
+		fireEvent.change(screen.getByLabelText("Description"), {
+			target: { value: "I only changed the description" },
+		});
+		fireEvent.submit(getForm(container));
+
+		await waitFor(() => expect(saveRecord).toHaveBeenCalledTimes(1));
+		expect(savedPayload()).toEqual({
+			description: "I only changed the description",
+		});
+	});
+
+	it("sends an emptied number, date, date-time or time field as blank so the server clears it", async () => {
+		const { container } = await renderLoadedRecord("abc");
+		for (const label of ["Integer", "Decimal", "Date", "Date-time", "Time"]) {
+			fireEvent.change(screen.getByLabelText(label), {
+				target: { value: "" },
+			});
+		}
+		fireEvent.submit(getForm(container));
+
+		await waitFor(() => expect(saveRecord).toHaveBeenCalledTimes(1));
+		expect(savedPayload()).toEqual({
+			integer: "",
+			decimal: "",
+			date: "",
+			date_time: "",
+			time: "",
+		});
+	});
+
+	it("sends every field when it creates a record", async () => {
+		vi.mocked(saveRecord).mockResolvedValue({ ...saved, sysId: "new1" });
+		const { container } = await renderLoadedRecord();
+		fireEvent.change(screen.getByLabelText("Description"), {
+			target: { value: "New description" },
+		});
+		fireEvent.submit(getForm(container));
+
+		await waitFor(() => expect(saveRecord).toHaveBeenCalledTimes(1));
+		expect(savedPayload()).toMatchObject({
+			short_description: "Original title",
+			description: "New description",
+			integer: 43,
+		});
+	});
+});
