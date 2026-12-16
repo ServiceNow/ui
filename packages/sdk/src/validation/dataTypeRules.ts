@@ -8,6 +8,8 @@
  * messages. Extend this registry for other types as needed (e.g. `ip_addr`).
  */
 
+import { InternalColumnTypes } from "../glide/internal-column-types";
+
 /**
  * True when every character of `value` is in `allowed`.
  *
@@ -28,6 +30,6 @@ export type TypeValidator = (value: string) => string | null;
  */
 export const DATA_TYPE_VALIDATORS: Record<string, TypeValidator> = {
 	// Phone numbers: digits, separators and punctuation only.
-	ph_number: (value) =>
+	[InternalColumnTypes.PhNumber]: (value) =>
 		containsOnlyChars(" 0123456789-+().,", value) ? null : "Invalid number",
 };

@@ -15,14 +15,15 @@
 
 import type { JSONSchema7 } from "json-schema";
 import { canonicalDateTime } from "./api";
+import { InternalColumnTypes } from "./internal-column-types";
 import type { ElementData, ElementDictionary, RecordValue } from "./types";
 
 function isReferenceField(el: ElementData): boolean {
 	return (
 		typeof el.reference === "string" &&
 		el.reference.length > 0 &&
-		(el.dictionary.internalType === "reference" ||
-			el.dictionary.type === "reference")
+		(el.dictionary.internalType === InternalColumnTypes.Reference ||
+			el.dictionary.type === InternalColumnTypes.Reference)
 	);
 }
 
@@ -38,27 +39,27 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 	const t = (dict.internalType || dict.type || "").toLowerCase();
 
 	switch (t) {
-		case "boolean": {
+		case InternalColumnTypes.Boolean: {
 			const s = String(rawValue).toLowerCase();
 			return s === "true" || s === "1";
 		}
-		case "integer":
-		case "longint": {
+		case InternalColumnTypes.Integer:
+		case InternalColumnTypes.LongInt: {
 			const n = Number.parseInt(String(rawValue), 10);
 			return Number.isFinite(n) ? n : undefined;
 		}
-		case "decimal":
-		case "float":
-		case "currency":
-		case "price": {
+		case InternalColumnTypes.Decimal:
+		case InternalColumnTypes.Float:
+		case InternalColumnTypes.Currency:
+		case InternalColumnTypes.Price: {
 			const n = Number.parseFloat(String(rawValue));
 			return Number.isFinite(n) ? n : undefined;
 		}
-		case "glide_date_time":
-		case "datetime":
+		case InternalColumnTypes.GlideDateTime:
+		case InternalColumnTypes.DateTime:
 			// "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
 			return String(rawValue).replace(" ", "T");
-		case "glide_time":
+		case InternalColumnTypes.GlideTime:
 			// Drop a stray date prefix (`1970-01-01 01:30:00`).
 			return String(rawValue).replace(/^\d{4}-\d{2}-\d{2}[T ]/, "");
 		default:

@@ -37,6 +37,7 @@ import {
 import { removeQueryTerms } from "./encoded-query";
 import { throwGlideWriteError } from "./errors";
 import { buildFilterQuery, type ListFilters } from "./filters";
+import { InternalColumnTypes } from "./internal-column-types";
 import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
 import {
 	buildFormQuery,
@@ -722,7 +723,10 @@ export type SaveRecordOptions = {
 export function isJournalInternalType(
 	internalType: string | undefined,
 ): boolean {
-	return typeof internalType === "string" && internalType.startsWith("journal");
+	return (
+		typeof internalType === "string" &&
+		internalType.startsWith(InternalColumnTypes.Journal)
+	);
 }
 
 /**
@@ -1447,7 +1451,10 @@ function toListColumn(def: RecordListColumnDef): ListColumn {
 		internalType,
 		// For a reference column `tableName` is the *target* table; for others
 		// it's the column's defining table, so only surface it for references.
-		referenceTable: internalType === "reference" ? data?.tableName : undefined,
+		referenceTable:
+			internalType === InternalColumnTypes.Reference
+				? data?.tableName
+				: undefined,
 		sortable: data?.isSortable ?? true,
 		groupable: data?.isGroupable ?? true,
 		isChoice: data?.isChoice ?? false,
