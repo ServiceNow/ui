@@ -1,7 +1,7 @@
 import type { WidgetContext } from "@servicenow/ui-sdk";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FieldA11yContext } from "../components/unstyled/FieldWrapper";
 
@@ -232,6 +232,34 @@ describe("referenceWidget", () => {
 			const clearBtn = screen.getByRole("button", { name: /clear/i });
 			await userEvent.click(clearBtn);
 			expect(setValue).toHaveBeenCalledWith("");
+		});
+
+		it("clears on the first click while displayValue still holds the old label", async () => {
+			const setValue = vi.fn();
+			// Like NowForm, which keeps displayValue until a reload.
+			function Harness() {
+				const [value, setLocal] = useState<unknown>("sys123");
+				return referenceWidget(
+					makeCtx({
+						value,
+						displayValue: "Beth Anglin",
+						setValue: (next) => {
+							setValue(next);
+							setLocal(next);
+						},
+					}),
+				);
+			}
+			render(<Harness />);
+			expect(screen.getByRole("combobox")).toHaveValue("Beth Anglin");
+
+			await userEvent.click(screen.getByRole("button", { name: /clear/i }));
+
+			expect(screen.getByRole("combobox")).toHaveValue("");
+			expect(
+				screen.queryByRole("button", { name: /clear/i }),
+			).not.toBeInTheDocument();
+			expect(setValue).toHaveBeenCalledTimes(1);
 		});
 	});
 
