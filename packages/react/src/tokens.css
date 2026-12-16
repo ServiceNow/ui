@@ -76,6 +76,7 @@
 	--ds-text-disabled: #c2c1be;
 
 	/* ===== Borders ===== */
+	--ds-border-width: 1px;
 	--ds-border-subtle: #e3e2df;
 	--ds-border-default: #8a8986;
 	--ds-border-strong: #00283c;

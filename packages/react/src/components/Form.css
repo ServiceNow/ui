@@ -45,7 +45,7 @@
 }
 
 .ds-form__group {
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
 	padding: var(--ds-space-4) var(--ds-space-6);
 	margin: var(--ds-space-1) 0;
@@ -60,7 +60,7 @@
 
 /* Section layout (rendered when ui.layout.sections is present). */
 .ds-form__section {
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
 	padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
 	margin: 0;
@@ -129,7 +129,7 @@
 	padding: 0 var(--ds-space-3);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
-	border: 1px solid var(--ds-border-default);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
 	font: inherit;
 	box-sizing: border-box;
@@ -168,7 +168,7 @@
 .ds-form__fallback {
 	padding: var(--ds-space-2);
 	background: var(--ds-bg-subtle);
-	border: 1px dashed var(--ds-border-default);
+	border: var(--ds-border-width) dashed var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
 	color: var(--ds-text-secondary);
 	font-size: var(--ds-font-size-sm);

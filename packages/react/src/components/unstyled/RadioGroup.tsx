@@ -10,19 +10,73 @@ import { cx } from "../../lib/cx";
 export interface RadioGroupProps
 	extends React.ComponentPropsWithoutRef<typeof RadixRadio.Root> {}
 
+const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+
+// Private. Lets a `RadioGroupItem` tell its group that its own `onFocus`
+// canceled the focus.
+const FocusCanceledContext =
+	React.createContext<React.RefObject<EventTarget | null> | null>(null);
+
 export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
-	function RadioGroup({ className, orientation = "vertical", ...rest }, ref) {
+	function RadioGroup(
+		{ className, orientation = "vertical", onKeyDown, ...rest },
+		ref,
+	) {
+		// The radio that just got focus, if its own `onFocus` canceled it with
+		// `preventDefault()`. Radix skips its arrow-key selection then, so the
+		// fallback below must too. The item records it (see `RadioGroupItem`)
+		// because an `onFocus` that also calls `stopPropagation()` never reaches
+		// this group.
+		const focusCanceled = React.useRef<EventTarget | null>(null);
 		return (
-			<RadixRadio.Root
-				ref={ref}
-				orientation={orientation}
-				className={cx(
-					"ds-radio-group",
-					orientation === "horizontal" && "ds-radio-group--horizontal",
-					className,
-				)}
-				{...rest}
-			/>
+			<FocusCanceledContext.Provider value={focusCanceled}>
+				<RadixRadio.Root
+					ref={ref}
+					orientation={orientation}
+					onKeyDown={(e) => {
+						onKeyDown?.(e);
+						if (!ARROW_KEYS.includes(e.key)) return;
+						// Forget a cancellation from an earlier press. The item that gets
+						// focus for this press records it again if it cancels.
+						focusCanceled.current = null;
+						// Radix selects an item on focus only while an arrow key is held (a flag set
+						// on keydown, cleared on keyup), but RovingFocus moves focus in a setTimeout.
+						// A quick press clears the flag first, so the item gets focus without being
+						// checked (same in Radix 1.4.0 and 1.5.4). This timer runs after Radix's: if
+						// focus moved and no click landed on the new radio during this press, we click it.
+						const from = e.target;
+						const group = e.currentTarget;
+						const clicked = new Set<EventTarget | null>();
+						const recordClick = (event: MouseEvent) =>
+							clicked.add(event.target);
+						group.addEventListener("click", recordClick, true);
+						setTimeout(() => {
+							group.removeEventListener("click", recordClick, true);
+							const doc = group.ownerDocument;
+							const to = doc.activeElement;
+							// Use the group's own window: a radio rendered into an iframe is
+							// not an instance of this window's `HTMLElement`.
+							const ElementCtor = doc.defaultView?.HTMLElement ?? HTMLElement;
+							if (
+								to instanceof ElementCtor &&
+								to !== from &&
+								to.getAttribute("role") === "radio" &&
+								group.contains(to) &&
+								!clicked.has(to) &&
+								focusCanceled.current !== to
+							) {
+								to.click();
+							}
+						});
+					}}
+					className={cx(
+						"ds-radio-group",
+						orientation === "horizontal" && "ds-radio-group--horizontal",
+						className,
+					)}
+					{...rest}
+				/>
+			</FocusCanceledContext.Provider>
 		);
 	},
 );
@@ -39,7 +93,8 @@ export interface RadioGroupItemProps
 export const RadioGroupItem = React.forwardRef<
 	HTMLButtonElement,
 	RadioGroupItemProps
->(function RadioGroupItem({ className, label, id, ...rest }, ref) {
+>(function RadioGroupItem({ className, label, id, onFocus, ...rest }, ref) {
+	const focusCanceled = React.useContext(FocusCanceledContext);
 	const generatedId = React.useId();
 	const radioId = id ?? generatedId;
 
@@ -48,6 +103,15 @@ export const RadioGroupItem = React.forwardRef<
 			ref={ref}
 			id={radioId}
 			className={cx("ds-radio", className)}
+			onFocus={(e) => {
+				onFocus?.(e);
+				// Radix composes this as the caller's handler and skips its own
+				// arrow-key click when it canceled. Record that here, at the source:
+				// a `stopPropagation()` would keep it from reaching the group.
+				if (e.defaultPrevented && focusCanceled) {
+					focusCanceled.current = e.currentTarget;
+				}
+			}}
 			{...rest}
 		>
 			<RadixRadio.Indicator className="ds-radio__indicator" />
