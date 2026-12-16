@@ -7,7 +7,7 @@
 .ds-list__toolbar-btn {
 	appearance: none;
 	background: none;
-	border: 1px solid transparent;
+	border: var(--ds-border-width) solid transparent;
 	border-radius: var(--ds-radius-sm);
 	box-sizing: border-box;
 	min-width: 32px;
@@ -67,12 +67,12 @@
 	padding: var(--ds-space-2) var(--ds-space-3);
 	vertical-align: bottom;
 	background: var(--ds-bg-subtle);
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 .ds-list__filter-gutter {
 	background: var(--ds-bg-subtle);
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 /* Show/hide animation. The row stays mounted (inert while closed); each cell
@@ -239,7 +239,7 @@
 	box-sizing: border-box;
 	height: 32px;
 	padding: 0 var(--ds-space-3);
-	border: 1px solid var(--ds-border-default);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: var(--ds-radius-sm);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
@@ -293,7 +293,7 @@
 	display: flex;
 	gap: var(--ds-space-2);
 	padding-bottom: var(--ds-space-2);
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 .ds-list__filter-multiselect-actions button {
@@ -390,7 +390,7 @@
 	flex-wrap: wrap;
 	gap: var(--ds-space-2) var(--ds-space-5);
 	padding: var(--ds-space-2) var(--ds-space-3);
-	border-top: 1px solid var(--ds-border-subtle);
+	border-top: var(--ds-border-width) solid var(--ds-border-subtle);
 	background: var(--ds-bg-surface);
 }
 
@@ -410,7 +410,7 @@
 .ds-list__page {
 	appearance: none;
 	background: none;
-	border: 1px solid transparent;
+	border: var(--ds-border-width) solid transparent;
 	box-sizing: border-box;
 	cursor: pointer;
 	min-width: 32px;

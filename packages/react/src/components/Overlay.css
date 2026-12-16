@@ -63,7 +63,7 @@
 .ds-panel {
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	/* Menu-panel shape; popovers, tooltips and dialogs override it. */
 	border-radius: 0.65rem; /* Horizon --radius-2xl */
 	box-shadow: var(--ds-shadow-lg);

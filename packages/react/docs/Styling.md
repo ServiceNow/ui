@@ -234,6 +234,7 @@ keeps the light value. The spacing tokens change with `data-density` instead.
 
 | Token | Light | Dark |
 | --- | --- | --- |
+| `--ds-border-width` | `1px` | Same |
 | `--ds-border-subtle` | `#e3e2df` | `#282725` |
 | `--ds-border-default` | `#8a8986` | `#696866` |
 | `--ds-border-strong` | `#00283c` | `#e0e5e9` |

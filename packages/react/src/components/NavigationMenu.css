@@ -80,7 +80,7 @@
 	left: 0;
 	margin-top: var(--ds-space-2);
 	background: var(--ds-bg-surface);
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: 0.65rem; /* Horizon --radius-2xl, as menu panels */
 	box-shadow: var(--ds-shadow-lg);
 	padding: var(--ds-space-3);
