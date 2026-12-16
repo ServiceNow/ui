@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
  * `platform` pages get their own sidebar folder (with `related` and `hooks`);
  * every other page goes under Base Components. A hook must be listed under a
  * platform component. `guides` are pages about the whole library, listed in
- * sidebar order after Getting started.
+ * sidebar order after Getting started. `hidden` pages are left off the site.
  *
  * `standIns` covers examples that need an instance: a name renders that export
  * of components/fixture-previews.tsx, `null` shows only the code. As
@@ -63,7 +63,8 @@ const FRAMEWORKS = {
 			{ page: "NowInstanceProvider", hooks: ["useInstanceOptions"] },
 		],
 		utilities: ["cx"],
-		guides: ["ImportPaths", "Styling", "Localization", "Accessibility"],
+		guides: ["ImportPaths", "Styling", "Accessibility"],
+		hidden: ["Localization"],
 		standIns: {
 			NowForm: {
 				preview: "NowFormTablePreview",
@@ -185,7 +186,8 @@ const pkgDir = (framework) =>
 const listPages = (framework) =>
 	readdirSync(resolve(pkgDir(framework), "docs"))
 		.filter((file) => file.endsWith(".md") && file !== "README.md")
-		.map((file) => file.slice(0, -".md".length));
+		.map((file) => file.slice(0, -".md".length))
+		.filter((name) => !FRAMEWORKS[framework].hidden?.includes(name));
 
 /** The package's major version, as a URL segment: `0.0.2` → `v0`. */
 const versionOf = (framework) =>
