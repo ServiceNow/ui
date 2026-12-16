@@ -1,7 +1,16 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import {
+	isDisabled,
+	isReadOnly,
+	placeholderOf,
+	type WidgetContext,
+} from "@servicenow/ui-sdk";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
+
+function storedSecretMask(ctx: WidgetContext): string | undefined {
+	return ctx.value ? undefined : ctx.displayValue || undefined;
+}
 
 export const passwordWidget: ReactWidget = (ctx) => (
 	<FieldWrapper ctx={ctx}>
@@ -14,7 +23,7 @@ export const passwordWidget: ReactWidget = (ctx) => (
 			required={ctx.required || undefined}
 			readOnly={isReadOnly(ctx) || undefined}
 			disabled={isDisabled(ctx) || undefined}
-			placeholder={placeholderOf(ctx)}
+			placeholder={placeholderOf(ctx) ?? storedSecretMask(ctx)}
 		/>
 	</FieldWrapper>
 );

@@ -191,6 +191,19 @@ function displayStringOf(ctx: WidgetContext): string;
 | `ctx` | `WidgetContext` | Yes | - |  |
 
 
+### `inputTextOf`
+
+The text a text input shows: the server's `displayValue` when the schema marks the field read-only, such as a `glide_list` showing names instead of sys_ids, otherwise the value. A `ui:readonly` field, such as every field while a save runs, keeps showing its value.
+
+```ts
+function inputTextOf(ctx: WidgetContext): string;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ctx` | `WidgetContext` | Yes | - |  |
+
+
 ### `optionsOf`
 
 Resolve a select/radio option list from either `oneOf: [{const, title}]` or `enum + enumNames`. Returns [] for non-enum schemas.

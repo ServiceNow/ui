@@ -34,6 +34,25 @@ describe("passwordWidget", () => {
 		expect(getInput()).toHaveValue("secret");
 	});
 
+	it("shows the stored mask as the placeholder while the field is empty", () => {
+		render(
+			passwordWidget(makeCtx({ value: undefined, displayValue: "**********" })),
+		);
+		const input = getInput();
+		expect(input).not.toBeNull();
+		expect(input).toHaveValue("");
+		expect(input).toHaveAttribute("placeholder", "**********");
+	});
+
+	it("drops the mask placeholder once the user types", () => {
+		render(
+			passwordWidget(makeCtx({ value: "n3w", displayValue: "**********" })),
+		);
+		const input = getInput();
+		expect(input).not.toBeNull();
+		expect(input).not.toHaveAttribute("placeholder");
+	});
+
 	it("shows empty string when ctx.value is undefined", () => {
 		render(passwordWidget(makeCtx({ value: undefined })));
 		expect(getInput()).toHaveValue("");

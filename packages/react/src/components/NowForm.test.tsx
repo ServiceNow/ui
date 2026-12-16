@@ -1823,6 +1823,56 @@ describe("NowForm — table mode", () => {
 		});
 	});
 
+	const unsavedSchema: LoadGlideFormResult["schema"] = {
+		type: "object",
+		properties: {
+			name: { type: "string", title: "Name" },
+			watchers: {
+				type: "string",
+				readOnly: true,
+				"x-snc-internal-type": "glide_list",
+			},
+			secret: { type: "string", "x-snc-internal-type": "password2" },
+		} as Record<string, object>,
+	};
+
+	it("leaves out fields without a widget and an untouched password2 field on insert", async () => {
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideForm).mockReturnValue({
+			loading: false,
+			form: makeFormResult({
+				schema: unsavedSchema,
+				data: { name: "Lab", watchers: "6816f79c,3d826bf0" },
+				displayValues: { secret: "**********" },
+			}),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" />);
+		fireEvent.submit(required(container, "form") as HTMLFormElement);
+		await waitFor(() => expect(submit).toHaveBeenCalledWith({ name: "Lab" }));
+	});
+
+	it("doesn't report a saved password2 value as discarded", () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			loading: false,
+			form: makeFormResult({ schema: unsavedSchema }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		render(<NowForm table="incident" sysId="abc123" />);
+		expect(vi.mocked(useGlideSubmit)).toHaveBeenCalledWith(
+			"incident",
+			"abc123",
+			expect.objectContaining({ ignoreFields: ["secret"] }),
+		);
+	});
+
 	it("runs onSubmit then the Glide save when onSubmit does not call preventDefault", async () => {
 		const submit = vi.fn().mockResolvedValue(submitResult());
 		const reload = vi.fn().mockResolvedValue(undefined);
@@ -3543,6 +3593,41 @@ describe("NowForm — table mode", () => {
 				expect(reload).toHaveBeenCalled();
 				expect(reloadActions).toHaveBeenCalled();
 			});
+		});
+
+		it("leaves fields without a widget out of a server action", async () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					schema: unsavedSchema,
+					data: { name: "Lab", watchers: "6816f79c,3d826bf0" },
+				}),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a1",
+						name: "Resolve",
+						actionName: "resolve_incident",
+						order: 1,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+			await waitFor(() =>
+				expect(vi.mocked(executeFormAction)).toHaveBeenCalledWith(
+					expect.objectContaining({
+						fields: [{ name: "name", value: "Lab", displayValue: "Lab" }],
+					}),
+				),
+			);
 		});
 
 		function renderCreateWithAction(

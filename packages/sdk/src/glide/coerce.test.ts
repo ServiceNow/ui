@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	dataToWriteValues,
+	omitUnsavedFields,
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./coerce";
@@ -182,16 +183,16 @@ describe("recordValuesToData — type coercion", () => {
 		);
 	});
 
-	it("coerces a currency string to a number", () => {
+	it("keeps a currency value as a string", () => {
 		expect(
 			recordValuesToData([rv("c", "99.99")], [makeEl("c", "currency")]).c,
-		).toBe(99.99);
+		).toBe("99.99");
 	});
 
-	it("coerces a price string to a number", () => {
+	it("keeps a price value as a string", () => {
 		expect(
 			recordValuesToData([rv("p", "49.95")], [makeEl("p", "price")]).p,
-		).toBe(49.95);
+		).toBe("49.95");
 	});
 
 	it("returns undefined for a non-finite float", () => {
@@ -270,6 +271,81 @@ describe("recordValuesToData — type coercion", () => {
 	it("omits unknown element when its value is empty", () => {
 		const result = recordValuesToData([rv("extra", "")], []);
 		expect("extra" in result).toBe(false);
+	});
+});
+
+describe("password2 fields", () => {
+	it("leaves the stored value out of the data", () => {
+		expect(
+			recordValuesToData(
+				[rv("secret", "\uFDDEciphertext", "**********")],
+				[makeEl("secret", "password2")],
+			),
+		).toEqual({});
+	});
+
+	it("keeps the masked display value", () => {
+		expect(
+			recordValuesToDisplayValues([
+				rv("secret", "\uFDDEciphertext", "**********"),
+			]),
+		).toEqual({ secret: "**********" });
+	});
+});
+
+describe("omitUnsavedFields", () => {
+	const schema = {
+		type: "object" as const,
+		properties: {
+			watchers: {
+				type: "string" as const,
+				"x-snc-internal-type": "glide_list",
+			},
+			target: { type: "string" as const, "x-snc-internal-type": "document_id" },
+			filter: { type: "string" as const, "x-snc-internal-type": "conditions" },
+			table: { type: "string" as const, "x-snc-internal-type": "table_name" },
+			duration: {
+				type: "string" as const,
+				"x-snc-internal-type": "glide_duration",
+			},
+			secret: { type: "string" as const, "x-snc-internal-type": "password2" },
+			body: { type: "string" as const, "x-snc-internal-type": "html" },
+			name: { type: "string" as const },
+		},
+	};
+
+	it("drops fields the form has no widget for", () => {
+		expect(
+			omitUnsavedFields(
+				{
+					watchers: "a,b",
+					target: "abc",
+					filter: "active=true",
+					table: "incident",
+					duration: "1 03:04:05",
+					body: "<p>x</p>",
+					name: "Lab",
+				},
+				schema,
+			),
+		).toEqual({ body: "<p>x</p>", name: "Lab" });
+	});
+
+	it("drops an empty password2 field, so the stored secret stays", () => {
+		expect(omitUnsavedFields({ secret: "" }, schema)).toEqual({});
+		expect(omitUnsavedFields({ secret: undefined }, schema)).toEqual({});
+	});
+
+	it("keeps a password2 field the user typed in", () => {
+		expect(omitUnsavedFields({ secret: "n3w" }, schema)).toEqual({
+			secret: "n3w",
+		});
+	});
+
+	it("is applied by dataToWriteValues", () => {
+		expect(
+			dataToWriteValues({ watchers: "a", secret: "", name: "Lab" }, schema),
+		).toEqual({ name: "Lab" });
 	});
 });
 

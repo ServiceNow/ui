@@ -68,6 +68,7 @@ export {
 } from "./glide/api";
 export {
 	dataToWriteValues,
+	omitUnsavedFields,
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
@@ -196,6 +197,7 @@ export {
 	type FieldLike,
 	hasOptions,
 	hintOf,
+	inputTextOf,
 	isDisabled,
 	isDisplayMode,
 	isEditable,
