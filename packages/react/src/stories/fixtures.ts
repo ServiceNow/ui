@@ -341,3 +341,133 @@ export const listRecords: ListRecord[] = [
 		assigned_to: "Beth Anglin",
 	}),
 ];
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * NowList — one column per filter operator menu (see LIST_FILTER_TYPE_OPERATORS)
+ * ───────────────────────────────────────────────────────────────────────── */
+
+type TypedCell = string | { value: string; displayValue: string };
+
+function typedRow(
+	sysId: string,
+	fields: Record<string, TypedCell>,
+): ListRecord {
+	return {
+		sysId,
+		fields: Object.fromEntries(
+			Object.entries(fields).map(([k, v]) => [
+				k,
+				typeof v === "string" ? { value: v, displayValue: v } : v,
+			]),
+		),
+	};
+}
+
+const ref = (value: string, displayValue: string) => ({ value, displayValue });
+
+export const typedListColumns: NowListColumn[] = [
+	{ field: "number", label: "Number · string", internalType: "string" },
+	{ field: "active", label: "Active · boolean", internalType: "boolean" },
+	{
+		field: "reassignment_count",
+		label: "Reassigned · integer",
+		internalType: "integer",
+	},
+	{
+		field: "opened_at",
+		label: "Opened · glide_date_time",
+		internalType: "glide_date_time",
+	},
+	{ field: "category", label: "Category · choice", internalType: "choice" },
+	{
+		field: "caller_id",
+		label: "Caller · reference",
+		internalType: "reference",
+	},
+	{ field: "description", label: "Description · html", internalType: "html" },
+	{
+		field: "close_notes",
+		label: "Close notes · string_clob",
+		internalType: "string_clob",
+	},
+	{ field: "script", label: "Script · script", internalType: "script" },
+	{
+		field: "sys_class_name",
+		label: "Class · sys_class_name",
+		internalType: "sys_class_name",
+	},
+	{
+		field: "phone",
+		label: "Phone · string_numeric",
+		internalType: "string_numeric",
+	},
+	{
+		field: "path",
+		label: "Path · composite_field",
+		internalType: "composite_field",
+	},
+	{ field: "tags", label: "Tags · related_tags", internalType: "related_tags" },
+];
+
+export const typedListRecords: ListRecord[] = [
+	typedRow("t1", {
+		number: "INC0020001",
+		active: "true",
+		reassignment_count: "0",
+		opened_at: "2026-12-01 09:15:00",
+		category: ref("network", "Network"),
+		caller_id: ref("6816f79cc0a8016401c5a33be04be441", "Abel Tuter"),
+		description: "<p>VPN <b>drops</b> every few minutes</p>",
+		close_notes: "Restarted the VPN concentrator.",
+		script: "gs.info('vpn');",
+		sys_class_name: "incident",
+		phone: "5550101",
+		path: "incident.short_description",
+		tags: "vpn",
+	}),
+	typedRow("t2", {
+		number: "INC0020002",
+		active: "false",
+		reassignment_count: "2",
+		opened_at: "2026-11-20 14:02:00",
+		category: ref("hardware", "Hardware"),
+		caller_id: ref("62826bf03710200044e0bfc8bcbe5df1", "Beth Anglin"),
+		description: "<p>Printer on 3rd floor jammed</p>",
+		close_notes: "",
+		script: "",
+		sys_class_name: "incident",
+		phone: "5550102",
+		path: "incident.cmdb_ci",
+		tags: "",
+	}),
+	typedRow("t3", {
+		number: "PRB0020003",
+		active: "true",
+		reassignment_count: "5",
+		opened_at: "2026-10-05 08:30:00",
+		category: ref("software", "Software"),
+		caller_id: ref("5137153cc611227c000bbd1bd8cd2005", "Fred Luddy"),
+		description: "<p>Email server is down</p>",
+		close_notes: "Patched the mail relay.",
+		script: "current.state = 6;",
+		sys_class_name: "problem",
+		phone: "5550199",
+		path: "problem.short_description",
+		tags: "email",
+	}),
+	typedRow("t4", {
+		number: "INC0020004",
+		active: "false",
+		reassignment_count: "",
+		opened_at: "",
+		category: ref("", ""),
+		caller_id: ref("", ""),
+		description: "",
+		close_notes: "No fix needed.",
+		script: "",
+		sys_class_name: "incident",
+		phone: "",
+		path: "",
+		tags: "email",
+	}),
+];

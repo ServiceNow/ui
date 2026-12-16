@@ -69,16 +69,17 @@ import {
 import {
 	type AvailableColumn,
 	type ChoiceDataOption,
-	DEFAULT_LIST_FILTER_OPERATOR,
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
+	getDefaultListFilterOperatorForType,
 	getListFilterOperator,
+	getListFilterOperatorsForType,
 	getQueryGroupBy,
 	type InstanceOptions,
 	isListFilterActive,
-	LIST_FILTER_OPERATORS,
 	type ListFilter,
 	type ListFilterOperator,
+	type ListFilterOperatorDef,
 	type ListFilters,
 	type ListGroup,
 	type ListRecord,
@@ -1275,6 +1276,10 @@ function ChoiceMultiSelectFilter({
  * fixed set of values — and the value control becomes a multi-select
  * checklist (`ChoiceMultiSelectFilter`); the filter always applies as `in`
  * (value is one of the checked options).
+ *
+ * Otherwise the column's `internalType` picks the operators, as on the
+ * platform (see `getListFilterOperatorsForType`). `FilterValue` renders the
+ * value control for the operator and column type.
  */
 function ColumnFilter({
 	label,
@@ -1282,6 +1287,7 @@ function ColumnFilter({
 	debounceMs = 0,
 	onChange,
 	choiceOptions,
+	internalType,
 }: {
 	label: string;
 	filter: ListFilter | undefined;
@@ -1289,13 +1295,19 @@ function ColumnFilter({
 	onChange: (filter: ListFilter | null) => void;
 	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
 	choiceOptions: ChoiceDataOption[] | null;
+	/** The column's storage type, which picks the operators and value control. */
+	internalType?: string;
 }) {
 	const isChoice = choiceOptions != null;
+	const operators = getListFilterOperatorsForType(internalType);
 	const operator = isChoice
 		? "in"
-		: (filter?.operator ?? DEFAULT_LIST_FILTER_OPERATOR);
+		: (filter?.operator ?? getDefaultListFilterOperatorForType(internalType));
 	const committedValue = filter?.value ?? "";
 	const unary = !isChoice && getListFilterOperator(operator)?.unary === true;
+	const valueControl = unary
+		? null
+		: filterValueControl(operator, internalType);
 
 	// Local draft for immediate typing feedback; the committed value (which
 	// drives the query) trails it by `debounceMs`.
@@ -1324,7 +1336,7 @@ function ColumnFilter({
 
 	// The trash button tracks the draft (not just the committed value) so it
 	// appears the instant there's something to clear, ahead of the debounce.
-	const active = unary || draft.trim() !== "";
+	const active = unary || draft.replaceAll(",", "").trim() !== "";
 
 	const commitValue = (next: string) => {
 		setDraft(next);
@@ -1344,21 +1356,24 @@ function ColumnFilter({
 		clearTimer();
 		onChange({ operator, value: draft });
 	};
-	// A checklist pick is discrete (not keystrokes to debounce) — commit it
-	// immediately regardless of `debounceMs`.
-	const commitChoiceSelection = (values: string[]) => {
+	// A pick (a checklist, a date, true / false) is discrete, not keystrokes to
+	// debounce, so commit it at once regardless of `debounceMs`.
+	const commitNow = (next: string) => {
 		clearTimer();
-		const next = values.join(",");
 		setDraft(next);
-		onChange({ operator: "in", value: next });
+		onChange({ operator, value: next });
 	};
-	const selectedChoiceValues = draft ? draft.split(",").filter(Boolean) : [];
 	const changeOperator = (next: ListFilterOperator) => {
-		// Switching to a unary operator drops the value (and applies immediately);
-		// otherwise carry the current draft over. Either way commit now.
+		// A unary operator or a different value control drops the value; the same
+		// control carries it over. Either way commit now.
 		clearTimer();
-		const nextUnary = getListFilterOperator(next)?.unary === true;
-		const nextValue = nextUnary ? "" : draft;
+		const nextControl = getListFilterOperator(next)?.unary
+			? undefined
+			: filterValueControl(next, internalType);
+		const nextValue =
+			nextControl === undefined || nextControl !== valueControl
+				? ""
+				: (nextControl?.carry?.(draft, next) ?? draft);
 		setDraft(nextValue);
 		onChange({ operator: next, value: nextValue });
 	};
@@ -1384,7 +1399,7 @@ function ColumnFilter({
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent className="ds-list__filter-op-content">
-							{LIST_FILTER_OPERATORS.filter((op) => !op.hidden).map((op) => (
+							{operators.map((op) => (
 								<SelectItem key={op.value} value={op.value}>
 									{op.label}
 								</SelectItem>
@@ -1394,32 +1409,16 @@ function ColumnFilter({
 				</div>
 			)}
 			<div className="ds-list__filter-control">
-				{isChoice ? (
-					<ChoiceMultiSelectFilter
-						label={label}
-						options={choiceOptions}
-						selected={selectedChoiceValues}
-						onChange={commitChoiceSelection}
-					/>
-				) : unary ? (
-					<span className="ds-list__filter-unary" aria-hidden="true" />
-				) : (
-					<input
-						type="text"
-						className="ds-list__filter-input"
-						placeholder="Value"
-						value={draft}
-						aria-label={`Filter value for ${label}`}
-						onChange={(e) => commitValue(e.target.value)}
-						onBlur={flush}
-						onKeyDown={(e) => {
-							if (e.key === "Enter") {
-								e.preventDefault();
-								flush();
-							}
-						}}
-					/>
-				)}
+				<FilterValue
+					label={label}
+					operator={operator}
+					internalType={internalType}
+					choiceOptions={choiceOptions}
+					value={draft}
+					onCommit={commitNow}
+					onType={commitValue}
+					onFlush={flush}
+				/>
 				{active ? (
 					<button
 						type="button"
@@ -1432,6 +1431,180 @@ function ColumnFilter({
 				) : null}
 			</div>
 		</div>
+	);
+}
+
+/* ─── filter value controls ─── */
+
+/**
+ * A column filter's value control, by what the filter needs: the checklist for
+ * a column with choice options, nothing for a unary operator, the control
+ * `filterValueControl` picks for the operator and column type, else a text box.
+ */
+function FilterValue({
+	label,
+	operator,
+	internalType,
+	choiceOptions,
+	value,
+	onCommit,
+	onType,
+	onFlush,
+}: {
+	label: string;
+	operator: ListFilterOperator;
+	internalType?: string;
+	choiceOptions: ChoiceDataOption[] | null;
+	value: string;
+	/** Commit a discrete pick at once. */
+	onCommit: (value: string) => void;
+	/** Commit typed text after the debounce. */
+	onType: (value: string) => void;
+	/** Commit pending typed text now. */
+	onFlush: () => void;
+}) {
+	if (choiceOptions) {
+		return (
+			<ChoiceMultiSelectFilter
+				label={label}
+				options={choiceOptions}
+				selected={value ? value.split(",").filter(Boolean) : []}
+				onChange={(values) => onCommit(values.join(","))}
+			/>
+		);
+	}
+	if (getListFilterOperator(operator)?.unary) {
+		return <span className="ds-list__filter-unary" aria-hidden="true" />;
+	}
+	const control = filterValueControl(operator, internalType);
+	if (control) {
+		return (
+			<control.Control
+				label={label}
+				operator={operator}
+				value={value}
+				onCommit={onCommit}
+			/>
+		);
+	}
+	return (
+		<input
+			type="text"
+			className="ds-list__filter-input"
+			placeholder="Value"
+			value={value}
+			aria-label={`Filter value for ${label}`}
+			onChange={(e) => onType(e.target.value)}
+			onBlur={onFlush}
+			onKeyDown={(e) => {
+				if (e.key === "Enter") {
+					e.preventDefault();
+					onFlush();
+				}
+			}}
+		/>
+	);
+}
+
+/** What a filter value control gets. It commits each pick at once. */
+type FilterValueControlProps = {
+	/** The column's label, for the control's accessible name. */
+	label: string;
+	operator: ListFilterOperator;
+	/** The filter's value, in the operator's format (see `ListFilter`). */
+	value: string;
+	onCommit: (value: string) => void;
+};
+
+/** A value control that replaces the filter's text box. */
+type FilterValueControl = {
+	Control: (props: FilterValueControlProps) => React.ReactNode;
+	/**
+	 * The value to keep when the operator changes to another operator that uses
+	 * this control. Omit it to keep the value as it is.
+	 */
+	carry?: (value: string, operator: ListFilterOperator) => string;
+};
+
+const BOOLEAN_VALUE: FilterValueControl = {
+	Control: ({ label, value, onCommit }) => (
+		<Select value={value} onValueChange={onCommit}>
+			<SelectTrigger
+				className="ds-list__filter-select"
+				aria-label={`Filter value for ${label}`}
+			>
+				<SelectValue placeholder="Value" />
+			</SelectTrigger>
+			<SelectContent>
+				<SelectItem value="true">true</SelectItem>
+				<SelectItem value="false">false</SelectItem>
+			</SelectContent>
+		</Select>
+	),
+};
+
+// `between` holds "from,to"; the other date operators hold one date.
+const DATE_VALUE: FilterValueControl = {
+	Control: ({ label, operator, value, onCommit }) => {
+		const range = operator === "between";
+		const [from = "", to = ""] = value.split(",");
+		return (
+			<div className="ds-list__filter-dates">
+				<input
+					type="date"
+					className="ds-list__filter-input"
+					value={from}
+					aria-label={
+						range ? `Filter from date for ${label}` : `Filter date for ${label}`
+					}
+					onChange={(e) =>
+						onCommit(range ? `${e.target.value},${to}` : e.target.value)
+					}
+				/>
+				{range ? (
+					<input
+						type="date"
+						className="ds-list__filter-input"
+						value={to}
+						aria-label={`Filter to date for ${label}`}
+						onChange={(e) => onCommit(`${from},${e.target.value}`)}
+					/>
+				) : null}
+			</div>
+		);
+	},
+	carry: (value, operator) => {
+		const [from = "", to = ""] = value.split(",");
+		return operator === "between" ? `${from},${to}` : from;
+	},
+};
+
+/**
+ * Value controls by column `internalType`. Each entry gets the operator and
+ * returns the type's control for it, or `null` for the text box, so a type can
+ * use its own control for some operators only.
+ */
+const FILTER_VALUE_CONTROLS_BY_TYPE: Record<
+	string,
+	(operator: ListFilterOperatorDef) => FilterValueControl | null
+> = {
+	boolean: () => BOOLEAN_VALUE,
+};
+
+/**
+ * The control a filter's value needs, or `null` for the text box. A date
+ * operator always takes dates, whatever the column type; otherwise the column
+ * type decides (see `FILTER_VALUE_CONTROLS_BY_TYPE`).
+ */
+function filterValueControl(
+	operator: ListFilterOperator,
+	internalType: string | undefined,
+): FilterValueControl | null {
+	const op = getListFilterOperator(operator);
+	if (!op) return null;
+	if (op.date) return DATE_VALUE;
+	return (
+		(internalType && FILTER_VALUE_CONTROLS_BY_TYPE[internalType]?.(op)) || null
 	);
 }
 
@@ -1891,6 +2064,7 @@ function ListView({
 																onChange={(filter) =>
 																	onFilterChange?.(col.field, filter)
 																}
+																internalType={col.internalType}
 																choiceOptions={
 																	choiceOptionsByField[col.field] ?? null
 																}

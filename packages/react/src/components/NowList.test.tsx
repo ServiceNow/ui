@@ -2173,6 +2173,176 @@ describe("NowList — table mode filtering", () => {
 
 /* ─── cell quick-filter actions ─── */
 
+describe("NowList — table mode filtering (boolean columns)", () => {
+	const records = [
+		makeRecord("1", { active: { value: "true", displayValue: "true" } }),
+	];
+	const columns = [
+		{
+			name: "active",
+			label: "Active",
+			internalType: "boolean",
+			sortable: true,
+		},
+	];
+
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns }),
+		);
+		render(
+			<NowList
+				table="sys_user"
+				columns={[{ field: "active", label: "Active" }]}
+			/>,
+		);
+	}
+
+	it("offers only the equality operators", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		await userEvent.click(
+			screen.getByRole("combobox", { name: /filter operator for active/i }),
+		);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"is",
+			"is not",
+			"is empty",
+			"is not empty",
+		]);
+	});
+
+	it("sends active=true when true is picked", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		expect(
+			screen.queryByRole("textbox", { name: /filter value for active/i }),
+		).toBeNull();
+		await userEvent.click(
+			screen.getByRole("combobox", { name: /filter value for active/i }),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "true" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"sys_user",
+			expect.objectContaining({
+				filters: { active: { operator: "is", value: "true" } },
+			}),
+		);
+	});
+});
+
+describe("NowList — table mode filtering (date columns)", () => {
+	const records = [
+		makeRecord("1", {
+			opened_at: {
+				value: "2026-12-16 10:30:00",
+				displayValue: "2026-12-16 02:30:00",
+			},
+		}),
+	];
+	const columns = [
+		{
+			name: "opened_at",
+			label: "Opened",
+			internalType: "glide_date_time",
+			sortable: true,
+		},
+	];
+	const lastFilters = () => vi.mocked(useGlideList).mock.lastCall?.[1]?.filters;
+
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "opened_at", label: "Opened" }]}
+			/>,
+		);
+	}
+
+	it("offers the date operators, starting on on", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const operator = screen.getByRole("combobox", {
+			name: /filter operator for opened/i,
+		});
+		expect(operator.textContent).toBe("on");
+		await userEvent.click(operator);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"on",
+			"not on",
+			"before",
+			"after",
+			"between",
+			"is empty",
+			"is not empty",
+		]);
+	});
+
+	it("filters on the date picked from a date input", () => {
+		renderList();
+		const input = screen.getByLabelText(/filter date for opened/i);
+		expect(input.getAttribute("type")).toBe("date");
+		fireEvent.change(input, { target: { value: "2026-12-16" } });
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-16" },
+		});
+	});
+
+	it("keeps the date as the start of a between range", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		fireEvent.change(screen.getByLabelText(/filter date for opened/i), {
+			target: { value: "2026-12-01" },
+		});
+		await userEvent.click(
+			screen.getByRole("combobox", { name: /filter operator for opened/i }),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "between" }));
+		expect(
+			(
+				screen.getByLabelText(
+					/filter from date for opened/i,
+				) as HTMLInputElement
+			).value,
+		).toBe("2026-12-01");
+		fireEvent.change(screen.getByLabelText(/filter to date for opened/i), {
+			target: { value: "2026-12-16" },
+		});
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "between", value: "2026-12-01,2026-12-16" },
+		});
+	});
+	it("keeps the start date going back to on, and drops it through is empty", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const pick = async (name: string) => {
+			await userEvent.click(
+				screen.getByRole("combobox", { name: /filter operator for opened/i }),
+			);
+			await userEvent.click(screen.getByRole("option", { name }));
+		};
+		await pick("between");
+		fireEvent.change(screen.getByLabelText(/filter from date for opened/i), {
+			target: { value: "2026-12-01" },
+		});
+		fireEvent.change(screen.getByLabelText(/filter to date for opened/i), {
+			target: { value: "2026-12-16" },
+		});
+		await pick("on");
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-01" },
+		});
+		await pick("is empty");
+		await pick("on");
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "" },
+		});
+	});
+});
+
 describe("NowList — cell actions", () => {
 	const records: ListRecord[] = [
 		makeRecord("1", {

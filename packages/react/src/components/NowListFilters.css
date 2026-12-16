@@ -257,12 +257,10 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Choice-backed filter value (see `useChoiceFilterOptions`): a Popover
-   trigger standing in for the text input, sized to match it and styled like
-   a Select trigger (`.ds-select-trigger`) for visual parity even though it's
-   a plain button (`ChoiceMultiSelectFilter` opens a checklist, not a Select).
-   Both classes → wins over `.ds-select-trigger` regardless of stylesheet
-   order. */
+/* Choice or boolean filter value, sized to match the text input. A choice
+   column's is a Popover button styled like a Select trigger; a boolean
+   column's is a Select. Both classes → wins over `.ds-select-trigger`
+   regardless of stylesheet order. */
 .ds-select-trigger.ds-list__filter-select {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -472,4 +470,13 @@
 	padding: 0 var(--ds-space-2);
 	border-radius: var(--ds-radius-sm);
 	font-weight: var(--ds-font-weight-regular);
+}
+
+/* A date filter's picker, or the from and to pickers of `between`, stacked. */
+.ds-list__filter-dates {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-1);
 }

@@ -313,23 +313,40 @@ own CSS, pass `keepFilterRowMounted`: the hidden row then gets
 `data-state="closed"`, `inert` and `aria-hidden`, and your CSS must collapse
 it.
 
-Each filterable column gets an operator and a value. The default operator is
-`contains`:
+Each filterable column gets an operator and a value. The column's
+`internalType` picks the operators, in the platform's order, from the ones
+below (see `getListFilterOperatorsForType`). A column starts on `contains` when
+its menu has it, else on the menu's first operator. A type NowList doesn't
+know gets the text operators.
 
-| Operator | Encoded query | Needs a value |
+| Operator | Encoded query | Value |
 | --- | --- | --- |
-| `is` | `=` | Yes |
-| `is not` | `!=` | Yes |
-| `starts with` | `STARTSWITH` | Yes |
-| `ends with` | `ENDSWITH` | Yes |
-| `contains` | `LIKE` | Yes |
-| `does not contain` | `NOT LIKE` | Yes |
-| `is empty` | `ISEMPTY` | No |
-| `is not empty` | `ISNOTEMPTY` | No |
+| `is` | `=` | Text, or true / false for a boolean |
+| `is not` | `!=` | Text, or true / false for a boolean |
+| `starts with` | `STARTSWITH` | Text |
+| `ends with` | `ENDSWITH` | Text |
+| `contains` | `LIKE` | Text |
+| `does not contain` | `NOT LIKE` | Text |
+| `is empty` | `ISEMPTY` | None |
+| `is not empty` | `ISNOTEMPTY` | None |
+| `on` | `ON` | Date |
+| `not on` | `NOTON` | Date |
+| `before` | `<` | Date |
+| `after` | `>` | Date |
+| `between` | `BETWEEN` | Two dates |
 
-NowList skips a filter with a blank value. In table mode NowList commits a
-typed value 300 ms after the last keystroke, or at once on Enter or blur. Each
-filter change returns to the first page.
+The date operators are for date columns, such as `glide_date` and
+`glide_date_time`. They take a date from the browser's date picker, which
+shows it in the browser's format rather than the user's ServiceNow date format.
+They match whole days in the user's time zone: in table mode NowList sends
+each date through `gs.dateGenerate`, as the platform's own list filter does.
+`between` includes both days. NowList doesn't offer the platform's relative
+dates, such as "Today" or "Last 7 days", or a time of day.
+
+NowList skips a filter with a blank value, or a date filter without a whole
+date. In table mode NowList commits a typed value 300 ms after the last
+keystroke, or at once on Enter or blur, and a picked date at once. Each filter
+change returns to the first page.
 
 NowList sends the typed value as literal text. Each `^` goes out as `^^`, so
 `a^ORactive=false` matches only that text. A value that contains `^GROUPBY` is
@@ -338,7 +355,8 @@ against a choice field is server behavior the library doesn't control.
 
 In data mode NowList filters on every keystroke. Text operators compare
 case-insensitively against both `value` and `displayValue`. `is empty` and
-`is not empty` test `value` only.
+`is not empty` test `value` only. Date operators compare the date that `value`
+starts with (`YYYY-MM-DD`), as stored, with no time zone conversion.
 
 **Choice columns** (table mode, `isChoice` from the layout) replace the operator
 and text box with a checklist. It offers "Select all" and "Select none" and
