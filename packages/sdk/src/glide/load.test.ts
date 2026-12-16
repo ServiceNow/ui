@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SnHttpClient } from "./api";
+import { dataToWriteValues } from "./coerce";
 import {
 	type LoadGlideFormResult,
 	loadGlideForm,
@@ -158,6 +159,65 @@ describe("loadGlideForm — orchestration", () => {
 		expect(result.data).not.toHaveProperty("active");
 		expect(result.displayValues).not.toHaveProperty("active");
 		expect(result.data.short_description).toBe("Something broke");
+	});
+
+	it("leaves a hidden field out of what a save sends, while converting a visible date-time", async () => {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const dateTime = (name: string, label: string) => ({
+			name,
+			dictionary: {
+				...layout.elementsData[0].dictionary,
+				type: "glide_date_time",
+				internalType: "glide_date_time",
+				name,
+				label,
+			},
+		});
+		const value = (name: string) => ({
+			name,
+			value: "2026-12-25 09:00:00",
+			displayValue: "2026-12-25 09:00:00",
+			valuesList: [],
+		});
+		const client = makeClient({
+			...FORM_GQL,
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						elementsData: [
+							...layout.elementsData,
+							dateTime("due_date", "Due date"),
+							dateTime("follow_up", "Follow up"),
+						],
+						recordValues: [
+							...layout.recordValues,
+							value("due_date"),
+							value("follow_up"),
+						],
+						fieldStates: [
+							{
+								name: "follow_up",
+								mandatory: false,
+								readonly: false,
+								hidden: true,
+							},
+						],
+					},
+				},
+			},
+		});
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
+			instance: { httpClient: client },
+		});
+		// What NowForm sends on save.
+		const payload = dataToWriteValues(result.data, result.schema);
+		expect(payload).not.toHaveProperty("follow_up");
+		expect(payload.due_date).toBe("2026-12-25 09:00:00");
+		expect(payload.short_description).toBe("Something broke");
 	});
 
 	it("indexes non-empty display values", async () => {
