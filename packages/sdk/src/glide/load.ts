@@ -32,6 +32,7 @@ import {
 import {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
+	hiddenFieldNames,
 	type UISchema,
 } from "./transform";
 import type { DataLookupField, FieldMessage, FormMessage } from "./types";
@@ -91,12 +92,18 @@ export async function loadGlideForm(
 	options: LoadGlideFormOptions,
 ): Promise<LoadGlideFormResult> {
 	const { layout, dataLookupFields, actions } = await fetchFormData(options);
+	// A hidden field isn't in the schema, so leave its value out too: a save
+	// sends every field in `data`, and the user never saw this one.
+	const hidden = hiddenFieldNames(layout);
+	const recordValues = (layout.recordValues ?? []).filter(
+		(rv) => !hidden.has(rv.name),
+	);
 
 	return {
 		schema: formLayoutToJsonSchema(layout),
 		ui: formLayoutToUiSchema(layout),
-		data: recordValuesToData(layout.recordValues, layout.elementsData),
-		displayValues: recordValuesToDisplayValues(layout.recordValues),
+		data: recordValuesToData(recordValues, layout.elementsData),
+		displayValues: recordValuesToDisplayValues(recordValues),
 		actions,
 		meta: {
 			sysId: layout.sysId,

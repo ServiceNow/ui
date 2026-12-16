@@ -314,6 +314,19 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		);
 	});
 
+	it("leaves out a field whose state is hidden, even a mandatory one", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [
+				{ name: "user_name", mandatory: true, readonly: false, hidden: true },
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect(schema.properties).not.toHaveProperty("user_name");
+		expect(schema.properties).toHaveProperty("first_name");
+		expect(schema.required ?? []).not.toContain("user_name");
+	});
+
 	it("handles empty elementsData without error", () => {
 		const empty: FormLayout = { ...layout, elementsData: [] };
 		const schema = formLayoutToJsonSchema(empty);
@@ -662,6 +675,18 @@ describe("formLayoutToUiSchema — fixture (sys_user)", () => {
 });
 
 describe("formLayoutToUiSchema — edge cases", () => {
+	it("leaves a hidden field out of the section rows and keeps the rest", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [
+				{ name: "user_name", mandatory: false, readonly: false, hidden: true },
+			],
+		};
+		const cell = formLayoutToUiSchema(modified).layout?.sections[0].rows[0][0];
+		expect(cell?.fields).not.toContain("user_name");
+		expect(cell?.fields).toContain("first_name");
+	});
+
 	it("sets ui:widget=textarea and ui:options.rows for html type", () => {
 		const modified: FormLayout = {
 			...layout,

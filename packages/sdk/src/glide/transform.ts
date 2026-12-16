@@ -164,6 +164,62 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
 }
 
 /**
+ * Names of the fields whose state is `hidden`, such as by a UI policy on load.
+ *
+ * @internal
+ */
+export function hiddenFieldNames(layout: FormLayout): Set<string> {
+	const hidden = new Set<string>();
+	for (const s of layout.fieldStates ?? []) {
+		if (s?.name && s.hidden) hidden.add(s.name);
+	}
+	return hidden;
+}
+
+/** The layout's elements, without the ones whose state is `hidden`. */
+function visibleElements(
+	layout: FormLayout,
+	hidden: Set<string>,
+): ElementData[] {
+	return (layout.elementsData ?? []).filter((el) => !hidden.has(el.name));
+}
+
+/** Effective mandatory and read-only state of one element. */
+function elementState(
+	el: ElementData,
+	state: FieldState | undefined,
+): { mandatory: boolean; readOnly: boolean } {
+	// `canWrite` is the field's write ACL evaluated against this record. A
+	// field the user can't write must render read-only even when nothing
+	// else sets it (e.g. a closed incident for a non-admin user).
+	const readOnly =
+		(state?.readonly ?? false) ||
+		!!el.dictionary.sys_readonly ||
+		el.dictionary.canWrite === false;
+	return {
+		mandatory: state?.mandatory ?? el.dictionary.isMandatory,
+		readOnly,
+	};
+}
+
+/** Widget hints for one element, or `undefined` when it needs none. */
+function elementUiOptions(el: ElementData): UIOptions | undefined {
+	const t = (
+		el.dictionary.internalType ||
+		el.dictionary.type ||
+		""
+	).toLowerCase();
+	if (MULTILINE_TYPES.has(t)) {
+		return {
+			"ui:widget": "textarea",
+			"ui:options": { rows: el.defaultRows ?? 4 },
+		};
+	}
+	if (t === "password" || t === "password2") return { "ui:widget": "password" };
+	return undefined;
+}
+
+/**
  * Build a JSON Schema from the GraphQL formLayout response. One property
  * per element; mandatory writable elements go into `required`.
  *
@@ -174,31 +230,29 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
  * mandatory by a UI policy reports `dictionary.isMandatory: false`, so
  * without this it would never enter `required` and the form would show no
  * required indicator. A field is also read-only when its dictionary
- * `canWrite` (the field's write ACL for this record) is false.
+ * `canWrite` (the field's write ACL for this record) is false. A field whose
+ * state is `hidden` is left out.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
-	const properties: Record<string, JSONSchema7> = {};
-	const required: string[] = [];
 	const states = fieldStateMap(layout);
-
-	for (const el of layout.elementsData ?? []) {
-		const state = states.get(el.name);
-		const mandatory = state?.mandatory ?? el.dictionary.isMandatory;
-		// `canWrite` is the field's write ACL evaluated against this record. A
-		// field the user can't write must render read-only even when nothing
-		// else sets it (e.g. a closed incident for a non-admin user).
-		const readOnly =
-			(state?.readonly ?? false) ||
-			!!el.dictionary.sys_readonly ||
-			el.dictionary.canWrite === false;
-		properties[el.name] = elementToProperty(el, readOnly);
-		if (mandatory && !readOnly) {
-			required.push(el.name);
-		}
-	}
+	const elements = visibleElements(layout, hiddenFieldNames(layout)).map(
+		(el) => ({
+			el,
+			...elementState(el, states.get(el.name)),
+		}),
+	);
+	const properties = Object.fromEntries(
+		elements.map(({ el, readOnly }) => [
+			el.name,
+			elementToProperty(el, readOnly),
+		]),
+	);
+	const required = elements
+		.filter(({ mandatory, readOnly }) => mandatory && !readOnly)
+		.map(({ el }) => el.name);
 
 	return {
 		type: "object",
@@ -210,33 +264,19 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 /**
  * Build a UI Schema from the GraphQL formLayout response. Sets per-field
  * widget hints (textarea/password) and populates `ui.layout.sections`
- * from `sectionLayout`.
+ * from `sectionLayout`, without the fields whose state is `hidden`.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function formLayoutToUiSchema(layout: FormLayout): UISchema {
-	const fields: Record<string, UIOptions> = {};
-
-	for (const el of layout.elementsData ?? []) {
-		const ui: UIOptions = {};
-		const t = (
-			el.dictionary.internalType ||
-			el.dictionary.type ||
-			""
-		).toLowerCase();
-
-		if (MULTILINE_TYPES.has(t)) {
-			ui["ui:widget"] = "textarea";
-			const rows = el.defaultRows ?? 4;
-			ui["ui:options"] = { rows };
-		}
-		if (t === "password" || t === "password2") {
-			ui["ui:widget"] = "password";
-		}
-
-		if (Object.keys(ui).length > 0) fields[el.name] = ui;
-	}
+	const hidden = hiddenFieldNames(layout);
+	const fields = Object.fromEntries(
+		visibleElements(layout, hidden).flatMap((el) => {
+			const ui = elementUiOptions(el);
+			return ui ? [[el.name, ui] as const] : [];
+		}),
+	);
 
 	return {
 		fields,
@@ -245,7 +285,12 @@ export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 				sysId: s.sysId,
 				caption: s.caption,
 				captionDisplay: s.captionDisplay,
-				rows: s.rows ?? [],
+				rows: (s.rows ?? []).map((row) =>
+					row.map((cell) => ({
+						...cell,
+						fields: cell.fields.filter((name) => !hidden.has(name)),
+					})),
+				),
 			})),
 		},
 	};

@@ -128,6 +128,38 @@ describe("loadGlideForm — orchestration", () => {
 		expect(result.data.active).toBe(true);
 	});
 
+	it("leaves a hidden field out of the schema, data and display values", async () => {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const client = makeClient({
+			...FORM_GQL,
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						fieldStates: [
+							{
+								name: "active",
+								mandatory: false,
+								readonly: false,
+								hidden: true,
+							},
+						],
+					},
+				},
+			},
+		});
+		const result = await loadGlideForm({
+			table: "incident",
+			sysId: "abc123",
+			instance: { httpClient: client },
+		});
+		expect(result.schema.properties).not.toHaveProperty("active");
+		expect(result.data).not.toHaveProperty("active");
+		expect(result.displayValues).not.toHaveProperty("active");
+		expect(result.data.short_description).toBe("Something broke");
+	});
+
 	it("indexes non-empty display values", async () => {
 		const client = makeClient(FORM_GQL);
 		const result = await loadGlideForm({
