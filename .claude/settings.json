@@ -1,0 +1,6 @@
+{
+	"enabledPlugins": {
+		"iceberg@anthropic-plugin-directory": true,
+		"writing-skills@anthropic-plugin-directory": true
+	}
+}
