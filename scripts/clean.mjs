@@ -7,8 +7,8 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { basename } from "node:path";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { basename, join } from "node:path";
 
 function git(args, options = {}) {
 	const result = spawnSync("git", args, { encoding: "utf8", ...options });
@@ -64,8 +64,23 @@ const isWithin = (path, dir) =>
 const overlapsLocalOnly = (dir) =>
 	localOnlyPaths.some((kept) => isWithin(dir, kept) || isWithin(kept, dir));
 
+function containsGitRepository(dir) {
+	const pending = [dir];
+	while (pending.length > 0) {
+		const current = pending.pop();
+		for (const entry of readdirSync(current, { withFileTypes: true })) {
+			if (entry.name === ".git") return true;
+			if (entry.isDirectory()) pending.push(join(current, entry.name));
+		}
+	}
+	return false;
+}
+
 const nodeModules = ignoredDirectories(["--exclude-standard"]).filter(
-	(path) => basename(path) === "node_modules" && !overlapsLocalOnly(path),
+	(path) =>
+		basename(path) === "node_modules" &&
+		!overlapsLocalOnly(path) &&
+		!containsGitRepository(path),
 );
 
 for (const dir of nodeModules) {
