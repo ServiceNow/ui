@@ -2544,12 +2544,26 @@ describe("NowList — table mode filtering (date columns)", () => {
 		]);
 	});
 
-	it("filters on the picked date on Enter, not while the date changes", () => {
+	function typeDate(input: HTMLElement, value: string) {
+		fireEvent.keyDown(input, { key: value.slice(-1) });
+		fireEvent.change(input, { target: { value } });
+	}
+
+	it("filters at once on a date picked from the date picker", () => {
 		renderList();
 		const input = screen.getByLabelText(/filter date for opened/i);
 		expect(input.getAttribute("type")).toBe("date");
-		fireEvent.change(input, { target: { value: "0002-12-16" } });
 		fireEvent.change(input, { target: { value: "2026-12-16" } });
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-16" },
+		});
+	});
+
+	it("filters on a typed date on Enter, not while it is typed", () => {
+		renderList();
+		const input = screen.getByLabelText(/filter date for opened/i);
+		typeDate(input, "0002-12-16");
+		typeDate(input, "2026-12-16");
 		expect(lastFilters()).toEqual({});
 		fireEvent.keyDown(input, { key: "Enter" });
 		expect(lastFilters()).toEqual({
@@ -2557,10 +2571,10 @@ describe("NowList — table mode filtering (date columns)", () => {
 		});
 	});
 
-	it("filters on the picked date when focus leaves the date input", () => {
+	it("filters on a typed date when focus leaves the date input", () => {
 		renderList();
 		const input = screen.getByLabelText(/filter date for opened/i);
-		fireEvent.change(input, { target: { value: "2026-12-16" } });
+		typeDate(input, "2026-12-16");
 		fireEvent.blur(input);
 		expect(lastFilters()).toEqual({
 			opened_at: { operator: "on", value: "2026-12-16" },
@@ -2586,7 +2600,7 @@ describe("NowList — table mode filtering (date columns)", () => {
 		).toBe("2026-12-01");
 		const from = screen.getByLabelText(/filter from date for opened/i);
 		const to = screen.getByLabelText(/filter to date for opened/i);
-		fireEvent.change(to, { target: { value: "2026-12-16" } });
+		typeDate(to, "2026-12-16");
 		fireEvent.blur(from, { relatedTarget: to });
 		expect(lastFilters()).toEqual({
 			opened_at: { operator: "between", value: "2026-12-01," },

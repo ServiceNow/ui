@@ -1263,8 +1263,10 @@ function ChoiceMultiSelectFilter({
  * The text box keeps a local draft. With `typedCommit` `"change"` (data mode,
  * where filtering is local) each edit commits to `onChange`. With `"enter"`
  * (table mode, where each commit is a server query) the draft commits on
- * Enter, as the platform's column search does. A date also commits when focus
- * leaves its pickers. An operator change and remove commit at once in both.
+ * Enter, as the platform's column search does. A date picked from the
+ * browser's date picker commits at once, and a typed date also commits when
+ * focus leaves its date fields. An operator change and remove commit at once
+ * in both.
  *
  * When the column resolved real choice options (see
  * `useChoiceFilterOptionsBatch`), the operator picker disappears — comparing
@@ -1571,50 +1573,75 @@ const BOOLEAN_VALUE: FilterValueControl = {
 };
 
 // `between` holds "from,to"; the other date operators hold one date.
-const DATE_VALUE: FilterValueControl = {
-	Control: ({ label, operator, value, onType, onSubmit }) => {
-		const range = operator === "between";
-		const [from = "", to = ""] = value.split(",");
-		const submitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-			if (!isSubmitKey(e)) return;
-			e.preventDefault();
-			onSubmit();
-		};
-		const submitOnLeave = (e: React.FocusEvent<HTMLInputElement>) => {
-			const next = e.relatedTarget;
-			const staysInRange =
-				next instanceof Node && e.currentTarget.parentElement?.contains(next);
-			if (!staysInRange) onSubmit();
-		};
-		return (
-			<div className="ds-list__filter-dates">
+function DateFilterInputs({
+	label,
+	operator,
+	value,
+	onCommit,
+	onType,
+	onSubmit,
+}: FilterValueControlProps) {
+	const range = operator === "between";
+	const [from = "", to = ""] = value.split(",");
+	// A date picker selection fires `input` with no keydown before it; typing fires a keydown first.
+	const typing = React.useRef(false);
+	const change = (next: string) => {
+		if (typing.current) onType(next);
+		else onCommit(next);
+		typing.current = false;
+	};
+	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+		if (!isSubmitKey(e)) {
+			typing.current = true;
+			return;
+		}
+		e.preventDefault();
+		onSubmit();
+	};
+	const stopTyping = () => {
+		typing.current = false;
+	};
+	const submitOnLeave = (e: React.FocusEvent<HTMLInputElement>) => {
+		stopTyping();
+		const next = e.relatedTarget;
+		const staysInRange =
+			next instanceof Node && e.currentTarget.parentElement?.contains(next);
+		if (!staysInRange) onSubmit();
+	};
+	return (
+		<div className="ds-list__filter-dates">
+			<input
+				type="date"
+				className="ds-list__filter-input"
+				value={from}
+				aria-label={
+					range ? `Filter from date for ${label}` : `Filter date for ${label}`
+				}
+				onChange={(e) =>
+					change(range ? `${e.target.value},${to}` : e.target.value)
+				}
+				onKeyDown={handleKeyDown}
+				onPointerDown={stopTyping}
+				onBlur={submitOnLeave}
+			/>
+			{range ? (
 				<input
 					type="date"
 					className="ds-list__filter-input"
-					value={from}
-					aria-label={
-						range ? `Filter from date for ${label}` : `Filter date for ${label}`
-					}
-					onChange={(e) =>
-						onType(range ? `${e.target.value},${to}` : e.target.value)
-					}
-					onKeyDown={submitOnEnter}
+					value={to}
+					aria-label={`Filter to date for ${label}`}
+					onChange={(e) => change(`${from},${e.target.value}`)}
+					onKeyDown={handleKeyDown}
+					onPointerDown={stopTyping}
 					onBlur={submitOnLeave}
 				/>
-				{range ? (
-					<input
-						type="date"
-						className="ds-list__filter-input"
-						value={to}
-						aria-label={`Filter to date for ${label}`}
-						onChange={(e) => onType(`${from},${e.target.value}`)}
-						onKeyDown={submitOnEnter}
-						onBlur={submitOnLeave}
-					/>
-				) : null}
-			</div>
-		);
-	},
+			) : null}
+		</div>
+	);
+}
+
+const DATE_VALUE: FilterValueControl = {
+	Control: DateFilterInputs,
 	carry: (value, operator) => {
 		const [from = "", to = ""] = value.split(",");
 		return operator === "between" ? `${from},${to}` : from;

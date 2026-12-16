@@ -351,9 +351,9 @@ dates, such as "Today" or "Last 7 days", or a time of day.
 NowList skips a filter with a blank value, or a date filter without a whole
 date. In table mode NowList applies typed text when you press Enter, as the
 platform's column search does. Typing and moving focus away do not send a query.
-A date applies when you press Enter or move focus out of its date fields. A
-picked value, such as true / false or a checked choice, applies at once. Each
-filter change returns to the first page.
+A picked value, such as a date from the browser's date picker, true / false or
+a checked choice, applies at once. A typed date applies when you press Enter or
+move focus out of its date fields. Each filter change returns to the first page.
 
 NowList sends the typed value as literal text. Each `^` goes out as `^^`, so
 `a^ORactive=false` matches only that text. A value that contains `^GROUPBY` is
