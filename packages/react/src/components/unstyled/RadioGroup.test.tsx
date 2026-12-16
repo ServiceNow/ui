@@ -73,14 +73,17 @@ describe("RadioGroup", () => {
 		}
 
 		// The first radio's onFocus cancels, so Radix does not select it.
-		function renderWithCanceledFocus() {
+		function renderWithCanceledFocus({ stopPropagation = false } = {}) {
 			const onValueChange = vi.fn();
 			render(
 				<RadioGroup defaultValue="500" onValueChange={onValueChange}>
 					<RadioGroupItem
 						value="250"
 						label="250 GB"
-						onFocus={(event) => event.preventDefault()}
+						onFocus={(event) => {
+							event.preventDefault();
+							if (stopPropagation) event.stopPropagation();
+						}}
 					/>
 					<RadioGroupItem value="500" label="500 GB" />
 				</RadioGroup>,
@@ -147,18 +150,23 @@ describe("RadioGroup", () => {
 			expect(onValueChange).toHaveBeenCalledWith("250");
 		});
 
-		it("does not call onValueChange when the radio onFocus is canceled, on a quick press", async () => {
-			const onValueChange = renderWithCanceledFocus();
-			await pressQuick();
-			expect(screen.getByRole("radio", { name: "250 GB" })).toHaveFocus();
-			expect(onValueChange).not.toHaveBeenCalled();
-		});
+		describe.each([
+			["preventDefault()", false],
+			["preventDefault() and stopPropagation()", true],
+		])("when the radio onFocus calls %s", (_name, stopPropagation) => {
+			it("does not call onValueChange on a quick press", async () => {
+				const onValueChange = renderWithCanceledFocus({ stopPropagation });
+				await pressQuick();
+				expect(screen.getByRole("radio", { name: "250 GB" })).toHaveFocus();
+				expect(onValueChange).not.toHaveBeenCalled();
+			});
 
-		it("does not call onValueChange when the radio onFocus is canceled, on a held key", async () => {
-			const onValueChange = renderWithCanceledFocus();
-			await pressHeld();
-			expect(screen.getByRole("radio", { name: "250 GB" })).toHaveFocus();
-			expect(onValueChange).not.toHaveBeenCalled();
+			it("does not call onValueChange on a held key", async () => {
+				const onValueChange = renderWithCanceledFocus({ stopPropagation });
+				await pressHeld();
+				expect(screen.getByRole("radio", { name: "250 GB" })).toHaveFocus();
+				expect(onValueChange).not.toHaveBeenCalled();
+			});
 		});
 	});
 
