@@ -78,4 +78,51 @@ describe("Badge", () => {
 			expect(screen.getByText("Active")).toBeInTheDocument();
 		});
 	});
+
+	describe("aria-label", () => {
+		it("renders the label as hidden text and hides the visible text", () => {
+			const { container } = render(
+				<p>
+					Inbox{" "}
+					<Badge tone="caution" aria-label="3 unread">
+						3
+					</Badge>
+				</p>,
+			);
+			expect(container.querySelector("[aria-label]")).toBeNull();
+			expect(screen.getByText("3")).toHaveAttribute("aria-hidden", "true");
+			expect(screen.getByText("3 unread")).toHaveClass("ds-badge__sr-label");
+		});
+
+		it("hides the label without the stylesheet", () => {
+			render(<Badge aria-label="3 unread">3</Badge>);
+			expect(screen.getByText("3 unread")).toHaveStyle({
+				position: "absolute",
+				overflow: "hidden",
+			});
+		});
+
+		it("puts aria-label on the badge when it has a role", () => {
+			render(<Badge role="img" aria-label="Status: online" dot />);
+			expect(
+				screen.getByRole("img", { name: "Status: online" }),
+			).toBeInTheDocument();
+			expect(document.querySelector(".ds-badge__sr-label")).toBeNull();
+		});
+
+		it("adds no empty wrapper to a dot-only badge", () => {
+			render(<Badge data-testid="badge" aria-label="Online" dot />);
+			expect(
+				screen.getByTestId("badge").querySelectorAll("[aria-hidden]"),
+			).toHaveLength(1);
+		});
+
+		it("leaves children unwrapped without aria-label", () => {
+			render(<Badge data-testid="badge">3</Badge>);
+			const el = screen.getByTestId("badge");
+			expect(el.querySelector("[aria-hidden]")).toBeNull();
+			expect(el.querySelector(".ds-badge__sr-label")).toBeNull();
+			expect(el).toHaveTextContent("3");
+		});
+	});
 });

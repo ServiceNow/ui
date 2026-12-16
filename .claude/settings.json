@@ -1,0 +1,15 @@
+{
+	"extraKnownMarketplaces": {
+		"agent-toolkit": {
+			"source": {
+				"source": "github",
+				"repo": "softaworks/agent-toolkit"
+			}
+		}
+	},
+	"enabledPlugins": {
+		"iceberg@anthropic-plugin-directory": true,
+		"writing-skills@anthropic-plugin-directory": true,
+		"react-useeffect@agent-toolkit": true
+	}
+}

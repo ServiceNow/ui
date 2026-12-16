@@ -1,5 +1,6 @@
 .ds-card {
 	background: var(--ds-bg-surface);
+	color: var(--ds-text-primary);
 	border: 1px solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
 	/* Horizon --shadow-xs */

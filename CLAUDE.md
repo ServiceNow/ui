@@ -1,3 +1,35 @@
+# Skills and code comments
+
+## Skills
+
+`.claude/settings.json` enables the `iceberg`, `writing-skills`, and `react-useeffect`
+plugins. Claude Code asks you to install them when you trust this folder.
+
+- Use these skills on every prose change: pages in `packages/react/docs/`, READMEs,
+  `CONTRIBUTING.md`, JSDoc that `docs:generate` reads, PR descriptions, and commit bodies.
+  - Write with `writing-skills:google-dev-docs`.
+  - Write procedures, steps, and warnings with `writing-skills:asd-ste100`.
+  - Before you finish, run `iceberg:score` on the changed prose. Fix each violation
+    it reports, or run `iceberg:edit`.
+- Apply `react-useeffect` to each React component and hook that you write or change. Do
+  not rewrite a `useEffect` that the change does not touch.
+
+## Code comments
+
+- Do not add code comments. Make the code state its intent: descriptive names for
+  values, functions, and types; small functions; early returns; types that make invalid
+  states impossible.
+- Add a comment only when the code cannot state the fact. Examples: a workaround for an
+  external bug (link the issue), a constraint from a browser, platform, or spec that the
+  code does not show, a required lint or type suppression. Keep it to one line.
+- JSDoc on public props that `docs:generate` reads is documentation, not a comment. Keep
+  it to one short sentence for each prop.
+- Do not write comments that restate the code, record history ("was X", "now Y"), or
+  leave a TODO.
+- When you change code, remove the comments that the change makes false or unnecessary.
+- Before you add a `biome-ignore` or `@ts-expect-error`, look for a code shape that does
+  not need it.
+
 # Code review rules
 
 These rules are distilled from review comments that were actually accepted and acted on
