@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import formLayoutFixture from "../__fixtures__/form-layout.json";
+import { widgetKindOf } from "../widget-kind";
 import { INTERNAL_TYPE_KEYWORD } from "./reference";
 import { formLayoutToJsonSchema, formLayoutToUiSchema } from "./transform";
 import type { FormLayout } from "./types";
@@ -255,6 +256,7 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		const schema = formLayoutToJsonSchema(modified);
 		expect((schema.properties?.photo as any).readOnly).toBe(true);
 		expect(schema.required ?? []).not.toContain("photo");
+		expect(widgetKindOf(schema.properties?.photo as any)).toBe("image");
 	});
 
 	it("leaves a field the user can write (canWrite: true) editable and required", () => {

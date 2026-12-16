@@ -48,6 +48,7 @@ import {
 	type ValidationFormMessage,
 	type ValidationResult,
 	walkSchema,
+	widgetKindOf,
 	withOptions,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
@@ -436,7 +437,8 @@ export type NowFormCommonProps = {
 	 * The form's mode:
 	 *   - `"create"` / `"edit"`: editable. `"create"` hides Delete.
 	 *   - `"readonly"`: read-only fields. Save and Delete are hidden.
-	 *   - `"display"`: label/value text and no actions.
+	 *   - `"display"`: label/value text and no actions. A `user_image` field
+	 *     still shows its image.
 	 *
 	 * @default "edit" (table mode: derived from `sysId`)
 	 */
@@ -2023,9 +2025,10 @@ function FieldRenderer({
 	let content: ReactNode;
 	if (override?.props.render) {
 		content = override.props.render(ctx);
-	} else if (isDisplayMode(ctx)) {
-		// Display mode short-circuits every widget to a flat label/value view, so
-		// the rendering is uniform across field types (text, choice, boolean, …).
+	} else if (
+		isDisplayMode(ctx) &&
+		widgetKindOf(ctx.schema, ctx.ui) !== "image"
+	) {
 		content = (
 			<FieldWrapper ctx={ctx}>
 				<ReadOnlyValue value={displayStringOf(ctx)} name={ctx.name} />

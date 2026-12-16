@@ -106,16 +106,17 @@ export type SnHttpResponse<T = unknown> = {
  * A transport for instance requests. `request` resolves an
  * {@link SnHttpResponse} for any 2xx answer and rejects otherwise.
  *
- * A fetch-based client wraps the parsed body:
+ * A fetch-based client wraps the parsed body, or a `Blob` when the options ask
+ * for `responseType: "blob"`:
  *
  * ```ts
  * const httpClient: SnHttpClient = {
- *   async request(url, method, { headers, params, data }) {
+ *   async request(url, method, { headers, params, data, responseType }) {
  *     const target = new URL(url)
  *     for (const [k, v] of Object.entries(params ?? {})) target.searchParams.set(k, String(v))
  *     const res = await fetch(target, { method, headers: headers as HeadersInit, body: data === undefined ? undefined : JSON.stringify(data) })
  *     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status })
- *     return { data: await res.json(), status: res.status }
+ *     return { data: responseType === "blob" ? await res.blob() : await res.json(), status: res.status }
  *   },
  * }
  * ```
@@ -141,6 +142,8 @@ export type SnHttpRequestOptions = {
 	data?: unknown;
 	/** Send cookies cross-origin — `fetch`'s `credentials: 'include'`. */
 	withCredentials?: boolean;
+	/** A client must then resolve `data` as a `Blob`, such as `await res.blob()`. */
+	responseType?: "blob";
 };
 
 type SnHttpFactoryOptions = { xsrfToken?: string; batching?: boolean };
@@ -168,7 +171,7 @@ async function resolveHttpClient(
 /**
  * Issue one instance request: resolve `path` against the configured base URL,
  * attach the configured auth headers, hand it to the transport, and return the
- * parsed body.
+ * response body.
  *
  * `instance` overrides the base URL, auth, and HTTP client for this request;
  * omitted, defaults apply. A header in `options` wins over the auth hooks.
@@ -1613,6 +1616,28 @@ export type FetchReferenceDataOptions = {
 	serializedChanges?: string;
 	encodedRecord?: string;
 } & RequestOptions;
+
+/**
+ * Download an attachment's file, such as the image behind a `user_image` field.
+ *
+ * @category Form API
+ */
+export async function fetchAttachment(
+	sysId: string,
+	options: RequestOptions = {},
+): Promise<Blob> {
+	const body: unknown = await instanceRequest(
+		`/api/now/attachment/${encodeURIComponent(sysId)}/file`,
+		"GET",
+		{ responseType: "blob" },
+		options.instance,
+	);
+	if (!(body instanceof Blob))
+		throw new Error(
+			'[ui] httpClient.request must resolve { data: <Blob> } for responseType "blob": return { data: await res.blob() }.',
+		);
+	return body;
+}
 
 /**
  * Run the reference field lookup. Returns the raw `referenceDataRetriever`
