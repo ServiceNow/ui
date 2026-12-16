@@ -39,18 +39,11 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 						// Forget a cancellation from an earlier press. The item that gets
 						// focus for this press records it again if it cancels.
 						focusCanceled.current = null;
-						// Radix checks an item on focus only while an arrow key is held (a
-						// flag set on keydown, cleared on keyup), but RovingFocus moves focus
-						// in a setTimeout. A quick keydown/keyup (automation, some assistive
-						// tech, on-screen keyboards) clears the flag first, so the item gets
-						// focus without being checked. Radix 1.4.0 and 1.5.4 have the same code.
-						//
-						// This timer is queued after Radix's, so it runs once focus has
-						// moved. It clicks the focused radio unless a click already landed on
-						// it during this key press. Recording clicks, rather than reading
-						// `aria-checked`, matters for a controlled value the parent delays or
-						// rejects: the radio stays unchecked after Radix's click, and we
-						// would otherwise click again and fire `onValueChange` twice.
+						// Radix selects an item on focus only while an arrow key is held (a flag set
+						// on keydown, cleared on keyup), but RovingFocus moves focus in a setTimeout.
+						// A quick press clears the flag first, so the item gets focus without being
+						// checked (same in Radix 1.4.0 and 1.5.4). This timer runs after Radix's: if
+						// focus moved and no click landed on the new radio during this press, we click it.
 						const from = e.target;
 						const group = e.currentTarget;
 						const clicked = new Set<EventTarget | null>();
