@@ -50,19 +50,20 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 		ref,
 	) {
 		const fieldA11y = useFieldA11y();
-		const actionRef = React.useRef<HTMLSpanElement>(null);
 		const [actionWidth, setActionWidth] = React.useState<number>();
 		const hasAction = !!endAction;
 
-		React.useLayoutEffect(() => {
-			const action = actionRef.current;
-			if (!hasAction || !action) return;
+		const actionRef = React.useCallback((action: HTMLSpanElement | null) => {
+			if (!action) return;
 			const measure = () => setActionWidth(action.offsetWidth);
 			measure();
 			const observer = new ResizeObserver(measure);
 			observer.observe(action);
-			return () => observer.disconnect();
-		}, [hasAction]);
+			return () => {
+				observer.disconnect();
+				setActionWidth(undefined);
+			};
+		}, []);
 
 		const input = (
 			<input
