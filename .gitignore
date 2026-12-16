@@ -14,3 +14,4 @@ packages/**/coverage/*
 storybook-static/
 packages/**/storybook-static/
 _site/
+.iceberg/last-score.txt
