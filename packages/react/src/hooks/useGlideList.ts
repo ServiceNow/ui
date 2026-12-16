@@ -35,8 +35,11 @@ import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
 
-/** The loader options `useGlideList` passes through: all but `table`. */
-export type UseGlideListOptions = Omit<LoadGlideListOptions, "table">;
+/** The loader options, all but `table`, plus `onLoadingChange`. */
+export type UseGlideListOptions = Omit<LoadGlideListOptions, "table"> & {
+	/** Called with `true` when a fetch starts and `false` when it settles. */
+	onLoadingChange?: (loading: boolean) => void;
+};
 
 export type UseGlideListState = {
 	/**
@@ -85,6 +88,15 @@ export function useGlideList(
 	const [error, setError] = useState<string | null>(null);
 	// Bumped by every fetch, so a slow earlier response can't overwrite a newer one.
 	const requestId = useRef(0);
+	const onLoadingChangeRef = useRef(options.onLoadingChange);
+	onLoadingChangeRef.current = options.onLoadingChange;
+	const reportedLoading = useRef(false);
+	const reportLoading = useCallback((next: boolean) => {
+		if (reportedLoading.current === next) return;
+		reportedLoading.current = next;
+		onLoadingChangeRef.current?.(next);
+	}, []);
+	useEffect(() => () => reportLoading(false), [reportLoading]);
 
 	// Compare options by value so callers can pass an inline object literal
 	// without triggering a fetch on every render.
@@ -97,8 +109,12 @@ export function useGlideList(
 	const reload = useCallback(async () => {
 		const { table, optionsKey, instance } = inputs.current;
 		const id = ++requestId.current;
+		const updateLoading = (next: boolean) => {
+			setLoading(next);
+			reportLoading(next);
+		};
 		// Keep the current rows visible while the next page/sort loads.
-		setLoading(true);
+		updateLoading(true);
 		setError(null);
 		try {
 			const result = await loadGlideList({
@@ -118,9 +134,9 @@ export function useGlideList(
 			if (id === requestId.current)
 				setError(e instanceof Error ? e.message : String(e));
 		} finally {
-			if (id === requestId.current) setLoading(false);
+			if (id === requestId.current) updateLoading(false);
 		}
-	}, []);
+	}, [reportLoading]);
 
 	useEffect(() => {
 		inputs.current = { table, optionsKey, instance };

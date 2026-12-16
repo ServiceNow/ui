@@ -130,6 +130,8 @@ Also accepts every prop of `NowListCommonProps`.
 | `hidePagination` | `boolean` | No | - | Hide the pager footer and show only the first page of results. |
 | `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. The current page size is always offered too, even when it isn't listed. |
 | `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). NowList awaits this callback first. By default it then persists the selection (`saveListColumns`, a PATCH to `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself: `columns` then stays in control, so apply the new selection there if you want it to render. If the callback throws, the dialog stays open and shows the error. `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the same field list, for building a custom picker. |
+| `onLoadingChange` | `(loading: boolean) => void` | No | - | Called with `true` when loading starts and `false` when it settles (table mode). |
+| `ref` | `React.Ref<NowListHandle>` | No | - | Ref whose `reload()` reloads the list (table mode). |
 
 ### `NowListDataProps`
 
@@ -200,6 +202,14 @@ Passed to `onColumnsChange` alongside the new column list. Call `preventDefault(
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `preventDefault` | `() => void` | Yes | - | Skip the default save, refetch and re-render. |
+
+### `NowListHandle`
+
+The object the `ref` prop receives in table mode.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetches with the current page, sort and filters. Resolves when the fetch settles. Never rejects. |
 
 ### `ListErrorEvent`
 
@@ -601,6 +611,37 @@ with `console.error`. The raw error never renders.
 
 The list recovers when a prop that feeds the request changes, such as `query`.
 NowList renders no retry control in the error state.
+
+### Observing and reloading the list
+
+In table mode, `onLoadingChange` fires once each time loading starts or settles.
+
+Pass a `ref` to call `reload()`. The promise resolves when the fetch settles. It also resolves after a failure, and the failure still goes to `onError`. The promise never rejects.
+
+```tsx
+import { Button } from "@servicenow/ui-react/Button";
+import { NowList, type NowListHandle } from "@servicenow/ui-react/NowList";
+import { useRef, useState } from "react";
+
+export default function Example() {
+	const listRef = useRef<NowListHandle>(null);
+	const [busy, setBusy] = useState(false);
+
+	return (
+		<>
+			<Button disabled={busy} onClick={() => listRef.current?.reload()}>
+				Refresh
+			</Button>
+			<NowList
+				table="sc_req_item"
+				caption="Requested items"
+				ref={listRef}
+				onLoadingChange={setBusy}
+			/>
+		</>
+	);
+}
+```
 
 ## Accessibility
 

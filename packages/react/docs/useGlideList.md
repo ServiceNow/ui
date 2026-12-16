@@ -97,9 +97,14 @@ export default function Example() {
 
 ### `UseGlideListOptions`
 
-The loader options `useGlideList` passes through: all but `table`.
+The loader options, all but `table`, plus `onLoadingChange`.
 
 Also accepts every field of `LoadGlideListOptions` except 'table'.
+
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `onLoadingChange` | `(loading: boolean) => void` | No | - | Called with `true` when a fetch starts and `false` when it settles. |
 
 ### `UseGlideListState`
 
