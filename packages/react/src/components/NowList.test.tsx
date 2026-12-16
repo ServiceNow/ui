@@ -2150,6 +2150,36 @@ describe("NowList — table mode filtering", () => {
 		);
 	});
 
+	it("doesn't apply the Enter that confirms an input method's text", () => {
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "メール" } });
+		fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ filters: {} }),
+		);
+	});
+
+	it("shows a cell action's value in place of text that was not applied", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "Email server down" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		fireEvent.change(input, { target: { value: "printer" } });
+		const cell = assertElement(document.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect((openFilterInput() as HTMLInputElement).value).toBe(
+			"Email server down",
+		);
+	});
+
 	it("keeps the remove button for an applied value of only commas", () => {
 		renderList();
 		const input = openFilterInput();
@@ -2567,6 +2597,33 @@ describe("NowList — table mode filtering (date columns)", () => {
 		});
 	});
 
+	it("adds Show matching's is to a date column's menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const cell = assertElement(document.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		const operator = screen.getByRole("combobox", {
+			name: /filter operator for opened/i,
+		});
+		expect(operator.textContent).toBe("is");
+		await userEvent.click(operator);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"on",
+			"not on",
+			"before",
+			"after",
+			"between",
+			"is empty",
+			"is not empty",
+			"is",
+		]);
+	});
+
 	it("keeps the start date going back to on, and drops it through is empty", async () => {
 		const userEvent = (await import("@testing-library/user-event")).default;
 		renderList();
@@ -2592,6 +2649,58 @@ describe("NowList — table mode filtering (date columns)", () => {
 		expect(lastFilters()).toEqual({
 			opened_at: { operator: "on", value: "" },
 		});
+	});
+});
+
+describe("NowList — table mode filtering (attachment columns)", () => {
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: [makeRecord("1", {})],
+				total: 1,
+				columns: [
+					{
+						name: "u_file",
+						label: "File",
+						internalType: "sc_attachment",
+						sortable: true,
+					},
+				],
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "u_file", label: "File" }]}
+			/>,
+		);
+	}
+
+	it("waits for an operator and applies the one picked", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const operator = screen.getByRole("combobox", {
+			name: /filter operator for file/i,
+		});
+		expect(operator.textContent).toBe("Choose operator");
+		expect(
+			screen.queryByRole("button", { name: /clear file filter/i }),
+		).toBeNull();
+		await userEvent.click(operator);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"is empty",
+			"is not empty",
+		]);
+		await userEvent.click(screen.getByRole("option", { name: "is empty" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { u_file: { operator: "isempty", value: "" } },
+			}),
+		);
+		expect(
+			screen.getByRole("button", { name: /clear file filter/i }),
+		).toBeTruthy();
 	});
 });
 

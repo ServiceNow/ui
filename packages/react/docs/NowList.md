@@ -317,8 +317,12 @@ it.
 Each filterable column gets an operator and a value. The column's
 `internalType` picks the operators, in the platform's order, from the ones
 below (see `getListFilterOperatorsForType`). A column starts on `contains` when
-its menu has it, else on the menu's first operator. A type NowList doesn't
-know gets the text operators.
+its menu has it, else on the menu's first operator. A type that the platform
+doesn't list, such as `password`, gets `is` and `is not`, as on the platform.
+A column with no `internalType` gets the text operators. A menu that has only
+`is empty` and `is not empty`, such as an attachment's, starts on "Choose
+operator" and applies the operator you pick. When a cell action applies an
+operator that the menu doesn't have, the menu shows it at the end.
 
 | Operator | Encoded query | Value |
 | --- | --- | --- |

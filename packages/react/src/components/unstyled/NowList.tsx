@@ -1298,23 +1298,32 @@ function ColumnFilter({
 	queryField?: string;
 }) {
 	const isChoice = choiceOptions != null;
-	const operators = getListFilterOperatorsForType(internalType);
 	const operator = isChoice
 		? "in"
 		: (filter?.operator ?? getDefaultListFilterOperatorForType(internalType));
+	const operators = withAppliedOperator(
+		getListFilterOperatorsForType(internalType),
+		operator,
+	);
 	const committedValue = filter?.value ?? "";
-	const unary = !isChoice && getListFilterOperator(operator)?.unary === true;
+	const awaitsOperator =
+		!isChoice &&
+		filter === undefined &&
+		getListFilterOperator(operator)?.unary === true;
+	const unary =
+		!isChoice &&
+		!awaitsOperator &&
+		getListFilterOperator(operator)?.unary === true;
 	const valueControl = unary
 		? null
 		: filterValueControl(operator, internalType);
 
 	const [draft, setDraft] = React.useState(committedValue);
-	// Sync the draft when the committed value changes from outside (operator
-	// switch clearing it, removal, etc.). During typing the committed value is
-	// unchanged, so this doesn't clobber the draft.
-	React.useEffect(() => {
+	const [draftFilter, setDraftFilter] = React.useState(filter);
+	if (filter !== draftFilter) {
+		setDraftFilter(filter);
 		setDraft(committedValue);
-	}, [committedValue]);
+	}
 	const hasValue = (value: string) =>
 		(operator === "between" ? value.replaceAll(",", "") : value).trim() !== "";
 	const active = unary || hasValue(draft) || hasValue(committedValue);
@@ -1370,14 +1379,14 @@ function ColumnFilter({
 				<div className="ds-list__filter-op">
 					<span className="ds-list__filter-op-label">Operator</span>
 					<Select
-						value={operator}
+						value={awaitsOperator ? "" : operator}
 						onValueChange={(v) => changeOperator(v as ListFilterOperator)}
 					>
 						<SelectTrigger
 							className="ds-list__filter-op-trigger"
 							aria-label={`Filter operator for ${label}`}
 						>
-							<SelectValue />
+							<SelectValue placeholder="Choose operator" />
 						</SelectTrigger>
 						<SelectContent className="ds-list__filter-op-content">
 							{operators.map((op) => (
@@ -1413,6 +1422,16 @@ function ColumnFilter({
 			</div>
 		</div>
 	);
+}
+
+/** The type's menu, plus the applied operator at the end when the menu lacks it, as on the platform. */
+function withAppliedOperator(
+	menu: ListFilterOperatorDef[],
+	applied: ListFilterOperator,
+): ListFilterOperatorDef[] {
+	const appliedDef = getListFilterOperator(applied);
+	if (!appliedDef || menu.some((op) => op.value === applied)) return menu;
+	return [...menu, appliedDef];
 }
 
 /** Keeps a remove button's space while there is nothing to remove, so the column doesn't resize when the button appears. */
@@ -1484,7 +1503,7 @@ function FilterValue({
 			aria-label={`Filter value for ${label}`}
 			onChange={(e) => onType(e.target.value)}
 			onKeyDown={(e) => {
-				if (e.key === "Enter") {
+				if (isSubmitKey(e)) {
 					e.preventDefault();
 					onSubmit();
 				}
@@ -1499,6 +1518,11 @@ function referenceQueryField(col: NowListColumn): string | undefined {
 		return undefined;
 	}
 	return `${col.field}.${col.referenceDisplayField}`;
+}
+
+/** Enter, except the Enter that confirms an input method's composition. */
+function isSubmitKey(e: React.KeyboardEvent<HTMLInputElement>): boolean {
+	return e.key === "Enter" && !e.nativeEvent.isComposing;
 }
 
 /** When a filter's typed text applies: on each change, or on Enter. */
@@ -1552,7 +1576,7 @@ const DATE_VALUE: FilterValueControl = {
 		const range = operator === "between";
 		const [from = "", to = ""] = value.split(",");
 		const submitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-			if (e.key !== "Enter") return;
+			if (!isSubmitKey(e)) return;
 			e.preventDefault();
 			onSubmit();
 		};

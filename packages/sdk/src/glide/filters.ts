@@ -532,18 +532,38 @@ export const LIST_FILTER_TYPE_OPERATORS = {
  */
 export type ListFilterFieldType = keyof typeof LIST_FILTER_TYPE_OPERATORS;
 
-const MENU_BY_TYPE = new Map<string, ListFilterOperatorDef[]>();
-for (const [type, codes] of Object.entries(LIST_FILTER_TYPE_OPERATORS)) {
-	const menu = codes
-		.map((code) => OPERATOR_BY_PLATFORM_CODE[code])
-		.filter((v): v is ListFilterOperator => v !== undefined)
-		.map((v) => OPERATOR_BY_VALUE.get(v) as ListFilterOperatorDef)
-		// `btw` is a date range only on date columns; numbers and text don't get it yet.
-		.filter((op) => !op.date || codes === CALENDAR);
-	if (menu.some((op) => !op.unary)) MENU_BY_TYPE.set(type, menu);
+// `sysopers.default`: the menu the platform gives a type it doesn't list.
+const UNLISTED_TYPE = [
+	FilterOperatorCodes.Equal,
+	FilterOperatorCodes.NotEqual,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.ValueChangesFrom,
+	FilterOperatorCodes.ValueChangesTo,
+] as const;
+
+function supportedMenu(
+	codes: readonly FilterOperatorCode[],
+): ListFilterOperatorDef[] {
+	return (
+		codes
+			.map((code) => OPERATOR_BY_PLATFORM_CODE[code])
+			.filter((v): v is ListFilterOperator => v !== undefined)
+			.map((v) => OPERATOR_BY_VALUE.get(v) as ListFilterOperatorDef)
+			// `btw` is a date range only on date columns; numbers and text don't get it yet.
+			.filter((op) => !op.date || codes === CALENDAR)
+	);
 }
 
-const DEFAULT_MENU = LIST_FILTER_OPERATORS.filter(
+const MENU_BY_TYPE = new Map<string, ListFilterOperatorDef[]>();
+for (const [type, codes] of Object.entries(LIST_FILTER_TYPE_OPERATORS)) {
+	const menu = supportedMenu(codes);
+	if (menu.length > 0) MENU_BY_TYPE.set(type, menu);
+}
+
+const UNLISTED_TYPE_MENU = supportedMenu(UNLISTED_TYPE);
+
+const UNTYPED_MENU = LIST_FILTER_OPERATORS.filter(
 	(op) => !op.hidden && !op.date,
 );
 
@@ -551,22 +571,25 @@ const DEFAULT_MENU = LIST_FILTER_OPERATORS.filter(
  * The operators a column's filter menu offers, by its `internalType` (as the
  * list layout reports it), in the platform's order. Each type offers the
  * operators from {@link LIST_FILTER_TYPE_OPERATORS} that
- * {@link LIST_FILTER_OPERATORS} supports. A type it doesn't list, or one with
- * no value operator supported yet (such as `journal`), gets the text menu:
- * every operator that isn't hidden or a date operator.
+ * {@link LIST_FILTER_OPERATORS} supports. A type it doesn't list (such as
+ * `password`), or one with no operator supported yet (such as `journal`),
+ * gets `is` and `is not`, as on the platform. A column with no
+ * `internalType` gets every operator that isn't hidden or a date operator.
  *
  * @category List API
  */
 export function getListFilterOperatorsForType(
 	internalType?: ListFilterFieldType | (string & {}),
 ): ListFilterOperatorDef[] {
-	return (internalType && MENU_BY_TYPE.get(internalType)) || DEFAULT_MENU;
+	if (!internalType) return UNTYPED_MENU;
+	return MENU_BY_TYPE.get(internalType) ?? UNLISTED_TYPE_MENU;
 }
 
 /**
  * The operator a column's filter starts on, by its `internalType`:
  * {@link DEFAULT_LIST_FILTER_OPERATOR} when the type's menu offers it, else
- * the menu's first operator (`is` for a boolean or number, `on` for a date).
+ * the menu's first operator (`is` for a boolean or number, `on` for a date,
+ * `is empty` for an attachment).
  *
  * @category List API
  */

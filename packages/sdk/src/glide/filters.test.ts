@@ -155,14 +155,26 @@ describe("getListFilterOperatorsForType", () => {
 		expect(menu("string")).not.toContain("between");
 	});
 
-	it("gives an unlisted type, none, or one with no supported value operator the text menu", () => {
+	it("gives an unlisted type, or one with no supported operator, the platform's is and is not", () => {
+		for (const type of ["password", "user_image", "u_custom", "journal"]) {
+			expect(menu(type)).toEqual(["is", "isnot"]);
+			expect(getDefaultListFilterOperatorForType(type)).toBe("is");
+		}
+	});
+
+	it("gives a column with no internalType every operator that isn't hidden or a date operator", () => {
 		const full = LIST_FILTER_OPERATORS.filter((o) => !o.hidden && !o.date).map(
 			(o) => o.value,
 		);
-		for (const type of ["u_custom", undefined, "journal"]) {
-			expect(menu(type)).toEqual(full);
-			expect(getDefaultListFilterOperatorForType(type)).toBe("contains");
-		}
+		expect(menu(undefined)).toEqual(full);
+		expect(getDefaultListFilterOperatorForType(undefined)).toBe("contains");
+	});
+
+	it("keeps an attachment's menu of unary operators only", () => {
+		expect(menu("sc_attachment")).toEqual(["isempty", "isnotempty"]);
+		expect(getDefaultListFilterOperatorForType("sc_attachment")).toBe(
+			"isempty",
+		);
 	});
 });
 
