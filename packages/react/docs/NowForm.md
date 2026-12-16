@@ -522,7 +522,7 @@ Editing a field clears that field's error. Once no field errors remain, the form
 | Table mode | The record as loaded | After each load and reload, and after each successful submit |
 | Schema mode | `data` or `defaultData` at first render | After each successful submit |
 
-Values that a table's data lookups recompute (for example, incident priority from impact and urgency) count as dirty too. Date/time strings compare by value, so `2026-08-18 11:00:00` equals `2026-08-18T11:00`.
+Values that a table's data lookups recompute (for example, incident priority from impact and urgency) count as dirty too. In a date or date-time field, values compare as dates, so `2026-08-18 11:00:00` equals `2026-08-18T11:00`. In a time field, `01:30` equals `01:30:00`. Other fields compare exactly.
 
 To guard router navigation, read `useFormDirty()` under a `NowFormProvider`. It returns `{ isDirty, dirtyFields }` for the nearest form, or `null` when none is mounted:
 

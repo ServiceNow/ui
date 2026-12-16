@@ -128,6 +128,35 @@ describe("NowForm: what Save sends", () => {
 		});
 	});
 
+	it("sends a plain string field whose edit only looks like the same time of day", async () => {
+		vi.mocked(loadGlideForm).mockResolvedValue({
+			...loadedForm("abc"),
+			data: { ...loadedRecord, short_description: "01:30" },
+		});
+		const { container } = await renderLoadedRecord("abc");
+		fireEvent.change(screen.getByLabelText("Short description"), {
+			target: { value: "01:30:00" },
+		});
+		fireEvent.submit(getForm(container));
+
+		await waitFor(() => expect(saveRecord).toHaveBeenCalledTimes(1));
+		expect(savedPayload()).toEqual({ short_description: "01:30:00" });
+	});
+
+	it("does not send a time field re-entered as the same time of day", async () => {
+		const { container } = await renderLoadedRecord("abc");
+		fireEvent.change(screen.getByLabelText("Time"), {
+			target: { value: "10:15" },
+		});
+		fireEvent.change(screen.getByLabelText("Description"), {
+			target: { value: "Edited" },
+		});
+		fireEvent.submit(getForm(container));
+
+		await waitFor(() => expect(saveRecord).toHaveBeenCalledTimes(1));
+		expect(savedPayload()).toEqual({ description: "Edited" });
+	});
+
 	it("sends every field when it creates a record", async () => {
 		vi.mocked(saveRecord).mockResolvedValue({ ...saved, sysId: "new1" });
 		const { container } = await renderLoadedRecord();

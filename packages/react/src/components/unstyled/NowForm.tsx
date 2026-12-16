@@ -703,7 +703,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// mode is where both ends of it are: the baseline (the record as loaded) and
 	// the data-lookup recompute below, whose derived values bypass the form's
 	// own setValue. SchemaDrivenForm reads and publishes it.
-	const dirty = useDirtyFields();
+	const dirty = useDirtyFields({}, form?.schema);
 	const { markChanged: markDirty, rebase: rebaseDirty } = dirty;
 
 	// Recompute derived fields (e.g. priority from impact/urgency) as the user
@@ -1053,7 +1053,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// one whose baseline starts as whatever `currentData` is at mount and is
 	// rebased after a successful submit. Same controlled/uncontrolled split as
 	// `data` above, so `ownDirty` goes unused in table mode.
-	const ownDirty = useDirtyFields(currentData);
+	const ownDirty = useDirtyFields(currentData, schema);
 	const {
 		isDirty,
 		dirtyFields,

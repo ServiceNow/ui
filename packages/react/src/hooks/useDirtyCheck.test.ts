@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { useDirtyCheck } from "./useDirtyCheck";
+import { fieldValuesEqual, useDirtyCheck } from "./useDirtyCheck";
 
 describe("useDirtyCheck", () => {
 	it("is not dirty when current equals the baseline", () => {
@@ -90,5 +90,40 @@ describe("useDirtyCheck", () => {
 			),
 		);
 		expect(result.current.dirtyFields).toEqual(["end"]);
+	});
+});
+
+describe("fieldValuesEqual", () => {
+	it("compares a date-time field by value", () => {
+		expect(
+			fieldValuesEqual("2026-08-18 11:00:00", "2026-08-18T11:00", "date-time"),
+		).toBe(true);
+	});
+
+	it("compares a date field by value", () => {
+		expect(fieldValuesEqual("2026-08-18", "2026-08-18 00:00:00", "date")).toBe(
+			true,
+		);
+	});
+
+	it("compares a time field by value", () => {
+		expect(fieldValuesEqual("01:30", "01:30:00", "time")).toBe(true);
+	});
+
+	it("requires an exact match for a string field without a date or time format", () => {
+		expect(fieldValuesEqual("01:30", "01:30:00", undefined)).toBe(false);
+		expect(
+			fieldValuesEqual("2026-08-18 11:00:00", "2026-08-18T11:00", "email"),
+		).toBe(false);
+	});
+
+	it("does not compare a time field as a date-time", () => {
+		expect(
+			fieldValuesEqual("2026-08-18 11:00:00", "2026-08-18T11:00", "time"),
+		).toBe(false);
+	});
+
+	it("compares arrays by content", () => {
+		expect(fieldValuesEqual(["a", "b"], ["a", "b"], undefined)).toBe(true);
 	});
 });
