@@ -164,7 +164,7 @@ export type RecordValue = {
 export type ElementData = {
 	name: string;
 	dictionary: ElementDictionary;
-	/** Choice fields (and sometimes reference fields). */
+	/** Choice and radio fields (and sometimes reference fields). */
 	choices?: { value: string; displayValue: string }[];
 	/** Reference target table — populated for ChoiceElementType + ReferenceElementType. */
 	reference?: string;

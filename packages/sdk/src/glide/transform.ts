@@ -89,7 +89,7 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 		} as JSONSchema7;
 	}
 
-	// Choice fields get a oneOf — the select / radio widgets read this.
+	// Choice and radio fields get a oneOf — the select / radio widgets read this.
 	if (hasChoices(el)) {
 		return {
 			...base,
@@ -216,7 +216,7 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 
 /**
  * Build a UI Schema from the GraphQL formLayout response. Sets per-field
- * widget hints (textarea/password) and populates `ui.layout.sections`
+ * widget hints (textarea/password/radio) and populates `ui.layout.sections`
  * from `sectionLayout`.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
@@ -239,6 +239,10 @@ export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 			t === InternalColumnTypes.Password2
 		) {
 			ui["ui:widget"] = "password";
+		}
+		// A radio column the dictionary shows as a dropdown arrives as a choice and keeps the select.
+		if (el.dictionary.type === InternalColumnTypes.Radio && hasChoices(el)) {
+			ui["ui:widget"] = "radio";
 		}
 
 		if (Object.keys(ui).length > 0) fields[el.name] = ui;

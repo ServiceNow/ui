@@ -18,6 +18,7 @@ export const InternalColumnTypes = {
 	Password2: "password2",
 	PhNumber: "ph_number",
 	Price: "price",
+	Radio: "radio",
 	Reference: "reference",
 	Script: "script",
 	ScriptPlain: "script_plain",

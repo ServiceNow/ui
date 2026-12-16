@@ -1,3 +1,4 @@
+import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it } from "vitest";
 import formLayoutFixture from "../__fixtures__/form-layout.json";
 import { widgetKindOf } from "../widget-kind";
@@ -775,5 +776,38 @@ describe("formLayoutToUiSchema — edge cases", () => {
 		};
 		// t = "" → not in MULTILINE_TYPES, not "password" → no widget hints
 		expect(formLayoutToUiSchema(modified).fields?.field).toBeUndefined();
+	});
+});
+
+describe("radio fields", () => {
+	const choices = [
+		{ value: "gold", displayValue: "Gold" },
+		{ value: "silver", displayValue: "Silver" },
+		{ value: "bronze", displayValue: "Bronze" },
+	];
+
+	it("gives a radio field its options as oneOf, in order", () => {
+		const schema = formLayoutToJsonSchema(
+			layoutWithInternalType("radio", { choices }),
+		);
+		expect((schema.properties?.field as JSONSchema7).oneOf).toEqual([
+			{ const: "gold", title: "Gold" },
+			{ const: "silver", title: "Silver" },
+			{ const: "bronze", title: "Bronze" },
+		]);
+	});
+
+	it("renders a radio field with the radio widget", () => {
+		const l = layoutWithInternalType("radio", { choices });
+		const ui = formLayoutToUiSchema(l).fields?.field;
+		expect(ui?.["ui:widget"]).toBe("radio");
+		const prop = formLayoutToJsonSchema(l).properties?.field as JSONSchema7;
+		expect(widgetKindOf(prop, ui)).toBe("radio");
+	});
+
+	it("keeps the select for a radio column the layout sends as a choice", () => {
+		const l = layoutWithInternalType("radio", { choices });
+		l.elementsData[0].dictionary.type = "choice";
+		expect(formLayoutToUiSchema(l).fields?.field).toBeUndefined();
 	});
 });

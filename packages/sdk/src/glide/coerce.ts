@@ -9,7 +9,7 @@
  *   - time widget wants "HH:mm:ss" (a date prefix is dropped)
  *   - datetime widget wants "YYYY-MM-DDTHH:mm:ss" (with the `T`, not a space)
  *
- * Choice and reference values stay as strings — they match `oneOf.const`
+ * Choice, radio and reference values stay as strings — they match `oneOf.const`
  * entries and sys_ids respectively.
  */
 
