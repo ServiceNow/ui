@@ -38,6 +38,10 @@ function isReferenceElement(el: ElementData): boolean {
 	);
 }
 
+function internalTypeOf(el: ElementData): string {
+	return (el.dictionary.internalType || el.dictionary.type || "").toLowerCase();
+}
+
 function hasChoices(el: ElementData): boolean {
 	return Array.isArray(el.choices) && el.choices.length > 0;
 }
@@ -96,7 +100,7 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 		} as JSONSchema7;
 	}
 
-	const t = (dict.internalType || dict.type || "").toLowerCase();
+	const t = internalTypeOf(el);
 	const maxLength = el.maxLength ?? dict.maxLength;
 
 	switch (t) {
@@ -174,7 +178,8 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
  * mandatory by a UI policy reports `dictionary.isMandatory: false`, so
  * without this it would never enter `required` and the form would show no
  * required indicator. A field is also read-only when its dictionary
- * `canWrite` (the field's write ACL for this record) is false.
+ * `canWrite` (the field's write ACL for this record) is false, and always
+ * when it is a `user_image` field.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -193,7 +198,8 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 		const readOnly =
 			(state?.readonly ?? false) ||
 			!!el.dictionary.sys_readonly ||
-			el.dictionary.canWrite === false;
+			el.dictionary.canWrite === false ||
+			internalTypeOf(el) === "user_image";
 		properties[el.name] = elementToProperty(el, readOnly);
 		if (mandatory && !readOnly) {
 			required.push(el.name);
@@ -220,11 +226,7 @@ export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 
 	for (const el of layout.elementsData ?? []) {
 		const ui: UIOptions = {};
-		const t = (
-			el.dictionary.internalType ||
-			el.dictionary.type ||
-			""
-		).toLowerCase();
+		const t = internalTypeOf(el);
 
 		if (MULTILINE_TYPES.has(t)) {
 			ui["ui:widget"] = "textarea";
