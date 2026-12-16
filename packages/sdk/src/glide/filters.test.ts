@@ -167,6 +167,19 @@ describe("getListFilterOperatorsForType", () => {
 });
 
 describe("buildFilterQuery", () => {
+	it("tests a filter's queryField in place of its key", () => {
+		expect(
+			buildFilterQuery({
+				assignment_group: {
+					operator: "is",
+					value: "Openspace",
+					queryField: "assignment_group.name",
+				},
+				caller_id: { operator: "is", value: "681ccaf9" },
+			}),
+		).toBe("assignment_group.name=Openspace^caller_id=681ccaf9");
+	});
+
 	it("encodes each operator with its ServiceNow token", () => {
 		expect(buildFilterQuery({ f: { operator: "is", value: "x" } })).toBe("f=x");
 		expect(buildFilterQuery({ f: { operator: "isnot", value: "x" } })).toBe(
@@ -282,6 +295,21 @@ describe("recordMatchesFilters", () => {
 			recordMatchesFilters(rec, {
 				short_description: { operator: "contains", value: "email" },
 				number: { operator: "startswith", value: "INC" },
+			}),
+		).toBe(true);
+	});
+
+	it("matches on the filter's key and ignores its queryField", () => {
+		const row = makeRecord({
+			assignment_group: { value: "36c741fa", displayValue: "Openspace" },
+		});
+		expect(
+			recordMatchesFilters(row, {
+				assignment_group: {
+					operator: "is",
+					value: "openspace",
+					queryField: "assignment_group.name",
+				},
 			}),
 		).toBe(true);
 	});

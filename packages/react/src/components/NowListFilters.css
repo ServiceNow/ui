@@ -143,13 +143,14 @@
 	padding-right: 0;
 }
 
-.ds-list__filter-gutter .ds-list__filter-remove {
+.ds-list__filter-gutter .ds-list__filter-remove,
+.ds-list__filter-gutter .ds-list__filter-remove-slot {
 	transition: width var(--ds-duration-normal) var(--ds-easing-standard);
 }
 
 .ds-list__table[data-gutter-collapsed]
 	.ds-list__filter-gutter
-	.ds-list__filter-remove {
+	:is(.ds-list__filter-remove, .ds-list__filter-remove-slot) {
 	width: 0;
 }
 
@@ -257,10 +258,7 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Choice or boolean filter value, sized to match the text input. A choice
-   column's is a Popover button styled like a Select trigger; a boolean
-   column's is a Select. Both classes → wins over `.ds-select-trigger`
-   regardless of stylesheet order. */
+/* Both classes, so it wins over `.ds-select-trigger` whatever the stylesheet order. */
 .ds-select-trigger.ds-list__filter-select {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -339,6 +337,14 @@
 	border-radius: var(--ds-radius-full);
 	color: var(--ds-text-tertiary);
 	cursor: pointer;
+}
+
+/* Same box as the remove button, shown while there is nothing to remove. */
+.ds-list__filter-remove-slot {
+	display: inline-block;
+	flex: none;
+	width: 24px;
+	height: 24px;
 }
 
 .ds-list__filter-remove:hover {

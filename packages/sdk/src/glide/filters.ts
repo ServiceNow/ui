@@ -13,6 +13,11 @@
  * query building and matching live here, not in the UI layer.
  */
 
+import {
+	type FilterOperatorCode,
+	FilterOperatorCodes,
+} from "./filter-operator-codes";
+import { InternalColumnTypes } from "./internal-column-types";
 import type { ListRecord } from "./types";
 
 /**
@@ -47,7 +52,12 @@ export type ListFilterOperator =
  *
  * @category List API
  */
-export type ListFilter = { operator: ListFilterOperator; value: string };
+export type ListFilter = {
+	operator: ListFilterOperator;
+	value: string;
+	/** The field the server-side clause tests instead of the key (such as `assignment_group.name`). */
+	queryField?: string;
+};
 
 /**
  * Active filters keyed by field name.
@@ -77,10 +87,7 @@ export type ListFilterOperatorDef = {
 	 * operators collect.
 	 */
 	hidden?: boolean;
-	/**
-	 * Takes a `YYYY-MM-DD` date (two for `between`) and is offered only for
-	 * date columns. Matches whole days in the user's time zone.
-	 */
+	/** Takes a `YYYY-MM-DD` date (two for `between`) and is offered only for date columns. */
 	date?: boolean;
 };
 
@@ -133,34 +140,125 @@ export function getListFilterOperator(
  */
 export const DEFAULT_LIST_FILTER_OPERATOR: ListFilterOperator = "contains";
 
-// Platform operator codes (the `opdef` keys in the classic condition builder)
-// that this catalogue can send. The rest are skipped until it supports them.
-const OPERATOR_BY_PLATFORM_CODE: Record<string, ListFilterOperator> = {
-	eq: "is",
-	nteq: "isnot",
-	stwt: "startswith",
-	enwt: "endswith",
-	lk: "contains",
-	ntlk: "notcontains",
-	em: "isempty",
-	ntem: "isnotempty",
-	on: "on",
-	nton: "noton",
-	bf: "before",
-	af: "after",
-	btw: "between",
+const OPERATOR_BY_PLATFORM_CODE: Partial<
+	Record<FilterOperatorCode, ListFilterOperator>
+> = {
+	[FilterOperatorCodes.Equal]: "is",
+	[FilterOperatorCodes.NotEqual]: "isnot",
+	[FilterOperatorCodes.StartsWith]: "startswith",
+	[FilterOperatorCodes.EndsWith]: "endswith",
+	[FilterOperatorCodes.Contains]: "contains",
+	[FilterOperatorCodes.NotContains]: "notcontains",
+	[FilterOperatorCodes.Empty]: "isempty",
+	[FilterOperatorCodes.NotEmpty]: "isnotempty",
+	[FilterOperatorCodes.On]: "on",
+	[FilterOperatorCodes.NotOn]: "noton",
+	[FilterOperatorCodes.Before]: "before",
+	[FilterOperatorCodes.After]: "after",
+	[FilterOperatorCodes.Between]: "between",
 };
 
-const INTEGER =
-	"eq,nteq,em,ntem,lt,gt,lteq,gteq,btw,any,fvc,fvf,fvt,saas,nsas,gtfd,ltfd,gteqfd,lteqfd";
-const STRING =
-	"stwt,enwt,lk,ntlk,eq,nteq,em,ntem,mpat,mreg,any,inna,es,fvc,fvf,fvt,lteq,gteq,btw,saas,nsas,inse";
-const CHOICE = "eq,nteq,inna,ntin,lk,stwt,enwt,ntlk,any,fvc,fvf,fvt,saas,nsas";
-const HTML = "lk,ntlk,em,ntem,any,fvc,fvf,fvt";
-const SCRIPT = "lk,ntlk,ntem,any,fvc,fvf,fvt";
-const JOURNAL = "fvc";
-const CALENDAR =
-	"on,nton,bf,atbf,af,ataf,btw,dtpt,rltv,snc,em,ntem,any,fvc,saas,nsas,date_more,date_less";
+const INTEGER = [
+	FilterOperatorCodes.Equal,
+	FilterOperatorCodes.NotEqual,
+	FilterOperatorCodes.Empty,
+	FilterOperatorCodes.NotEmpty,
+	FilterOperatorCodes.LessThan,
+	FilterOperatorCodes.GreaterThan,
+	FilterOperatorCodes.LessThanOrEqual,
+	FilterOperatorCodes.GreaterThanOrEqual,
+	FilterOperatorCodes.Between,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.ValueChangesFrom,
+	FilterOperatorCodes.ValueChangesTo,
+	FilterOperatorCodes.SameAs,
+	FilterOperatorCodes.NotSameAs,
+	FilterOperatorCodes.GreaterThanField,
+	FilterOperatorCodes.LessThanField,
+	FilterOperatorCodes.GreaterThanOrEqualField,
+	FilterOperatorCodes.LessThanOrEqualField,
+] as const;
+const STRING = [
+	FilterOperatorCodes.StartsWith,
+	FilterOperatorCodes.EndsWith,
+	FilterOperatorCodes.Contains,
+	FilterOperatorCodes.NotContains,
+	FilterOperatorCodes.Equal,
+	FilterOperatorCodes.NotEqual,
+	FilterOperatorCodes.Empty,
+	FilterOperatorCodes.NotEmpty,
+	FilterOperatorCodes.MatchesPattern,
+	FilterOperatorCodes.MatchesRegex,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.In,
+	FilterOperatorCodes.EmptyString,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.ValueChangesFrom,
+	FilterOperatorCodes.ValueChangesTo,
+	FilterOperatorCodes.LessThanOrEqual,
+	FilterOperatorCodes.GreaterThanOrEqual,
+	FilterOperatorCodes.Between,
+	FilterOperatorCodes.SameAs,
+	FilterOperatorCodes.NotSameAs,
+	FilterOperatorCodes.InSet,
+] as const;
+const CHOICE = [
+	FilterOperatorCodes.Equal,
+	FilterOperatorCodes.NotEqual,
+	FilterOperatorCodes.In,
+	FilterOperatorCodes.NotIn,
+	FilterOperatorCodes.Contains,
+	FilterOperatorCodes.StartsWith,
+	FilterOperatorCodes.EndsWith,
+	FilterOperatorCodes.NotContains,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.ValueChangesFrom,
+	FilterOperatorCodes.ValueChangesTo,
+	FilterOperatorCodes.SameAs,
+	FilterOperatorCodes.NotSameAs,
+] as const;
+const HTML = [
+	FilterOperatorCodes.Contains,
+	FilterOperatorCodes.NotContains,
+	FilterOperatorCodes.Empty,
+	FilterOperatorCodes.NotEmpty,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.ValueChangesFrom,
+	FilterOperatorCodes.ValueChangesTo,
+] as const;
+const SCRIPT = [
+	FilterOperatorCodes.Contains,
+	FilterOperatorCodes.NotContains,
+	FilterOperatorCodes.NotEmpty,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.ValueChangesFrom,
+	FilterOperatorCodes.ValueChangesTo,
+] as const;
+const JOURNAL = [FilterOperatorCodes.ValueChanges] as const;
+const CALENDAR = [
+	FilterOperatorCodes.On,
+	FilterOperatorCodes.NotOn,
+	FilterOperatorCodes.Before,
+	FilterOperatorCodes.AtOrBefore,
+	FilterOperatorCodes.After,
+	FilterOperatorCodes.AtOrAfter,
+	FilterOperatorCodes.Between,
+	FilterOperatorCodes.Trend,
+	FilterOperatorCodes.Relative,
+	FilterOperatorCodes.Since,
+	FilterOperatorCodes.Empty,
+	FilterOperatorCodes.NotEmpty,
+	FilterOperatorCodes.Anything,
+	FilterOperatorCodes.ValueChanges,
+	FilterOperatorCodes.SameAs,
+	FilterOperatorCodes.NotSameAs,
+	FilterOperatorCodes.DateMoreThan,
+	FilterOperatorCodes.DateLessThan,
+] as const;
 
 /**
  * Field types with an operator menu of their own, as the platform's list
@@ -170,82 +268,261 @@ const CALENDAR =
  */
 export const LIST_FILTER_TYPE_OPERATORS = {
 	auto_increment: INTEGER,
-	boolean: "eq,nteq,em,ntem,any,fvc,fvf,fvt,saas,nsas",
+	[InternalColumnTypes.Boolean]: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+		FilterOperatorCodes.SameAs,
+		FilterOperatorCodes.NotSameAs,
+	],
 	calendar: CALENDAR,
 	// The platform reads these date types as `calendar` (its `dateTypes`).
-	glide_date_time: CALENDAR,
-	glide_date: CALENDAR,
+	[InternalColumnTypes.GlideDateTime]: CALENDAR,
+	[InternalColumnTypes.GlideDate]: CALENDAR,
 	date: CALENDAR,
-	datetime: CALENDAR,
+	[InternalColumnTypes.DateTime]: CALENDAR,
 	due_date: CALENDAR,
 	calendar_date_time: CALENDAR,
 	choice: CHOICE,
-	referencechoice: "eq,nteq,inna,ntin,lk,stwt,enwt,ntlk,any",
-	composite_field: "stwt,lk,ntlk,any",
+	referencechoice: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.In,
+		FilterOperatorCodes.NotIn,
+		FilterOperatorCodes.Contains,
+		FilterOperatorCodes.StartsWith,
+		FilterOperatorCodes.EndsWith,
+		FilterOperatorCodes.NotContains,
+		FilterOperatorCodes.Anything,
+	],
+	composite_field: [
+		FilterOperatorCodes.StartsWith,
+		FilterOperatorCodes.Contains,
+		FilterOperatorCodes.NotContains,
+		FilterOperatorCodes.Anything,
+	],
 	composite_name: STRING,
 	conditions: STRING,
 	condition_string: STRING,
 	css: HTML,
-	decimal: INTEGER,
-	currency: "eq,nteq,em,ntem,lt,gt,lteq,gteq,btw",
-	currency2: "eq,nteq,em,ntem,lt,gt,lteq,gteq,btw",
-	email: STRING,
+	[InternalColumnTypes.Decimal]: INTEGER,
+	[InternalColumnTypes.Currency]: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.LessThan,
+		FilterOperatorCodes.GreaterThan,
+		FilterOperatorCodes.LessThanOrEqual,
+		FilterOperatorCodes.GreaterThanOrEqual,
+		FilterOperatorCodes.Between,
+	],
+	currency2: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.LessThan,
+		FilterOperatorCodes.GreaterThan,
+		FilterOperatorCodes.LessThanOrEqual,
+		FilterOperatorCodes.GreaterThanOrEqual,
+		FilterOperatorCodes.Between,
+	],
+	[InternalColumnTypes.Email]: STRING,
 	email_script: STRING,
 	field_name: STRING,
-	geo_point: "eq,nteq,dsw",
-	glide_duration: "eq,nteq,em,ntem,lt,gt,lteq,gteq,btw,any,fvc",
-	glide_encrypted: "eq,nteq,em,ntem",
-	glide_list: "lk,ntlk,em,ntem,fvc,fvf,fvt,eqd",
+	geo_point: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.DistanceWithin,
+	],
+	glide_duration: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.LessThan,
+		FilterOperatorCodes.GreaterThan,
+		FilterOperatorCodes.LessThanOrEqual,
+		FilterOperatorCodes.GreaterThanOrEqual,
+		FilterOperatorCodes.Between,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.ValueChanges,
+	],
+	glide_encrypted: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+	],
+	glide_list: [
+		FilterOperatorCodes.Contains,
+		FilterOperatorCodes.NotContains,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+		FilterOperatorCodes.DynamicEqual,
+	],
 	GUID: STRING,
-	html: HTML,
+	[InternalColumnTypes.Html]: HTML,
 	html_script: STRING,
 	html_template: SCRIPT,
 	ip_addr: STRING,
-	integer: INTEGER,
-	integer_choice:
-		"eq,nteq,inna,ntin,em,ntem,lt,gt,lteq,gteq,btw,any,fvc,fvf,fvt,saas,nsas",
-	journal: JOURNAL,
-	journal_input: JOURNAL,
+	[InternalColumnTypes.Integer]: INTEGER,
+	integer_choice: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.In,
+		FilterOperatorCodes.NotIn,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.LessThan,
+		FilterOperatorCodes.GreaterThan,
+		FilterOperatorCodes.LessThanOrEqual,
+		FilterOperatorCodes.GreaterThanOrEqual,
+		FilterOperatorCodes.Between,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+		FilterOperatorCodes.SameAs,
+		FilterOperatorCodes.NotSameAs,
+	],
+	[InternalColumnTypes.Journal]: JOURNAL,
+	[InternalColumnTypes.JournalInput]: JOURNAL,
 	long: INTEGER,
-	longint: INTEGER,
+	[InternalColumnTypes.LongInt]: INTEGER,
 	multi_two_lines: STRING,
 	percent_complete: INTEGER,
-	ph_number: STRING,
+	[InternalColumnTypes.PhNumber]: STRING,
 	phone_number_e164: STRING,
-	price: "eq,nteq,em,ntem,lt,gt,lteq,gteq,btw",
-	reference:
-		"eq,nteq,em,ntem,stwt,enwt,lk,ntlk,any,saas,nsas,es,eqd,fvc,fvf,fvt,inh,inhd",
-	referencevariable: "eq,nteq,em,ntem",
+	[InternalColumnTypes.Price]: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.LessThan,
+		FilterOperatorCodes.GreaterThan,
+		FilterOperatorCodes.LessThanOrEqual,
+		FilterOperatorCodes.GreaterThanOrEqual,
+		FilterOperatorCodes.Between,
+	],
+	[InternalColumnTypes.Reference]: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.StartsWith,
+		FilterOperatorCodes.EndsWith,
+		FilterOperatorCodes.Contains,
+		FilterOperatorCodes.NotContains,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.SameAs,
+		FilterOperatorCodes.NotSameAs,
+		FilterOperatorCodes.EmptyString,
+		FilterOperatorCodes.DynamicEqual,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+		FilterOperatorCodes.InHierarchy,
+		FilterOperatorCodes.InHierarchyDynamic,
+	],
+	referencevariable: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+	],
 	record_hierarchy_path: STRING,
 	replication_payload: STRING,
-	script: SCRIPT,
-	script_plain: SCRIPT,
+	[InternalColumnTypes.Script]: SCRIPT,
+	[InternalColumnTypes.ScriptPlain]: SCRIPT,
 	script_server: SCRIPT,
 	string: STRING,
 	string_choice: CHOICE,
-	string_clob: "lk,ntlk,stwt,enwt,em,ntem,any,fvc,fvf,fvt",
+	string_clob: [
+		FilterOperatorCodes.Contains,
+		FilterOperatorCodes.NotContains,
+		FilterOperatorCodes.StartsWith,
+		FilterOperatorCodes.EndsWith,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+	],
 	string_full_utf8: STRING,
-	string_numeric: "eq,nteq,lk,ntlk,stwt,enwt,btw,any,fvc,fvf,fvt,saas,nsas",
-	sys_class_name: "eq,nteq,inst,any,fvc,fvf,fvt",
+	string_numeric: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Contains,
+		FilterOperatorCodes.NotContains,
+		FilterOperatorCodes.StartsWith,
+		FilterOperatorCodes.EndsWith,
+		FilterOperatorCodes.Between,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+		FilterOperatorCodes.SameAs,
+		FilterOperatorCodes.NotSameAs,
+	],
+	sys_class_name: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.InstanceOf,
+		FilterOperatorCodes.Anything,
+		FilterOperatorCodes.ValueChanges,
+		FilterOperatorCodes.ValueChangesFrom,
+		FilterOperatorCodes.ValueChangesTo,
+	],
 	sysevent_name: STRING,
 	table_name: STRING,
 	timer: INTEGER,
 	translated_field: STRING,
 	translated_html: HTML,
 	translated_text: STRING,
-	translated_basic: "eq,nteq,em,ntem",
-	url: STRING,
-	uuid: "eq,nteq,inna,ntin,em,ntem,any",
+	translated_basic: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+	],
+	[InternalColumnTypes.Url]: STRING,
+	uuid: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.In,
+		FilterOperatorCodes.NotIn,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.Anything,
+	],
 	workflow: CHOICE,
-	xml: HTML,
+	[InternalColumnTypes.Xml]: HTML,
 	domain_path: STRING,
 	tree_code: STRING,
 	tree_path: STRING,
 	source_id: STRING,
 	source_name: STRING,
 	source_table: STRING,
-	sc_attachment: "em,ntem",
-	related_tags: "eq,nteq,em,ntem,stwt,lk",
+	sc_attachment: [FilterOperatorCodes.Empty, FilterOperatorCodes.NotEmpty],
+	related_tags: [
+		FilterOperatorCodes.Equal,
+		FilterOperatorCodes.NotEqual,
+		FilterOperatorCodes.Empty,
+		FilterOperatorCodes.NotEmpty,
+		FilterOperatorCodes.StartsWith,
+		FilterOperatorCodes.Contains,
+	],
 } as const;
 
 /**
@@ -258,13 +535,11 @@ export type ListFilterFieldType = keyof typeof LIST_FILTER_TYPE_OPERATORS;
 const MENU_BY_TYPE = new Map<string, ListFilterOperatorDef[]>();
 for (const [type, codes] of Object.entries(LIST_FILTER_TYPE_OPERATORS)) {
 	const menu = codes
-		.split(",")
 		.map((code) => OPERATOR_BY_PLATFORM_CODE[code])
 		.filter((v): v is ListFilterOperator => v !== undefined)
 		.map((v) => OPERATOR_BY_VALUE.get(v) as ListFilterOperatorDef)
 		// `btw` is a date range only on date columns; numbers and text don't get it yet.
 		.filter((op) => !op.date || codes === CALENDAR);
-	// A menu with no value operator yet (e.g. journal) keeps the default menu.
 	if (menu.some((op) => !op.unary)) MENU_BY_TYPE.set(type, menu);
 }
 
@@ -373,11 +648,12 @@ function dateClause(
  */
 export function buildFilterQuery(filters: ListFilters): string {
 	const clauses: string[] = [];
-	for (const field in filters) {
-		const filter = filters[field];
+	for (const key in filters) {
+		const filter = filters[key];
 		if (!isListFilterActive(filter)) continue;
 		const op = OPERATOR_BY_VALUE.get(filter.operator);
 		if (!op) continue;
+		const field = filter.queryField ?? key;
 		if (op.date) {
 			clauses.push(dateClause(field, op, filterDates(filter) ?? []));
 			continue;

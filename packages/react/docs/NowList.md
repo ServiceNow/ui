@@ -183,6 +183,7 @@ Passed to a column's `render` and to `typeRenderers`.
 | `filterable` | `boolean` | No | `true` | Opt a column out of the per-column filter row (see the list's `hideFilter` prop). Set `false` to render an empty filter cell for this column instead of an operator/value control. |
 | `internalType` | `string` | No | - | The column's underlying storage type (e.g. `string`, `integer`, `reference`). Table mode takes it from the list layout for each column the layout returns, and keeps your value for any other column. In data mode, set it yourself if you want `typeRenderers` to apply. |
 | `isChoice` | `boolean` | No | - | Whether the list layout resolves this column against a `sys_choice` list (table mode only). Not implied by `internalType` — e.g. incident's `priority` and `state` report `internalType: "integer"` but are choice-backed. Drives whether the filter row fetches choice options and offers a checklist instead of a text filter. Table mode takes it from the layout for each column the layout returns, and keeps your value for any other column. |
+| `referenceDisplayField` | `string` | No | - | The reference target's display field (such as `name`), which table-mode typed filter text matches. |
 
 ### `NowListSort`
 
@@ -266,7 +267,7 @@ that off.
 | Feature | Table mode | Data mode |
 | --- | --- | --- |
 | Sorting | Server-side `ORDERBY` from header clicks | None: rows render in the order you pass |
-| Filtering | Server-side, composed into the query, debounced 300 ms | Client-side, immediate |
+| Filtering | Server-side, composed into the query; typed text applies on Enter | Client-side, on every keystroke |
 | Grouping | Server-side `GROUPBY`, true per-group totals | Client-side over the filtered rows |
 | Paging | Pager footer, `limit`/`offset` per fetch | None: every row renders |
 
@@ -344,14 +345,23 @@ each date through `gs.dateGenerate`, as the platform's own list filter does.
 dates, such as "Today" or "Last 7 days", or a time of day.
 
 NowList skips a filter with a blank value, or a date filter without a whole
-date. In table mode NowList commits a typed value 300 ms after the last
-keystroke, or at once on Enter or blur, and a picked date at once. Each filter
-change returns to the first page.
+date. In table mode NowList applies typed text when you press Enter, as the
+platform's column search does. Typing and moving focus away do not send a query.
+A date applies when you press Enter or move focus out of its date fields. A
+picked value, such as true / false or a checked choice, applies at once. Each
+filter change returns to the first page.
 
 NowList sends the typed value as literal text. Each `^` goes out as `^^`, so
 `a^ORactive=false` matches only that text. A value that contains `^GROUPBY` is
 the one exception; see [Caveats](#caveats). How the instance matches the value
 against a choice field is server behavior the library doesn't control.
+
+A reference column stores a sys_id, so in table mode NowList matches typed text
+against the target table's display field, as the platform's column search does.
+For example, `is Openspace` on `assignment_group` sends
+`assignment_group.name=Openspace`. The layout supplies the display field as the
+column's `referenceDisplayField`. `is empty`, `is not empty`, "Show matching",
+and "Filter out" test the reference itself.
 
 In data mode NowList filters on every keystroke. Text operators compare
 case-insensitively against both `value` and `displayValue`. `is empty` and
@@ -639,8 +649,9 @@ NowList renders no retry control in the error state.
   buttons named by `aria-label`, with a 300 ms tooltip. The filter toggle sets
   `aria-pressed`.
 - **Filter controls:** each is named after its column, for example "Filter operator for
-  Priority", "Filter value for Priority", "Remove filter on Priority". When
-  `label` isn't a string, the name uses the field name.
+  Priority", "Filter value for Priority", "Clear Priority filter". The clear
+  button shows its name as a 300 ms tooltip. When `label` isn't a string, the
+  name uses the field name.
 - **Menus:** "Column options for {column}" and "Cell actions for {column}" are
   named after their column, with the same fallback to the field name. Both are
   [DropdownMenu](./DropdownMenu.md) triggers. The styled CSS shows them only on
