@@ -50,21 +50,22 @@ const localExcludeFile = gitOutput([
 const localOnlyPatterns = existsSync(localExcludeFile)
 	? readFileSync(localExcludeFile, "utf8")
 			.split("\n")
-			.map((line) => line.trim())
-			.filter((line) => line !== "" && !line.startsWith("#"))
+			.map((line) => line.replace(/\r$/, ""))
+			.filter((line) => line.trim() !== "" && !line.startsWith("#"))
 	: [];
 
 const localOnlyPaths = existsSync(localExcludeFile)
 	? ignoredDirectories([`--exclude-from=${localExcludeFile}`])
 	: [];
 
-const isLocalOnly = (path) =>
-	localOnlyPaths.some(
-		(kept) => path === kept || (kept.endsWith("/") && path.startsWith(kept)),
-	);
+const isWithin = (path, dir) =>
+	path === dir || (dir.endsWith("/") && path.startsWith(dir));
+
+const overlapsLocalOnly = (dir) =>
+	localOnlyPaths.some((kept) => isWithin(dir, kept) || isWithin(kept, dir));
 
 const nodeModules = ignoredDirectories(["--exclude-standard"]).filter(
-	(path) => basename(path) === "node_modules" && !isLocalOnly(path),
+	(path) => basename(path) === "node_modules" && !overlapsLocalOnly(path),
 );
 
 for (const dir of nodeModules) {
