@@ -22,6 +22,7 @@ import {
 	DownloadIcon,
 	GearIcon,
 	PlusIcon,
+	SpinnerIcon,
 	TrashIcon,
 } from "@servicenow/ui-react/icons";
 
@@ -59,7 +60,7 @@ export default function Example() {
 				<Button size="lg">Large</Button>
 			</div>
 
-			{/* Icons before or after the label, and an icon-only button. */}
+			{/* Icons before or after the label, an icon-only button, and a pending action. */}
 			<div
 				style={{
 					display: "flex",
@@ -77,6 +78,9 @@ export default function Example() {
 				</Button>
 				<Button variant="negative" startIcon={<TrashIcon />}>
 					Delete
+				</Button>
+				<Button startIcon={<SpinnerIcon aria-hidden="true" />} disabled>
+					Saving…
 				</Button>
 			</div>
 		</div>
