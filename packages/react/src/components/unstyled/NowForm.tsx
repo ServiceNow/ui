@@ -2099,16 +2099,16 @@ function FieldRenderer({
 
 /* ─── helpers ─── */
 
-/**
- * The label a user would recognize for a field, for messages that name fields.
- * Same precedence the validation engine's summaries use: `ui:title`, then the
- * schema title, then the raw field name as a last resort.
- */
 /** A field without `ui:hidden`; a hidden one isn't rendered or validated. */
 function isShown(field: FieldSpec): boolean {
 	return field.ui?.["ui:hidden"] !== true;
 }
 
+/**
+ * The label a user would recognize for a field, for messages that name fields.
+ * Same precedence the validation engine's summaries use: `ui:title`, then the
+ * schema title, then the raw field name as a last resort.
+ */
 function labelForField(fields: FieldSpec[], name: string): string {
 	const field = fields.find((f) => f.name === name);
 	if (!field) return name;
