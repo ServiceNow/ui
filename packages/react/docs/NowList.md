@@ -623,7 +623,8 @@ NowList renders no retry control in the error state.
 - **Filter controls:** each is named after its column, for example "Filter operator for
   Priority", "Filter value for Priority", "Remove filter on Priority". When
   `label` isn't a string, the name uses the field name.
-- **Menus:** "Column options" and "Cell actions" are
+- **Menus:** "Column options for {column}" and "Cell actions for {column}" are
+  named after their column, with the same fallback to the field name. Both are
   [DropdownMenu](./DropdownMenu.md) triggers. The styled CSS shows them only on
   hover or focus, but both stay in the tab order. Every filterable cell with a
   value adds one tab stop.
