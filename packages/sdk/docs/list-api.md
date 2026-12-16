@@ -296,6 +296,7 @@ Normalized column metadata from the list layout (`allColumns`).
 | `label` | `string` | Yes | - | Human label. |
 | `internalType` | `string` | Yes | - | Glide internal type (`string`, `integer`, `reference`, `glide_date_time`, …). |
 | `referenceTable` | `string` | No | - | Target table when this column is a reference, else undefined. |
+| `referenceDisplayName` | `string` | No | - | Display column of the target table (e.g. `name`) when this column is a reference, else undefined. |
 | `sortable` | `boolean` | Yes | - | Whether the platform allows sorting on this column. |
 | `groupable` | `boolean` | No | - | Whether the platform allows grouping by this column. |
 | `isChoice` | `boolean` | No | - | Whether the platform resolves this column against a `sys_choice` list. |

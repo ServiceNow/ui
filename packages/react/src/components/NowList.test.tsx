@@ -1,5 +1,11 @@
 import type { ListGroup, ListRecord } from "@servicenow/ui-sdk";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +22,7 @@ vi.mock("@servicenow/ui-sdk", async () => {
 		...actual,
 		fetchListFilterChoiceOptionsBatch: vi.fn(),
 		fetchAvailableColumns: vi.fn(),
+		lookupReferences: vi.fn(),
 		saveListColumns: vi.fn(),
 	};
 });
@@ -23,6 +30,7 @@ vi.mock("@servicenow/ui-sdk", async () => {
 import {
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
+	lookupReferences,
 	saveListColumns,
 } from "@servicenow/ui-sdk";
 import { useGlideList } from "../hooks/useGlideList";
@@ -72,6 +80,7 @@ beforeEach(() => {
 	// input unless a test explicitly resolves a choice list.
 	vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({});
 	vi.mocked(fetchAvailableColumns).mockResolvedValue([]);
+	vi.mocked(lookupReferences).mockResolvedValue([]);
 	vi.mocked(saveListColumns).mockResolvedValue(undefined);
 });
 
@@ -3996,5 +4005,167 @@ describe("NowList — table mode filtering (choice columns)", () => {
 			screen.getByRole("textbox", { name: /filter value for priority/i }),
 		).toBeInTheDocument();
 		expect(vi.mocked(fetchListFilterChoiceOptionsBatch)).not.toHaveBeenCalled();
+	});
+});
+
+/* ─── reference filter ─── */
+
+describe("NowList — reference column filter", () => {
+	const referenceColumn = {
+		name: "caller_id",
+		label: "Caller",
+		internalType: "reference",
+		referenceTable: "sys_user",
+		referenceDisplayName: "name",
+		sortable: true,
+	};
+	const textColumn = {
+		name: "number",
+		label: "Number",
+		internalType: "string",
+		sortable: true,
+	};
+
+	function mockLayout(columns: UseGlideListReturn["columns"]) {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: [], total: 0, columns }),
+		);
+	}
+
+	async function chooseOperator(column: string, operator: string) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		await userEvent.click(
+			screen.getByRole("combobox", {
+				name: new RegExp(`filter operator for ${column}`, "i"),
+			}),
+		);
+		await userEvent.click(screen.getByRole("option", { name: operator }));
+	}
+
+	async function pickOption(name: string) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		await userEvent.click(await screen.findByRole("option", { name }));
+	}
+
+	it("keeps a text box while the operator is not 'is' or 'is not'", () => {
+		mockLayout([referenceColumn]);
+		render(<NowList table="incident" />);
+		expect(
+			screen.getByRole("textbox", { name: /filter value for caller/i }),
+		).toBeInTheDocument();
+	});
+
+	it.each([
+		"is",
+		"is not",
+	])("offers a search box instead of a text box for %s", async (operator) => {
+		mockLayout([referenceColumn]);
+		render(<NowList table="incident" />);
+		await chooseOperator("caller", operator);
+		expect(
+			screen.getByRole("combobox", { name: /filter value for caller/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("textbox", { name: /filter value for caller/i }),
+		).toBeNull();
+	});
+
+	it("looks up the typed text on the column's table and field, ignoring the reference qualifier", async () => {
+		mockLayout([referenceColumn]);
+		render(<NowList table="incident" />);
+		await chooseOperator("caller", "is");
+		fireEvent.change(
+			screen.getByRole("combobox", { name: /filter value for caller/i }),
+			{ target: { value: "David" } },
+		);
+		await waitFor(() =>
+			expect(vi.mocked(lookupReferences)).toHaveBeenCalledWith(
+				expect.objectContaining({
+					table: "incident",
+					field: "caller_id",
+					chars: "David",
+					params: { ignoreRefQual: true, referenceKey: "name" },
+				}),
+			),
+		);
+	});
+
+	it("filters on the picked record's sys_id, not its name", async () => {
+		mockLayout([referenceColumn]);
+		vi.mocked(lookupReferences).mockResolvedValue([
+			{ value: "abc123", label: "David Miller", fields: {} },
+		]);
+		render(<NowList table="incident" />);
+		await chooseOperator("caller", "is");
+		fireEvent.change(
+			screen.getByRole("combobox", { name: /filter value for caller/i }),
+			{ target: { value: "David" } },
+		);
+		await pickOption("David Miller");
+		await waitFor(() =>
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({
+					filters: { caller_id: { operator: "is", value: "abc123" } },
+				}),
+			),
+		);
+	});
+
+	it("clears the picked record when the operator changes to a text operator", async () => {
+		mockLayout([referenceColumn]);
+		vi.mocked(lookupReferences).mockResolvedValue([
+			{ value: "abc123", label: "David Miller", fields: {} },
+		]);
+		render(<NowList table="incident" />);
+		await chooseOperator("caller", "is");
+		fireEvent.change(
+			screen.getByRole("combobox", { name: /filter value for caller/i }),
+			{ target: { value: "David" } },
+		);
+		await pickOption("David Miller");
+		await chooseOperator("caller", "contains");
+		await waitFor(() =>
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({
+					filters: { caller_id: { operator: "contains", value: "" } },
+				}),
+			),
+		);
+	});
+
+	it("falls back to a text box when the layout gives no display column", async () => {
+		mockLayout([{ ...referenceColumn, referenceDisplayName: undefined }]);
+		render(<NowList table="incident" />);
+		await chooseOperator("caller", "is");
+		expect(
+			screen.getByRole("textbox", { name: /filter value for caller/i }),
+		).toBeInTheDocument();
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
+	});
+
+	it("keeps a text box for is on a column that is not a reference", async () => {
+		mockLayout([textColumn]);
+		render(<NowList table="incident" />);
+		await chooseOperator("number", "is");
+		expect(
+			screen.getByRole("textbox", { name: /filter value for number/i }),
+		).toBeInTheDocument();
+	});
+
+	it("keeps a text box in data mode, which matches display values itself", async () => {
+		render(
+			<NowList
+				records={[]}
+				columns={[
+					{ field: "caller_id", label: "Caller", internalType: "reference" },
+				]}
+			/>,
+		);
+		await chooseOperator("caller", "is");
+		expect(
+			screen.getByRole("textbox", { name: /filter value for caller/i }),
+		).toBeInTheDocument();
 	});
 });

@@ -1448,6 +1448,8 @@ function toListColumn(def: RecordListColumnDef): ListColumn {
 		// For a reference column `tableName` is the *target* table; for others
 		// it's the column's defining table, so only surface it for references.
 		referenceTable: internalType === "reference" ? data?.tableName : undefined,
+		referenceDisplayName:
+			internalType === "reference" ? data?.referenceDisplayName : undefined,
 		sortable: data?.isSortable ?? true,
 		groupable: data?.isGroupable ?? true,
 		isChoice: data?.isChoice ?? false,

@@ -82,6 +82,8 @@ import {
 	type ListFilters,
 	type ListGroup,
 	type ListRecord,
+	lookupReferences,
+	type ReferenceOption,
 	recordMatchesFilters,
 	saveListColumns,
 } from "@servicenow/ui-sdk";
@@ -122,6 +124,7 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from "./Tooltip";
+import { Typeahead } from "./Typeahead";
 
 /** Passed to a column's `render` and to `typeRenderers`. */
 export type NowListCellContext = {
@@ -640,6 +643,15 @@ function GlideBackedList(props: NowListTableProps) {
 		() => new Map(layoutColumns.map((c) => [c.name, c])),
 		[layoutColumns],
 	);
+	const referenceKeyByField = React.useMemo(
+		() =>
+			Object.fromEntries(
+				layoutColumns.flatMap((c) =>
+					c.referenceDisplayName ? [[c.name, c.referenceDisplayName]] : [],
+				),
+			),
+		[layoutColumns],
+	);
 	const declaredByField = React.useMemo(
 		() => new Map((columns ?? []).map((c) => [c.field, c])),
 		[columns],
@@ -813,6 +825,7 @@ function GlideBackedList(props: NowListTableProps) {
 			<ListView
 				records={records}
 				columns={effectiveColumns}
+				referenceKeyByField={referenceKeyByField}
 				sort={activeSort}
 				onSort={handleSort}
 				pagination={pagination}
@@ -954,6 +967,7 @@ function listStatusText(
 
 type ListViewProps = NowListCommonProps & {
 	records: ListRecord[];
+	referenceKeyByField?: Record<string, string>;
 	sort?: NowListSort | null;
 	onSort?: (field: string) => void;
 	pagination?: PaginationState;
@@ -1253,6 +1267,98 @@ function ChoiceMultiSelectFilter({
 	);
 }
 
+const SYS_ID_EQUALITY_OPERATORS: ReadonlySet<ListFilterOperator> = new Set([
+	"is",
+	"isnot",
+]);
+
+const REFERENCE_FILTER_DEBOUNCE_MS = 250;
+
+type ReferenceLookupTarget = {
+	table: string;
+	field: string;
+	referenceKey: string;
+};
+
+function ReferenceFilterInput({
+	label,
+	lookup,
+	selectedSysId,
+	onSelect,
+}: {
+	label: string;
+	lookup: ReferenceLookupTarget;
+	selectedSysId: string;
+	onSelect: (option: ReferenceOption | null) => void;
+}) {
+	const instance = useInstanceOptions();
+	const [options, setOptions] = React.useState<ReferenceOption[]>([]);
+	const [loading, setLoading] = React.useState(false);
+	const [error, setError] = React.useState<string | null>(null);
+	const [pickedLabel, setPickedLabel] = React.useState("");
+	const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	const requestId = React.useRef(0);
+
+	const search = (chars: string) => {
+		if (timer.current) clearTimeout(timer.current);
+		const id = ++requestId.current;
+		if (chars.trim() === "") {
+			setOptions([]);
+			setLoading(false);
+			setError(null);
+			return;
+		}
+		setLoading(true);
+		timer.current = setTimeout(() => {
+			lookupReferences({
+				table: lookup.table,
+				field: lookup.field,
+				chars,
+				params: {
+					ignoreRefQual: true,
+					referenceKey: lookup.referenceKey,
+				},
+				instance,
+			})
+				.then((found) => {
+					if (id !== requestId.current) return;
+					setOptions(found);
+					setError(null);
+				})
+				.catch((e: unknown) => {
+					if (id !== requestId.current) return;
+					setOptions([]);
+					setError(e instanceof Error ? e.message : String(e));
+				})
+				.finally(() => {
+					if (id === requestId.current) setLoading(false);
+				});
+		}, REFERENCE_FILTER_DEBOUNCE_MS);
+	};
+
+	return (
+		<Typeahead
+			className="ds-list__filter-reference"
+			size="sm"
+			aria-label={`Filter value for ${label}`}
+			valueLabel={selectedSysId ? pickedLabel || selectedSysId : ""}
+			selectedValue={selectedSysId}
+			options={options}
+			loading={loading}
+			error={error}
+			onSearch={search}
+			onSelect={(option) => {
+				setPickedLabel(option.label);
+				onSelect(option);
+			}}
+			onClear={() => {
+				setPickedLabel("");
+				onSelect(null);
+			}}
+		/>
+	);
+}
+
 /**
  * One column's cell in the filter row: an operator picker plus a value input,
  * and — once the filter is applied — a remove button. Unary operators (`is
@@ -1278,11 +1384,13 @@ function ColumnFilter({
 	debounceMs = 0,
 	onChange,
 	choiceOptions,
+	referenceLookup,
 }: {
 	label: string;
 	filter: ListFilter | undefined;
 	debounceMs?: number;
 	onChange: (filter: ListFilter | null) => void;
+	referenceLookup?: ReferenceLookupTarget;
 	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
 	choiceOptions: ChoiceDataOption[] | null;
 }) {
@@ -1292,6 +1400,8 @@ function ColumnFilter({
 		: (filter?.operator ?? DEFAULT_LIST_FILTER_OPERATOR);
 	const committedValue = filter?.value ?? "";
 	const unary = !isChoice && getListFilterOperator(operator)?.unary === true;
+	const picksReference = (op: ListFilterOperator) =>
+		!!referenceLookup && SYS_ID_EQUALITY_OPERATORS.has(op);
 
 	// Local draft for immediate typing feedback; the committed value (which
 	// drives the query) trails it by `debounceMs`.
@@ -1354,7 +1464,10 @@ function ColumnFilter({
 		// otherwise carry the current draft over. Either way commit now.
 		clearTimer();
 		const nextUnary = getListFilterOperator(next)?.unary === true;
-		const nextValue = nextUnary ? "" : draft;
+		const nextValue =
+			nextUnary || picksReference(next) !== picksReference(operator)
+				? ""
+				: draft;
 		setDraft(nextValue);
 		onChange({ operator: next, value: nextValue });
 	};
@@ -1399,6 +1512,15 @@ function ColumnFilter({
 					/>
 				) : unary ? (
 					<span className="ds-list__filter-unary" aria-hidden="true" />
+				) : referenceLookup && picksReference(operator) ? (
+					<ReferenceFilterInput
+						label={label}
+						lookup={referenceLookup}
+						selectedSysId={committedValue}
+						onSelect={(option) =>
+							onChange({ operator, value: option?.value ?? "" })
+						}
+					/>
 				) : (
 					<input
 						type="text"
@@ -1512,6 +1634,7 @@ function ListView({
 	filterDebounceMs,
 	typeRenderers,
 	table,
+	referenceKeyByField,
 	onRefresh,
 	onEditColumns,
 }: ListViewProps) {
@@ -1887,6 +2010,18 @@ function ListView({
 																}
 																choiceOptions={
 																	choiceOptionsByField[col.field] ?? null
+																}
+																referenceLookup={
+																	table &&
+																	col.internalType === "reference" &&
+																	referenceKeyByField?.[col.field]
+																		? {
+																				table,
+																				field: col.field,
+																				referenceKey:
+																					referenceKeyByField[col.field],
+																			}
+																		: undefined
 																}
 															/>
 														) : null}
