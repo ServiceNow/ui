@@ -30,13 +30,7 @@ import {
 	type LoadGlideListOptions,
 	loadGlideList,
 } from "@servicenow/ui-sdk";
-import {
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type ListSort = { field: string; dir: "asc" | "desc" };
@@ -99,17 +93,8 @@ export function useGlideList(
 	// it stays one stable function: a call from a stale closure (e.g. a delete
 	// that settles after the user paged) fetches the current page, not the old one.
 	const inputs = useRef({ table, optionsKey, instance });
-	// After unmount, `inputs` still holds the old instance, while the provider's
-	// auth hooks read the current one. A retained `reload` must not fetch then.
-	const mounted = useRef(false);
-	// A reload while a Suspense boundary hides the list runs when it reappears.
-	const reloadOnReconnect = useRef(false);
 
 	const reload = useCallback(async () => {
-		if (!mounted.current) {
-			reloadOnReconnect.current = true;
-			return;
-		}
 		const { table, optionsKey, instance } = inputs.current;
 		const id = ++requestId.current;
 		// Keep the current rows visible while the next page/sort loads.
@@ -136,18 +121,6 @@ export function useGlideList(
 			if (id === requestId.current) setLoading(false);
 		}
 	}, []);
-
-	// Layout cleanup runs as the list is removed, before any passive cleanup.
-	useLayoutEffect(() => {
-		mounted.current = true;
-		if (reloadOnReconnect.current) {
-			reloadOnReconnect.current = false;
-			void reload();
-		}
-		return () => {
-			mounted.current = false;
-		};
-	}, [reload]);
 
 	useEffect(() => {
 		inputs.current = { table, optionsKey, instance };

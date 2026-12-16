@@ -1,5 +1,4 @@
-import { act, render, renderHook, waitFor } from "@testing-library/react";
-import { createElement, Suspense, useLayoutEffect } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
@@ -37,63 +36,6 @@ afterEach(() => {
 });
 
 describe("useGlideList", () => {
-	it("doesn't fetch when a retained reload is called as the list is replaced", async () => {
-		let retained: (() => Promise<void>) | undefined;
-		function List() {
-			retained = useGlideList("incident").reload;
-			return null;
-		}
-		function Replacement() {
-			useLayoutEffect(() => {
-				void retained?.();
-			}, []);
-			return null;
-		}
-		const { rerender } = render(createElement(List));
-		await waitFor(() => expect(loadGlideList).toHaveBeenCalledTimes(1));
-		vi.mocked(loadGlideList).mockClear();
-		rerender(createElement(Replacement));
-		expect(loadGlideList).not.toHaveBeenCalled();
-	});
-
-	it("runs a reload called while Suspense hides the list once it shows again", async () => {
-		let retained: (() => Promise<void>) | undefined;
-		function List() {
-			retained = useGlideList("incident").reload;
-			return null;
-		}
-		const never = new Promise<never>(() => {});
-		function Gate({ suspend }: { suspend: boolean }) {
-			if (suspend) throw never;
-			return null;
-		}
-		const tree = (suspend: boolean) =>
-			createElement(
-				Suspense,
-				{ fallback: null },
-				createElement(List),
-				createElement(Gate, { suspend }),
-			);
-		const { rerender } = render(tree(false));
-		await waitFor(() => expect(loadGlideList).toHaveBeenCalledTimes(1));
-		vi.mocked(loadGlideList).mockClear();
-		await act(async () => rerender(tree(true)));
-		await act(() => retained?.() ?? Promise.resolve());
-		expect(loadGlideList).not.toHaveBeenCalled();
-		await act(async () => rerender(tree(false)));
-		await waitFor(() => expect(loadGlideList).toHaveBeenCalledTimes(1));
-	});
-
-	it("doesn't fetch when a retained reload is called after unmount", async () => {
-		const { result, unmount } = renderHook(() => useGlideList("incident"));
-		await waitFor(() => expect(result.current.records).not.toBeNull());
-		const { reload } = result.current;
-		unmount();
-		vi.mocked(loadGlideList).mockClear();
-		await act(() => reload());
-		expect(loadGlideList).not.toHaveBeenCalled();
-	});
-
 	describe("initial state", () => {
 		it("starts with records = null and loading = true", () => {
 			vi.mocked(loadGlideList).mockReturnValue(new Promise(() => {}));

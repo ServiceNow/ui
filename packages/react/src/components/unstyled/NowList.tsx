@@ -430,28 +430,10 @@ export type NowListDataProps = NowListCommonProps & {
 
 export type NowListProps = NowListTableProps | NowListDataProps;
 
-const instanceIds = new WeakMap<InstanceOptions, number>();
-let lastInstanceId = 0;
-
-/** A number per provider instance: its identity changes when its connection does. */
-function instanceId(instance: InstanceOptions | undefined): number {
-	if (!instance) return 0;
-	let id = instanceIds.get(instance);
-	if (id === undefined) {
-		id = ++lastInstanceId;
-		instanceIds.set(instance, id);
-	}
-	return id;
-}
-
 export function NowList(props: NowListProps) {
-	const instance = useInstanceOptions();
 	return "table" in props && typeof props.table === "string" ? (
-		// Keyed so a new table or connection starts from its own defaults.
-		<GlideBackedList
-			key={`${instanceId(instance)}|${props.table}`}
-			{...(props as NowListTableProps)}
-		/>
+		// Keyed so a new table starts from its own defaults.
+		<GlideBackedList key={props.table} {...(props as NowListTableProps)} />
 	) : (
 		<DataList {...(props as NowListDataProps)} />
 	);
@@ -613,43 +595,6 @@ function GlideBackedList(props: NowListTableProps) {
 
 	const grouped = !!groupBy;
 
-	// The request the rows on screen came from: the hook only replaces
-	// `records` on success.
-	// Built from values in a fixed order, so the same request always gives the
-	// same key however its sort or filter objects were created.
-	const requestKey = JSON.stringify([
-		query,
-		offset,
-		pageSize,
-		fetchFields,
-		view,
-		sort ? [sort.field, sort.dir] : null,
-		groupBy,
-		Object.keys(filters)
-			.sort()
-			.map((field) => [field, filters[field]?.operator, filters[field]?.value]),
-	]);
-	const [loaded, setLoaded] = React.useState({ records, key: requestKey });
-	if (records !== loaded.records) setLoaded({ records, key: requestKey });
-	// After a failed load, rows from a different request stay hidden until a
-	// load succeeds, so the controls never sit above rows they don't describe.
-	// A failed Refresh of the same request keeps its rows.
-	const [failed, setFailed] = React.useState<{
-		records: ListRecord[];
-		key: string;
-	} | null>(null);
-	// Recorded only as the error appears: the hook clears it when the next
-	// request starts, so it can still be set on the render that changes the key.
-	const [seenError, setSeenError] = React.useState(error);
-	if (error !== seenError) {
-		setSeenError(error);
-		if (error && records !== null) setFailed({ records, key: requestKey });
-	}
-	const stale =
-		records !== null &&
-		failed?.records === records &&
-		failed.key !== loaded.key &&
-		requestKey !== loaded.key;
 	// Once any load has finished or failed, retries keep the list mounted.
 	const [settled, setSettled] = React.useState(false);
 	if (!settled && (records !== null || error)) setSettled(true);
@@ -828,7 +773,9 @@ function GlideBackedList(props: NowListTableProps) {
 		);
 	}
 
-	const shownRecords = stale ? [] : (records ?? []);
+	// While an error shows, rows from an earlier request would sit under
+	// controls that describe the failed one, so the body stays empty.
+	const shownRecords = error ? [] : (records ?? []);
 	const errorBanner =
 		error && !errorSuppressed ? (
 			<div className="ds-list__error">
@@ -850,8 +797,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
-	// Hidden rows came from another request, so their total doesn't apply.
-	const pageTotal = stale ? undefined : grouped ? groupCount : total;
+	const pageTotal = error ? undefined : grouped ? groupCount : total;
 	const pageCount = grouped ? (groups?.length ?? 0) : shownRecords.length;
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
@@ -862,7 +808,7 @@ function GlideBackedList(props: NowListTableProps) {
 				total: pageTotal,
 				pageSizeOptions,
 				grouped,
-				countUnknown: stale || records === null,
+				countUnknown: !!error || records === null,
 				goToPage: (pageIndex) =>
 					setOffset(Math.max(0, pageIndex) * groupsPerPage),
 				onPageSize: (size) => {
@@ -874,9 +820,7 @@ function GlideBackedList(props: NowListTableProps) {
 
 	return (
 		<>
-			<ListSrStatus
-				text={error ? "" : listStatusText(stale ? null : records, total)}
-			/>
+			<ListSrStatus text={error ? "" : listStatusText(records, total)} />
 			<ListView
 				records={shownRecords}
 				notice={errorBanner}
@@ -885,7 +829,7 @@ function GlideBackedList(props: NowListTableProps) {
 				onSort={handleSort}
 				pagination={pagination}
 				loading={loading}
-				groups={stale ? undefined : groups}
+				groups={error ? undefined : groups}
 				defaultGroupBy={groupBy}
 				onGroupByChange={handleGroupBy}
 				filters={filters}
@@ -895,12 +839,10 @@ function GlideBackedList(props: NowListTableProps) {
 				onRefresh={reload}
 				// Before a load succeeds, a save would replace the saved columns.
 				onEditColumns={
-					records !== null && effectiveColumns?.length
-						? () => setColumnsDialogOpen(true)
-						: undefined
+					records !== null ? () => setColumnsDialogOpen(true) : undefined
 				}
 				{...rest}
-				emptyMessage={records === null || stale ? "" : rest.emptyMessage}
+				emptyMessage={records === null || error ? "" : rest.emptyMessage}
 			/>
 			<EditColumnsDialog
 				open={columnsDialogOpen}

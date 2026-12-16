@@ -1,4 +1,4 @@
-import type { ListGroup, ListRecord, SnHttpClient } from "@servicenow/ui-sdk";
+import type { ListGroup, ListRecord } from "@servicenow/ui-sdk";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -727,37 +727,7 @@ describe("NowList — table mode", () => {
 			log.mockRestore();
 		});
 
-		it("treats a repeated sort as the same request, whatever its key order", () => {
-			const log = vi.spyOn(console, "error").mockImplementation(() => {});
-			const list = () => (
-				<NowList
-					table="incident"
-					columns={[{ field: "number", label: "Number" }]}
-					defaultSort={{ dir: "asc", field: "number" }}
-					defaultLimit={10}
-				/>
-			);
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: rows, total: 25, columns }),
-			);
-			const { rerender } = render(list());
-			fireEvent.click(screen.getByRole("button", { name: /number/i }));
-			fireEvent.click(screen.getByRole("button", { name: /number/i }));
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({
-					records: rows,
-					total: 25,
-					columns,
-					error: "Request failed with status code 503",
-				}),
-			);
-			rerender(list());
-			expect(screen.getByText("INC001")).toBeInTheDocument();
-			expect(screen.getByText(/Showing 1-1 of 25/)).toBeInTheDocument();
-			log.mockRestore();
-		});
-
-		it("keeps the previous rows on a later page change after a failed Refresh", () => {
+		it("shows the previous rows again while the next request loads after a failure", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
 			const list = () => (
 				<NowList
@@ -796,7 +766,7 @@ describe("NowList — table mode", () => {
 			log.mockRestore();
 		});
 
-		it("keeps the rows and the pager when Refresh fails on the same request", () => {
+		it("empties the table when Refresh fails, and keeps the controls", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
 			const list = () => (
 				<NowList
@@ -819,8 +789,11 @@ describe("NowList — table mode", () => {
 			);
 			rerender(list());
 			expect(screen.getByRole("alert")).toBeInTheDocument();
-			expect(screen.getByText("INC001")).toBeInTheDocument();
-			expect(screen.getByText(/Showing 1-1 of 25/)).toBeInTheDocument();
+			expect(screen.queryByText("INC001")).toBeNull();
+			expect(screen.queryByText(/Showing/)).toBeNull();
+			expect(
+				screen.getByRole("button", { name: "Refresh" }),
+			).toBeInTheDocument();
 			log.mockRestore();
 		});
 
@@ -910,54 +883,6 @@ describe("NowList — table mode", () => {
 			log.mockRestore();
 		});
 
-		it("keeps the old rows hidden while retrying, until a load succeeds", () => {
-			const log = vi.spyOn(console, "error").mockImplementation(() => {});
-			const list = () => (
-				<NowList
-					table="incident"
-					columns={[{ field: "number", label: "Number" }]}
-					defaultLimit={10}
-				/>
-			);
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: rows, total: 25, columns }),
-			);
-			const { rerender } = render(list());
-			expect(screen.getByText("INC001")).toBeInTheDocument();
-			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({
-					records: rows,
-					total: 25,
-					columns,
-					error: "Request failed with status code 503",
-				}),
-			);
-			rerender(list());
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({
-					records: rows,
-					total: 25,
-					columns,
-					loading: true,
-				}),
-			);
-			rerender(list());
-			expect(screen.queryByText("INC001")).toBeNull();
-			expect(screen.queryByText("No records.")).toBeNull();
-			const fresh = [
-				makeRecord("2", {
-					number: { value: "INC002", displayValue: "INC002" },
-				}),
-			];
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: fresh, total: 25, columns }),
-			);
-			rerender(list());
-			expect(screen.getByText("INC002")).toBeInTheDocument();
-			log.mockRestore();
-		});
-
 		it("hides Edit columns before a load succeeds, even with a columns prop", () => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
 			vi.mocked(useGlideList).mockReturnValue(
@@ -971,6 +896,16 @@ describe("NowList — table mode", () => {
 			);
 			expect(screen.queryByRole("button", { name: "Edit columns" })).toBeNull();
 			log.mockRestore();
+		});
+
+		it("offers Edit columns after a successful load, even without column metadata", () => {
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 1, columns: [] }),
+			);
+			render(<NowList table="incident" />);
+			expect(
+				screen.getByRole("button", { name: "Edit columns" }),
+			).toBeInTheDocument();
 		});
 
 		it("hides Edit columns until a column layout has loaded", () => {
@@ -1043,60 +978,6 @@ describe("NowList — table mode", () => {
 			expect(table).toBe("problem");
 			expect(options).toMatchObject({ limit: 10, offset: 0, filters: {} });
 			expect(options?.orderBy).toBeUndefined();
-		});
-
-		it("starts from page 1 when the instance changes", () => {
-			const rows = Array.from({ length: 10 }, (_, i) =>
-				makeRecord(String(i), {
-					number: { value: `INC${i}`, displayValue: `INC${i}` },
-				}),
-			);
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: rows, total: 25, columns }),
-			);
-			const list = (baseUrl: string) => (
-				<NowInstanceProvider instance={{ baseUrl }}>
-					<NowList
-						table="incident"
-						columns={[{ field: "number", label: "Number" }]}
-						defaultLimit={10}
-					/>
-				</NowInstanceProvider>
-			);
-			const { rerender } = render(list("https://a.example.com"));
-			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-			rerender(list("https://b.example.com"));
-			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
-				"incident",
-				expect.objectContaining({ offset: 0 }),
-			);
-		});
-
-		it("starts from page 1 when the HTTP client changes", () => {
-			const rows = Array.from({ length: 10 }, (_, i) =>
-				makeRecord(String(i), {
-					number: { value: `INC${i}`, displayValue: `INC${i}` },
-				}),
-			);
-			vi.mocked(useGlideList).mockReturnValue(
-				makeUseGlideListResult({ records: rows, total: 25, columns }),
-			);
-			const list = (httpClient: SnHttpClient) => (
-				<NowInstanceProvider instance={{ baseUrl: "", httpClient }}>
-					<NowList
-						table="incident"
-						columns={[{ field: "number", label: "Number" }]}
-						defaultLimit={10}
-					/>
-				</NowInstanceProvider>
-			);
-			const { rerender } = render(list({ request: vi.fn() }));
-			fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-			rerender(list({ request: vi.fn() }));
-			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
-				"incident",
-				expect.objectContaining({ offset: 0 }),
-			);
 		});
 
 		it("goes back to the first page when query changes", () => {
@@ -2155,10 +2036,6 @@ describe("NowList — table mode grouping", () => {
 		expect(screen.queryByRole("button", { name: /Critical/ })).toBeNull();
 		expect(screen.queryByText(/Showing/)).toBeNull();
 		expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();
-		fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
-		expect(
-			screen.getByRole("button", { name: /Critical/ }),
-		).toBeInTheDocument();
 		log.mockRestore();
 	});
 });
