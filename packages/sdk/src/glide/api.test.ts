@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	deleteRecord,
 	executeFormAction,
+	fetchAttachment,
 	fetchAvailableColumns,
 	fetchChoiceData,
 	fetchChoiceDataBatch,
@@ -1551,6 +1552,27 @@ describe("fetchRecordList", () => {
 });
 
 /* ─── fetchAvailableColumns ─── */
+
+describe("fetchAttachment", () => {
+	it("downloads the attachment file as a blob", async () => {
+		const blob = new Blob(["img"]);
+		const { client, calls } = fakeClient(blob);
+		const result = await fetchAttachment("abc 123", {
+			instance: { httpClient: client },
+		});
+		expect(result).toBe(blob);
+		expect(calls[0].url).toBe("/api/now/attachment/abc%20123/file");
+		expect(calls[0].method).toBe("GET");
+		expect(calls[0].opts).toMatchObject({ responseType: "blob" });
+	});
+
+	it("rejects when the client ignores responseType", async () => {
+		const { client } = fakeClient({ result: {} });
+		await expect(
+			fetchAttachment("abc", { instance: { httpClient: client } }),
+		).rejects.toThrow(/responseType "blob"/);
+	});
+});
 
 describe("fetchAvailableColumns", () => {
 	const FIELD_LIST_GQL = {

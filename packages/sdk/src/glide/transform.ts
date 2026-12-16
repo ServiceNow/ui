@@ -9,6 +9,7 @@
 import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "../context";
 import type { UISchema } from "../walk";
+import { InternalColumnTypes } from "./internal-column-types";
 import {
 	DEPENDENT_KEYWORD,
 	type DependentExtension,
@@ -19,23 +20,27 @@ import type { ElementData, FieldState, FormLayout } from "./types";
 export type { UISchema } from "../walk";
 
 /** Internal types that should render as `<textarea>`. */
-const MULTILINE_TYPES = new Set([
-	"journal",
-	"journal_input",
-	"journal_list",
-	"html",
-	"script",
-	"script_plain",
-	"xml",
+const MULTILINE_TYPES = new Set<string>([
+	InternalColumnTypes.Journal,
+	InternalColumnTypes.JournalInput,
+	InternalColumnTypes.JournalList,
+	InternalColumnTypes.Html,
+	InternalColumnTypes.Script,
+	InternalColumnTypes.ScriptPlain,
+	InternalColumnTypes.Xml,
 ]);
 
 function isReferenceElement(el: ElementData): boolean {
 	return (
 		typeof el.reference === "string" &&
 		el.reference.length > 0 &&
-		(el.dictionary.internalType === "reference" ||
-			el.dictionary.type === "reference")
+		(el.dictionary.internalType === InternalColumnTypes.Reference ||
+			el.dictionary.type === InternalColumnTypes.Reference)
 	);
+}
+
+function internalTypeOf(el: ElementData): string {
+	return (el.dictionary.internalType || el.dictionary.type || "").toLowerCase();
 }
 
 function hasChoices(el: ElementData): boolean {
@@ -96,13 +101,13 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 		} as JSONSchema7;
 	}
 
-	const t = (dict.internalType || dict.type || "").toLowerCase();
+	const t = internalTypeOf(el);
 	const maxLength = el.maxLength ?? dict.maxLength;
 
 	switch (t) {
-		case "boolean":
+		case InternalColumnTypes.Boolean:
 			return { ...base, type: "boolean" };
-		case "integer":
+		case InternalColumnTypes.Integer:
 			// The server caps out-of-range values without an error.
 			return {
 				...base,
@@ -110,44 +115,44 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 				minimum: -2147483648,
 				maximum: 2147483647,
 			};
-		case "longint":
+		case InternalColumnTypes.LongInt:
 			return { ...base, type: "integer" };
-		case "decimal":
-		case "float":
-		case "price":
-		case "currency":
+		case InternalColumnTypes.Decimal:
+		case InternalColumnTypes.Float:
+		case InternalColumnTypes.Price:
+		case InternalColumnTypes.Currency:
 			return { ...base, type: "number" };
-		case "glide_date":
+		case InternalColumnTypes.GlideDate:
 			return { ...base, type: "string", format: "date" };
-		case "glide_date_time":
-		case "datetime":
+		case InternalColumnTypes.GlideDateTime:
+		case InternalColumnTypes.DateTime:
 			return { ...base, type: "string", format: "date-time" };
-		case "glide_time":
+		case InternalColumnTypes.GlideTime:
 			// A bare time of day (`01:30:00`), not a date-time.
 			return { ...base, type: "string", format: "time" };
-		case "url":
+		case InternalColumnTypes.Url:
 			return {
 				...base,
 				type: "string",
 				format: "uri",
 				...(maxLength ? { maxLength } : {}),
 			};
-		case "email":
+		case InternalColumnTypes.Email:
 			return {
 				...base,
 				type: "string",
 				format: "email",
 				...(maxLength ? { maxLength } : {}),
 			};
-		case "journal":
-		case "journal_input":
-		case "journal_list":
-		case "html":
-		case "script":
-		case "script_plain":
-		case "xml":
-		case "password":
-		case "password2":
+		case InternalColumnTypes.Journal:
+		case InternalColumnTypes.JournalInput:
+		case InternalColumnTypes.JournalList:
+		case InternalColumnTypes.Html:
+		case InternalColumnTypes.Script:
+		case InternalColumnTypes.ScriptPlain:
+		case InternalColumnTypes.Xml:
+		case InternalColumnTypes.Password:
+		case InternalColumnTypes.Password2:
 			return { ...base, type: "string", ...(maxLength ? { maxLength } : {}) };
 		default:
 			return { ...base, type: "string", ...(maxLength ? { maxLength } : {}) };
@@ -174,7 +179,8 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
  * mandatory by a UI policy reports `dictionary.isMandatory: false`, so
  * without this it would never enter `required` and the form would show no
  * required indicator. A field is also read-only when its dictionary
- * `canWrite` (the field's write ACL for this record) is false.
+ * `canWrite` (the field's write ACL for this record) is false, and always
+ * when it is a `user_image` field.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -193,7 +199,8 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 		const readOnly =
 			(state?.readonly ?? false) ||
 			!!el.dictionary.sys_readonly ||
-			el.dictionary.canWrite === false;
+			el.dictionary.canWrite === false ||
+			internalTypeOf(el) === InternalColumnTypes.UserImage;
 		properties[el.name] = elementToProperty(el, readOnly);
 		if (mandatory && !readOnly) {
 			required.push(el.name);
@@ -220,19 +227,21 @@ export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 
 	for (const el of layout.elementsData ?? []) {
 		const ui: UIOptions = {};
-		const t = (
-			el.dictionary.internalType ||
-			el.dictionary.type ||
-			""
-		).toLowerCase();
+		const t = internalTypeOf(el);
 
 		if (MULTILINE_TYPES.has(t)) {
 			ui["ui:widget"] = "textarea";
 			const rows = el.defaultRows ?? 4;
 			ui["ui:options"] = { rows };
 		}
-		if (t === "password" || t === "password2") {
+		if (
+			t === InternalColumnTypes.Password ||
+			t === InternalColumnTypes.Password2
+		) {
 			ui["ui:widget"] = "password";
+		}
+		if (t === InternalColumnTypes.Radio && hasChoices(el)) {
+			ui["ui:widget"] = "radio";
 		}
 
 		if (Object.keys(ui).length > 0) fields[el.name] = ui;

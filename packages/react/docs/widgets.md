@@ -86,7 +86,7 @@ NowForm checks these in order and uses the first match:
 | Step | Condition | Renders |
 | --- | --- | --- |
 | 1 | `<NowField render>` is set | `render(ctx)` |
-| 2 | `ui:displaymode` is `"display"` (`mode="display"` on the form sets it on every field without its own) | `ReadOnlyValue` inside `FieldWrapper`, with `displayStringOf(ctx)` |
+| 2 | `ui:displaymode` is `"display"` (`mode="display"` on the form sets it on every field without its own), except an `image` field, which goes on to the next rows | `ReadOnlyValue` inside `FieldWrapper`, with `displayStringOf(ctx)` |
 | 3 | The field has a `ui:widget` (from `ui` or `<NowField widget>`) and `widgetMap` has that key | that `widgetMap` entry |
 | 4 | The field has no `ui:widget`, and `widgetMap` has its string `format`, or else its string `type` | that `widgetMap` entry |
 | 5 | Otherwise | the built-in widget from `widgetKindOf(schema, ui)` |
@@ -110,16 +110,17 @@ Tie-breaking rules for steps 3 and 4:
 
 | Order | Schema / UI | Kind |
 | --- | --- | --- |
-| 1 | `x-snc-reference` keyword | `reference` |
-| 2 | `ui:widget: "password"` or `"textarea"` on a string; `ui:widget: "radio"` on a field with options | `password` / `textarea` / `radio` |
-| 3 | string with `maxLength > 255` and no `ui:widget` | `textarea` |
-| 4 | string `format` of `date`, `date-time`, `time`, `email`, `uri` or `url` | `date` / `datetime` / `time` / `email` / `url` |
-| 5 | `type: "boolean"`, even with an `enum` | `boolean` |
-| 6 | non-empty `enum` or `oneOf` | `select` |
-| 7 | `type: "number"` or `"integer"`; then `type: "string"` | `number` / `string` |
-| 8 | anything else, including a missing or array `type` | `fallback` |
+| 1 | `x-snc-internal-type: "user_image"` | `image` |
+| 2 | `x-snc-reference` keyword | `reference` |
+| 3 | `ui:widget: "password"` or `"textarea"` on a string; `ui:widget: "radio"` on a field with options | `password` / `textarea` / `radio` |
+| 4 | string with `maxLength > 255` and no `ui:widget` | `textarea` |
+| 5 | string `format` of `date`, `date-time`, `time`, `email`, `uri` or `url` | `date` / `datetime` / `time` / `email` / `url` |
+| 6 | `type: "boolean"`, even with an `enum` | `boolean` |
+| 7 | non-empty `enum` or `oneOf` | `select` |
+| 8 | `type: "number"` or `"integer"`; then `type: "string"` | `number` / `string` |
+| 9 | anything else, including a missing or array `type` | `fallback` |
 
-Any other `ui:widget` value has no built-in meaning. It still turns off rule 3,
+Any other `ui:widget` value has no built-in meaning. It still turns off rule 4,
 so a long string with `ui:widget: "custom"` and no `widgetMap` entry renders as
 `string`.
 

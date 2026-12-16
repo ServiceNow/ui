@@ -48,6 +48,7 @@ import {
 	type ValidationFormMessage,
 	type ValidationResult,
 	walkSchema,
+	widgetKindOf,
 	withOptions,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
@@ -436,7 +437,8 @@ export type NowFormCommonProps = {
 	 * The form's mode:
 	 *   - `"create"` / `"edit"`: editable. `"create"` hides Delete.
 	 *   - `"readonly"`: read-only fields. Save and Delete are hidden.
-	 *   - `"display"`: label/value text and no actions.
+	 *   - `"display"`: label/value text and no actions. A `user_image` field
+	 *     still shows its image.
 	 *
 	 * @default "edit" (table mode: derived from `sysId`)
 	 */
@@ -605,6 +607,18 @@ function resolveStripMarkup(
 	return explicit ?? (allowDangerousMarkup ? false : undefined);
 }
 
+function changedFieldsWithEmptiedAsBlank(
+	data: Record<string, unknown>,
+	changedFields: readonly string[],
+): Record<string, unknown> {
+	return Object.fromEntries(
+		changedFields.map((name) => [
+			name,
+			data[name] === undefined ? "" : data[name],
+		]),
+	);
+}
+
 function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
@@ -689,7 +703,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// mode is where both ends of it are: the baseline (the record as loaded) and
 	// the data-lookup recompute below, whose derived values bypass the form's
 	// own setValue. SchemaDrivenForm reads and publishes it.
-	const dirty = useDirtyFields();
+	const dirty = useDirtyFields({}, form?.schema);
 	const { markChanged: markDirty, rebase: rebaseDirty } = dirty;
 
 	// Recompute derived fields (e.g. priority from impact/urgency) as the user
@@ -741,8 +755,11 @@ function GlideBackedForm(props: NowFormTableProps) {
 		async (
 			next: Record<string, unknown>,
 		): Promise<DefaultSaveOutcome | undefined> => {
+			const payload = isCreate
+				? next
+				: changedFieldsWithEmptiedAsBlank(next, dirty.dirtyFields);
 			const result = await submit(
-				form ? dataToWriteValues(next, form.schema) : next,
+				form ? dataToWriteValues(payload, form.schema) : payload,
 			);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
@@ -767,7 +784,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			await reload();
 			return toSaveOutcome(result);
 		},
-		[submit, reload, isCreate, onCreated, form],
+		[submit, reload, isCreate, onCreated, form, dirty.dirtyFields],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
@@ -1036,7 +1053,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// one whose baseline starts as whatever `currentData` is at mount and is
 	// rebased after a successful submit. Same controlled/uncontrolled split as
 	// `data` above, so `ownDirty` goes unused in table mode.
-	const ownDirty = useDirtyFields(currentData);
+	const ownDirty = useDirtyFields(currentData, schema);
 	const {
 		isDirty,
 		dirtyFields,
@@ -2023,9 +2040,10 @@ function FieldRenderer({
 	let content: ReactNode;
 	if (override?.props.render) {
 		content = override.props.render(ctx);
-	} else if (isDisplayMode(ctx)) {
-		// Display mode short-circuits every widget to a flat label/value view, so
-		// the rendering is uniform across field types (text, choice, boolean, …).
+	} else if (
+		isDisplayMode(ctx) &&
+		widgetKindOf(ctx.schema, ctx.ui) !== "image"
+	) {
 		content = (
 			<FieldWrapper ctx={ctx}>
 				<ReadOnlyValue value={displayStringOf(ctx)} name={ctx.name} />

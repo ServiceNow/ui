@@ -17,8 +17,9 @@
  * such choke point (data driven from outside the form).
  */
 
+import type { JSONSchema7 } from "json-schema";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { fieldsEqual } from "./useDirtyCheck";
+import { fieldValuesEqual } from "./useDirtyCheck";
 
 export type DirtyFields = {
 	/** Whether any field differs from the baseline. */
@@ -38,8 +39,17 @@ export type DirtyFields = {
 	rebase: (values: Record<string, unknown>) => void;
 };
 
+function formatOf(
+	schema: JSONSchema7 | undefined,
+	name: string,
+): string | undefined {
+	const property = schema?.properties?.[name];
+	return typeof property === "object" ? property.format : undefined;
+}
+
 export function useDirtyFields(
 	initialBaseline: Record<string, unknown> = {},
+	schema?: JSONSchema7,
 ): DirtyFields {
 	// A ref rather than state: the baseline is only ever read while folding in a
 	// change, so it doesn't need to drive a render of its own — and it keeps
@@ -48,22 +58,29 @@ export function useDirtyFields(
 	const baseline = useRef(initialBaseline);
 	const [dirtySet, setDirtySet] = useState<Record<string, true>>({});
 
-	const markChanged = useCallback((changes: Record<string, unknown>) => {
-		setDirtySet((prev) => {
-			let next: Record<string, true> | null = null;
-			for (const [name, value] of Object.entries(changes)) {
-				const dirty = !fieldsEqual(baseline.current[name], value);
-				// Already tracked the right way round — typing further into a field
-				// that's been dirty since the first keystroke lands here, and
-				// returning `prev` unchanged keeps it from re-rendering consumers.
-				if (dirty === name in prev) continue;
-				next ??= { ...prev };
-				if (dirty) next[name] = true;
-				else delete next[name];
-			}
-			return next ?? prev;
-		});
-	}, []);
+	const markChanged = useCallback(
+		(changes: Record<string, unknown>) => {
+			setDirtySet((prev) => {
+				let next: Record<string, true> | null = null;
+				for (const [name, value] of Object.entries(changes)) {
+					const dirty = !fieldValuesEqual(
+						baseline.current[name],
+						value,
+						formatOf(schema, name),
+					);
+					// Already tracked the right way round — typing further into a field
+					// that's been dirty since the first keystroke lands here, and
+					// returning `prev` unchanged keeps it from re-rendering consumers.
+					if (dirty === name in prev) continue;
+					next ??= { ...prev };
+					if (dirty) next[name] = true;
+					else delete next[name];
+				}
+				return next ?? prev;
+			});
+		},
+		[schema],
+	);
 
 	const rebase = useCallback((values: Record<string, unknown>) => {
 		baseline.current = values;

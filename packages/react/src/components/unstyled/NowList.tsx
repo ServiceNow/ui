@@ -1054,11 +1054,13 @@ function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
  */
 function ColumnHeaderMenu({
 	label,
+	labelText,
 	grouped,
 	onGroup,
 	onUngroup,
 }: {
 	label: React.ReactNode;
+	labelText: string;
 	grouped: boolean;
 	onGroup: () => void;
 	onUngroup: () => void;
@@ -1067,7 +1069,7 @@ function ColumnHeaderMenu({
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__th-menu"
-				aria-label="Column options"
+				aria-label={`Column options for ${labelText}`}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
@@ -1093,16 +1095,18 @@ function ColumnHeaderMenu({
  */
 function CellActionsMenu({
 	value,
+	labelText,
 	onFilter,
 }: {
 	value: string;
+	labelText: string;
 	onFilter: (filter: ListFilter) => void;
 }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__cell-menu"
-				aria-label="Cell actions"
+				aria-label={`Cell actions for ${labelText}`}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
@@ -1778,6 +1782,7 @@ function ListView({
 					canFilter(col) && fv?.value ? (
 						<CellActionsMenu
 							value={fv.value}
+							labelText={columnLabelText(col)}
 							onFilter={(filter) => onFilterChange?.(col.field, filter)}
 						/>
 					) : null;
@@ -1961,6 +1966,7 @@ function ListView({
 													{canGroup(col) ? (
 														<ColumnHeaderMenu
 															label={col.label ?? col.field}
+															labelText={columnLabelText(col)}
 															grouped={groupBy === col.field}
 															onGroup={() => onGroupByChange?.(col.field)}
 															onUngroup={() => onGroupByChange?.(undefined)}

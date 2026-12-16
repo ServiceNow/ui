@@ -142,6 +142,12 @@ describe("buildFormQuery", () => {
 			                        reference
 			                        referenceKey
 			                    }
+			                    ... on GlideLayout_RadioElementType {
+			                        choices: radioChoices {
+			                            displayValue
+			                            value
+			                        }
+			                    }
 			                    ... on GlideLayout_ReferenceElementType {
 			                        reference
 			                        referenceKey

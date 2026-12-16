@@ -134,7 +134,7 @@ Props accepted in both modes.
 | `selective` | `boolean` | No | `false` | Show only the fields listed in `<NowField>` children, in markup order. |
 | `className` | `string` | No | - | Extra class on the `<form>` element. |
 | `actions` | `NowFormActionsConfig` | No | - | Everything about the footer actions — see `NowFormActionsConfig`. |
-| `mode` | `FormMode` | No | `"edit" (table mode: derived from `sysId`)` | The form's mode: - `"create"` / `"edit"`: editable. `"create"` hides Delete. - `"readonly"`: read-only fields. Save and Delete are hidden. - `"display"`: label/value text and no actions. |
+| `mode` | `FormMode` | No | `"edit" (table mode: derived from `sysId`)` | The form's mode: - `"create"` / `"edit"`: editable. `"create"` hides Delete. - `"readonly"`: read-only fields. Save and Delete are hidden. - `"display"`: label/value text and no actions. A `user_image` field still shows its image. |
 | `messageOptions` | `FormMessageOptions` | No | - | Where this form's messages render, and how each kind is treated — see `FormMessageOptions`. `onMessage` there is also the hook for observing, suppressing or retargeting any single message. |
 | `allowDangerousMarkup` | `boolean` | No | `false` | Keep a message's text (load/session/action) exactly as the server/rule sent it, including any `<b>`/`<a>`-style markup. A per-bucket `messageOptions.*.stripMarkup` wins over this prop. This form always renders message text as plain, auto-escaped React children — never as HTML — so turning this on can't execute a script by itself. It's for keeping the literal markup characters visible (e.g. surfacing a rule's own formatting hints) or for a consumer that reads `message.text` back out via `onMessage`/`messageOptions` and renders it somewhere else. **If that downstream use ever interprets the text as HTML** (e.g. `dangerouslySetInnerHTML`, or piping it into another renderer that does), sanitize it first (e.g. with DOMPurify) — its source can be influenced by user-entered data. Logs a console reminder when enabled. |
 | `widgetMap` | `Record<string, ReactWidget>` | No | - | Map a widget name, `format`, or `type` to a widget component for this `<NowForm>` — the way to plug in custom widgets or replace a built-in one. A field with a `ui:widget` (or `<NowField widget>`) looks up that name only; any other field looks up its `format`, then its `type` (e.g. `{ rating: MyRating, boolean: MyToggle, date: MyDatePicker }`). Fields with no match use the built-in widgets. `<NowField render>` still wins. |
@@ -285,7 +285,7 @@ The two modes share rendering, validation and the `actions` config. They differ 
 | --- | --- | --- |
 | Selected by | `table` (a string) | `schema` with no `table` |
 | Schema, layout, data | Loaded for `table` / `sysId` / `view` | `schema`, `ui`, `data` or `defaultData` |
-| Save | Auto-wired Glide save. An update then reloads the record. Inserts when `sysId` is omitted, `""` or `"-1"`, without a reload. | None. Save renders only when you pass `actions.submit.onSubmit`. |
+| Save | Auto-wired Glide save. An update sends only the changed fields, then reloads the record. Inserts when `sysId` is omitted, `""` or `"-1"`, sends every field, and doesn't reload. | None. Save renders only when you pass `actions.submit.onSubmit`. |
 | Delete | Auto-wired Glide delete | Renders only when you pass `actions.delete.onDelete` |
 | Default `mode` | `"create"` for a new record, else `"edit"` | `"edit"` |
 | Platform UI Actions | Fetched and rendered unless `hidePlatformActions` is set | None |
@@ -303,7 +303,7 @@ On submit, `NowForm` runs these steps in order and stops at the first one that f
 1. Built-in validation runs on every editable field. It skips read-only, disabled and display-mode fields. Per field, the rules run in this order: mandatory, JSON Schema constraints, data type, then any [`<NowField validate>`](./NowField.md#validation). The data type comes from the field's dictionary type, which is its column type in the platform's data dictionary (for example `ph_number`). If any field fails, the form shows inline errors and a summary and stops.
 2. The form awaits `actions.submit.onSubmit`.
 3. If `onSubmit` called `event.preventDefault()`, the form stops here. Dirty state stays as it was, and neither `onSuccess` nor `onError` fires.
-4. In table mode, the default save runs.
+4. In table mode, the default save runs. An update sends only the [dirty fields](#dirty-tracking). It sends a field that the user emptied as `""`, so the server clears it. An insert sends every field.
 5. The form resets dirty state, using the submitted values as the new baseline.
 6. `actions.onSuccess({ operation: "submit" })` fires.
 7. The form shows its follow-up messages, unless `onSuccess` called `event.preventDefault()`.
@@ -522,7 +522,7 @@ Editing a field clears that field's error. Once no field errors remain, the form
 | Table mode | The record as loaded | After each load and reload, and after each successful submit |
 | Schema mode | `data` or `defaultData` at first render | After each successful submit |
 
-Values that a table's data lookups recompute (for example, incident priority from impact and urgency) count as dirty too. Date/time strings compare by value, so `2026-08-18 11:00:00` equals `2026-08-18T11:00`.
+Values that a table's data lookups recompute (for example, incident priority from impact and urgency) count as dirty too. In a date or date-time field, values compare as dates, so `2026-08-18 11:00:00` equals `2026-08-18T11:00`. In a time field, `01:30` equals `01:30:00`. Other fields compare exactly.
 
 To guard router navigation, read `useFormDirty()` under a `NowFormProvider`. It returns `{ isDirty, dirtyFields }` for the nearest form, or `null` when none is mounted:
 
@@ -565,7 +565,7 @@ For forms built without `NowForm`, `@servicenow/ui-react` also exports the under
 | `"edit"` | Editable | All wired actions |
 | `"create"` | Editable | Delete hidden (unless `delete.hideAction: false`). Save label defaults to "Create". |
 | `"readonly"` | Read-only, not `disabled`. Text inputs keep their chrome (native `readOnly`), a checkbox gets `aria-readonly`, and select and radio fields show the chosen label as text. | Save and Delete always hidden. Cancel, custom and platform actions stay. |
-| `"display"` | Flat label/value text, no input chrome | None, in the footer or in any external `NowFormActions` |
+| `"display"` | Flat label/value text, no input chrome. A `user_image` field still shows its image | None, in the footer or in any external `NowFormActions` |
 
 In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `sysId`. Built-in validation skips fields that render read-only or as display text.
 
@@ -585,4 +585,5 @@ In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `s
 - **A delete leaves the record on screen.** The form doesn't reload or navigate after a delete. Handle `onSuccess({ operation: "delete" })`.
 - **A failed post-save reload hides the form.** The write succeeded and `onSuccess` fires, but the "Error loading …" notification replaces the form. Remount the form (for example with a new `key`) to recover.
 - **The schema-mode baseline stays at its mount value.** If `data` arrives asynchronously after mount, edits compare against the empty initial data. Mount `NowForm` once the data is ready, or give it a `key` that changes when the data loads.
+- **Two users who change the same field: the last save wins.** An update sends only the fields that the user changed, so it keeps another user's changes to the other fields. The form doesn't compare `modCount`, and it doesn't warn about a conflict.
 - **Changing `sysId` drops edits.** The form reloads without a dirty prompt. Check `useFormDirty()` before changing it.

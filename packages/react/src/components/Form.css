@@ -9,13 +9,14 @@
  *   .ds-form__group        section (fieldset)
  *   .ds-form__group-title  section legend
  *   .ds-form__field        wrapper around one field
- *   .ds-form__field--boolean / --radio / --reference / --fallback
+ *   .ds-form__field--boolean / --radio / --reference / --fallback / --image
  *   .ds-form__label / --required
  *   .ds-form__required-marker
  *   .ds-form__input / __select / __textarea / __checkbox / __radio
  *   .ds-form__radio-group / __radio-option
  *   .ds-form__hint         description / help text
  *   .ds-form__fallback     read-only display for unknown types
+ *   .ds-form__image        read-only image for user_image fields
  *
  * Reference fields use the shared <Typeahead> primitive (ds-typeahead, see
  * components/Typeahead.css), not classes in this file.
@@ -164,6 +165,15 @@
 /* Reference fields render the shared <Typeahead> primitive (see
    components/Typeahead.css); read-only / schema-mode references render a
    disabled <Input>. No reference-specific chrome lives here. */
+
+.ds-form__image {
+	display: block;
+	width: 6rem;
+	height: 6rem;
+	object-fit: cover;
+	border: var(--ds-border-width) solid var(--ds-border-default);
+	border-radius: var(--ds-radius-md);
+}
 
 .ds-form__fallback {
 	padding: var(--ds-space-2);

@@ -23,6 +23,7 @@ import { timeWidget } from "./Time";
 import { urlWidget } from "./Url";
 
 const defaultWidgets: Record<WidgetKind, InkWidget> = {
+	image: fallbackWidget,
 	reference: referenceWidget,
 	password: passwordWidget,
 	textarea: textareaWidget,

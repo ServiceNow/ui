@@ -44,7 +44,7 @@ What `request` resolves: the response, with the parsed body under `data` — the
 
 ### `SnHttpClient`
 
-A transport for instance requests. `request` resolves an `SnHttpResponse` for any 2xx answer and rejects otherwise. A fetch-based client wraps the parsed body:
+A transport for instance requests. `request` resolves an `SnHttpResponse` for any 2xx answer and rejects otherwise. A fetch-based client wraps the parsed body, or a `Blob` when the options ask for `responseType: "blob"`:
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -60,6 +60,7 @@ Per-request options handed to the client.
 | `params` | `Record<string, unknown>` | No | - |  |
 | `data` | `unknown` | No | - |  |
 | `withCredentials` | `boolean` | No | - | Send cookies cross-origin — `fetch`'s `credentials: 'include'`. |
+| `responseType` | `'blob'` | No | - | A client must then resolve `data` as a `Blob`, such as `await res.blob()`. |
 
 ### `InstanceRequest`
 
@@ -79,7 +80,7 @@ The request an auth hook is being asked to authenticate.
 | `getAuthHeaders` | `(request: InstanceRequest) => Record<string, string> \| undefined \| Promise<Record<string, string> \| undefined>` | No | - | Auth headers for one request, e.g. an `Authorization` bearer token. Called and awaited once per request, so a refreshed token takes effect on the next call. Wins over `getUserToken` on a collision; a header set at the call site wins over both. |
 | `getUserToken` | `() => string \| undefined \| Promise<string \| undefined>` | No | - | The platform CSRF token, sent as `X-UserToken`. Set it where there's a session with the instance but no `window.g_ck` to read. Left unset, no `X-UserToken` header is added: the default transport reads `window.g_ck` and manages the token itself, including its refresh on a 401. |
 | `withCredentials` | `boolean` | No | - | Send cookies cross-origin (`credentials: 'include'`), for an instance that authenticates by session cookie. Left unset, the transport keeps `fetch`'s `same-origin` default — a cross-origin `baseUrl` does not imply this, and a credentialed request fails against `Access-Control-Allow-Origin: *`. |
-| `httpClient` | `SnHttpClient` | No | - | Transport for requests made with this configuration. Only needed when two instances can't share one client — separate cookie jars, say, or separate interceptor stacks. Its `request` resolves `{ data: <parsed body> }`, not the body itself — see `SnHttpResponse`. |
+| `httpClient` | `SnHttpClient` | No | - | Transport for requests made with this configuration. Only needed when two instances can't share one client — separate cookie jars, say, or separate interceptor stacks. Its `request` resolves `{ data: <body> }`, not the body itself — see `SnHttpResponse`. |
 
 ### `RequestOptions`
 

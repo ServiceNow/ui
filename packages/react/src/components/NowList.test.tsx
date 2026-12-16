@@ -839,7 +839,7 @@ describe("NowList — table mode", () => {
 				/>,
 			);
 			expect(
-				screen.getByRole("button", { name: /number/i }),
+				screen.getByRole("button", { name: /^number/i }),
 			).toBeInTheDocument();
 		});
 
@@ -863,7 +863,7 @@ describe("NowList — table mode", () => {
 					columns={[{ field: "number", label: "Number" }]}
 				/>,
 			);
-			fireEvent.click(screen.getByRole("button", { name: /number/i }));
+			fireEvent.click(screen.getByRole("button", { name: /^number/i }));
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
 				expect.objectContaining({ orderBy: "number", orderDir: "asc" }),
@@ -894,7 +894,7 @@ describe("NowList — table mode", () => {
 					columns={[{ field: "number", label: "Number" }]}
 				/>,
 			);
-			const btn = screen.getByRole("button", { name: /number/i });
+			const btn = screen.getByRole("button", { name: /^number/i });
 
 			fireEvent.click(btn); // → asc, regardless of the default's direction
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
@@ -947,9 +947,9 @@ describe("NowList — table mode", () => {
 					]}
 				/>,
 			);
-			fireEvent.click(screen.getByRole("button", { name: /number/i }));
-			fireEvent.click(screen.getByRole("button", { name: /number/i })); // → desc
-			fireEvent.click(screen.getByRole("button", { name: /opened/i }));
+			fireEvent.click(screen.getByRole("button", { name: /^number/i }));
+			fireEvent.click(screen.getByRole("button", { name: /^number/i })); // → desc
+			fireEvent.click(screen.getByRole("button", { name: /^opened/i }));
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
 				expect.objectContaining({ orderBy: "opened", orderDir: "asc" }),
@@ -1353,6 +1353,27 @@ describe("NowList — data mode grouping", () => {
 		);
 		await userEvent.click(screen.getByRole("menuitem", { name: /group by/i }));
 		expect(container.querySelectorAll(".ds-list__row")).toHaveLength(0);
+	});
+
+	it("names each column menu button after its column", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "state", label: "State" },
+					{ field: "number" },
+					{ field: "priority", label: <em>Priority</em> },
+				]}
+			/>,
+		);
+		const names = screen
+			.getAllByRole("button", { name: /^column options/i })
+			.map((button) => button.getAttribute("aria-label"));
+		expect(names).toEqual([
+			"Column options for State",
+			"Column options for number",
+			"Column options for priority",
+		]);
 	});
 
 	it("groups by a column from its header menu", async () => {
@@ -2230,6 +2251,29 @@ describe("NowList — cell actions", () => {
 			<NowList records={records} columns={[{ field: "number" }]} hideFilter />,
 		);
 		expect(container.querySelector(".ds-list__cell-menu")).toBeNull();
+	});
+
+	it("names each cell menu button after its column", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "short_description", label: "Short description" },
+					{ field: "number" },
+				]}
+			/>,
+		);
+		const names = new Set(
+			screen
+				.getAllByRole("button", { name: /^cell actions/i })
+				.map((button) => button.getAttribute("aria-label")),
+		);
+		expect(names).toEqual(
+			new Set([
+				"Cell actions for Short description",
+				"Cell actions for number",
+			]),
+		);
 	});
 
 	it("narrows to matching rows when Show matching is selected", async () => {

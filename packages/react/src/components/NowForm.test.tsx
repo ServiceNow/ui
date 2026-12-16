@@ -1528,9 +1528,12 @@ describe("NowForm — table mode", () => {
 			error: null,
 		});
 		const { container } = render(<NowForm table="incident" sysId="abc123" />);
-		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Alice" },
+		});
+		fireEvent.submit(required(container, "form") as HTMLFormElement);
 		await waitFor(() => {
-			expect(submit).toHaveBeenCalledWith({ name: "", email: "" });
+			expect(submit).toHaveBeenCalledWith({ name: "Alice" });
 			expect(reload).toHaveBeenCalled();
 		});
 	});
@@ -1558,12 +1561,7 @@ describe("NowForm — table mode", () => {
 						note: { type: "string", title: "Note" },
 					},
 				},
-				data: {
-					name: "",
-					opened_at: "2025-10-20T09:00",
-					start_time1: "01:30",
-					note: "2025-10-20T09:00",
-				},
+				data: { name: "", opened_at: "", start_time1: "", note: "" },
 			}),
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
@@ -1574,10 +1572,18 @@ describe("NowForm — table mode", () => {
 			error: null,
 		});
 		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		for (const [name, value] of [
+			["opened_at", "2025-10-20T09:00"],
+			["start_time1", "01:30"],
+			["note", "2025-10-20T09:00"],
+		]) {
+			fireEvent.change(screen.getByTestId(`field-${name}`), {
+				target: { value },
+			});
+		}
 		fireEvent.submit(required(container, "form") as HTMLFormElement);
 		await waitFor(() =>
 			expect(submit).toHaveBeenCalledWith({
-				name: "",
 				opened_at: "2025-10-20 09:00:00",
 				start_time1: "01:30:00",
 				// Not a date-time field: left as typed.
