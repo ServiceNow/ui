@@ -326,6 +326,24 @@ describe("NowForm — schema mode", () => {
 			);
 		});
 
+		it("doesn't render or validate a ui:hidden field, and still submits its value", async () => {
+			const onSubmit = vi.fn();
+			const { container } = render(
+				<NowForm
+					schema={{ ...simpleSchema, required: ["email"] }}
+					ui={{ fields: { email: { "ui:hidden": true } } }}
+					data={{ name: "Alice", email: "" }}
+					actions={{ submit: { onSubmit } }}
+				/>,
+			);
+			expect(screen.queryByRole("textbox", { name: /email/i })).toBeNull();
+			fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+			await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+			expect(onSubmit).toHaveBeenCalledWith(
+				expect.objectContaining({ data: { name: "Alice", email: "" } }),
+			);
+		});
+
 		it("shows Saving… while submitting", async () => {
 			let resolve!: () => void;
 			const onSubmit = vi.fn(
@@ -1264,6 +1282,34 @@ describe("NowForm — schema mode", () => {
 			render(<NowForm schema={simpleSchema} ui={ui} />);
 			expect(screen.getByRole("tablist")).toBeInTheDocument();
 			expect(screen.getByRole("tab", { name: "Details" })).toBeInTheDocument();
+		});
+
+		it("leaves out a tab whose fields are all ui:hidden", () => {
+			const ui = {
+				fields: { email: { "ui:hidden": true } },
+				layout: {
+					sections: [
+						{
+							sysId: "sec1",
+							caption: "Details",
+							captionDisplay: "Details",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "sec2",
+							caption: "Contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+					],
+				},
+			};
+			const { container } = render(
+				<NowForm schema={schemaWithLayout} ui={ui} />,
+			);
+			expect(screen.queryByRole("tablist")).toBeNull();
+			expect(container.querySelector("legend")).toHaveTextContent("Details");
+			expect(screen.queryByRole("textbox", { name: /email/i })).toBeNull();
 		});
 
 		it("renders a fieldset with legend for a single captioned section", () => {

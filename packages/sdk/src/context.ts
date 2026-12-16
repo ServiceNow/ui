@@ -29,6 +29,12 @@ export type UIOptions = {
 	 * edits. Defaults to `"edit"`.
 	 */
 	"ui:displaymode"?: "edit" | "display";
+	/**
+	 * Don't render the field or validate it. Its value stays in the form data,
+	 * so a save still sends it. The Glide loader sets this for a field a UI
+	 * policy hides on load.
+	 */
+	"ui:hidden"?: boolean;
 	"ui:help"?: string;
 	"ui:options"?: Record<string, unknown>;
 	[key: string]: unknown;

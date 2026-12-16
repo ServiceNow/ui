@@ -163,25 +163,13 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
 	return map;
 }
 
-/**
- * Names of the fields whose state is `hidden`, such as by a UI policy on load.
- *
- * @internal
- */
-export function hiddenFieldNames(layout: FormLayout): Set<string> {
+/** Names of the fields whose state is `hidden`, such as by a UI policy on load. */
+function hiddenFieldNames(layout: FormLayout): Set<string> {
 	const hidden = new Set<string>();
 	for (const s of layout.fieldStates ?? []) {
 		if (s?.name && s.hidden) hidden.add(s.name);
 	}
 	return hidden;
-}
-
-/** The layout's elements, without the ones whose state is `hidden`. */
-function visibleElements(
-	layout: FormLayout,
-	hidden: Set<string>,
-): ElementData[] {
-	return (layout.elementsData ?? []).filter((el) => !hidden.has(el.name));
 }
 
 /** Effective mandatory and read-only state of one element. */
@@ -231,19 +219,20 @@ function elementUiOptions(el: ElementData): UIOptions | undefined {
  * without this it would never enter `required` and the form would show no
  * required indicator. A field is also read-only when its dictionary
  * `canWrite` (the field's write ACL for this record) is false. A field whose
- * state is `hidden` is left out.
+ * state is `hidden` keeps its property but stays out of `required`, since
+ * the form doesn't show it (see {@link formLayoutToUiSchema}).
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 	const states = fieldStateMap(layout);
-	const elements = visibleElements(layout, hiddenFieldNames(layout)).map(
-		(el) => ({
-			el,
-			...elementState(el, states.get(el.name)),
-		}),
-	);
+	const hidden = hiddenFieldNames(layout);
+	const elements = (layout.elementsData ?? []).map((el) => ({
+		el,
+		hidden: hidden.has(el.name),
+		...elementState(el, states.get(el.name)),
+	}));
 	const properties = Object.fromEntries(
 		elements.map(({ el, readOnly }) => [
 			el.name,
@@ -251,7 +240,9 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 		]),
 	);
 	const required = elements
-		.filter(({ mandatory, readOnly }) => mandatory && !readOnly)
+		.filter(
+			({ mandatory, readOnly, hidden }) => mandatory && !readOnly && !hidden,
+		)
 		.map(({ el }) => el.name);
 
 	return {
@@ -264,7 +255,8 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 /**
  * Build a UI Schema from the GraphQL formLayout response. Sets per-field
  * widget hints (textarea/password) and populates `ui.layout.sections`
- * from `sectionLayout`, without the fields whose state is `hidden`.
+ * from `sectionLayout`. A field whose state is `hidden` gets `ui:hidden`, so
+ * the form doesn't render it but keeps its value.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -272,9 +264,12 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 	const hidden = hiddenFieldNames(layout);
 	const fields = Object.fromEntries(
-		visibleElements(layout, hidden).flatMap((el) => {
-			const ui = elementUiOptions(el);
-			return ui ? [[el.name, ui] as const] : [];
+		(layout.elementsData ?? []).flatMap((el) => {
+			const ui = {
+				...elementUiOptions(el),
+				...(hidden.has(el.name) ? { "ui:hidden": true } : {}),
+			};
+			return Object.keys(ui).length ? [[el.name, ui] as const] : [];
 		}),
 	);
 
@@ -285,12 +280,7 @@ export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 				sysId: s.sysId,
 				caption: s.caption,
 				captionDisplay: s.captionDisplay,
-				rows: (s.rows ?? []).map((row) =>
-					row.map((cell) => ({
-						...cell,
-						fields: cell.fields.filter((name) => !hidden.has(name)),
-					})),
-				),
+				rows: s.rows ?? [],
 			})),
 		},
 	};

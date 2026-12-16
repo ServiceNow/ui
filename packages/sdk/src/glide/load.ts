@@ -23,29 +23,18 @@ import {
 	type FormActionsResult,
 	fetchFormData,
 } from "./api";
-import {
-	dataToWriteValues,
-	recordValuesToData,
-	recordValuesToDisplayValues,
-} from "./coerce";
+import { recordValuesToData, recordValuesToDisplayValues } from "./coerce";
 import {
 	STRIP_MARKUP_DEFAULT,
 	stripMessageHtml,
 	toMessageLevel,
 } from "./messages";
-import { isNewRecord } from "./sys-id";
 import {
 	formLayoutToJsonSchema,
 	formLayoutToUiSchema,
-	hiddenFieldNames,
 	type UISchema,
 } from "./transform";
-import type {
-	DataLookupField,
-	FieldMessage,
-	FormLayout,
-	FormMessage,
-} from "./types";
+import type { DataLookupField, FieldMessage, FormMessage } from "./types";
 
 /** @category Form API */
 export type LoadGlideFormResult = {
@@ -102,26 +91,12 @@ export async function loadGlideForm(
 	options: LoadGlideFormOptions,
 ): Promise<LoadGlideFormResult> {
 	const { layout, dataLookupFields, actions } = await fetchFormData(options);
-	// A hidden field isn't in the schema, so leave its value out too: a save
-	// sends every field in `data`, and the user never saw this one.
-	const hidden = hiddenFieldNames(layout);
-	const recordValues = (layout.recordValues ?? []).filter(
-		(rv) => !hidden.has(rv.name),
-	);
-	// Except on a create form, where the insert is the only way a prefilled
-	// hidden value (a related list's parent, say) reaches the record.
-	const prefilled = isNewRecord(options.sysId)
-		? hiddenWriteValues(layout, hidden)
-		: {};
 
 	return {
 		schema: formLayoutToJsonSchema(layout),
 		ui: formLayoutToUiSchema(layout),
-		data: {
-			...recordValuesToData(recordValues, layout.elementsData),
-			...prefilled,
-		},
-		displayValues: recordValuesToDisplayValues(recordValues),
+		data: recordValuesToData(layout.recordValues, layout.elementsData),
+		displayValues: recordValuesToDisplayValues(layout.recordValues),
 		actions,
 		meta: {
 			sysId: layout.sysId,
@@ -136,26 +111,6 @@ export async function loadGlideForm(
 		fieldMessages: layout.fieldMessages ?? [],
 		dataLookupFields,
 	};
-}
-
-/**
- * The hidden fields' values, already in write form, because the schema a save
- * converts with has no entry for them.
- */
-function hiddenWriteValues(
-	layout: FormLayout,
-	hidden: Set<string>,
-): Record<string, unknown> {
-	const elementsData = (layout.elementsData ?? []).filter((el) =>
-		hidden.has(el.name),
-	);
-	const values = (layout.recordValues ?? []).filter((rv) =>
-		hidden.has(rv.name),
-	);
-	return dataToWriteValues(
-		recordValuesToData(values, elementsData),
-		formLayoutToJsonSchema({ ...layout, elementsData, fieldStates: [] }),
-	);
 }
 
 /* ─── server-pushed form messages ─── */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { UISchema } from "./walk";
-import { walkSchema } from "./walk";
+import type { UISchema, UISection } from "./walk";
+import { visibleSections, walkSchema } from "./walk";
 
 describe("walkSchema", () => {
 	it("returns [] for a non-object schema", () => {
@@ -64,5 +64,44 @@ describe("walkSchema", () => {
 		const nameProp = { type: "string" as const, title: "Name" };
 		const schema = { type: "object" as const, properties: { name: nameProp } };
 		expect(walkSchema(schema)[0].schema).toBe(nameProp);
+	});
+});
+
+describe("visibleSections", () => {
+	const section = (caption: string, rows: string[][][]): UISection => ({
+		sysId: caption,
+		caption,
+		captionDisplay: caption,
+		rows: rows.map((row) => row.map((fields) => ({ fields }))),
+	});
+	const hidden = { "ui:hidden": true };
+
+	it("takes hidden fields out of their cells and keeps the cells", () => {
+		const [main] = visibleSections([section("", [[["a", "b"], ["c"]]])], {
+			b: hidden,
+			c: hidden,
+		});
+		expect(main.rows).toEqual([[{ fields: ["a"] }, { fields: [] }]]);
+	});
+
+	it("drops a row whose fields are all hidden", () => {
+		const [main] = visibleSections([section("", [[["a"]], [["b"], ["c"]]])], {
+			b: hidden,
+			c: hidden,
+		});
+		expect(main.rows).toEqual([[{ fields: ["a"] }]]);
+	});
+
+	it("drops a section whose fields are all hidden", () => {
+		const out = visibleSections(
+			[section("", [[["a"]]]), section("Resolution", [[["close_code"]]])],
+			{ close_code: hidden },
+		);
+		expect(out.map((s) => s.caption)).toEqual([""]);
+	});
+
+	it("returns every field when nothing is hidden", () => {
+		const sections = [section("", [[["a"], ["b"]]])];
+		expect(visibleSections(sections)).toEqual(sections);
 	});
 });

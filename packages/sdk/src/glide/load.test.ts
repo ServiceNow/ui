@@ -129,7 +129,7 @@ describe("loadGlideForm — orchestration", () => {
 		expect(result.data.active).toBe(true);
 	});
 
-	it("leaves a hidden field out of the schema, data and display values", async () => {
+	it("keeps a hidden field in the schema, data and display values, marked ui:hidden", async () => {
 		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
 		const client = makeClient({
 			...FORM_GQL,
@@ -155,13 +155,12 @@ describe("loadGlideForm — orchestration", () => {
 			sysId: "abc123",
 			instance: { httpClient: client },
 		});
-		expect(result.schema.properties).not.toHaveProperty("active");
-		expect(result.data).not.toHaveProperty("active");
-		expect(result.displayValues).not.toHaveProperty("active");
-		expect(result.data.short_description).toBe("Something broke");
+		expect(result.schema.properties).toHaveProperty("active");
+		expect(result.data.active).toBe(true);
+		expect(result.ui.fields?.active?.["ui:hidden"]).toBe(true);
 	});
 
-	it("leaves a hidden field out of what a save sends, while converting a visible date-time", async () => {
+	it("converts a hidden date-time for a save, like a visible one", async () => {
 		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
 		const dateTime = (name: string, label: string) => ({
 			name,
@@ -215,9 +214,8 @@ describe("loadGlideForm — orchestration", () => {
 		});
 		// What NowForm sends on save.
 		const payload = dataToWriteValues(result.data, result.schema);
-		expect(payload).not.toHaveProperty("follow_up");
+		expect(payload.follow_up).toBe("2026-12-25 09:00:00");
 		expect(payload.due_date).toBe("2026-12-25 09:00:00");
-		expect(payload.short_description).toBe("Something broke");
 	});
 
 	it("keeps a hidden prefilled value on a create form, in write form", async () => {
@@ -285,8 +283,7 @@ describe("loadGlideForm — orchestration", () => {
 			query: "parent=p1",
 			instance: { httpClient: client },
 		});
-		expect(result.schema.properties).not.toHaveProperty("parent");
-		expect(result.displayValues).not.toHaveProperty("parent");
+		expect(result.ui.fields?.parent?.["ui:hidden"]).toBe(true);
 		const payload = dataToWriteValues(result.data, result.schema);
 		expect(payload.parent).toBe("p1");
 		expect(payload.follow_up).toBe("2026-12-25 09:00:00");

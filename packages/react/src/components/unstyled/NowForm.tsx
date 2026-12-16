@@ -47,6 +47,7 @@ import {
 	type UISchema,
 	type ValidationFormMessage,
 	type ValidationResult,
+	visibleSections,
 	walkSchema,
 	withOptions,
 } from "@servicenow/ui-sdk";
@@ -1163,9 +1164,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 						ui: uiFields[name],
 					};
 				})
-				.filter((f): f is FieldSpec => f !== null);
+				.filter((f): f is FieldSpec => f !== null)
+				.filter(isShown);
 		}
-		return walkSchema(schema, ui);
+		return walkSchema(schema, ui).filter(isShown);
 	}, [schema, ui, selective, overrides]);
 
 	// Live option lists reported by dependent-choice widgets (see
@@ -1758,8 +1760,13 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
 	//   - ui.layout.sections is populated (Glide loader does this; BYO can too)
-	const sections =
-		!selective && ui.layout?.sections?.length ? ui.layout.sections : null;
+	const sections = useMemo(
+		() =>
+			!selective && ui.layout?.sections?.length
+				? visibleSections(ui.layout.sections, ui.fields)
+				: null,
+		[selective, ui],
+	);
 
 	// ServiceNow form sections split two ways: the primary section has an
 	// empty internal `caption` and renders inline at the top; sections with
@@ -2097,6 +2104,11 @@ function FieldRenderer({
  * Same precedence the validation engine's summaries use: `ui:title`, then the
  * schema title, then the raw field name as a last resort.
  */
+/** A field without `ui:hidden`; a hidden one isn't rendered or validated. */
+function isShown(field: FieldSpec): boolean {
+	return field.ui?.["ui:hidden"] !== true;
+}
+
 function labelForField(fields: FieldSpec[], name: string): string {
 	const field = fields.find((f) => f.name === name);
 	if (!field) return name;

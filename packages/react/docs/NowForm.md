@@ -300,7 +300,7 @@ In schema mode, controlled `data` without `onChange` makes the form ignore every
 
 On submit, `NowForm` runs these steps in order and stops at the first one that fails:
 
-1. Built-in validation runs on every editable field. It skips read-only, disabled and display-mode fields. Per field, the rules run in this order: mandatory, JSON Schema constraints, data type, then any [`<NowField validate>`](./NowField.md#validation). The data type comes from the field's dictionary type, which is its column type in the platform's data dictionary (for example `ph_number`). If any field fails, the form shows inline errors and a summary and stops.
+1. Built-in validation runs on every editable field. It skips read-only, disabled, display-mode and hidden fields. Per field, the rules run in this order: mandatory, JSON Schema constraints, data type, then any [`<NowField validate>`](./NowField.md#validation). The data type comes from the field's dictionary type, which is its column type in the platform's data dictionary (for example `ph_number`). If any field fails, the form shows inline errors and a summary and stops.
 2. The form awaits `actions.submit.onSubmit`.
 3. If `onSubmit` called `event.preventDefault()`, the form stops here. Dirty state stays as it was, and neither `onSuccess` nor `onError` fires.
 4. In table mode, the default save runs.
@@ -493,6 +493,8 @@ The form uses `ui.layout.sections` when it's present and `selective` is off. Tab
 
 Each row is a CSS grid with one equal column per cell. The form skips a layout field that's missing from the schema and logs a warning. Without a layout, fields render one per row in schema property order.
 
+A field with `ui:hidden` isn't rendered or validated, but its value stays in the form data and a save sends it. Table mode sets `ui:hidden` on each field a UI policy hides when the form loads. The form leaves out a row whose fields are all hidden, and a section with no rows left. An empty cell stays, so the other fields in its row keep their columns.
+
 ## Loading and errors (table mode)
 
 Until the schema and record arrive, a table-mode form renders a skeleton of form fields and no `<form>`. The skeleton root has `aria-busy="true"`. A `role="status"` next to it reads "Loading…". The styled CSS hides the status visually, and keeps the skeleton hidden for its first 200 ms so a fast load doesn't flash it. With the unstyled entry, hide `.ds-form__sr-status` yourself. If the load fails, it renders a `negative` notification reading "Error loading {table}: {error}" instead. With no form mounted, `useFormActions()` and `useFormDirty()` return `null`.
@@ -586,3 +588,4 @@ In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `s
 - **A failed post-save reload hides the form.** The write succeeded and `onSuccess` fires, but the "Error loading …" notification replaces the form. Remount the form (for example with a new `key`) to recover.
 - **The schema-mode baseline stays at its mount value.** If `data` arrives asynchronously after mount, edits compare against the empty initial data. Mount `NowForm` once the data is ready, or give it a `key` that changes when the data loads.
 - **Changing `sysId` drops edits.** The form reloads without a dirty prompt. Check `useFormDirty()` before changing it.
+- **UI policies apply only on load.** Table mode reads which fields are hidden, mandatory and read-only when the form loads. Changing a value doesn't run UI policies again. For example, setting an incident's State to On Hold doesn't show On hold reason, so the save sends no reason. The field appears after the save reloads the record.
