@@ -688,7 +688,7 @@ Per-field metadata. The `dictionary` block is always present; the type-specific 
 | --- | --- | --- | --- | --- |
 | `name` | `string` | Yes | - |  |
 | `dictionary` | `ElementDictionary` | Yes | - |  |
-| `choices` | `{ value: string; displayValue: string }[]` | No | - | Choice fields (and sometimes reference fields). |
+| `choices` | `{ value: string; displayValue: string }[]` | No | - | Choice and radio fields (and sometimes reference fields). |
 | `reference` | `string` | No | - | Reference target table — populated for ChoiceElementType + ReferenceElementType. |
 | `referenceKey` | `string` | No | - | Reference display field key. |
 | `dependent` | `boolean` | No | - | Reference fields: whether this field's reference qualifier depends on another field's value (e.g. a CI filtered by the chosen company). |

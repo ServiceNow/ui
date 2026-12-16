@@ -240,6 +240,9 @@ export function formLayoutToUiSchema(layout: FormLayout): UISchema {
 		) {
 			ui["ui:widget"] = "password";
 		}
+		if (t === InternalColumnTypes.Radio && hasChoices(el)) {
+			ui["ui:widget"] = "radio";
+		}
 
 		if (Object.keys(ui).length > 0) fields[el.name] = ui;
 	}
