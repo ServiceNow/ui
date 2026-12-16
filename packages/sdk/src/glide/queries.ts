@@ -219,6 +219,12 @@ __OPTIONAL_DICTIONARY_FIELDS__
                         reference
                         referenceKey
                     }
+                    ... on GlideLayout_RadioElementType {
+                        choices: radioChoices {
+                            displayValue
+                            value
+                        }
+                    }
                     ... on GlideLayout_ReferenceElementType {
                         reference
                         referenceKey
