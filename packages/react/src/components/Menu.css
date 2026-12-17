@@ -5,7 +5,7 @@
 
 .ds-menu-content {
 	box-sizing: border-box;
-	min-width: calc(200px + 2 * var(--ds-space-2) + 2px);
+	min-width: calc(200px + 2 * var(--ds-space-2) + 2 * var(--ds-border-width));
 	max-width: var(
 		--radix-dropdown-menu-content-available-width,
 		var(--radix-context-menu-content-available-width)

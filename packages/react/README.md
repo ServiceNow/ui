@@ -9,7 +9,7 @@ base components they're built from.
 npm install @servicenow/ui-react
 ```
 
-Requires React 19.
+Requires React 19.2 or later.
 
 ## Use
 

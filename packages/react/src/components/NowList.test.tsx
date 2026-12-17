@@ -1,4 +1,4 @@
-import type { ListGroup, ListRecord } from "@servicenow/ui-sdk";
+import type { ListColumn, ListGroup, ListRecord } from "@servicenow/ui-sdk";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -916,7 +916,7 @@ describe("NowList — table mode", () => {
 				/>,
 			);
 			expect(
-				screen.getByRole("button", { name: /number/i }),
+				screen.getByRole("button", { name: /^number/i }),
 			).toBeInTheDocument();
 		});
 
@@ -940,7 +940,7 @@ describe("NowList — table mode", () => {
 					columns={[{ field: "number", label: "Number" }]}
 				/>,
 			);
-			fireEvent.click(screen.getByRole("button", { name: /number/i }));
+			fireEvent.click(screen.getByRole("button", { name: /^number/i }));
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
 				expect.objectContaining({ orderBy: "number", orderDir: "asc" }),
@@ -971,7 +971,7 @@ describe("NowList — table mode", () => {
 					columns={[{ field: "number", label: "Number" }]}
 				/>,
 			);
-			const btn = screen.getByRole("button", { name: /number/i });
+			const btn = screen.getByRole("button", { name: /^number/i });
 
 			fireEvent.click(btn); // → asc, regardless of the default's direction
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
@@ -1024,9 +1024,9 @@ describe("NowList — table mode", () => {
 					]}
 				/>,
 			);
-			fireEvent.click(screen.getByRole("button", { name: /number/i }));
-			fireEvent.click(screen.getByRole("button", { name: /number/i })); // → desc
-			fireEvent.click(screen.getByRole("button", { name: /opened/i }));
+			fireEvent.click(screen.getByRole("button", { name: /^number/i }));
+			fireEvent.click(screen.getByRole("button", { name: /^number/i })); // → desc
+			fireEvent.click(screen.getByRole("button", { name: /^opened/i }));
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
 				expect.objectContaining({ orderBy: "opened", orderDir: "asc" }),
@@ -1430,6 +1430,27 @@ describe("NowList — data mode grouping", () => {
 		);
 		await userEvent.click(screen.getByRole("menuitem", { name: /group by/i }));
 		expect(container.querySelectorAll(".ds-list__row")).toHaveLength(0);
+	});
+
+	it("names each column menu button after its column", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "state", label: "State" },
+					{ field: "number" },
+					{ field: "priority", label: <em>Priority</em> },
+				]}
+			/>,
+		);
+		const names = screen
+			.getAllByRole("button", { name: /^column options/i })
+			.map((button) => button.getAttribute("aria-label"));
+		expect(names).toEqual([
+			"Column options for State",
+			"Column options for number",
+			"Column options for priority",
+		]);
 	});
 
 	it("groups by a column from its header menu", async () => {
@@ -1987,7 +2008,7 @@ describe("NowList — data mode filtering", () => {
 		expect(screen.queryByText("INC002")).toBeNull();
 		fireEvent.click(
 			screen.getByRole("button", {
-				name: /remove filter on short description/i,
+				name: /clear short description filter/i,
 			}),
 		);
 		expect(screen.getByText("INC002")).toBeInTheDocument();
@@ -2121,8 +2142,7 @@ describe("NowList — table mode filtering", () => {
 		renderList();
 		const input = openFilterInput();
 		fireEvent.change(input, { target: { value: "email" } });
-		// Blur flushes the pending (debounced) value immediately.
-		fireEvent.blur(input);
+		fireEvent.keyDown(input, { key: "Enter" });
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
@@ -2149,20 +2169,24 @@ describe("NowList — table mode filtering", () => {
 		);
 	});
 
-	it("debounces typing — no per-keystroke refetch, commits after the delay", async () => {
-		const { waitFor } = await import("@testing-library/react");
-		renderList();
-		const input = openFilterInput();
-		fireEvent.change(input, { target: { value: "e" } });
-		fireEvent.change(input, { target: { value: "em" } });
-		fireEvent.change(input, { target: { value: "ema" } });
-		// Nothing committed yet: no filters handed to the loader.
-		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
-			"incident",
-			expect.objectContaining({ filters: {} }),
-		);
-		// The debounce eventually fires on its own (once), with the final value.
-		await waitFor(() =>
+	it("does not query while typing or on blur, only on Enter", async () => {
+		const { act } = await import("@testing-library/react");
+		vi.useFakeTimers();
+		try {
+			renderList();
+			const input = openFilterInput();
+			fireEvent.change(input, { target: { value: "e" } });
+			fireEvent.change(input, { target: { value: "em" } });
+			fireEvent.change(input, { target: { value: "ema" } });
+			fireEvent.blur(input);
+			act(() => {
+				vi.advanceTimersByTime(1000);
+			});
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ filters: {} }),
+			);
+			fireEvent.keyDown(input, { key: "Enter" });
 			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 				"incident",
 				expect.objectContaining({
@@ -2170,8 +2194,130 @@ describe("NowList — table mode filtering", () => {
 						short_description: { operator: "contains", value: "ema" },
 					},
 				}),
-			),
+			);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("holds the remove button's place while there is nothing to remove", () => {
+		renderList();
+		const input = openFilterInput();
+		const control = assertElement(input.parentElement);
+		expect(
+			control.querySelector(".ds-list__filter-remove-slot"),
+		).not.toBeNull();
+		expect(
+			screen.queryByRole("button", { name: /^clear .* filter$/i }),
+		).toBeNull();
+		fireEvent.change(input, { target: { value: "email" } });
+		expect(control.querySelector(".ds-list__filter-remove-slot")).toBeNull();
+		expect(
+			screen.getByRole("button", {
+				name: /clear short description filter/i,
+			}),
+		).toBeTruthy();
+	});
+
+	it("keeps the remove button while an applied value's text is cleared", () => {
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "email" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		fireEvent.change(input, { target: { value: "" } });
+		fireEvent.click(
+			screen.getByRole("button", {
+				name: /clear short description filter/i,
+			}),
 		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ filters: {} }),
+		);
+	});
+
+	it("doesn't apply the Enter that confirms an input method's text", () => {
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "メール" } });
+		fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({ filters: {} }),
+		);
+	});
+
+	it("shows a cell action's value in place of text that was not applied", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "Email server down" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		fireEvent.change(input, { target: { value: "printer" } });
+		const cell = assertElement(document.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect((openFilterInput() as HTMLInputElement).value).toBe(
+			"Email server down",
+		);
+	});
+
+	it("keeps the remove button for an applied value of only commas", () => {
+		renderList();
+		const input = openFilterInput();
+		fireEvent.change(input, { target: { value: "," } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(
+			screen.getByRole("button", {
+				name: /clear short description filter/i,
+			}),
+		).toBeTruthy();
+	});
+
+	it("clears text that was not applied when Clear all filters runs", () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 100,
+				columns: [
+					...columns,
+					{
+						name: "number",
+						label: "Number",
+						internalType: "string",
+						sortable: true,
+					},
+				],
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[
+					{ field: "short_description", label: "Short description" },
+					{ field: "number", label: "Number" },
+				]}
+			/>,
+		);
+		const applied = openFilterInput();
+		fireEvent.change(applied, { target: { value: "email" } });
+		fireEvent.keyDown(applied, { key: "Enter" });
+		fireEvent.change(
+			screen.getByRole("textbox", { name: /filter value for number/i }),
+			{ target: { value: "INC00" } },
+		);
+		fireEvent.click(screen.getByRole("button", { name: /clear all filters/i }));
+		expect(
+			(
+				screen.getByRole("textbox", {
+					name: /filter value for number/i,
+				}) as HTMLInputElement
+			).value,
+		).toBe("");
 	});
 
 	it("resets to the first page (offset 0) when a filter changes", () => {
@@ -2184,7 +2330,7 @@ describe("NowList — table mode filtering", () => {
 		);
 		const input = openFilterInput();
 		fireEvent.change(input, { target: { value: "email" } });
-		fireEvent.blur(input);
+		fireEvent.keyDown(input, { key: "Enter" });
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({ offset: 0 }),
@@ -2195,7 +2341,7 @@ describe("NowList — table mode filtering", () => {
 		renderList();
 		const input = openFilterInput();
 		fireEvent.change(input, { target: { value: "email" } });
-		fireEvent.blur(input); // commit the filter first
+		fireEvent.keyDown(input, { key: "Enter" });
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
@@ -2206,7 +2352,7 @@ describe("NowList — table mode filtering", () => {
 		);
 		fireEvent.click(
 			screen.getByRole("button", {
-				name: /remove filter on short description/i,
+				name: /clear short description filter/i,
 			}),
 		);
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
@@ -2219,7 +2365,7 @@ describe("NowList — table mode filtering", () => {
 		renderList();
 		const input = openFilterInput();
 		fireEvent.change(input, { target: { value: "email" } });
-		fireEvent.blur(input); // commit the filter first
+		fireEvent.keyDown(input, { key: "Enter" });
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
@@ -2237,6 +2383,426 @@ describe("NowList — table mode filtering", () => {
 });
 
 /* ─── cell quick-filter actions ─── */
+
+describe("NowList — table mode filtering (reference columns)", () => {
+	const records = [
+		makeRecord("1", {
+			assignment_group: { value: "36c741fa", displayValue: "Openspace" },
+		}),
+	];
+	const referenceColumn: ListColumn = {
+		name: "assignment_group",
+		label: "Assignment group",
+		internalType: "reference",
+		referenceTable: "sys_user_group",
+		referenceDisplayField: "name",
+		sortable: true,
+	};
+
+	function renderList(column: ListColumn = referenceColumn) {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: [column] }),
+		);
+		return render(
+			<NowList
+				table="incident"
+				columns={[{ field: "assignment_group", label: "Assignment group" }]}
+			/>,
+		);
+	}
+
+	function typeFilter(text: string) {
+		const input = screen.getByRole("textbox", {
+			name: /filter value for assignment group/i,
+		});
+		fireEvent.change(input, { target: { value: text } });
+		fireEvent.keyDown(input, { key: "Enter" });
+	}
+
+	it("matches typed text against the display field, not the stored sys_id", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		await userEvent.click(
+			screen.getByRole("combobox", {
+				name: /filter operator for assignment group/i,
+			}),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "is" }));
+		typeFilter("Openspace");
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "is",
+						value: "Openspace",
+						queryField: "assignment_group.name",
+					},
+				},
+			}),
+		);
+	});
+
+	it("tests the reference itself for is empty", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		await userEvent.click(
+			screen.getByRole("combobox", {
+				name: /filter operator for assignment group/i,
+			}),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "is empty" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { assignment_group: { operator: "isempty", value: "" } },
+			}),
+		);
+	});
+
+	it("keeps the sys_id for Show matching", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = renderList();
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { assignment_group: { operator: "is", value: "36c741fa" } },
+			}),
+		);
+	});
+
+	it("drops the Show matching sys_id when a text operator replaces is", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = renderList();
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("combobox", {
+				name: /filter operator for assignment group/i,
+			}),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "contains" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "contains",
+						value: "",
+						queryField: "assignment_group.name",
+					},
+				},
+			}),
+		);
+	});
+
+	it("tests the reference itself when the layout reports no display field", () => {
+		renderList({ ...referenceColumn, referenceDisplayField: undefined });
+		typeFilter("Openspace");
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: { operator: "contains", value: "Openspace" },
+				},
+			}),
+		);
+	});
+});
+
+describe("NowList — table mode filtering (boolean columns)", () => {
+	const records = [
+		makeRecord("1", { active: { value: "true", displayValue: "true" } }),
+	];
+	const columns = [
+		{
+			name: "active",
+			label: "Active",
+			internalType: "boolean",
+			sortable: true,
+		},
+	];
+
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns }),
+		);
+		render(
+			<NowList
+				table="sys_user"
+				columns={[{ field: "active", label: "Active" }]}
+			/>,
+		);
+	}
+
+	it("offers only the equality operators", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		await userEvent.click(
+			screen.getByRole("combobox", { name: /filter operator for active/i }),
+		);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"is",
+			"is not",
+			"is empty",
+			"is not empty",
+		]);
+	});
+
+	it("sends active=true when true is picked", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		expect(
+			screen.queryByRole("textbox", { name: /filter value for active/i }),
+		).toBeNull();
+		await userEvent.click(
+			screen.getByRole("combobox", { name: /filter value for active/i }),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "true" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"sys_user",
+			expect.objectContaining({
+				filters: { active: { operator: "is", value: "true" } },
+			}),
+		);
+	});
+});
+
+describe("NowList — table mode filtering (date columns)", () => {
+	const records = [
+		makeRecord("1", {
+			opened_at: {
+				value: "2026-12-16 10:30:00",
+				displayValue: "2026-12-16 02:30:00",
+			},
+		}),
+	];
+	const columns = [
+		{
+			name: "opened_at",
+			label: "Opened",
+			internalType: "glide_date_time",
+			sortable: true,
+		},
+	];
+	const lastFilters = () => vi.mocked(useGlideList).mock.lastCall?.[1]?.filters;
+
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns }),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "opened_at", label: "Opened" }]}
+			/>,
+		);
+	}
+
+	it("offers the date operators, starting on on", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const operator = screen.getByRole("combobox", {
+			name: /filter operator for opened/i,
+		});
+		expect(operator.textContent).toBe("on");
+		await userEvent.click(operator);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"on",
+			"not on",
+			"before",
+			"after",
+			"between",
+			"is empty",
+			"is not empty",
+		]);
+	});
+
+	function typeDate(input: HTMLElement, value: string) {
+		fireEvent.keyDown(input, { key: value.slice(-1) });
+		fireEvent.change(input, { target: { value } });
+	}
+
+	it("filters at once on a date picked from the date picker", () => {
+		renderList();
+		const input = screen.getByLabelText(/filter date for opened/i);
+		expect(input.getAttribute("type")).toBe("date");
+		fireEvent.change(input, { target: { value: "2026-12-16" } });
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-16" },
+		});
+	});
+
+	it("filters on a typed date on Enter, not while it is typed", () => {
+		renderList();
+		const input = screen.getByLabelText(/filter date for opened/i);
+		typeDate(input, "0002-12-16");
+		typeDate(input, "2026-12-16");
+		expect(lastFilters()).toEqual({});
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-16" },
+		});
+	});
+
+	it("filters on a typed date when focus leaves the date input", () => {
+		renderList();
+		const input = screen.getByLabelText(/filter date for opened/i);
+		typeDate(input, "2026-12-16");
+		fireEvent.blur(input);
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-16" },
+		});
+	});
+
+	it("keeps the date as the start of a between range", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		fireEvent.change(screen.getByLabelText(/filter date for opened/i), {
+			target: { value: "2026-12-01" },
+		});
+		await userEvent.click(
+			screen.getByRole("combobox", { name: /filter operator for opened/i }),
+		);
+		await userEvent.click(screen.getByRole("option", { name: "between" }));
+		expect(
+			(
+				screen.getByLabelText(
+					/filter from date for opened/i,
+				) as HTMLInputElement
+			).value,
+		).toBe("2026-12-01");
+		const from = screen.getByLabelText(/filter from date for opened/i);
+		const to = screen.getByLabelText(/filter to date for opened/i);
+		typeDate(to, "2026-12-16");
+		fireEvent.blur(from, { relatedTarget: to });
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "between", value: "2026-12-01," },
+		});
+		fireEvent.keyDown(to, { key: "Enter" });
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "between", value: "2026-12-01,2026-12-16" },
+		});
+	});
+
+	it("adds Show matching's is to a date column's menu", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const cell = assertElement(document.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		const operator = screen.getByRole("combobox", {
+			name: /filter operator for opened/i,
+		});
+		expect(operator.textContent).toBe("is");
+		await userEvent.click(operator);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"on",
+			"not on",
+			"before",
+			"after",
+			"between",
+			"is empty",
+			"is not empty",
+			"is",
+		]);
+	});
+
+	it("keeps the start date going back to on, and drops it through is empty", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const pick = async (name: string) => {
+			await userEvent.click(
+				screen.getByRole("combobox", { name: /filter operator for opened/i }),
+			);
+			await userEvent.click(screen.getByRole("option", { name }));
+		};
+		await pick("between");
+		fireEvent.change(screen.getByLabelText(/filter from date for opened/i), {
+			target: { value: "2026-12-01" },
+		});
+		fireEvent.change(screen.getByLabelText(/filter to date for opened/i), {
+			target: { value: "2026-12-16" },
+		});
+		await pick("on");
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "2026-12-01" },
+		});
+		await pick("is empty");
+		await pick("on");
+		expect(lastFilters()).toEqual({
+			opened_at: { operator: "on", value: "" },
+		});
+	});
+});
+
+describe("NowList — table mode filtering (attachment columns)", () => {
+	function renderList() {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: [makeRecord("1", {})],
+				total: 1,
+				columns: [
+					{
+						name: "u_file",
+						label: "File",
+						internalType: "sc_attachment",
+						sortable: true,
+					},
+				],
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "u_file", label: "File" }]}
+			/>,
+		);
+	}
+
+	it("waits for an operator and applies the one picked", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		renderList();
+		const operator = screen.getByRole("combobox", {
+			name: /filter operator for file/i,
+		});
+		expect(operator.textContent).toBe("Choose operator");
+		expect(
+			screen.queryByRole("button", { name: /clear file filter/i }),
+		).toBeNull();
+		await userEvent.click(operator);
+		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"is empty",
+			"is not empty",
+		]);
+		await userEvent.click(screen.getByRole("option", { name: "is empty" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { u_file: { operator: "isempty", value: "" } },
+			}),
+		);
+		expect(
+			screen.getByRole("button", { name: /clear file filter/i }),
+		).toBeTruthy();
+	});
+});
 
 describe("NowList — cell actions", () => {
 	const records: ListRecord[] = [
@@ -2307,6 +2873,29 @@ describe("NowList — cell actions", () => {
 			<NowList records={records} columns={[{ field: "number" }]} hideFilter />,
 		);
 		expect(container.querySelector(".ds-list__cell-menu")).toBeNull();
+	});
+
+	it("names each cell menu button after its column", () => {
+		render(
+			<NowList
+				records={records}
+				columns={[
+					{ field: "short_description", label: "Short description" },
+					{ field: "number" },
+				]}
+			/>,
+		);
+		const names = new Set(
+			screen
+				.getAllByRole("button", { name: /^cell actions/i })
+				.map((button) => button.getAttribute("aria-label")),
+		);
+		expect(names).toEqual(
+			new Set([
+				"Cell actions for Short description",
+				"Cell actions for number",
+			]),
+		);
 	});
 
 	it("narrows to matching rows when Show matching is selected", async () => {
@@ -2481,7 +3070,7 @@ describe("NowList — table mode cell actions", () => {
 			name: /filter value for short description/i,
 		});
 		fireEvent.change(input, { target: { value: "printer" } });
-		fireEvent.blur(input);
+		fireEvent.keyDown(input, { key: "Enter" });
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
@@ -4060,6 +4649,45 @@ describe("NowList — table mode filtering (choice columns)", () => {
 		expect(
 			screen.getByRole("combobox", { name: /filter operator for priority/i }),
 		).toBeInTheDocument();
+	});
+
+	it("filters a choice-backed reference column on its sys_ids, not its display field", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({
+			priority: [{ value: "36c741fa", label: "Openspace" }],
+		});
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: [
+					{
+						name: "priority",
+						label: "Priority",
+						internalType: "reference",
+						referenceDisplayField: "name",
+						sortable: true,
+						isChoice: true,
+					},
+				],
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "priority", label: "Priority" }]}
+			/>,
+		);
+		await userEvent.click(
+			await screen.findByRole("button", { name: /filter value for priority/i }),
+		);
+		await userEvent.click(screen.getByRole("checkbox", { name: "Openspace" }));
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { priority: { operator: "in", value: "36c741fa" } },
+			}),
+		);
 	});
 
 	it("skips the choice lookup and keeps a text input for reference columns", async () => {

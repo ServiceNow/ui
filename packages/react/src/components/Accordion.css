@@ -33,7 +33,7 @@
 }
 
 .ds-accordion-item {
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
 	background: var(--ds-bg-surface);
 	overflow: hidden;

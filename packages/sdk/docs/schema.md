@@ -191,6 +191,19 @@ function displayStringOf(ctx: WidgetContext): string;
 | `ctx` | `WidgetContext` | Yes | - |  |
 
 
+### `inputTextOf`
+
+The text a text input shows: the server's `displayValue` when the schema marks the field read-only, such as a `glide_list` showing names instead of sys_ids, otherwise the value. A `ui:readonly` field, such as every field while a save runs, keeps showing its value.
+
+```ts
+function inputTextOf(ctx: WidgetContext): string;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ctx` | `WidgetContext` | Yes | - |  |
+
+
 ### `optionsOf`
 
 Resolve a select/radio option list from either `oneOf: [{const, title}]` or `enum + enumNames`. Returns [] for non-enum schemas.
@@ -206,7 +219,7 @@ function optionsOf(schema: JSONSchema7): Option[];
 
 ### `withOptions`
 
-Copy of `schema` with its option list replaced by `options` (as `oneOf`). Used to validate a dependent-choice field against its current, live-fetched options instead of the load-time static list `optionsOf` would otherwise read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+Copy of `schema` with its option list replaced by `options` (as `oneOf`). Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
 
 ```ts
 function withOptions(schema: JSONSchema7, options: Option[]): JSONSchema7;
@@ -220,7 +233,7 @@ function withOptions(schema: JSONSchema7, options: Option[]): JSONSchema7;
 
 ### `hasOptions`
 
-True when the schema has an option list to render (`oneOf` or `enum`) — see `optionsOf`.
+True when the schema is a choice field (`oneOf` or `enum`), also when its list is empty — see `optionsOf`.
 
 ```ts
 function hasOptions(schema: JSONSchema7): boolean;
@@ -233,7 +246,7 @@ function hasOptions(schema: JSONSchema7): boolean;
 
 ### `widgetKindOf`
 
-Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-reference` keyword → `reference` 2. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 3. a string longer than 255 characters with no `ui:widget` → `textarea` 4. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url` 5. `type: "boolean"` → `boolean` (even with an `enum`) 6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 7. otherwise `fallback`
+Pick the built-in widget kind for a field, checked in this order: 1. `x-snc-internal-type` of `user_image` → `image` 2. `x-snc-reference` keyword → `reference` 3. explicit `ui:widget` — `password` / `textarea` (string fields), `radio` (fields with options) 4. a string longer than 255 characters with no `ui:widget` → `textarea` 5. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url` 6. `type: "boolean"` → `boolean` (even with an `enum`) 7. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`, `string` 8. otherwise `fallback`
 
 ```ts
 function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind;
@@ -252,7 +265,7 @@ function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind;
 <!-- The below content is automatically added from ./generated/schema.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `WidgetKind` | `'reference' \| 'password' \| 'textarea' \| 'radio' \| 'date' \| 'datetime' \| 'time' \| 'email' \| 'url' \| 'boolean' \| 'number' \| 'select' \| 'string' \| 'fallback'` | A built-in widget kind, as returned by `widgetKindOf`. |
+| `WidgetKind` | `'image' \| 'reference' \| 'password' \| 'textarea' \| 'radio' \| 'date' \| 'datetime' \| 'time' \| 'email' \| 'url' \| 'boolean' \| 'number' \| 'select' \| 'string' \| 'fallback'` | A built-in widget kind, as returned by `widgetKindOf`. |
 
 ### `UIOptions`
 
@@ -282,7 +295,6 @@ Subset of a UI Schema element that applies to a single Control.
 | `displayValue` | `string` | No | - | For reference fields and other cases where the server returned a separate "display" string distinct from the raw value. |
 | `required` | `boolean` | No | - | True if this field is required at the schema level. |
 | `errors` | `string[]` | No | - | Validation errors for this field (from the last submit attempt). Widgets pass `!!errors?.length` as `invalid` to their control so it reflects the error state; the form renders the messages beneath. |
-| `setOptions` | `(options: Option[]) => void` | No | - | Report this field's current live option list (e.g. after a dependent choice field re-fetches on its controlling field changing), so validation checks the live list instead of the schema's load-time one. Only meaningful for choice-type widgets; omitted elsewhere. |
 
 ### `DependentExtension`
 

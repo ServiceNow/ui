@@ -36,7 +36,7 @@
 	width: 100%;
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
-	border: 1px solid var(--ds-border-default);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
 	font-family: inherit;
 	font-size: var(--ds-font-size-md);
@@ -99,6 +99,7 @@
 	background: var(--ds-bg-disabled);
 	border-color: var(--ds-border-subtle);
 	cursor: default;
+	caret-color: transparent;
 	user-select: text;
 }
 

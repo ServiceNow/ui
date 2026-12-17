@@ -7,7 +7,7 @@
 .ds-list__toolbar-btn {
 	appearance: none;
 	background: none;
-	border: 1px solid transparent;
+	border: var(--ds-border-width) solid transparent;
 	border-radius: var(--ds-radius-sm);
 	box-sizing: border-box;
 	min-width: 32px;
@@ -67,12 +67,12 @@
 	padding: var(--ds-space-2) var(--ds-space-3);
 	vertical-align: bottom;
 	background: var(--ds-bg-subtle);
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 .ds-list__filter-gutter {
 	background: var(--ds-bg-subtle);
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 /* Show/hide animation. The row stays mounted (inert while closed); each cell
@@ -143,13 +143,14 @@
 	padding-right: 0;
 }
 
-.ds-list__filter-gutter .ds-list__filter-remove {
+.ds-list__filter-gutter .ds-list__filter-remove,
+.ds-list__filter-gutter .ds-list__filter-remove-slot {
 	transition: width var(--ds-duration-normal) var(--ds-easing-standard);
 }
 
 .ds-list__table[data-gutter-collapsed]
 	.ds-list__filter-gutter
-	.ds-list__filter-remove {
+	:is(.ds-list__filter-remove, .ds-list__filter-remove-slot) {
 	width: 0;
 }
 
@@ -239,7 +240,7 @@
 	box-sizing: border-box;
 	height: 32px;
 	padding: 0 var(--ds-space-3);
-	border: 1px solid var(--ds-border-default);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: var(--ds-radius-sm);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
@@ -257,12 +258,7 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Choice-backed filter value (see `useChoiceFilterOptions`): a Popover
-   trigger standing in for the text input, sized to match it and styled like
-   a Select trigger (`.ds-select-trigger`) for visual parity even though it's
-   a plain button (`ChoiceMultiSelectFilter` opens a checklist, not a Select).
-   Both classes → wins over `.ds-select-trigger` regardless of stylesheet
-   order. */
+/* Both classes, so it wins over `.ds-select-trigger` whatever the stylesheet order. */
 .ds-select-trigger.ds-list__filter-select {
 	flex: 1 1 auto;
 	min-width: 0;
@@ -293,7 +289,7 @@
 	display: flex;
 	gap: var(--ds-space-2);
 	padding-bottom: var(--ds-space-2);
-	border-bottom: 1px solid var(--ds-border-subtle);
+	border-bottom: var(--ds-border-width) solid var(--ds-border-subtle);
 }
 
 .ds-list__filter-multiselect-actions button {
@@ -343,6 +339,14 @@
 	cursor: pointer;
 }
 
+/* Same box as the remove button, shown while there is nothing to remove. */
+.ds-list__filter-remove-slot {
+	display: inline-block;
+	flex: none;
+	width: 24px;
+	height: 24px;
+}
+
 .ds-list__filter-remove:hover {
 	background: var(--ds-bg-hover);
 	color: var(--ds-text-primary);
@@ -390,7 +394,7 @@
 	flex-wrap: wrap;
 	gap: var(--ds-space-2) var(--ds-space-5);
 	padding: var(--ds-space-2) var(--ds-space-3);
-	border-top: 1px solid var(--ds-border-subtle);
+	border-top: var(--ds-border-width) solid var(--ds-border-subtle);
 	background: var(--ds-bg-surface);
 }
 
@@ -410,7 +414,7 @@
 .ds-list__page {
 	appearance: none;
 	background: none;
-	border: 1px solid transparent;
+	border: var(--ds-border-width) solid transparent;
 	box-sizing: border-box;
 	cursor: pointer;
 	min-width: 32px;
@@ -472,4 +476,13 @@
 	padding: 0 var(--ds-space-2);
 	border-radius: var(--ds-radius-sm);
 	font-weight: var(--ds-font-weight-regular);
+}
+
+/* A date filter's picker, or the from and to pickers of `between`, stacked. */
+.ds-list__filter-dates {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-1);
 }

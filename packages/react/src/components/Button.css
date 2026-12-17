@@ -18,7 +18,7 @@
      * to the trigger's real bounds, not its visual content). Setting an
      * explicit cross-axis size suppresses the stretch. */
 	width: max-content;
-	border: 1px solid var(--_border);
+	border: var(--ds-border-width) solid var(--_border);
 	background: var(--_bg);
 	color: var(--_fg);
 	font-family: inherit;

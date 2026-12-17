@@ -9,13 +9,14 @@
  *   .ds-form__group        section (fieldset)
  *   .ds-form__group-title  section legend
  *   .ds-form__field        wrapper around one field
- *   .ds-form__field--boolean / --radio / --reference / --fallback
+ *   .ds-form__field--boolean / --radio / --reference / --fallback / --image
  *   .ds-form__label / --required
  *   .ds-form__required-marker
  *   .ds-form__input / __select / __textarea / __checkbox / __radio
  *   .ds-form__radio-group / __radio-option
  *   .ds-form__hint         description / help text
  *   .ds-form__fallback     read-only display for unknown types
+ *   .ds-form__image        read-only image for user_image fields
  *
  * Reference fields use the shared <Typeahead> primitive (ds-typeahead, see
  * components/Typeahead.css), not classes in this file.
@@ -45,7 +46,7 @@
 }
 
 .ds-form__group {
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
 	padding: var(--ds-space-4) var(--ds-space-6);
 	margin: var(--ds-space-1) 0;
@@ -60,7 +61,7 @@
 
 /* Section layout (rendered when ui.layout.sections is present). */
 .ds-form__section {
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-lg);
 	padding: var(--ds-space-4) var(--ds-space-6) var(--ds-space-6);
 	margin: 0;
@@ -129,7 +130,7 @@
 	padding: 0 var(--ds-space-3);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
-	border: 1px solid var(--ds-border-default);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
 	font: inherit;
 	box-sizing: border-box;
@@ -165,10 +166,19 @@
    components/Typeahead.css); read-only / schema-mode references render a
    disabled <Input>. No reference-specific chrome lives here. */
 
+.ds-form__image {
+	display: block;
+	width: 6rem;
+	height: 6rem;
+	object-fit: cover;
+	border: var(--ds-border-width) solid var(--ds-border-default);
+	border-radius: var(--ds-radius-md);
+}
+
 .ds-form__fallback {
 	padding: var(--ds-space-2);
 	background: var(--ds-bg-subtle);
-	border: 1px dashed var(--ds-border-default);
+	border: var(--ds-border-width) dashed var(--ds-border-default);
 	border-radius: var(--ds-radius-md);
 	color: var(--ds-text-secondary);
 	font-size: var(--ds-font-size-sm);

@@ -69,16 +69,17 @@ import {
 import {
 	type AvailableColumn,
 	type ChoiceDataOption,
-	DEFAULT_LIST_FILTER_OPERATOR,
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
+	getDefaultListFilterOperatorForType,
 	getListFilterOperator,
+	getListFilterOperatorsForType,
 	getQueryGroupBy,
 	type InstanceOptions,
 	isListFilterActive,
-	LIST_FILTER_OPERATORS,
 	type ListFilter,
 	type ListFilterOperator,
+	type ListFilterOperatorDef,
 	type ListFilters,
 	type ListGroup,
 	type ListRecord,
@@ -188,6 +189,8 @@ export type NowListColumn = {
 	 * other column.
 	 */
 	isChoice?: boolean;
+	/** The reference target's display field (such as `name`), which table-mode typed filter text matches. */
+	referenceDisplayField?: string;
 };
 
 /** Sort state: a field and direction. */
@@ -209,14 +212,6 @@ export type NowListColumnsChangeEvent = {
 	/** Skip the default save, refetch and re-render. */
 	preventDefault: () => void;
 };
-
-/**
- * How long to wait after the last keystroke before committing a filter value
- * server-side (table mode). Keeps typing from firing a fetch per character.
- * Data mode commits immediately (filtering is local, so there's nothing to
- * debounce).
- */
-const FILTER_DEBOUNCE_MS = 300;
 
 /** Hover/focus delay for every tooltip in the list. */
 const TOOLTIP_DELAY_MS = 300;
@@ -666,6 +661,8 @@ function GlideBackedList(props: NowListTableProps) {
 					groupable: col.groupable ?? layout.groupable,
 					internalType: layout.internalType,
 					isChoice: layout.isChoice,
+					referenceDisplayField:
+						layout.referenceDisplayField ?? col.referenceDisplayField,
 				};
 			})
 		: layoutColumns.length
@@ -677,6 +674,7 @@ function GlideBackedList(props: NowListTableProps) {
 						groupable: c.groupable,
 						internalType: c.internalType,
 						isChoice: c.isChoice,
+						referenceDisplayField: c.referenceDisplayField,
 					}),
 				)
 			: undefined;
@@ -825,7 +823,7 @@ function GlideBackedList(props: NowListTableProps) {
 				onGroupByChange={handleGroupBy}
 				filters={filters}
 				onFilterChange={handleFilterChange}
-				filterDebounceMs={FILTER_DEBOUNCE_MS}
+				typedFilterCommit="enter"
 				table={table}
 				onRefresh={reload}
 				onEditColumns={() => setColumnsDialogOpen(true)}
@@ -980,11 +978,11 @@ type ListViewProps = NowListCommonProps & {
 	 */
 	onFilterChange?: (field: string, filter: ListFilter | null) => void;
 	/**
-	 * Debounce (ms) before a typed filter value is committed. Table mode passes a
-	 * non-zero delay (server-side, so avoid a fetch per keystroke); data mode
-	 * passes 0 (local, commit immediately). Defaults to 0.
+	 * When typed filter text applies: on each change, or only on Enter. Table
+	 * mode passes `"enter"` (each apply is a server query, as on the platform);
+	 * data mode filters locally and keeps the default, `"change"`.
 	 */
-	filterDebounceMs?: number;
+	typedFilterCommit?: TypedFilterCommit;
 	/**
 	 * Table mode's Glide table name, passed through so the filter row can look
 	 * up choice options per column. Undefined in data mode (no table to query).
@@ -1043,11 +1041,13 @@ function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
  */
 function ColumnHeaderMenu({
 	label,
+	labelText,
 	grouped,
 	onGroup,
 	onUngroup,
 }: {
 	label: React.ReactNode;
+	labelText: string;
 	grouped: boolean;
 	onGroup: () => void;
 	onUngroup: () => void;
@@ -1056,7 +1056,7 @@ function ColumnHeaderMenu({
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__th-menu"
-				aria-label="Column options"
+				aria-label={`Column options for ${labelText}`}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
@@ -1082,16 +1082,18 @@ function ColumnHeaderMenu({
  */
 function CellActionsMenu({
 	value,
+	labelText,
 	onFilter,
 }: {
 	value: string;
+	labelText: string;
 	onFilter: (filter: ListFilter) => void;
 }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
 				className="ds-list__cell-menu"
-				aria-label="Cell actions"
+				aria-label={`Cell actions for ${labelText}`}
 			>
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
@@ -1125,16 +1127,15 @@ function CellActionsMenu({
  * define their own `state` workflow), and getting that wrong would show
  * options that don't match what the list actually displays.
  *
- * Fetches all `fields` in one round-trip (at most two, counting the
- * per-field-declaring-table fallback) rather than one round-trip per column —
+ * Fetches all `fields` in three requests (the `sys_choice` rows, the user's
+ * language, and the declaring-table fallback) rather than one per column —
  * a list with a dozen filterable columns would otherwise fire a dozen-plus
  * requests just to populate filter dropdowns. Returns `{}` while loading or in
  * data mode (no `table` to query); a field missing from the map, or mapped to
  * `null`, means "no real choice list" (e.g. free text) — callers fall back to
  * a plain text input in either case. Fetched fresh per mount rather than
  * cached: choices can change over a long-lived session (new values added to
- * the table). Reference fields are excluded by the caller (a flat list of
- * every referenced record isn't practical — left as free text).
+ * the table).
  */
 function useChoiceFilterOptionsBatch(
 	table: string | undefined,
@@ -1262,11 +1263,13 @@ function ChoiceMultiSelectFilter({
  * empty` / `is not empty`) drop the value input. Editing calls `onChange` with
  * the new filter, or `null` to clear it.
  *
- * The value input keeps a local draft so typing stays responsive, and commits
- * it to `onChange` on a `debounceMs` delay — so server-side (table mode)
- * filtering fires one fetch after a pause rather than one per keystroke. A
- * `debounceMs` of 0 commits immediately (data mode, where filtering is local).
- * Blur, Enter, an operator change, and remove all flush any pending value.
+ * The text box keeps a local draft. With `typedCommit` `"change"` (data mode,
+ * where filtering is local) each edit commits to `onChange`. With `"enter"`
+ * (table mode, where each commit is a server query) the draft commits on
+ * Enter, as the platform's column search does. A date picked from the
+ * browser's date picker commits at once, and a typed date also commits when
+ * focus leaves its date fields. An operator change and remove commit at once
+ * in both.
  *
  * When the column resolved real choice options (see
  * `useChoiceFilterOptionsBatch`), the operator picker disappears — comparing
@@ -1274,95 +1277,103 @@ function ChoiceMultiSelectFilter({
  * fixed set of values — and the value control becomes a multi-select
  * checklist (`ChoiceMultiSelectFilter`); the filter always applies as `in`
  * (value is one of the checked options).
+ *
+ * Otherwise the column's `internalType` picks the operators, as on the
+ * platform (see `getListFilterOperatorsForType`). `FilterValue` renders the
+ * value control for the operator and column type.
  */
 function ColumnFilter({
 	label,
 	filter,
-	debounceMs = 0,
+	typedCommit = "change",
 	onChange,
 	choiceOptions,
+	internalType,
+	queryField,
 }: {
 	label: string;
 	filter: ListFilter | undefined;
-	debounceMs?: number;
+	typedCommit?: TypedFilterCommit;
 	onChange: (filter: ListFilter | null) => void;
 	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
 	choiceOptions: ChoiceDataOption[] | null;
+	/** The column's storage type, which picks the operators and value control. */
+	internalType?: string;
+	/** The field a value filter's server-side clause tests (see `ListFilter.queryField`). */
+	queryField?: string;
 }) {
 	const isChoice = choiceOptions != null;
 	const operator = isChoice
 		? "in"
-		: (filter?.operator ?? DEFAULT_LIST_FILTER_OPERATOR);
-	const committedValue = filter?.value ?? "";
-	const unary = !isChoice && getListFilterOperator(operator)?.unary === true;
-
-	// Local draft for immediate typing feedback; the committed value (which
-	// drives the query) trails it by `debounceMs`.
-	const [draft, setDraft] = React.useState(committedValue);
-	const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-	const clearTimer = () => {
-		if (timer.current) {
-			clearTimeout(timer.current);
-			timer.current = null;
-		}
-	};
-	// Sync the draft when the committed value changes from outside (operator
-	// switch clearing it, removal, etc.). During typing the committed value is
-	// unchanged, so this doesn't clobber the draft.
-	React.useEffect(() => {
-		setDraft(committedValue);
-	}, [committedValue]);
-	// Cancel a pending commit on unmount so it can't fire after teardown.
-	// (Touch the ref directly so the effect stays deps-free.)
-	React.useEffect(
-		() => () => {
-			if (timer.current) clearTimeout(timer.current);
-		},
-		[],
+		: (filter?.operator ?? getDefaultListFilterOperatorForType(internalType));
+	const operators = withAppliedOperator(
+		getListFilterOperatorsForType(internalType),
+		operator,
 	);
+	const committedValue = filter?.value ?? "";
+	const awaitsOperator =
+		!isChoice &&
+		filter === undefined &&
+		getListFilterOperator(operator)?.unary === true;
+	const unary =
+		!isChoice &&
+		!awaitsOperator &&
+		getListFilterOperator(operator)?.unary === true;
+	const valueControl = unary
+		? null
+		: filterValueControl(operator, internalType);
 
-	// The trash button tracks the draft (not just the committed value) so it
-	// appears the instant there's something to clear, ahead of the debounce.
-	const active = unary || draft.trim() !== "";
+	const [draft, setDraft] = React.useState(committedValue);
+	const [draftFilter, setDraftFilter] = React.useState(filter);
+	if (filter !== draftFilter) {
+		setDraftFilter(filter);
+		setDraft(committedValue);
+	}
+	const hasValue = (value: string) =>
+		(operator === "between" ? value.replaceAll(",", "") : value).trim() !== "";
+	const active = unary || hasValue(draft) || hasValue(committedValue);
 
-	const commitValue = (next: string) => {
+	const usesQueryField = (nextOperator: ListFilterOperator) =>
+		queryField !== undefined &&
+		!isChoice &&
+		!getListFilterOperator(nextOperator)?.unary;
+	const toFilter = (
+		nextOperator: ListFilterOperator,
+		value: string,
+	): ListFilter =>
+		usesQueryField(nextOperator)
+			? { operator: nextOperator, value, queryField }
+			: { operator: nextOperator, value };
+	const typeValue = (next: string) => {
 		setDraft(next);
-		clearTimer();
-		if (debounceMs > 0) {
-			timer.current = setTimeout(() => {
-				timer.current = null;
-				onChange({ operator, value: next });
-			}, debounceMs);
-		} else {
-			onChange({ operator, value: next });
-		}
+		if (typedCommit === "change") onChange(toFilter(operator, next));
 	};
-	// Push the draft up now, cancelling any pending debounce.
-	const flush = () => {
-		if (!timer.current) return;
-		clearTimer();
-		onChange({ operator, value: draft });
+	const submitDraft = () => {
+		if (draft !== committedValue) onChange(toFilter(operator, draft));
 	};
-	// A checklist pick is discrete (not keystrokes to debounce) — commit it
-	// immediately regardless of `debounceMs`.
-	const commitChoiceSelection = (values: string[]) => {
-		clearTimer();
-		const next = values.join(",");
+	const commitNow = (next: string) => {
 		setDraft(next);
-		onChange({ operator: "in", value: next });
+		onChange(toFilter(operator, next));
 	};
-	const selectedChoiceValues = draft ? draft.split(",").filter(Boolean) : [];
+	const draftIsRawReference =
+		filter?.queryField === undefined &&
+		committedValue !== "" &&
+		draft === committedValue;
 	const changeOperator = (next: ListFilterOperator) => {
-		// Switching to a unary operator drops the value (and applies immediately);
-		// otherwise carry the current draft over. Either way commit now.
-		clearTimer();
-		const nextUnary = getListFilterOperator(next)?.unary === true;
-		const nextValue = nextUnary ? "" : draft;
+		const nextControl = getListFilterOperator(next)?.unary
+			? undefined
+			: filterValueControl(next, internalType);
+		const dropsValue =
+			nextControl === undefined ||
+			nextControl !== valueControl ||
+			(usesQueryField(next) && draftIsRawReference);
+		const nextValue = dropsValue
+			? ""
+			: (nextControl?.carry?.(draft, next) ?? draft);
 		setDraft(nextValue);
-		onChange({ operator: next, value: nextValue });
+		onChange(toFilter(next, nextValue));
 	};
 	const remove = () => {
-		clearTimer();
 		setDraft("");
 		onChange(null);
 	};
@@ -1373,17 +1384,17 @@ function ColumnFilter({
 				<div className="ds-list__filter-op">
 					<span className="ds-list__filter-op-label">Operator</span>
 					<Select
-						value={operator}
+						value={awaitsOperator ? "" : operator}
 						onValueChange={(v) => changeOperator(v as ListFilterOperator)}
 					>
 						<SelectTrigger
 							className="ds-list__filter-op-trigger"
 							aria-label={`Filter operator for ${label}`}
 						>
-							<SelectValue />
+							<SelectValue placeholder="Choose operator" />
 						</SelectTrigger>
 						<SelectContent className="ds-list__filter-op-content">
-							{LIST_FILTER_OPERATORS.filter((op) => !op.hidden).map((op) => (
+							{operators.map((op) => (
 								<SelectItem key={op.value} value={op.value}>
 									{op.label}
 								</SelectItem>
@@ -1393,44 +1404,279 @@ function ColumnFilter({
 				</div>
 			)}
 			<div className="ds-list__filter-control">
-				{isChoice ? (
-					<ChoiceMultiSelectFilter
-						label={label}
-						options={choiceOptions}
-						selected={selectedChoiceValues}
-						onChange={commitChoiceSelection}
-					/>
-				) : unary ? (
-					<span className="ds-list__filter-unary" aria-hidden="true" />
-				) : (
-					<input
-						type="text"
-						className="ds-list__filter-input"
-						placeholder="Value"
-						value={draft}
-						aria-label={`Filter value for ${label}`}
-						onChange={(e) => commitValue(e.target.value)}
-						onBlur={flush}
-						onKeyDown={(e) => {
-							if (e.key === "Enter") {
-								e.preventDefault();
-								flush();
-							}
-						}}
-					/>
-				)}
+				<FilterValue
+					label={label}
+					operator={operator}
+					internalType={internalType}
+					choiceOptions={choiceOptions}
+					value={draft}
+					onCommit={commitNow}
+					onType={typeValue}
+					onSubmit={submitDraft}
+				/>
 				{active ? (
-					<button
-						type="button"
+					<ListActionButton
+						label={`Clear ${label} filter`}
+						icon={<TrashIcon />}
 						className="ds-list__filter-remove"
-						aria-label={`Remove filter on ${label}`}
 						onClick={remove}
-					>
-						<TrashIcon />
-					</button>
-				) : null}
+					/>
+				) : (
+					<RemoveButtonSlot />
+				)}
 			</div>
 		</div>
+	);
+}
+
+/** The type's menu, plus the applied operator at the end when the menu lacks it, as on the platform. */
+function withAppliedOperator(
+	menu: ListFilterOperatorDef[],
+	applied: ListFilterOperator,
+): ListFilterOperatorDef[] {
+	const appliedDef = getListFilterOperator(applied);
+	if (!appliedDef || menu.some((op) => op.value === applied)) return menu;
+	return [...menu, appliedDef];
+}
+
+/** Keeps a remove button's space while there is nothing to remove, so the column doesn't resize when the button appears. */
+function RemoveButtonSlot() {
+	return <span className="ds-list__filter-remove-slot" aria-hidden="true" />;
+}
+
+/* ─── filter value controls ─── */
+
+/**
+ * A column filter's value control, by what the filter needs: the checklist for
+ * a column with choice options, nothing for a unary operator, the control
+ * `filterValueControl` picks for the operator and column type, else a text box.
+ */
+function FilterValue({
+	label,
+	operator,
+	internalType,
+	choiceOptions,
+	value,
+	onCommit,
+	onType,
+	onSubmit,
+}: {
+	label: string;
+	operator: ListFilterOperator;
+	internalType?: string;
+	choiceOptions: ChoiceDataOption[] | null;
+	value: string;
+	/** Commit a discrete pick at once. */
+	onCommit: (value: string) => void;
+	/** Update the typed text. */
+	onType: (value: string) => void;
+	/** Commit the typed text. */
+	onSubmit: () => void;
+}) {
+	if (choiceOptions) {
+		return (
+			<ChoiceMultiSelectFilter
+				label={label}
+				options={choiceOptions}
+				selected={value ? value.split(",").filter(Boolean) : []}
+				onChange={(values) => onCommit(values.join(","))}
+			/>
+		);
+	}
+	if (getListFilterOperator(operator)?.unary) {
+		return <span className="ds-list__filter-unary" aria-hidden="true" />;
+	}
+	const control = filterValueControl(operator, internalType);
+	if (control) {
+		return (
+			<control.Control
+				label={label}
+				operator={operator}
+				value={value}
+				onCommit={onCommit}
+				onType={onType}
+				onSubmit={onSubmit}
+			/>
+		);
+	}
+	return (
+		<input
+			type="text"
+			className="ds-list__filter-input"
+			placeholder="Value"
+			value={value}
+			aria-label={`Filter value for ${label}`}
+			onChange={(e) => onType(e.target.value)}
+			onKeyDown={(e) => {
+				if (isSubmitKey(e)) {
+					e.preventDefault();
+					onSubmit();
+				}
+			}}
+		/>
+	);
+}
+
+/** A reference column's display field path (such as `assignment_group.name`), or `undefined` for any other column. */
+function referenceQueryField(col: NowListColumn): string | undefined {
+	if (col.internalType !== "reference" || !col.referenceDisplayField) {
+		return undefined;
+	}
+	return `${col.field}.${col.referenceDisplayField}`;
+}
+
+/** Enter, except the Enter that confirms an input method's composition. */
+function isSubmitKey(e: React.KeyboardEvent<HTMLInputElement>): boolean {
+	return e.key === "Enter" && !e.nativeEvent.isComposing;
+}
+
+/** When a filter's typed text applies: on each change, or on Enter. */
+type TypedFilterCommit = "change" | "enter";
+
+/** What a filter value control gets. */
+type FilterValueControlProps = {
+	/** The column's label, for the control's accessible name. */
+	label: string;
+	operator: ListFilterOperator;
+	/** The filter's value, in the operator's format (see `ListFilter`). */
+	value: string;
+	/** Commit a discrete pick at once. */
+	onCommit: (value: string) => void;
+	/** Update a typed value, which applies as the filter's `typedCommit` says. */
+	onType: (value: string) => void;
+	/** Commit the typed value. */
+	onSubmit: () => void;
+};
+
+/** A value control that replaces the filter's text box. */
+type FilterValueControl = {
+	Control: (props: FilterValueControlProps) => React.ReactNode;
+	/**
+	 * The value to keep when the operator changes to another operator that uses
+	 * this control. Omit it to keep the value as it is.
+	 */
+	carry?: (value: string, operator: ListFilterOperator) => string;
+};
+
+const BOOLEAN_VALUE: FilterValueControl = {
+	Control: ({ label, value, onCommit }) => (
+		<Select value={value} onValueChange={onCommit}>
+			<SelectTrigger
+				className="ds-list__filter-select"
+				aria-label={`Filter value for ${label}`}
+			>
+				<SelectValue placeholder="Value" />
+			</SelectTrigger>
+			<SelectContent>
+				<SelectItem value="true">true</SelectItem>
+				<SelectItem value="false">false</SelectItem>
+			</SelectContent>
+		</Select>
+	),
+};
+
+// `between` holds "from,to"; the other date operators hold one date.
+function DateFilterInputs({
+	label,
+	operator,
+	value,
+	onCommit,
+	onType,
+	onSubmit,
+}: FilterValueControlProps) {
+	const range = operator === "between";
+	const [from = "", to = ""] = value.split(",");
+	// A date picker selection fires `input` with no keydown before it; typing fires a keydown first.
+	const typing = React.useRef(false);
+	const change = (next: string) => {
+		if (typing.current) onType(next);
+		else onCommit(next);
+		typing.current = false;
+	};
+	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+		if (!isSubmitKey(e)) {
+			typing.current = true;
+			return;
+		}
+		e.preventDefault();
+		onSubmit();
+	};
+	const stopTyping = () => {
+		typing.current = false;
+	};
+	const submitOnLeave = (e: React.FocusEvent<HTMLInputElement>) => {
+		stopTyping();
+		const next = e.relatedTarget;
+		const staysInRange =
+			next instanceof Node && e.currentTarget.parentElement?.contains(next);
+		if (!staysInRange) onSubmit();
+	};
+	return (
+		<div className="ds-list__filter-dates">
+			<input
+				type="date"
+				className="ds-list__filter-input"
+				value={from}
+				aria-label={
+					range ? `Filter from date for ${label}` : `Filter date for ${label}`
+				}
+				onChange={(e) =>
+					change(range ? `${e.target.value},${to}` : e.target.value)
+				}
+				onKeyDown={handleKeyDown}
+				onPointerDown={stopTyping}
+				onBlur={submitOnLeave}
+			/>
+			{range ? (
+				<input
+					type="date"
+					className="ds-list__filter-input"
+					value={to}
+					aria-label={`Filter to date for ${label}`}
+					onChange={(e) => change(`${from},${e.target.value}`)}
+					onKeyDown={handleKeyDown}
+					onPointerDown={stopTyping}
+					onBlur={submitOnLeave}
+				/>
+			) : null}
+		</div>
+	);
+}
+
+const DATE_VALUE: FilterValueControl = {
+	Control: DateFilterInputs,
+	carry: (value, operator) => {
+		const [from = "", to = ""] = value.split(",");
+		return operator === "between" ? `${from},${to}` : from;
+	},
+};
+
+/**
+ * Value controls by column `internalType`. Each entry gets the operator and
+ * returns the type's control for it, or `null` for the text box, so a type can
+ * use its own control for some operators only.
+ */
+const FILTER_VALUE_CONTROLS_BY_TYPE: Record<
+	string,
+	(operator: ListFilterOperatorDef) => FilterValueControl | null
+> = {
+	boolean: () => BOOLEAN_VALUE,
+};
+
+/**
+ * The control a filter's value needs, or `null` for the text box. A date
+ * operator always takes dates, whatever the column type; otherwise the column
+ * type decides (see `FILTER_VALUE_CONTROLS_BY_TYPE`).
+ */
+function filterValueControl(
+	operator: ListFilterOperator,
+	internalType: string | undefined,
+): FilterValueControl | null {
+	const op = getListFilterOperator(operator);
+	if (!op) return null;
+	if (op.date) return DATE_VALUE;
+	return (
+		(internalType && FILTER_VALUE_CONTROLS_BY_TYPE[internalType]?.(op)) || null
 	);
 }
 
@@ -1512,7 +1758,7 @@ function ListView({
 	keepFilterRowMounted = false,
 	filters,
 	onFilterChange,
-	filterDebounceMs,
+	typedFilterCommit,
 	typeRenderers,
 	table,
 	onRefresh,
@@ -1568,10 +1814,12 @@ function ListView({
 		filtersEnabled && (filtersVisible || keepFilterRowMounted);
 	// Each onFilterChange call updates state functionally, so calling it in a
 	// loop within one click is safe.
+	const [filterDraftsKey, setFilterDraftsKey] = React.useState(0);
 	const clearAllFilters = () => {
 		for (const field of Object.keys(filters ?? {})) {
 			onFilterChange?.(field, null);
 		}
+		setFilterDraftsKey((key) => key + 1);
 	};
 
 	// Tracks which groups are *expanded* — groups default to collapsed, so a
@@ -1658,6 +1906,7 @@ function ListView({
 					canFilter(col) && fv?.value ? (
 						<CellActionsMenu
 							value={fv.value}
+							labelText={columnLabelText(col)}
 							onFilter={(filter) => onFilterChange?.(col.field, filter)}
 						/>
 					) : null;
@@ -1841,6 +2090,7 @@ function ListView({
 													{canGroup(col) ? (
 														<ColumnHeaderMenu
 															label={col.label ?? col.field}
+															labelText={columnLabelText(col)}
 															grouped={groupBy === col.field}
 															onGroup={() => onGroupByChange?.(col.field)}
 															onUngroup={() => onGroupByChange?.(undefined)}
@@ -1868,7 +2118,9 @@ function ListView({
 															className="ds-list__filter-remove"
 															onClick={clearAllFilters}
 														/>
-													) : null}
+													) : (
+														<RemoveButtonSlot />
+													)}
 												</div>
 											</div>
 										</th>
@@ -1882,12 +2134,15 @@ function ListView({
 													<div className="ds-list__filter-collapse-inner">
 														{canFilter(col) ? (
 															<ColumnFilter
+																key={filterDraftsKey}
 																label={columnLabelText(col)}
 																filter={filters?.[col.field]}
-																debounceMs={filterDebounceMs}
+																typedCommit={typedFilterCommit}
 																onChange={(filter) =>
 																	onFilterChange?.(col.field, filter)
 																}
+																internalType={col.internalType}
+																queryField={referenceQueryField(col)}
 																choiceOptions={
 																	choiceOptionsByField[col.field] ?? null
 																}

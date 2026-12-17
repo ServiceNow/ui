@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/ui",
-	"version": "0.0.3",
+	"version": "1.0.0",
 	"description": "Components for ServiceNow UI.",
 	"license": "MIT",
 	"private": true,
@@ -10,7 +10,8 @@
 		"node": ">=22.22.0"
 	},
 	"scripts": {
-		"nuke": "git clean -fxd && pnpm install && pnpm run ci",
+		"clean": "node ./scripts/clean.mjs",
+		"nuke": "pnpm run clean && pnpm install && pnpm run ci",
 		"build": "pnpm -r build",
 		"build:ci": "pnpm -r build:ci",
 		"ci": "pnpm build:ci && pnpm ci:checks",

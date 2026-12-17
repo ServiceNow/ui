@@ -25,6 +25,7 @@ export {
 	displayStringOf,
 	hasOptions,
 	hintOf,
+	inputTextOf,
 	isDisabled,
 	isDisplayMode,
 	isEditable,
@@ -139,8 +140,9 @@ export {
 	useDataLookup,
 } from "./hooks/useDataLookup";
 export {
+	type DependentChoices,
+	type PendingChoices,
 	type UseDependentChoicesOptions,
-	type UseDependentChoicesResult,
 	useDependentChoices,
 } from "./hooks/useDependentChoices";
 export { type DirtyCheckResult, useDirtyCheck } from "./hooks/useDirtyCheck";

@@ -1151,7 +1151,7 @@ describe("NowForm — schema mode", () => {
 							sysId: "sec1",
 							caption: "",
 							captionDisplay: "",
-							rows: [[{ fields: ["nonexistent"] }]],
+							rows: [[{ fields: ["name", "nonexistent"] }]],
 						},
 					],
 				},
@@ -1161,9 +1161,7 @@ describe("NowForm — schema mode", () => {
 			warn.mockRestore();
 		});
 
-		it("treats the field as missing when schema has no properties object", () => {
-			// Covers `schema.properties ?? {}` right-side branch in renderField.
-			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		it("skips a section when the schema has no properties object", () => {
 			const ui = {
 				layout: {
 					sections: [
@@ -1176,9 +1174,202 @@ describe("NowForm — schema mode", () => {
 					],
 				},
 			};
-			render(<NowForm schema={{ type: "object" }} ui={ui} />);
-			expect(warn).toHaveBeenCalledWith(expect.stringContaining("name"));
-			warn.mockRestore();
+			const { container } = render(
+				<NowForm schema={{ type: "object" }} ui={ui} />,
+			);
+			expect(container.querySelector(".ds-form__section")).toBeNull();
+		});
+
+		it("renders no fields when no section has a field in the schema", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "s1",
+							caption: "",
+							captionDisplay: "",
+							rows: [[{ fields: ["nonexistent"] }]],
+						},
+					],
+				},
+			};
+			const { container } = render(<NowForm schema={simpleSchema} ui={ui} />);
+			expect(container.querySelector("[data-field]")).toBeNull();
+		});
+
+		it("skips a tab whose section has no field in the schema", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "entitlements",
+							caption: "entitlements",
+							captionDisplay: "Entitlements",
+							rows: [],
+						},
+						{
+							sysId: "activities",
+							caption: "activities",
+							captionDisplay: "Activities",
+							rows: [[{ fields: ["activity.xml"] }]],
+						},
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+					],
+				},
+			};
+			render(<NowForm schema={simpleSchema} ui={ui} />);
+			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+				"General",
+				"Contact",
+			]);
+			expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
+
+		it("opens the first tab when the selected tab's section loses its fields", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+						{
+							sysId: "notes",
+							caption: "notes",
+							captionDisplay: "Notes",
+							rows: [[{ fields: ["notes"] }]],
+						},
+					],
+				},
+			};
+			const schema = {
+				type: "object" as const,
+				properties: {
+					...simpleSchema.properties,
+					notes: { type: "string" as const, title: "Notes" },
+				},
+			};
+			const { rerender } = render(<NowForm schema={schema} ui={ui} />);
+			fireEvent.mouseDown(screen.getByRole("tab", { name: "Contact" }));
+			expect(screen.getByRole("tab", { name: "Contact" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			const { email: _email, ...withoutEmail } = schema.properties;
+			rerender(
+				<NowForm schema={{ ...schema, properties: withoutEmail }} ui={ui} />,
+			);
+			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+				"General",
+				"Notes",
+			]);
+			expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			expect(screen.getByTestId("field-name")).toBeInTheDocument();
+		});
+
+		it("keeps the selected tab when another tab's section loses its fields", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+						{
+							sysId: "notes",
+							caption: "notes",
+							captionDisplay: "Notes",
+							rows: [[{ fields: ["notes"] }]],
+						},
+					],
+				},
+			};
+			const schema = {
+				type: "object" as const,
+				properties: {
+					...simpleSchema.properties,
+					notes: { type: "string" as const, title: "Notes" },
+				},
+			};
+			const { rerender } = render(<NowForm schema={schema} ui={ui} />);
+			fireEvent.mouseDown(screen.getByRole("tab", { name: "Notes" }));
+			const { email: _email, ...withoutEmail } = schema.properties;
+			rerender(
+				<NowForm schema={{ ...schema, properties: withoutEmail }} ui={ui} />,
+			);
+			expect(screen.getByRole("tab", { name: "Notes" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
+
+		it("skips a section whose only property is a false subschema", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "blocked",
+							caption: "blocked",
+							captionDisplay: "Blocked",
+							rows: [[{ fields: ["blocked"] }]],
+						},
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+					],
+				},
+			};
+			const schema = {
+				type: "object" as const,
+				properties: { ...simpleSchema.properties, blocked: false },
+			};
+			render(<NowForm schema={schema} ui={ui} />);
+			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+				"General",
+				"Contact",
+			]);
 		});
 
 		it("marks fields as required or optional per schema.required in section layout", () => {
@@ -1528,9 +1719,12 @@ describe("NowForm — table mode", () => {
 			error: null,
 		});
 		const { container } = render(<NowForm table="incident" sysId="abc123" />);
-		fireEvent.submit(container.querySelector("form") as HTMLFormElement);
+		fireEvent.change(screen.getByTestId("field-name"), {
+			target: { value: "Alice" },
+		});
+		fireEvent.submit(required(container, "form") as HTMLFormElement);
 		await waitFor(() => {
-			expect(submit).toHaveBeenCalledWith({ name: "", email: "" });
+			expect(submit).toHaveBeenCalledWith({ name: "Alice" });
 			expect(reload).toHaveBeenCalled();
 		});
 	});
@@ -1558,12 +1752,7 @@ describe("NowForm — table mode", () => {
 						note: { type: "string", title: "Note" },
 					},
 				},
-				data: {
-					name: "",
-					opened_at: "2025-10-20T09:00",
-					start_time1: "01:30",
-					note: "2025-10-20T09:00",
-				},
+				data: { name: "", opened_at: "", start_time1: "", note: "" },
 			}),
 			error: null,
 			reload: vi.fn().mockResolvedValue(undefined),
@@ -1574,10 +1763,18 @@ describe("NowForm — table mode", () => {
 			error: null,
 		});
 		const { container } = render(<NowForm table="incident" sysId="abc123" />);
+		for (const [name, value] of [
+			["opened_at", "2025-10-20T09:00"],
+			["start_time1", "01:30"],
+			["note", "2025-10-20T09:00"],
+		]) {
+			fireEvent.change(screen.getByTestId(`field-${name}`), {
+				target: { value },
+			});
+		}
 		fireEvent.submit(required(container, "form") as HTMLFormElement);
 		await waitFor(() =>
 			expect(submit).toHaveBeenCalledWith({
-				name: "",
 				opened_at: "2025-10-20 09:00:00",
 				start_time1: "01:30:00",
 				// Not a date-time field: left as typed.
@@ -1624,6 +1821,56 @@ describe("NowForm — table mode", () => {
 			opened_at: "2025-10-20 09:00:00",
 			start_time1: "01:30:00",
 		});
+	});
+
+	const unsavedSchema: LoadGlideFormResult["schema"] = {
+		type: "object",
+		properties: {
+			name: { type: "string", title: "Name" },
+			watchers: {
+				type: "string",
+				readOnly: true,
+				"x-snc-internal-type": "glide_list",
+			},
+			secret: { type: "string", "x-snc-internal-type": "password2" },
+		} as Record<string, object>,
+	};
+
+	it("leaves out fields without a widget and an untouched password2 field on insert", async () => {
+		const submit = vi.fn().mockResolvedValue(submitResult());
+		vi.mocked(useGlideForm).mockReturnValue({
+			loading: false,
+			form: makeFormResult({
+				schema: unsavedSchema,
+				data: { name: "Lab", watchers: "6816f79c,3d826bf0" },
+				displayValues: { secret: "**********" },
+			}),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		vi.mocked(useGlideSubmit).mockReturnValue({
+			submit,
+			status: "idle",
+			error: null,
+		});
+		const { container } = render(<NowForm table="incident" />);
+		fireEvent.submit(required(container, "form") as HTMLFormElement);
+		await waitFor(() => expect(submit).toHaveBeenCalledWith({ name: "Lab" }));
+	});
+
+	it("doesn't report a saved password2 value as discarded", () => {
+		vi.mocked(useGlideForm).mockReturnValue({
+			loading: false,
+			form: makeFormResult({ schema: unsavedSchema }),
+			error: null,
+			reload: vi.fn().mockResolvedValue(undefined),
+		});
+		render(<NowForm table="incident" sysId="abc123" />);
+		expect(vi.mocked(useGlideSubmit)).toHaveBeenCalledWith(
+			"incident",
+			"abc123",
+			expect.objectContaining({ ignoreFields: ["secret"] }),
+		);
 	});
 
 	it("runs onSubmit then the Glide save when onSubmit does not call preventDefault", async () => {
@@ -3348,6 +3595,41 @@ describe("NowForm — table mode", () => {
 			});
 		});
 
+		it("leaves fields without a widget out of a server action", async () => {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult({
+					schema: unsavedSchema,
+					data: { name: "Lab", watchers: "6816f79c,3d826bf0" },
+				}),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a1",
+						name: "Resolve",
+						actionName: "resolve_incident",
+						order: 1,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+			await waitFor(() =>
+				expect(vi.mocked(executeFormAction)).toHaveBeenCalledWith(
+					expect.objectContaining({
+						fields: [{ name: "name", value: "Lab", displayValue: "Lab" }],
+					}),
+				),
+			);
+		});
+
 		function renderCreateWithAction(
 			result: Awaited<ReturnType<typeof executeFormAction>>,
 		) {
@@ -3887,57 +4169,6 @@ describe("NowForm — validation", () => {
 			expect(screen.getByText("Name is taken")).toBeInTheDocument(),
 		);
 		expect(onSubmit).not.toHaveBeenCalled();
-	});
-
-	it("validates a dependent-choice field against its live-reported options, not the schema's static list", async () => {
-		// A stable reference (not a fresh literal per effect run) — matches how
-		// useDependentChoices returns a stable `options` value in the real
-		// widgets, which is what lets setFieldOptions's dedup check stop the
-		// effect from re-firing every render.
-		const liveOptions = [{ value: "disk", label: "Disk" }];
-		// Simulates what Select.tsx/Radio.tsx do for a real dependent choice
-		// field: report a live option list via ctx.setOptions once mounted.
-		function LiveOptionsField({ ctx }: { ctx: WidgetContext }) {
-			React.useEffect(() => {
-				ctx.setOptions?.(liveOptions);
-			}, [ctx.setOptions]);
-			return (
-				<input
-					data-testid={`field-${ctx.name}`}
-					name={ctx.name}
-					value={String(ctx.value ?? "")}
-					onChange={(e) => ctx.setValue(e.target.value)}
-				/>
-			);
-		}
-		vi.mocked(resolveWidget).mockReturnValue((ctx) => (
-			<LiveOptionsField ctx={ctx} />
-		));
-
-		const onSubmit = vi.fn();
-		const dependentSchema = {
-			type: "object" as const,
-			properties: {
-				subcategory: {
-					type: "string" as const,
-					// Static, load-time list — "disk" isn't in it. A live re-fetch
-					// (reported via ctx.setOptions) would allow it.
-					oneOf: [{ const: "lan", title: "LAN" }],
-				},
-			},
-		};
-		const { container } = render(
-			<NowForm
-				schema={dependentSchema}
-				data={{ subcategory: "disk" }}
-				onChange={vi.fn()}
-				actions={{ submit: { onSubmit } }}
-			/>,
-		);
-		await waitFor(() => expect(screen.getByTestId("field-subcategory")));
-		submit(container);
-		await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
-		expect(screen.queryByText("Select a valid option")).not.toBeInTheDocument();
 	});
 });
 

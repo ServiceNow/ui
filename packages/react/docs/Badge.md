@@ -93,6 +93,7 @@ With `dot`, a `<span class="ds-badge__dot" aria-hidden>` (a 6px circle in `curre
 
 `Badge` sets no ARIA role. Its text sits inline with the surrounding content.
 
+- `aria-label` is rendered as visually hidden text (`.ds-badge__sr-label`) that replaces the visible text for screen readers: `<Badge aria-label="3 unread">3</Badge>` reads "3 unread". With a `role`, it is set on the badge instead.
 - `dot` sets `aria-hidden`. The label must carry the meaning: `<Badge tone="negative" dot>Breached</Badge>` exposes the text "Breached". A badge with only a dot exposes no text.
 - Color alone is not a status. `tone` reinforces the label and never replaces it.
 - If a badge value changes because of something the user did elsewhere, put the badge inside a live region (an element with `role="status"`, for example).

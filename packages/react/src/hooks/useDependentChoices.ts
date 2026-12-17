@@ -1,149 +1,191 @@
-/**
- * Keeps a dependent choice field's options in sync with its controlling field.
- *
- * A dependent choice list (e.g. `incident.subcategory`, scoped by `category`)
- * ships its initial, already-filtered options in the loaded schema. When the
- * controlling field changes, those options go stale — this hook re-fetches the
- * filtered list from the server (`choiceDataRetriever`) and, if the field's
- * current value is no longer valid for the new list, clears it (matching the
- * platform's behavior).
- *
- *     const { options, loading } = useDependentChoices({
- *         schema: ctx.schema, field: ctx.name, value, table, sysId,
- *         formData: data, onClear: () => ctx.setValue(""),
- *     })
- *
- * For a non-dependent field (or in schema mode, no `table`) the hook is inert:
- * it returns the schema's static options and never calls the server.
- */
-
 import {
 	fetchChoiceData,
 	getDependentField,
+	hasOptions,
+	type LoadGlideFormResult,
 	type Option,
 	optionsOf,
+	withOptions,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useInstanceOptions } from "../components/unstyled/NowInstanceProvider";
 
 export type UseDependentChoicesOptions = {
-	/** The choice field's JSON Schema: static options and the controlling field. */
-	schema: JSONSchema7;
-	/** This field's name. */
-	field: string;
-	/** This field's current value, checked against each refreshed list. */
-	value: string;
-	/** Parent record table. When absent (schema mode), the hook is inert. */
-	table?: string;
-	/** Parent record sys_id, sent with the refresh request. */
+	/** Table of the loaded record. */
+	table: string;
+	/** Sys_id of the loaded record, sent with each refresh request. */
 	sysId?: string;
-	/** Live form values. The hook reads only the controlling field. */
-	formData?: Record<string, unknown>;
-	/**
-	 * Clear this field's value. Called when the controlling field changes and
-	 * the current value is no longer one of the refreshed options.
-	 */
-	onClear?: () => void;
-	/**
-	 * Report the effective option list back to the form (`ctx.setOptions`), so
-	 * validation checks the live, re-fetched set for a dependent field instead
-	 * of the schema's load-time static one. Never called for a non-dependent
-	 * field.
-	 */
-	onOptionsChange?: (options: Option[]) => void;
+	/** The form as `useGlideForm` loaded it. Its choices match its own `data`. */
+	form: LoadGlideFormResult | null;
+	/** Current form values. */
+	data: Record<string, unknown>;
+	/** Clear a field whose value is not one of its refreshed choices. */
+	onClear: (field: string) => void;
 };
 
-export type UseDependentChoicesResult = {
-	/** Effective options: the refreshed list when dependent, else the schema's. */
-	options: Option[];
-	/** True while a dependent refresh is in flight. */
-	loading: boolean;
+type Dependent = { field: string; controllingField: string };
+type ChangedDependent = Dependent & { controllingValue: string };
+type Refreshed = {
+	form: LoadGlideFormResult;
+	controllingValue: string;
+	options: Option[] | null;
 };
 
+/** A dependent choice field whose choices for the current value are not ready. */
+export type PendingChoices = Dependent & { status: "loading" | "failed" };
+
+export type DependentChoices = {
+	/** `form` with the current choices of each dependent choice field. */
+	form: LoadGlideFormResult | null;
+	/** Fields whose choices are loading or did not load, which block a save. */
+	pending: PendingChoices[];
+};
+
+const choiceValue = (
+	record: Record<string, unknown> | undefined,
+	name: string,
+) => String(record?.[name] ?? "");
+
+function dependentChoiceFields(form: LoadGlideFormResult | null): Dependent[] {
+	const properties = form?.schema.properties ?? {};
+	return Object.entries(properties).flatMap(([field, prop]) => {
+		if (typeof prop !== "object" || !hasOptions(prop)) return [];
+		const controllingField = getDependentField(prop);
+		return controllingField ? [{ field, controllingField }] : [];
+	});
+}
+
+/**
+ * Keeps the choices of each dependent choice field in a loaded form current.
+ * Returns `form` with refreshed choices for each field whose controlling value
+ * differs from the loaded record, and the fields whose choices are not ready.
+ * A field is disabled until its choices load.
+ */
 export function useDependentChoices({
-	schema,
-	field,
-	value,
 	table,
 	sysId,
-	formData,
+	form,
+	data,
 	onClear,
-	onOptionsChange,
-}: UseDependentChoicesOptions): UseDependentChoicesResult {
+}: UseDependentChoicesOptions): DependentChoices {
 	const instance = useInstanceOptions();
-	const baseOptions = useMemo(() => optionsOf(schema), [schema]);
-	const dependentField = useMemo(() => getDependentField(schema), [schema]);
-	const controllingValue = dependentField
-		? String(formData?.[dependentField] ?? "")
-		: "";
+	const dependents = useMemo(() => dependentChoiceFields(form), [form]);
+	const changedKey = JSON.stringify(
+		dependents
+			.map((d) => ({
+				...d,
+				controllingValue: choiceValue(data, d.controllingField),
+			}))
+			.filter(
+				(d) =>
+					d.controllingValue !== choiceValue(form?.data, d.controllingField),
+			),
+	);
+	const changed = useMemo(
+		() => JSON.parse(changedKey) as ChangedDependent[],
+		[changedKey],
+	);
 
-	// Server-refreshed options once the controlling field changes; null means
-	// "use the schema's static options" (the initial, server-filtered set).
-	const [fetched, setFetched] = useState<Option[] | null>(null);
-	const [loading, setLoading] = useState(false);
+	const [refreshed, setRefreshed] = useState<Record<string, Refreshed>>({});
+	const requests = useRef(new Map<string, Omit<Refreshed, "options">>());
 
-	// Read the latest value / onClear inside the effect without making them
-	// effect deps — only a controlling-field change should drive a refetch.
-	const valueRef = useRef(value);
-	valueRef.current = value;
-	const onClearRef = useRef(onClear);
-	onClearRef.current = onClear;
+	const clearIfNotIn = useEffectEvent((field: string, options: Option[]) => {
+		const value = choiceValue(data, field);
+		if (value && !options.some((o) => o.value === value)) onClear(field);
+	});
 
-	// The controlling value at the last settled state. `null` until the first
-	// effect run, so the initial mount establishes a baseline without fetching
-	// (the schema already carries the correct, server-filtered options).
-	const prevControlling = useRef<string | null>(null);
-	const reqId = useRef(0);
-
-	useEffect(() => {
-		if (!table || !dependentField) return;
-
-		if (prevControlling.current === null) {
-			prevControlling.current = controllingValue;
+	const clearIfNotLoadedChoice = useEffectEvent((field: string) => {
+		if (!form || choiceValue(data, field) === choiceValue(form.data, field))
 			return;
-		}
-		if (controllingValue === prevControlling.current) return;
-		prevControlling.current = controllingValue;
+		const prop = form.schema.properties?.[field] as JSONSchema7;
+		clearIfNotIn(field, optionsOf(prop));
+	});
 
-		const id = ++reqId.current;
-		setLoading(true);
-		fetchChoiceData({
-			table,
-			field,
-			sysId,
-			serializedChanges: JSON.stringify({
-				[dependentField]: controllingValue,
-			}),
-			instance,
-		})
-			.then((opts) => {
-				if (id !== reqId.current) return;
-				setFetched(opts);
-				const current = valueRef.current;
-				if (current && !opts.some((o) => o.value === current)) {
-					onClearRef.current?.();
-				}
-			})
-			.catch(() => {
-				// On failure, fall back to the static schema options rather than
-				// stranding the field with a stale dependent set.
-				if (id !== reqId.current) return;
-				setFetched(null);
-			})
-			.finally(() => {
-				if (id === reqId.current) setLoading(false);
-			});
-	}, [table, field, sysId, dependentField, controllingValue, instance]);
-
-	const options = fetched ?? baseOptions;
-
-	// Report the live, re-fetched list for dependent fields so validation
-	// checks it instead of the schema's load-time static options. Both Select
-	// and Radio need this — it lives here once instead of copy-pasted in both.
 	useEffect(() => {
-		if (dependentField) onOptionsChange?.(options);
-	}, [dependentField, onOptionsChange, options]);
+		const pending = requests.current;
+		return () => pending.clear();
+	}, []);
 
-	return { options, loading };
+	useEffect(() => {
+		for (const [field, request] of requests.current) {
+			const isChanged = changed.some((c) => c.field === field);
+			if (request.form === form && isChanged) continue;
+			requests.current.delete(field);
+			if (request.form !== form) continue;
+			clearIfNotLoadedChoice(field);
+			setRefreshed(({ [field]: _, ...rest }) => rest);
+		}
+		if (!form) return;
+		for (const { field, controllingField, controllingValue } of changed) {
+			const latest = requests.current.get(field);
+			if (latest?.form === form && latest.controllingValue === controllingValue)
+				continue;
+			const request = { form, controllingValue };
+			requests.current.set(field, request);
+			const isLatest = () => requests.current.get(field) === request;
+			fetchChoiceData({
+				table,
+				field,
+				sysId,
+				serializedChanges: JSON.stringify({
+					[controllingField]: controllingValue,
+				}),
+				instance,
+			}).then(
+				(options) => {
+					if (!isLatest()) return;
+					setRefreshed((prev) => ({
+						...prev,
+						[field]: { ...request, options },
+					}));
+					clearIfNotIn(field, options);
+				},
+				() => {
+					if (!isLatest()) return;
+					setRefreshed((prev) => ({
+						...prev,
+						[field]: { ...request, options: null },
+					}));
+					clearIfNotIn(field, []);
+				},
+			);
+		}
+	}, [form, changed, table, sysId, instance]);
+
+	return useMemo(() => {
+		if (!form || changed.length === 0) return { form, pending: [] };
+		const properties = { ...form.schema.properties };
+		const uiFields = { ...form.ui.fields };
+		const pending: PendingChoices[] = [];
+		for (const { field, controllingField, controllingValue } of changed) {
+			const entry = refreshed[field];
+			const current = entry?.form === form ? entry : undefined;
+			if (current?.options) {
+				properties[field] = withOptions(
+					properties[field] as JSONSchema7,
+					current.options,
+				);
+			}
+			const isReady =
+				current?.controllingValue === controllingValue &&
+				current.options !== null;
+			if (isReady) continue;
+			uiFields[field] = { ...uiFields[field], "ui:disabled": true };
+			pending.push({
+				field,
+				controllingField,
+				status:
+					current?.controllingValue === controllingValue ? "failed" : "loading",
+			});
+		}
+		return {
+			form: {
+				...form,
+				schema: { ...form.schema, properties },
+				ui: { ...form.ui, fields: uiFields },
+			},
+			pending,
+		};
+	}, [form, changed, refreshed]);
 }

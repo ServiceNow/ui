@@ -183,6 +183,7 @@ Passed to a column's `render` and to `typeRenderers`.
 | `filterable` | `boolean` | No | `true` | Opt a column out of the per-column filter row (see the list's `hideFilter` prop). Set `false` to render an empty filter cell for this column instead of an operator/value control. |
 | `internalType` | `string` | No | - | The column's underlying storage type (e.g. `string`, `integer`, `reference`). Table mode takes it from the list layout for each column the layout returns, and keeps your value for any other column. In data mode, set it yourself if you want `typeRenderers` to apply. |
 | `isChoice` | `boolean` | No | - | Whether the list layout resolves this column against a `sys_choice` list (table mode only). Not implied by `internalType` — e.g. incident's `priority` and `state` report `internalType: "integer"` but are choice-backed. Drives whether the filter row fetches choice options and offers a checklist instead of a text filter. Table mode takes it from the layout for each column the layout returns, and keeps your value for any other column. |
+| `referenceDisplayField` | `string` | No | - | The reference target's display field (such as `name`), which table-mode typed filter text matches. |
 
 ### `NowListSort`
 
@@ -266,7 +267,7 @@ that off.
 | Feature | Table mode | Data mode |
 | --- | --- | --- |
 | Sorting | Server-side `ORDERBY` from header clicks | None: rows render in the order you pass |
-| Filtering | Server-side, composed into the query, debounced 300 ms | Client-side, immediate |
+| Filtering | Server-side, composed into the query; typed text applies on Enter | Client-side, on every keystroke |
 | Grouping | Server-side `GROUPBY`, true per-group totals | Client-side over the filtered rows |
 | Paging | Pager footer, `limit`/`offset` per fetch | None: every row renders |
 
@@ -313,32 +314,63 @@ own CSS, pass `keepFilterRowMounted`: the hidden row then gets
 `data-state="closed"`, `inert` and `aria-hidden`, and your CSS must collapse
 it.
 
-Each filterable column gets an operator and a value. The default operator is
-`contains`:
+Each filterable column gets an operator and a value. The column's
+`internalType` picks the operators, in the platform's order, from the ones
+below (see `getListFilterOperatorsForType`). A column starts on `contains` when
+its menu has it, else on the menu's first operator. A type that the platform
+doesn't list, such as `password`, gets `is` and `is not`, as on the platform.
+A column with no `internalType` gets the text operators. A menu that has only
+`is empty` and `is not empty`, such as an attachment's, starts on "Choose
+operator" and applies the operator you pick. When a cell action applies an
+operator that the menu doesn't have, the menu shows it at the end.
 
-| Operator | Encoded query | Needs a value |
+| Operator | Encoded query | Value |
 | --- | --- | --- |
-| `is` | `=` | Yes |
-| `is not` | `!=` | Yes |
-| `starts with` | `STARTSWITH` | Yes |
-| `ends with` | `ENDSWITH` | Yes |
-| `contains` | `LIKE` | Yes |
-| `does not contain` | `NOT LIKE` | Yes |
-| `is empty` | `ISEMPTY` | No |
-| `is not empty` | `ISNOTEMPTY` | No |
+| `is` | `=` | Text, or true / false for a boolean |
+| `is not` | `!=` | Text, or true / false for a boolean |
+| `starts with` | `STARTSWITH` | Text |
+| `ends with` | `ENDSWITH` | Text |
+| `contains` | `LIKE` | Text |
+| `does not contain` | `NOT LIKE` | Text |
+| `is empty` | `ISEMPTY` | None |
+| `is not empty` | `ISNOTEMPTY` | None |
+| `on` | `ON` | Date |
+| `not on` | `NOTON` | Date |
+| `before` | `<` | Date |
+| `after` | `>` | Date |
+| `between` | `BETWEEN` | Two dates |
 
-NowList skips a filter with a blank value. In table mode NowList commits a
-typed value 300 ms after the last keystroke, or at once on Enter or blur. Each
-filter change returns to the first page.
+The date operators are for date columns, such as `glide_date` and
+`glide_date_time`. They take a date from the browser's date picker, which
+shows it in the browser's format rather than the user's ServiceNow date format.
+They match whole days in the user's time zone: in table mode NowList sends
+each date through `gs.dateGenerate`, as the platform's own list filter does.
+`between` includes both days. NowList doesn't offer the platform's relative
+dates, such as "Today" or "Last 7 days", or a time of day.
+
+NowList skips a filter with a blank value, or a date filter without a whole
+date. In table mode NowList applies typed text when you press Enter, as the
+platform's column search does. Typing and moving focus away do not send a query.
+A picked value, such as a date from the browser's date picker, true / false or
+a checked choice, applies at once. A typed date applies when you press Enter or
+move focus out of its date fields. Each filter change returns to the first page.
 
 NowList sends the typed value as literal text. Each `^` goes out as `^^`, so
 `a^ORactive=false` matches only that text. A value that contains `^GROUPBY` is
 the one exception; see [Caveats](#caveats). How the instance matches the value
 against a choice field is server behavior the library doesn't control.
 
+A reference column stores a sys_id, so in table mode NowList matches typed text
+against the target table's display field, as the platform's column search does.
+For example, `is Openspace` on `assignment_group` sends
+`assignment_group.name=Openspace`. The layout supplies the display field as the
+column's `referenceDisplayField`. `is empty`, `is not empty`, "Show matching",
+and "Filter out" test the reference itself.
+
 In data mode NowList filters on every keystroke. Text operators compare
 case-insensitively against both `value` and `displayValue`. `is empty` and
-`is not empty` test `value` only.
+`is not empty` test `value` only. Date operators compare the date that `value`
+starts with (`YYYY-MM-DD`), as stored, with no time zone conversion.
 
 **Choice columns** (table mode, `isChoice` from the layout) replace the operator
 and text box with a checklist. It offers "Select all" and "Select none" and
@@ -624,9 +656,11 @@ list also recovers when a prop that feeds the request changes, such as `query`.
   buttons named by `aria-label`, with a 300 ms tooltip. The filter toggle sets
   `aria-pressed`.
 - **Filter controls:** each is named after its column, for example "Filter operator for
-  Priority", "Filter value for Priority", "Remove filter on Priority". When
-  `label` isn't a string, the name uses the field name.
-- **Menus:** "Column options" and "Cell actions" are
+  Priority", "Filter value for Priority", "Clear Priority filter". The clear
+  button shows its name as a 300 ms tooltip. When `label` isn't a string, the
+  name uses the field name.
+- **Menus:** "Column options for {column}" and "Cell actions for {column}" are
+  named after their column, with the same fallback to the field name. Both are
   [DropdownMenu](./DropdownMenu.md) triggers. The styled CSS shows them only on
   hover or focus, but both stay in the tab order. Every filterable cell with a
   value adds one tab stop.

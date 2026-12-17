@@ -1,4 +1,6 @@
+import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it } from "vitest";
+import { widgetKindOf } from "../widget-kind";
 import type { SnHttpClient } from "./api";
 import {
 	type LoadGlideFormResult,
@@ -245,6 +247,75 @@ describe("loadGlideForm — orchestration", () => {
 			instance: { httpClient: client },
 		});
 		expect(result.meta.modCount).toBe(0);
+	});
+});
+
+describe("loadGlideForm — radio choice column", () => {
+	const tierChoices = [
+		{ displayValue: "Gold", value: "gold" },
+		{ displayValue: "Silver", value: "silver" },
+		{ displayValue: "Bronze", value: "bronze" },
+	];
+
+	function radioServer(): SnHttpClient {
+		return {
+			request: async (_url, _method, options) => {
+				const { query } = options.data as { query: string };
+				const asksForRadioChoices =
+					/GlideLayout_RadioElementType\s*\{\s*choices:\s*radioChoices\b/.test(
+						query,
+					);
+				const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+				const tier = {
+					name: "tier",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						type: "radio",
+						name: "tier",
+						label: "Tier",
+						internalType: "radio",
+					},
+					...(asksForRadioChoices ? { choices: tierChoices } : {}),
+				};
+				return {
+					data: {
+						data: {
+							...FORM_GQL.data,
+							GlideLayout_Query: {
+								formLayout: {
+									...layout,
+									recordValues: [
+										{
+											name: "tier",
+											value: "silver",
+											displayValue: "Silver",
+											valuesList: [],
+										},
+									],
+									elementsData: [tier],
+								},
+							},
+						},
+					},
+				};
+			},
+		};
+	}
+
+	it("renders the column as a radio group of its choices", async () => {
+		const result = await loadGlideForm({
+			table: "x_snc_nfl_sink",
+			sysId: "abc123",
+			instance: { httpClient: radioServer() },
+		});
+		const tier = result.schema.properties?.tier as JSONSchema7;
+		expect(tier.oneOf).toEqual([
+			{ const: "gold", title: "Gold" },
+			{ const: "silver", title: "Silver" },
+			{ const: "bronze", title: "Bronze" },
+		]);
+		expect(widgetKindOf(tier, result.ui.fields?.tier)).toBe("radio");
+		expect(result.data.tier).toBe("silver");
 	});
 });
 

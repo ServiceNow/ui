@@ -16,8 +16,8 @@
  * can't express it in a way the compiler checks:
  *
  *  - **Examples that take props.** ComponentDocsPage renders `<Example />`
- *    with none, so a required prop means a crash (`useReferenceLookup` and
- *    `useDependentChoices` deref `ctx` immediately). The `satisfies` below
+ *    with none, so a required prop means a crash (`useReferenceLookup`
+ *    derefs `ctx` immediately). The `satisfies` below
  *    makes that a `tsc` error instead: a prop-taking example is not
  *    assignable to `ComponentType<Record<string, never>>`.
  *

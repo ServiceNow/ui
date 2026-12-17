@@ -164,7 +164,7 @@ export type RecordValue = {
 export type ElementData = {
 	name: string;
 	dictionary: ElementDictionary;
-	/** Choice fields (and sometimes reference fields). */
+	/** Choice and radio fields (and sometimes reference fields). */
 	choices?: { value: string; displayValue: string }[];
 	/** Reference target table — populated for ChoiceElementType + ReferenceElementType. */
 	reference?: string;
@@ -261,6 +261,8 @@ export type ListColumn = {
 	internalType: string;
 	/** Target table when this column is a reference, else undefined. */
 	referenceTable?: string;
+	/** Display field of the target table (such as `name`) when this column is a reference, else undefined. */
+	referenceDisplayField?: string;
 	/** Whether the platform allows sorting on this column. */
 	sortable: boolean;
 	/** Whether the platform allows grouping by this column. */

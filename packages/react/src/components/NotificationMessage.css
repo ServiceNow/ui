@@ -9,7 +9,7 @@
 	align-items: flex-start;
 	gap: var(--ds-space-3);
 	padding: var(--ds-space-3) var(--ds-space-4);
-	border: 1px solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	border-radius: var(--ds-radius-md);
 	background: var(--ds-bg-subtle);
 	font-family: var(--ds-font-family-body);

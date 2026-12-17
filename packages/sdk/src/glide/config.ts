@@ -80,8 +80,8 @@ export type InstanceConfig = {
 	/**
 	 * Transport for requests made with this configuration. Only needed when two
 	 * instances can't share one client — separate cookie jars, say, or separate
-	 * interceptor stacks. Its `request` resolves `{ data: <parsed body> }`, not
-	 * the body itself — see {@link SnHttpResponse}.
+	 * interceptor stacks. Its `request` resolves `{ data: <body> }`, not the
+	 * body itself — see {@link SnHttpResponse}.
 	 */
 	httpClient?: SnHttpClient;
 };

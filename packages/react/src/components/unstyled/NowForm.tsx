@@ -39,16 +39,17 @@ import {
 	isJournalInternalType,
 	isNewRecord,
 	NEW_RECORD_SYS_ID,
-	type Option,
+	omitUnsavedFields,
 	serializeFormFields,
 	toFieldContext,
 	toFormMessages,
 	toGlideWriteError,
 	type UISchema,
+	type UISection,
 	type ValidationFormMessage,
 	type ValidationResult,
 	walkSchema,
-	withOptions,
+	widgetKindOf,
 } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
 import {
@@ -57,14 +58,22 @@ import {
 	isValidElement,
 	type ReactElement,
 	type ReactNode,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useId,
+	useImperativeHandle,
+	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
 import { useDataLookup } from "../../hooks/useDataLookup";
+import {
+	type PendingChoices,
+	useDependentChoices,
+} from "../../hooks/useDependentChoices";
 import { type DirtyFields, useDirtyFields } from "../../hooks/useDirtyFields";
 import type {
 	BucketOptions,
@@ -436,7 +445,8 @@ export type NowFormCommonProps = {
 	 * The form's mode:
 	 *   - `"create"` / `"edit"`: editable. `"create"` hides Delete.
 	 *   - `"readonly"`: read-only fields. Save and Delete are hidden.
-	 *   - `"display"`: label/value text and no actions.
+	 *   - `"display"`: label/value text and no actions. A `user_image` field
+	 *     still shows its image.
 	 *
 	 * @default "edit" (table mode: derived from `sysId`)
 	 */
@@ -605,6 +615,18 @@ function resolveStripMarkup(
 	return explicit ?? (allowDangerousMarkup ? false : undefined);
 }
 
+function changedFieldsWithEmptiedAsBlank(
+	data: Record<string, unknown>,
+	changedFields: readonly string[],
+): Record<string, unknown> {
+	return Object.fromEntries(
+		changedFields.map((name) => [
+			name,
+			data[name] === undefined ? "" : data[name],
+		]),
+	);
+}
+
 function GlideBackedForm(props: NowFormTableProps) {
 	const {
 		table,
@@ -638,16 +660,17 @@ function GlideBackedForm(props: NowFormTableProps) {
 		view ? { view } : undefined,
 	);
 	// Journal fields (work_notes, comments) write successfully but read back
-	// empty — the text lands in sys_journal_field, not the record's column. Left
-	// in the comparison, every journal entry would be reported as discarded, so
-	// they're excluded by dictionary type.
-	const journalFields = useMemo(
+	// empty — the text lands in sys_journal_field, not the record's column. A
+	// password2 field reads back as ciphertext. Left in the comparison, every
+	// such write would be reported as discarded, so they're excluded by
+	// dictionary type.
+	const writeOnlyFields = useMemo(
 		() =>
 			Object.entries(
 				(form?.schema.properties ?? {}) as Record<string, JSONSchema7>,
 			)
 				.filter(([, prop]) =>
-					isJournalInternalType(
+					isWriteOnlyInternalType(
 						(prop as Record<string, unknown>)["x-snc-internal-type"] as
 							| string
 							| undefined,
@@ -657,7 +680,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		[form?.schema],
 	);
 	const { submit } = useGlideSubmit(table, loadSysId, {
-		ignoreFields: journalFields,
+		ignoreFields: writeOnlyFields,
 		// The loader's date-times are in the user's zone, not UTC.
 		inputDisplayValue: true,
 		// The form submits every field it holds, so without the loaded record as a
@@ -689,7 +712,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// mode is where both ends of it are: the baseline (the record as loaded) and
 	// the data-lookup recompute below, whose derived values bypass the form's
 	// own setValue. SchemaDrivenForm reads and publishes it.
-	const dirty = useDirtyFields();
+	const dirty = useDirtyFields({}, form?.schema);
 	const { markChanged: markDirty, rebase: rebaseDirty } = dirty;
 
 	// Recompute derived fields (e.g. priority from impact/urgency) as the user
@@ -701,25 +724,22 @@ function GlideBackedForm(props: NowFormTableProps) {
 		encodedRecord: form?.meta.encodedRecord,
 	});
 
-	// Seed local data + labels once the form arrives (and on reload after save);
-	// let edits flow through useState.
-	useEffect(() => {
+	const [seededForm, setSeededForm] = useState<typeof form>(null);
+	if (form && seededForm !== form) {
+		setSeededForm(form);
+		setData(form.data);
+		setDisplayValues(form.displayValues);
+	}
+	// Layout effect: the loaded values are already on screen, so an edit made before a passive effect ran would be wiped.
+	useLayoutEffect(() => {
 		if (form) {
-			setData(form.data);
-			setDisplayValues(form.displayValues);
-			// The record as loaded is the dirty-check baseline — "as last saved"
-			// after a post-save reload, so anything typed since either point counts
-			// as dirty and nothing else does.
 			rebaseDirty(form.data);
 		}
 	}, [form, rebaseDirty]);
 
-	// Apply a field edit, then run any data lookups it triggers and merge the
-	// recomputed values + labels back in.
-	const handleChange = useCallback(
-		(next: Record<string, unknown>, change: { field: string }) => {
-			setData(next);
-			void recompute(change.field, next, displayValues).then((updates) => {
+	const runDataLookups = useCallback(
+		(field: string, next: Record<string, unknown>) => {
+			void recompute(field, next, displayValues).then((updates) => {
 				if (!updates) return;
 				setData((d) => ({ ...d, ...updates.values }));
 				setDisplayValues((dv) => ({ ...dv, ...updates.displayValues }));
@@ -733,6 +753,28 @@ function GlideBackedForm(props: NowFormTableProps) {
 		[recompute, displayValues, markDirty],
 	);
 
+	const handleChange = useCallback(
+		(next: Record<string, unknown>, change: { field: string }) => {
+			setData(next);
+			runDataLookups(change.field, next);
+		},
+		[runDataLookups],
+	);
+
+	const resetFieldErrorRef = useRef<((field: string) => void) | null>(null);
+	const liveChoices = useDependentChoices({
+		table,
+		sysId: loadSysId,
+		form,
+		data,
+		onClear: (field) => {
+			setData((current) => ({ ...current, [field]: "" }));
+			markDirty({ [field]: "" });
+			resetFieldErrorRef.current?.(field);
+			runDataLookups(field, { ...data, [field]: "" });
+		},
+	});
+
 	// Save, then re-fetch so the form reflects whatever the server changed
 	// (derived/recalculated fields, normalized values). A rejected save throws
 	// before reaching the reload, so the user's edits survive it. A
@@ -741,8 +783,11 @@ function GlideBackedForm(props: NowFormTableProps) {
 		async (
 			next: Record<string, unknown>,
 		): Promise<DefaultSaveOutcome | undefined> => {
+			const payload = isCreate
+				? next
+				: changedFieldsWithEmptiedAsBlank(next, dirty.dirtyFields);
 			const result = await submit(
-				form ? dataToWriteValues(next, form.schema) : next,
+				form ? dataToWriteValues(payload, form.schema) : payload,
 			);
 			// On insert, hand the new sys_id to the consumer (e.g. to navigate to
 			// the saved record) — there's no point reloading the throwaway draft.
@@ -767,7 +812,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			await reload();
 			return toSaveOutcome(result);
 		},
-		[submit, reload, isCreate, onCreated, form],
+		[submit, reload, isCreate, onCreated, form, dirty.dirtyFields],
 	);
 
 	// Default delete: hit the Glide delete endpoint. The form composes this with
@@ -796,7 +841,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 						actionId: a.id,
 						table,
 						sysId: loadSysId,
-						fields: serializeFormFields(ctx.data, displayValues),
+						fields: serializeFormFields(
+							form ? omitUnsavedFields(ctx.data, form.schema) : ctx.data,
+							displayValues,
+						),
 						encodedRecord,
 						instance,
 					});
@@ -824,6 +872,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		needsActionFallback,
 		reloadFallbackActions,
 		instance,
+		form,
 	]);
 
 	const derivedMode: FormMode = mode ?? (isCreate ? "create" : "edit");
@@ -862,8 +911,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 
 	return (
 		<SchemaDrivenForm
-			schema={form.schema}
-			ui={form.ui}
+			schema={liveChoices.form?.schema ?? form.schema}
+			ui={liveChoices.form?.ui ?? form.ui}
+			pendingChoices={liveChoices.pending}
+			resetFieldErrorRef={resetFieldErrorRef}
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
@@ -933,6 +984,10 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	 * reload does.
 	 */
 	serverMessages?: ValidationFormMessage[];
+	/** Dependent choice fields whose choices are not ready; a save waits for them. */
+	pendingChoices?: PendingChoices[];
+	/** Receives the function that removes a field's error, for a value that changes outside the form. */
+	resetFieldErrorRef?: RefObject<((field: string) => void) | null>;
 	/**
 	 * Dirty tracker owned by table mode, which rebases it on every load/reload
 	 * and feeds it the values its data lookups derive. Schema mode has no such
@@ -996,6 +1051,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		defaultDelete,
 		reload,
 		serverMessages = [],
+		pendingChoices = NO_PENDING_CHOICES,
+		resetFieldErrorRef,
 		dirty: dirtyProp,
 		children,
 	} = props;
@@ -1036,7 +1093,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// one whose baseline starts as whatever `currentData` is at mount and is
 	// rebased after a successful submit. Same controlled/uncontrolled split as
 	// `data` above, so `ownDirty` goes unused in table mode.
-	const ownDirty = useDirtyFields(currentData);
+	const ownDirty = useDirtyFields(currentData, schema);
 	const {
 		isDirty,
 		dirtyFields,
@@ -1048,6 +1105,16 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Field errors from the last submit attempt; they render beneath each field.
 	// Everything form-level goes to the message service instead.
 	const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+	const shownFieldErrors = useMemo(() => {
+		const failed = pendingChoices.filter((p) => p.status === "failed");
+		if (failed.length === 0) return fieldErrors;
+		return {
+			...fieldErrors,
+			...Object.fromEntries(
+				failed.map((p) => [p.field, [pendingChoicesMessage(p, schema)]]),
+			),
+		};
+	}, [fieldErrors, pendingChoices, schema]);
 
 	// `allowDangerousMarkup` sets the fallback `stripMarkup` for every bucket
 	// that doesn't already say so explicitly — an explicit per-bucket setting
@@ -1092,6 +1159,37 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		remove: removeMessages,
 	} = messages;
 
+	// Editing a field clears its own stale error. The summary banner stays
+	// up as long as any field error remains — once the last one resolves,
+	// clear it too, along with a consumer's cross-field setFormMessages()
+	// that has no fieldErrors entry to key off. Only those: what came back
+	// from a save, a delete or a UI action reports what happened, and an
+	// edit doesn't make it untrue.
+	const latestFieldErrors = useRef(fieldErrors);
+	useLayoutEffect(() => {
+		latestFieldErrors.current = fieldErrors;
+	}, [fieldErrors]);
+	const resetFieldError = useCallback(
+		(name: string) => {
+			const { [name]: _, ...remaining } = latestFieldErrors.current;
+			latestFieldErrors.current = remaining;
+			setFieldErrors((current) => {
+				if (!(name in current)) return current;
+				const { [name]: _, ...rest } = current;
+				return rest;
+			});
+			if (Object.keys(remaining).length === 0)
+				removeMessages(
+					"action",
+					(m) => m.operation === undefined || m.operation === "validate",
+				);
+		},
+		[removeMessages],
+	);
+	useImperativeHandle(resetFieldErrorRef, () => resetFieldError, [
+		resetFieldError,
+	]);
+
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
 			// Controlled without onChange can't actually apply the update — treat
@@ -1104,33 +1202,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			// see useDirtyFields for why this is incremental rather than a
 			// full-form diff.
 			markDirty({ [name]: value });
-			// Editing a field clears its own stale error. The summary banner stays
-			// up as long as any field error remains — once the last one resolves,
-			// clear it too, along with a consumer's cross-field setFormMessages()
-			// that has no fieldErrors entry to key off. Only those: what came back
-			// from a save, a delete or a UI action reports what happened, and an
-			// edit doesn't make it untrue.
-			const remaining = fieldErrors[name]
-				? Object.fromEntries(
-						Object.entries(fieldErrors).filter(([key]) => key !== name),
-					)
-				: fieldErrors;
-			if (remaining !== fieldErrors) setFieldErrors(remaining);
-			if (Object.keys(remaining).length === 0)
-				removeMessages(
-					"action",
-					(m) => m.operation === undefined || m.operation === "validate",
-				);
+			resetFieldError(name);
 			onChange?.(next, { field: name, value });
 		},
-		[
-			currentData,
-			isControlled,
-			onChange,
-			fieldErrors,
-			removeMessages,
-			markDirty,
-		],
+		[currentData, isControlled, onChange, resetFieldError, markDirty],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -1168,42 +1243,23 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return walkSchema(schema, ui);
 	}, [schema, ui, selective, overrides]);
 
-	// Live option lists reported by dependent-choice widgets (see
-	// widgets/Select.tsx, widgets/Radio.tsx), keyed by field name — populated
-	// whenever a field's controlling value changes and it re-fetches its
-	// options. Lets validation check the current list instead of the
-	// schema's load-time static one (see validationFields below).
-	const [fieldOptions, setFieldOptionsState] = useState<
-		Record<string, Option[]>
-	>({});
-	const setFieldOptions = useCallback((name: string, options: Option[]) => {
-		setFieldOptionsState((prev) =>
-			prev[name] === options ? prev : { ...prev, [name]: options },
-		);
-	}, []);
-
 	// Fields as validation should see them: same effective ui as rendering
 	// (mode: "readonly" + any <NowField> override), so a field
 	// that's rendered read-only is never validated as if it were editable.
 	// Deliberately excludes the transient `busy` state — that's a rendering
 	// concern, not a permanent editability one, and busy is already true by
-	// the time handleSubmit calls validateForm. Also swaps in a dependent
-	// field's live options (fieldOptions) so a value the widget's refreshed
-	// list allows isn't rejected against the schema's stale one.
+	// the time handleSubmit calls validateForm.
 	const validationFields = useMemo<FieldSpec[]>(
 		() =>
 			fields.map((f) => ({
 				...f,
-				schema: fieldOptions[f.name]
-					? withOptions(f.schema, fieldOptions[f.name])
-					: f.schema,
 				ui: applyFormDefaults(
 					mergeUi(f.ui, overrides.byName[f.name]?.props),
 					formReadOnly,
 					formDisplayMode,
 				),
 			})),
-		[fields, fieldOptions, overrides, formReadOnly, formDisplayMode],
+		[fields, overrides, formReadOnly, formDisplayMode],
 	);
 
 	// The validation engine: default rules (mandatory + JSON-Schema + data-type)
@@ -1327,18 +1383,24 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				setFieldErrors(validation.fieldErrors);
 				// A new attempt starts both batches over, which is also what brings
 				// back anything the user dismissed from the last one.
-				setMessages(
-					"action",
-					validation.formMessages.map(
+				setMessages("action", [
+					...validation.formMessages.map(
 						(m): MessageInput => ({
 							operation: "validate",
 							level: m.level,
 							text: m.message,
 						}),
 					),
-				);
+					...pendingChoices.map(
+						(p): MessageInput => ({
+							operation: "validate",
+							level: "negative",
+							text: pendingChoicesMessage(p, schema),
+						}),
+					),
+				]);
 				setMessages("session", []);
-				if (!validation.valid) return;
+				if (!validation.valid || pendingChoices.length > 0) return;
 
 				let defaultPrevented = false;
 				if (onSubmit) {
@@ -1463,6 +1525,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			setMessages,
 			addMessages,
 			rebaseDirty,
+			pendingChoices,
+			schema,
 		],
 	);
 
@@ -1758,8 +1822,14 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
 	//   - ui.layout.sections is populated (Glide loader does this; BYO can too)
-	const sections =
-		!selective && ui.layout?.sections?.length ? ui.layout.sections : null;
+	// A section with no field in the schema is skipped, so it can't become an empty tab.
+	const sections = useMemo(() => {
+		const layoutSections = ui.layout?.sections;
+		if (selective || !layoutSections?.length) return null;
+		return layoutSections.filter((section) =>
+			hasRenderableField(section, schema),
+		);
+	}, [selective, ui.layout?.sections, schema]);
 
 	// ServiceNow form sections split two ways: the primary section has an
 	// empty internal `caption` and renders inline at the top; sections with
@@ -1774,6 +1844,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		() => (sections ? sections.filter((s) => s.caption?.trim()) : []),
 		[sections],
 	);
+	const [chosenTab, setChosenTab] = useState<string>();
 
 	const renderField = (name: string) => {
 		const props = (schema.properties ?? {}) as Record<string, JSONSchema7>;
@@ -1803,8 +1874,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				setValue={setValue}
 				formReadOnly={formReadOnly || busy}
 				formDisplayMode={formDisplayMode}
-				errors={fieldErrors[name]}
-				onOptionsChange={setFieldOptions}
+				errors={shownFieldErrors[name]}
 				widgetMap={widgetMap}
 			/>
 		);
@@ -1833,6 +1903,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Stable Radix tab value per section (sysId, falling back to caption).
 	const tabValue = (section: (typeof tabSections)[number], idx: number) =>
 		section.sysId || section.caption || String(idx);
+	const tabValues = tabSections.map(tabValue);
+	const activeTab =
+		chosenTab && tabValues.includes(chosenTab) ? chosenTab : tabValues[0];
 
 	return (
 		<FormMessagesContext.Provider value={messages}>
@@ -1869,7 +1942,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										</fieldset>
 									)}
 									{tabSections.length > 1 && (
-										<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+										<Tabs value={activeTab} onValueChange={setChosenTab}>
 											<TabsList>
 												{tabSections.map((section, tIdx) => (
 													<TabsTrigger
@@ -1902,8 +1975,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										setValue={setValue}
 										formReadOnly={formReadOnly || busy}
 										formDisplayMode={formDisplayMode}
-										errors={fieldErrors[field.name]}
-										onOptionsChange={setFieldOptions}
+										errors={shownFieldErrors[field.name]}
 										widgetMap={widgetMap}
 									/>
 								))
@@ -1964,6 +2036,13 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	);
 }
 
+function hasRenderableField(section: UISection, schema: JSONSchema7): boolean {
+	const properties = schema.properties ?? {};
+	return section.rows.some((row) =>
+		row.some((cell) => cell.fields.some((name) => !!properties[name])),
+	);
+}
+
 function FieldRenderer({
 	field,
 	override,
@@ -1973,7 +2052,6 @@ function FieldRenderer({
 	formReadOnly,
 	formDisplayMode,
 	errors,
-	onOptionsChange,
 	widgetMap,
 }: {
 	field: FieldSpec;
@@ -1985,8 +2063,6 @@ function FieldRenderer({
 	formDisplayMode: "edit" | "display";
 	/** Validation errors for this field (from the last submit attempt). */
 	errors?: string[];
-	/** Reports a dependent-choice field's live, re-fetched option list. */
-	onOptionsChange?: (name: string, options: Option[]) => void;
 	/** Per-form format/type → widget overrides (see {@link NowFormCommonProps.widgetMap}). */
 	widgetMap?: Record<string, ReactWidget>;
 }) {
@@ -1997,13 +2073,6 @@ function FieldRenderer({
 	// caveat on `useId()` is that ids from *different* roots can collide unless
 	// each root sets its own `identifierPrefix`, which is on the app to do.
 	const fieldId = useId();
-	// Stable across re-renders (unlike an inline arrow in `ctx`) so the
-	// dependent-choice `useEffect` in Select/Radio that depends on it doesn't
-	// re-fire on every unrelated keystroke elsewhere in the form.
-	const setOptions = useCallback(
-		(options: Option[]) => onOptionsChange?.(field.name, options),
-		[onOptionsChange, field.name],
-	);
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
@@ -2017,15 +2086,15 @@ function FieldRenderer({
 		displayValue,
 		required: field.required,
 		errors: hasErrors ? errors : undefined,
-		setOptions,
 	};
 
 	let content: ReactNode;
 	if (override?.props.render) {
 		content = override.props.render(ctx);
-	} else if (isDisplayMode(ctx)) {
-		// Display mode short-circuits every widget to a flat label/value view, so
-		// the rendering is uniform across field types (text, choice, boolean, …).
+	} else if (
+		isDisplayMode(ctx) &&
+		widgetKindOf(ctx.schema, ctx.ui) !== "image"
+	) {
 		content = (
 			<FieldWrapper ctx={ctx}>
 				<ReadOnlyValue value={displayStringOf(ctx)} name={ctx.name} />
@@ -2092,11 +2161,16 @@ function FieldRenderer({
 
 /* ─── helpers ─── */
 
+function isWriteOnlyInternalType(internalType: string | undefined): boolean {
+	return isJournalInternalType(internalType) || internalType === "password2";
+}
+
 /**
  * The label a user would recognize for a field, for messages that name fields.
  * Same precedence the validation engine's summaries use: `ui:title`, then the
  * schema title, then the raw field name as a last resort.
  */
+
 function labelForField(fields: FieldSpec[], name: string): string {
 	const field = fields.find((f) => f.name === name);
 	if (!field) return name;
@@ -2105,6 +2179,23 @@ function labelForField(fields: FieldSpec[], name: string): string {
 		field.schema.title ??
 		field.name
 	);
+}
+
+const NO_PENDING_CHOICES: PendingChoices[] = [];
+
+function schemaTitle(schema: JSONSchema7, name: string): string {
+	const prop = schema.properties?.[name];
+	return (typeof prop === "object" && prop.title) || name;
+}
+
+function pendingChoicesMessage(
+	{ field, controllingField, status }: PendingChoices,
+	schema: JSONSchema7,
+): string {
+	const label = schemaTitle(schema, field);
+	return status === "loading"
+		? `The choices for ${label} are loading. Save again when they load.`
+		: `The choices for ${label} did not load. Change ${schemaTitle(schema, controllingField)} to try again.`;
 }
 
 /** Matches any bundled copy of NowField; see the marker in NowField.tsx. */

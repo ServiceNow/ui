@@ -15,14 +15,19 @@
 
 import type { JSONSchema7 } from "json-schema";
 import { canonicalDateTime } from "./api";
+import {
+	COLUMN_TYPES_WITHOUT_WIDGET,
+	InternalColumnTypes,
+} from "./internal-column-types";
+import { INTERNAL_TYPE_KEYWORD } from "./reference";
 import type { ElementData, ElementDictionary, RecordValue } from "./types";
 
 function isReferenceField(el: ElementData): boolean {
 	return (
 		typeof el.reference === "string" &&
 		el.reference.length > 0 &&
-		(el.dictionary.internalType === "reference" ||
-			el.dictionary.type === "reference")
+		(el.dictionary.internalType === InternalColumnTypes.Reference ||
+			el.dictionary.type === InternalColumnTypes.Reference)
 	);
 }
 
@@ -31,34 +36,32 @@ function hasChoices(el: ElementData): boolean {
 }
 
 function coerceValue(rawValue: string, el: ElementData): unknown {
-	if (rawValue === "" || rawValue == null) return undefined;
-	if (hasChoices(el) || isReferenceField(el)) return String(rawValue);
-
 	const dict: ElementDictionary = el.dictionary;
 	const t = (dict.internalType || dict.type || "").toLowerCase();
+	if (rawValue === "" || rawValue == null) return undefined;
+	if (t === InternalColumnTypes.Password2) return undefined;
+	if (hasChoices(el) || isReferenceField(el)) return String(rawValue);
 
 	switch (t) {
-		case "boolean": {
+		case InternalColumnTypes.Boolean: {
 			const s = String(rawValue).toLowerCase();
 			return s === "true" || s === "1";
 		}
-		case "integer":
-		case "longint": {
+		case InternalColumnTypes.Integer:
+		case InternalColumnTypes.LongInt: {
 			const n = Number.parseInt(String(rawValue), 10);
 			return Number.isFinite(n) ? n : undefined;
 		}
-		case "decimal":
-		case "float":
-		case "currency":
-		case "price": {
+		case InternalColumnTypes.Decimal:
+		case InternalColumnTypes.Float: {
 			const n = Number.parseFloat(String(rawValue));
 			return Number.isFinite(n) ? n : undefined;
 		}
-		case "glide_date_time":
-		case "datetime":
+		case InternalColumnTypes.GlideDateTime:
+		case InternalColumnTypes.DateTime:
 			// "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
 			return String(rawValue).replace(" ", "T");
-		case "glide_time":
+		case InternalColumnTypes.GlideTime:
 			// Drop a stray date prefix (`1970-01-01 01:30:00`).
 			return String(rawValue).replace(/^\d{4}-\d{2}-\d{2}[T ]/, "");
 		default:
@@ -68,7 +71,8 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 
 /**
  * Build the form's initial `data` object — one entry per record value,
- * coerced to the right JS type via the matching element's dictionary.
+ * coerced to the right JS type via the matching element's dictionary. A
+ * `password2` value is left out, so its ciphertext never reaches the page.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -94,11 +98,50 @@ export function recordValuesToData(
 	return out;
 }
 
+function internalTypeOfProperty(prop: JSONSchema7 | undefined): string {
+	const type = (prop as Record<string, unknown> | undefined)?.[
+		INTERNAL_TYPE_KEYWORD
+	];
+	return typeof type === "string" ? type.toLowerCase() : "";
+}
+
+function isUnsavedField(
+	prop: JSONSchema7 | undefined,
+	value: unknown,
+): boolean {
+	const type = internalTypeOfProperty(prop);
+	if (COLUMN_TYPES_WITHOUT_WIDGET.has(type)) return true;
+	return (
+		type === InternalColumnTypes.Password2 && (value == null || value === "")
+	);
+}
+
+/**
+ * Drop the fields a save must not write: types the form shows read-only
+ * because it has no widget for them (`glide_list`, `document_id`,
+ * `conditions`, `table_name`, `glide_duration`), and a `password2` field the
+ * user left empty, which keeps the stored secret.
+ *
+ * @internal Used by the NowForm adapters before saving and before a UI action.
+ */
+export function omitUnsavedFields(
+	data: Record<string, unknown>,
+	schema: JSONSchema7,
+): Record<string, unknown> {
+	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
+	return Object.fromEntries(
+		Object.entries(data).filter(
+			([name, value]) => !isUnsavedField(properties[name], value),
+		),
+	);
+}
+
 /**
  * The reverse of {@link recordValuesToData}: add seconds to date-times and
  * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and clears
  * `HH:mm`, and write numbers without an exponent, which the server misreads as
- * display text (`1e-7` as 1.07).
+ * display text (`1e-7` as 1.07). Fields {@link omitUnsavedFields} drops are
+ * left out.
  *
  * @internal Used by the NowForm adapters before saving.
  */
@@ -107,8 +150,9 @@ export function dataToWriteValues(
 	schema: JSONSchema7,
 ): Record<string, unknown> {
 	const properties = (schema.properties ?? {}) as Record<string, JSONSchema7>;
-	const out = { ...data };
-	for (const [name, value] of Object.entries(data)) {
+	const saved = omitUnsavedFields(data, schema);
+	const out = { ...saved };
+	for (const [name, value] of Object.entries(saved)) {
 		if (
 			typeof value === "number" &&
 			Number.isFinite(value) &&
@@ -132,19 +176,42 @@ export function dataToWriteValues(
 	return out;
 }
 
+const SECRET_COLUMN_TYPES: ReadonlySet<string> = new Set([
+	InternalColumnTypes.Password,
+	InternalColumnTypes.Password2,
+]);
+
 /**
  * Per-field display values, keyed by element name. Used by the reference
  * widget (and others) to show the resolved label instead of the raw
- * sys_id / coded value.
+ * sys_id / coded value. The platform masks every `password` and `password2`
+ * field, even an empty one, so pass `elementsData` to keep the mask only on a
+ * field whose value says it stores a secret. A one-way `password` field always
+ * loads empty, so it never keeps the mask.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function recordValuesToDisplayValues(
 	recordValues: RecordValue[],
+	elementsData: ElementData[] = [],
 ): Record<string, string> {
+	const secretFields = new Set(
+		elementsData
+			.filter((el) =>
+				SECRET_COLUMN_TYPES.has(
+					(
+						el.dictionary.internalType ||
+						el.dictionary.type ||
+						""
+					).toLowerCase(),
+				),
+			)
+			.map((el) => el.name),
+	);
 	const out: Record<string, string> = {};
 	for (const rv of recordValues ?? []) {
+		if (secretFields.has(rv.name) && !rv.value) continue;
 		if (rv.displayValue != null && rv.displayValue !== "") {
 			out[rv.name] = rv.displayValue;
 		}

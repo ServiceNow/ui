@@ -32,6 +32,7 @@ export {
 	type FormActionRecord,
 	type FormActionStyle,
 	type FormActionsResult,
+	fetchAttachment,
 	fetchAvailableColumns,
 	fetchChoiceData,
 	fetchChoiceDataBatch,
@@ -67,6 +68,7 @@ export {
 } from "./glide/api";
 export {
 	dataToWriteValues,
+	omitUnsavedFields,
 	recordValuesToData,
 	recordValuesToDisplayValues,
 } from "./glide/coerce";
@@ -90,10 +92,14 @@ export {
 export {
 	buildFilterQuery,
 	DEFAULT_LIST_FILTER_OPERATOR,
+	getDefaultListFilterOperatorForType,
 	getListFilterOperator,
+	getListFilterOperatorsForType,
 	isListFilterActive,
 	LIST_FILTER_OPERATORS,
+	LIST_FILTER_TYPE_OPERATORS,
 	type ListFilter,
+	type ListFilterFieldType,
 	type ListFilterOperator,
 	type ListFilterOperatorDef,
 	type ListFilters,
@@ -191,6 +197,7 @@ export {
 	type FieldLike,
 	hasOptions,
 	hintOf,
+	inputTextOf,
 	isDisabled,
 	isDisplayMode,
 	isEditable,

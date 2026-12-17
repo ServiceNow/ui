@@ -5,6 +5,8 @@
 
 import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "./context";
+import { InternalColumnTypes } from "./glide/internal-column-types";
+import { INTERNAL_TYPE_KEYWORD } from "./glide/reference";
 import { hasOptions } from "./schema";
 
 /**
@@ -13,6 +15,7 @@ import { hasOptions } from "./schema";
  * @category Schema Helpers
  */
 export type WidgetKind =
+	| "image"
 	| "reference"
 	| "password"
 	| "textarea"
@@ -31,20 +34,26 @@ export type WidgetKind =
 /**
  * Pick the built-in widget kind for a field, checked in this order:
  *
- *   1. `x-snc-reference` keyword → `reference`
- *   2. explicit `ui:widget` — `password` / `textarea` (string fields),
+ *   1. `x-snc-internal-type` of `user_image` → `image`
+ *   2. `x-snc-reference` keyword → `reference`
+ *   3. explicit `ui:widget` — `password` / `textarea` (string fields),
  *      `radio` (fields with options)
- *   3. a string longer than 255 characters with no `ui:widget` → `textarea`
- *   4. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url`
- *   5. `type: "boolean"` → `boolean` (even with an `enum`)
- *   6. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`,
+ *   4. a string longer than 255 characters with no `ui:widget` → `textarea`
+ *   5. string `format` — `date`, `date-time`, `time`, `email`, `uri`/`url`
+ *   6. `type: "boolean"` → `boolean` (even with an `enum`)
+ *   7. options (`enum`/`oneOf`) → `select`; then `type` — `number`/`integer`,
  *      `string`
- *   7. otherwise `fallback`
+ *   8. otherwise `fallback`
  *
  * @category Schema Helpers
  */
 export function widgetKindOf(schema: JSONSchema7, ui?: UIOptions): WidgetKind {
 	if (!schema || typeof schema !== "object") return "fallback";
+	if (
+		(schema as Record<string, unknown>)[INTERNAL_TYPE_KEYWORD] ===
+		InternalColumnTypes.UserImage
+	)
+		return "image";
 	if ("x-snc-reference" in schema) return "reference";
 
 	const isString = schema.type === "string";
