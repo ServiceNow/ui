@@ -47,6 +47,13 @@ function hasChoices(el: ElementData): boolean {
 	return Array.isArray(el.choices) && el.choices.length > 0;
 }
 
+function isChoiceElement(el: ElementData): boolean {
+	return (
+		Array.isArray(el.choices) ||
+		el.dictionary.type === InternalColumnTypes.Choice
+	);
+}
+
 /**
  * The dependency extension for a dependent choice / reference field, or null.
  * A reference field's controlling field comes from `dependentOnField`; a
@@ -90,11 +97,11 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	}
 
 	// Choice fields get a oneOf — the select / radio widgets read this.
-	if (hasChoices(el)) {
+	if (hasChoices(el) || (dependency && isChoiceElement(el))) {
 		return {
 			...base,
 			type: "string",
-			oneOf: el.choices?.map((c) => ({
+			oneOf: (el.choices ?? []).map((c) => ({
 				const: c.value,
 				title: c.displayValue,
 			})),

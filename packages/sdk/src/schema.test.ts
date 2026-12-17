@@ -207,11 +207,11 @@ describe("hasOptions", () => {
 	it("returns true for a non-empty enum", () => {
 		expect(hasOptions({ enum: ["a"] } as any)).toBe(true);
 	});
-	it("returns false for an empty oneOf", () => {
-		expect(hasOptions({ oneOf: [] } as any)).toBe(false);
+	it("returns true for an empty oneOf", () => {
+		expect(hasOptions({ oneOf: [] } as any)).toBe(true);
 	});
-	it("returns false for an empty enum", () => {
-		expect(hasOptions({ enum: [] } as any)).toBe(false);
+	it("returns true for an empty enum", () => {
+		expect(hasOptions({ enum: [] } as any)).toBe(true);
 	});
 	it("returns false for a plain string schema", () => {
 		expect(hasOptions({ type: "string" })).toBe(false);

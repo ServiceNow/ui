@@ -1,3 +1,4 @@
+import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it } from "vitest";
 import formLayoutFixture from "../__fixtures__/form-layout.json";
 import { widgetKindOf } from "../widget-kind";
@@ -653,6 +654,30 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		const schema = formLayoutToJsonSchema(modified);
 		const sub = schema.properties?.subcategory as any;
 		expect(sub["x-snc-dependent"]).toMatchObject({ field: "category" });
+	});
+
+	it("keeps a dependent choice field with no choices a select", () => {
+		const modified: FormLayout = {
+			...layout,
+			elementsData: [
+				{
+					name: "subcategory",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						name: "subcategory",
+						label: "Subcategory",
+						type: "choice",
+						internalType: "string",
+						dependentField: "category",
+					},
+					choices: [],
+				},
+			],
+		};
+		const sub = formLayoutToJsonSchema(modified).properties
+			?.subcategory as JSONSchema7;
+		expect(sub.oneOf).toEqual([]);
+		expect(widgetKindOf(sub)).toBe("select");
 	});
 });
 

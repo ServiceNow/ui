@@ -1,5 +1,6 @@
 export const InternalColumnTypes = {
 	Boolean: "boolean",
+	Choice: "choice",
 	Currency: "currency",
 	DateTime: "datetime",
 	Decimal: "decimal",

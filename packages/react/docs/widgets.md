@@ -177,7 +177,6 @@ function RatingField({ ctx }: { ctx: WidgetContext }) {
 | `displayValue` | `string \| undefined` | The server's display value, such as a reference field's label. |
 | `required` | `boolean \| undefined` | Whether the schema marks the field required. |
 | `errors` | `string[] \| undefined` | Validation errors from the last submit; `undefined` when there are none. |
-| `setOptions` | `((options: Option[]) => void) \| undefined` | Report a live option list for validation; see [useDependentChoices](./useDependentChoices.md). Stable across re-renders. |
 
 `WidgetContext` doesn't carry the form's `table`, `sysId` or live data. If a
 custom widget needs them (for [useReferenceLookup](./useReferenceLookup.md), say),

@@ -205,7 +205,6 @@ Editing a field clears that field's errors. Nothing re-runs `validate` until the
 | `value`, `displayValue` | The current value. `displayValue` is the server's display string, for example a reference field's record name. |
 | `setValue(next)` | Updates the form value and clears this field's errors. |
 | `errors` | Messages from the last submit, or `undefined`. |
-| `setOptions` | Reports a choice field's live option list to validation. |
 
 `render` wins over display mode, so `mode="display"` still calls it. Check `ctx.ui?.["ui:displaymode"] === "display"` to render a read-only view yourself. While any action is running, `ctx.ui["ui:readonly"]` is `true` unless the marker or UI Schema already set it.
 
