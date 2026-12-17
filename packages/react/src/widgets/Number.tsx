@@ -1,6 +1,7 @@
 import {
 	isDisabled,
 	isReadOnly,
+	losesIntegerPrecision,
 	placeholderOf,
 	type WidgetContext,
 } from "@servicenow/ui-sdk";
@@ -37,10 +38,12 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	const onEdit = (e: SyntheticEvent<HTMLInputElement>) => {
 		const input = e.currentTarget;
 		const raw = input.value;
-		let next: number | undefined;
+		let next: number | string | undefined;
 		if (raw === "") {
 			// NaN for unreadable text, so validation flags it.
 			next = input.validity?.badInput ? Number.NaN : undefined;
+		} else if (s.type === "integer" && losesIntegerPrecision(raw)) {
+			next = raw;
 		} else {
 			// Integers too, so validation rejects `1.5` instead of saving 1.
 			const n = Number(raw);
