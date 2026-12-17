@@ -1,14 +1,20 @@
 {
 	"name": "@servicenow/ui-react",
 	"version": "0.0.3",
-	"description": "React components for schema-driven ServiceNow table forms.",
+	"description": "React forms, lists, and components for ServiceNow apps.",
+	"keywords": [
+		"servicenow",
+		"react",
+		"forms",
+		"components"
+	],
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/ServiceNow/ui.git",
 		"directory": "packages/react"
 	},
-	"homepage": "https://github.com/ServiceNow/ui/tree/master/packages/react#readme",
+	"homepage": "https://servicenow.github.io/ui/docs/react",
 	"bugs": {
 		"url": "https://github.com/ServiceNow/ui/issues"
 	},
