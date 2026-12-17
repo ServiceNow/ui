@@ -58,6 +58,8 @@ import {
 	SN_RECORD_LIST_QUERY,
 	SN_REFERENCE_DATA_OPERATION_NAME,
 	SN_REFERENCE_DATA_QUERY,
+	SN_USER_LANGUAGE_OPERATION_NAME,
+	SN_USER_LANGUAGE_QUERY,
 } from "./queries";
 import { isNewRecord, toRequestSysId } from "./sys-id";
 import type {
@@ -1448,20 +1450,17 @@ function rowToListRecord(row: RecordListQueryRow): ListRecord {
 function toListColumn(def: RecordListColumnDef): ListColumn {
 	const data = def.columnData;
 	const internalType = data?.internalType ?? def.internalType;
+	const isReference = internalType === InternalColumnTypes.Reference;
 	return {
 		name: def.columnName,
 		label: data?.fullLabel || data?.label || def.columnName,
 		internalType,
 		// For a reference column `tableName` is the *target* table; for others
 		// it's the column's defining table, so only surface it for references.
-		referenceTable:
-			internalType === InternalColumnTypes.Reference
-				? data?.tableName
-				: undefined,
-		referenceDisplayName:
-			internalType === InternalColumnTypes.Reference
-				? data?.referenceDisplayName
-				: undefined,
+		referenceTable: isReference ? data?.tableName : undefined,
+		referenceDisplayField: isReference
+			? data?.referenceDisplayName || undefined
+			: undefined,
 		sortable: data?.isSortable ?? true,
 		groupable: data?.isGroupable ?? true,
 		isChoice: data?.isChoice ?? false,
@@ -1777,6 +1776,9 @@ export type ChoiceListOptions = {
  * filter built from it can show labels that don't match what the list
  * actually displays.
  *
+ * `sys_choice` holds a row for each translation. This returns the user's
+ * translation of each choice, or the `en` one when there is none.
+ *
  * Returns `[]` when the table has no override of its own (the common case,
  * e.g. `incident.priority` — only `task` defines it) — callers should fall
  * back to {@link fetchChoiceData} in that case; see {@link fetchListFilterChoiceOptions}.
@@ -1786,19 +1788,94 @@ export type ChoiceListOptions = {
 export async function fetchTableChoiceOptions(
 	options: ChoiceListOptions,
 ): Promise<ChoiceDataOption[]> {
-	const body = await instanceRequest(
-		"/api/now/table/sys_choice",
-		"GET",
-		{
-			params: {
-				sysparm_query: `name=${options.table}^element=${options.field}^inactive=false^ORDERBYsequence`,
-				sysparm_fields: "value,label",
-			},
-		},
+	const rows = await fetchSysChoiceRows(
+		options.table,
+		`element=${options.field}`,
+		"ORDERBYsequence",
 		options.instance,
 	);
-	const rows: { value?: string; label?: string }[] = body?.result ?? [];
 	return rows.map((r) => ({ value: r.value ?? "", label: r.label ?? "" }));
+}
+
+const FALLBACK_CHOICE_LANGUAGE = "en";
+
+type SysChoiceRow = {
+	element?: string;
+	value?: string;
+	label?: string;
+	language?: string;
+};
+
+type GraphQLUserLanguageResponse = {
+	data?: { GlideDomain_Query?: { user?: { language?: string | null } | null } };
+};
+
+/** The session user's language, or `en` when the instance reports none or the lookup fails. */
+async function fetchUserLanguage(instance?: InstanceOptions): Promise<string> {
+	const body: GraphQLUserLanguageResponse | undefined = await instanceRequest(
+		GRAPHQL_PATH,
+		"POST",
+		{
+			data: {
+				operationName: SN_USER_LANGUAGE_OPERATION_NAME,
+				query: SN_USER_LANGUAGE_QUERY,
+			},
+		},
+		instance,
+	).catch(() => undefined);
+	return (
+		body?.data?.GlideDomain_Query?.user?.language || FALLBACK_CHOICE_LANGUAGE
+	);
+}
+
+/** The active `sys_choice` rows of `table` that match `condition`, one translation of each choice. */
+async function fetchSysChoiceRows(
+	table: string,
+	condition: string,
+	orderBy: string,
+	instance?: InstanceOptions,
+): Promise<SysChoiceRow[]> {
+	const [body, language] = await Promise.all([
+		instanceRequest(
+			"/api/now/table/sys_choice",
+			"GET",
+			{
+				params: {
+					sysparm_query: `name=${table}^${condition}^inactive=false^${orderBy}`,
+					sysparm_fields: "element,value,label,language",
+				},
+			},
+			instance,
+		),
+		fetchUserLanguage(instance),
+	]);
+	const rows: SysChoiceRow[] = body?.result ?? [];
+	return oneRowPerChoice(rows, language);
+}
+
+/** Each choice's row in `language`, else its `en` row, else its row with no language, in the kept rows' order. */
+function oneRowPerChoice(
+	rows: SysChoiceRow[],
+	language: string,
+): SysChoiceRow[] {
+	const preference = (row: SysChoiceRow) => {
+		if (row.language === language) return 3;
+		if (row.language === FALLBACK_CHOICE_LANGUAGE) return 2;
+		return row.language ? 0 : 1;
+	};
+	const kept = new Map<string, { row: SysChoiceRow; position: number }>();
+	rows.forEach((row, position) => {
+		const rank = preference(row);
+		if (rank === 0) return;
+		const key = JSON.stringify([row.element ?? "", row.value ?? ""]);
+		const current = kept.get(key);
+		if (!current || rank > preference(current.row)) {
+			kept.set(key, { row, position });
+		}
+	});
+	return [...kept.values()]
+		.sort((a, b) => a.position - b.position)
+		.map(({ row }) => row);
 }
 
 /**
@@ -1828,7 +1905,8 @@ export type ChoiceListBatchOptions = {
 
 /**
  * Batched form of {@link fetchTableChoiceOptions}: one `sys_choice` REST call
- * for every field at once (`elementIN<f1>,<f2>,...`) instead of one call per
+ * and one user-language call for every field at once
+ * (`elementIN<f1>,<f2>,...`) instead of one pair of calls per
  * field. Returns a map keyed by field name; a field with no table override
  * maps to `[]`, same as the single-field function.
  *
@@ -1841,19 +1919,12 @@ export async function fetchTableChoiceOptionsBatch(
 	for (const field of options.fields) result[field] = [];
 	if (options.fields.length === 0) return result;
 
-	const body = await instanceRequest(
-		"/api/now/table/sys_choice",
-		"GET",
-		{
-			params: {
-				sysparm_query: `name=${options.table}^elementIN${options.fields.join(",")}^inactive=false^ORDERBYelement^ORDERBYsequence`,
-				sysparm_fields: "element,value,label",
-			},
-		},
+	const rows = await fetchSysChoiceRows(
+		options.table,
+		`elementIN${options.fields.join(",")}`,
+		"ORDERBYelement^ORDERBYsequence",
 		options.instance,
 	);
-	const rows: { element?: string; value?: string; label?: string }[] =
-		body?.result ?? [];
 	for (const r of rows) {
 		if (!r.element || !(r.element in result)) continue;
 		result[r.element].push({ value: r.value ?? "", label: r.label ?? "" });
@@ -1951,9 +2022,9 @@ ${selections}
 
 /**
  * Batched form of {@link fetchListFilterChoiceOptions}: resolves choice
- * options for every given field in two round-trips total — one `sys_choice`
- * REST call and one GraphQL fallback call, each covering every field at
- * once — instead of up to two round-trips *per field*. Used by `<NowList>`'s
+ * options for every given field in three requests total — one `sys_choice`
+ * REST call, one user-language call, and one GraphQL fallback call, each
+ * covering every field at once — instead of up to three *per field*. Used by `<NowList>`'s
  * filter row, which otherwise fires this lookup once per filterable column.
  *
  * The two calls run concurrently rather than the fallback waiting on the REST

@@ -25,11 +25,13 @@ import {
 } from "./api";
 import {
 	NOW_UI_FORM_OPERATION_NAME,
+	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_FIELD_NAME_LIST_OPERATION_NAME,
 	SN_RECORD_LIST_GROUPED_OPERATION_NAME,
 	SN_RECORD_LIST_OPERATION_NAME,
 	SN_REFERENCE_DATA_OPERATION_NAME,
+	SN_USER_LANGUAGE_OPERATION_NAME,
 } from "./queries";
 
 const snHttpFactory = vi.fn(() => ({
@@ -62,6 +64,41 @@ function fakeClient(body: unknown): {
 	};
 	return { client, calls };
 }
+
+/**
+ * Answers `sys_choice` with `rows`, the user-language query with `language`,
+ * and any other GraphQL call with `graphql`. Records every call.
+ */
+function choiceClient(
+	rows: unknown[],
+	language = "en",
+	graphql: unknown = { data: {} },
+): {
+	client: SnHttpClient;
+	calls: { url: string; method: string; opts: any }[];
+} {
+	const calls: { url: string; method: string; opts: any }[] = [];
+	const client: SnHttpClient = {
+		request: async (url, method, opts) => {
+			calls.push({ url, method, opts });
+			if (url === "/api/now/table/sys_choice") {
+				return { data: { result: rows } };
+			}
+			if (
+				(opts as any)?.data?.operationName === SN_USER_LANGUAGE_OPERATION_NAME
+			) {
+				return {
+					data: { data: { GlideDomain_Query: { user: { language } } } },
+				};
+			}
+			return { data: graphql };
+		},
+	};
+	return { client, calls };
+}
+
+const operationOf = (call: { url: string; opts: any }) =>
+	call.opts?.data?.operationName ?? call.url;
 
 /* Canonical GraphQL response body for a form-layout round-trip */
 const FORM_GQL: object = {
@@ -792,7 +829,7 @@ describe("fetchChoiceData", () => {
 
 describe("fetchTableChoiceOptions", () => {
 	it("GETs sys_choice scoped to the exact table and field, ordered by sequence", async () => {
-		const { client, calls } = fakeClient({ result: [] });
+		const { client, calls } = choiceClient([]);
 		await fetchTableChoiceOptions({
 			table: "incident",
 			field: "state",
@@ -800,18 +837,158 @@ describe("fetchTableChoiceOptions", () => {
 		});
 		expect(calls[0].url).toBe("/api/now/table/sys_choice");
 		expect(calls[0].method).toBe("GET");
-		expect((calls[0].opts as any).params.sysparm_query).toBe(
+		expect(calls[0].opts.params.sysparm_query).toBe(
 			"name=incident^element=state^inactive=false^ORDERBYsequence",
+		);
+		expect(calls[0].opts.params.sysparm_fields).toBe(
+			"element,value,label,language",
 		);
 	});
 
-	it("maps result rows to {value, label}", async () => {
-		const { client } = fakeClient({
-			result: [
-				{ value: "1", label: "New" },
-				{ value: "7", label: "Closed" },
-			],
+	it("looks up the user's language in the same round trip", async () => {
+		const { client, calls } = choiceClient([]);
+		await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
 		});
+		expect(calls.map(operationOf)).toEqual([
+			"/api/now/table/sys_choice",
+			SN_USER_LANGUAGE_OPERATION_NAME,
+		]);
+	});
+
+	it("keeps the user's translation of each choice, in sequence order", async () => {
+		const { client } = choiceClient(
+			[
+				{ value: "1", label: "New", language: "en" },
+				{ value: "1", label: "新規", language: "ja" },
+				{ value: "2", label: "進行中", language: "ja" },
+				{ value: "2", label: "In Progress", language: "en" },
+				{ value: "7", label: "Closed", language: "en" },
+			],
+			"ja",
+		);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([
+			{ value: "1", label: "新規" },
+			{ value: "2", label: "進行中" },
+			{ value: "7", label: "Closed" },
+		]);
+	});
+
+	it("falls back to the en row when the user's language has no translation", async () => {
+		const { client } = choiceClient(
+			[
+				{ value: "1", label: "新規", language: "ja" },
+				{ value: "1", label: "New", language: "en" },
+			],
+			"fr",
+		);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([{ value: "1", label: "New" }]);
+	});
+
+	it("leaves out a choice that has only another language's row", async () => {
+		const { client } = choiceClient([
+			{ value: "HH.mm", label: "HH.mm (24 hour)", language: "en" },
+			{ value: "hh.mm", label: "HH.mm (24 時間制)", language: "ja" },
+		]);
+		const options = await fetchTableChoiceOptions({
+			table: "sys_user",
+			field: "time_format",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([{ value: "HH.mm", label: "HH.mm (24 hour)" }]);
+	});
+
+	it("keeps a choice whose row has no language", async () => {
+		const { client } = choiceClient([
+			{ value: "1", label: "New", language: "" },
+			{ value: "2", label: "In Progress" },
+		]);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([
+			{ value: "1", label: "New" },
+			{ value: "2", label: "In Progress" },
+		]);
+	});
+
+	it("orders each choice by the row it keeps", async () => {
+		const { client } = choiceClient([
+			{ value: "HH:mm", label: "hh:mm (12 時間制)", language: "ja" },
+			{ value: "HH:mm:ss", label: "hh:mm:ss (24 hour)", language: "en" },
+			{ value: "HH:mm", label: "HH:mm (24 hour)", language: "en" },
+		]);
+		const options = await fetchTableChoiceOptions({
+			table: "sys_user",
+			field: "time_format",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([
+			{ value: "HH:mm:ss", label: "hh:mm:ss (24 hour)" },
+			{ value: "HH:mm", label: "HH:mm (24 hour)" },
+		]);
+	});
+
+	it("uses en when the instance reports no language", async () => {
+		const { client } = choiceClient(
+			[
+				{ value: "1", label: "新規", language: "ja" },
+				{ value: "1", label: "New", language: "en" },
+			],
+			"",
+		);
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([{ value: "1", label: "New" }]);
+	});
+
+	it.each([
+		[
+			"returns a GraphQL error",
+			async () => ({ data: { errors: [{ message: "denied" }] } }),
+		],
+		["fails", async () => Promise.reject(new Error("network down"))],
+	])("keeps the en translation when the language lookup %s", async (_, languageResponse) => {
+		const rows = [
+			{ element: "state", value: "1", label: "新規", language: "ja" },
+			{ element: "state", value: "1", label: "New", language: "en" },
+		];
+		const client: SnHttpClient = {
+			request: async (url) =>
+				url === "/api/now/table/sys_choice"
+					? { data: { result: rows } }
+					: languageResponse(),
+		};
+		const options = await fetchTableChoiceOptions({
+			table: "incident",
+			field: "state",
+			instance: { httpClient: client },
+		});
+		expect(options).toEqual([{ value: "1", label: "New" }]);
+	});
+
+	it("maps result rows to {value, label}", async () => {
+		const { client } = choiceClient([
+			{ value: "1", label: "New" },
+			{ value: "7", label: "Closed" },
+		]);
 		const options = await fetchTableChoiceOptions({
 			table: "incident",
 			field: "state",
@@ -824,7 +1001,7 @@ describe("fetchTableChoiceOptions", () => {
 	});
 
 	it("returns an empty array when the table has no choice-list override", async () => {
-		const { client } = fakeClient({ result: [] });
+		const { client } = choiceClient([]);
 		const options = await fetchTableChoiceOptions({
 			table: "incident",
 			field: "priority",
@@ -841,58 +1018,39 @@ describe("fetchListFilterChoiceOptions", () => {
 		// incident.state: task's generic list ("7 = Closed Skipped") would be
 		// wrong here — incident overrides it ("7 = Closed"). The REST lookup
 		// must win over the GraphQL fallback.
-		const calls: { url: string; method: string }[] = [];
-		const client: SnHttpClient = {
-			request: async (url, method) => {
-				calls.push({ url, method });
-				if (url === "/api/now/table/sys_choice") {
-					return { data: { result: [{ value: "7", label: "Closed" }] } };
-				}
-				throw new Error("should not fall back to GraphQL");
-			},
-		};
+		const { client, calls } = choiceClient([{ value: "7", label: "Closed" }]);
 		const options = await fetchListFilterChoiceOptions({
 			table: "incident",
 			field: "state",
 			instance: { httpClient: client },
 		});
 		expect(options).toEqual([{ value: "7", label: "Closed" }]);
-		expect(calls).toHaveLength(1);
+		expect(calls.map(operationOf)).not.toContain(SN_CHOICE_DATA_OPERATION_NAME);
 	});
 
 	it("falls back to fetchChoiceData when the table has no override", async () => {
 		// incident.priority: only `task` defines it — sys_choice returns
 		// nothing for name=incident, so this must fall back to the
 		// declaring-table (GraphQL) list.
-		const calls: { url: string; method: string }[] = [];
-		const client: SnHttpClient = {
-			request: async (url, method) => {
-				calls.push({ url, method });
-				if (url === "/api/now/table/sys_choice") {
-					return { data: { result: [] } };
-				}
-				return {
-					data: {
-						data: {
-							GlideLayout_Query: {
-								choiceDataRetriever: {
-									choice: [{ value: "1", label: "1 - Critical" }],
-								},
-							},
-						},
+		const { client, calls } = choiceClient([], "en", {
+			data: {
+				GlideLayout_Query: {
+					choiceDataRetriever: {
+						choice: [{ value: "1", label: "1 - Critical" }],
 					},
-				};
+				},
 			},
-		};
+		});
 		const options = await fetchListFilterChoiceOptions({
 			table: "incident",
 			field: "priority",
 			instance: { httpClient: client },
 		});
 		expect(options).toEqual([{ value: "1", label: "1 - Critical" }]);
-		expect(calls.map((c) => c.url)).toEqual([
+		expect(calls.map(operationOf)).toEqual([
 			"/api/now/table/sys_choice",
-			"/api/now/graphql",
+			SN_USER_LANGUAGE_OPERATION_NAME,
+			SN_CHOICE_DATA_OPERATION_NAME,
 		]);
 	});
 });
@@ -901,28 +1059,28 @@ describe("fetchListFilterChoiceOptions", () => {
 
 describe("fetchTableChoiceOptionsBatch", () => {
 	it("GETs sys_choice once for every field via elementIN, ordered by element then sequence", async () => {
-		const { client, calls } = fakeClient({ result: [] });
+		const { client, calls } = choiceClient([]);
 		await fetchTableChoiceOptionsBatch({
 			table: "incident",
 			fields: ["state", "priority"],
 			instance: { httpClient: client },
 		});
-		expect(calls).toHaveLength(1);
-		expect(calls[0].url).toBe("/api/now/table/sys_choice");
+		expect(calls.map(operationOf)).toEqual([
+			"/api/now/table/sys_choice",
+			SN_USER_LANGUAGE_OPERATION_NAME,
+		]);
 		expect(calls[0].method).toBe("GET");
-		expect((calls[0].opts as any).params.sysparm_query).toBe(
+		expect(calls[0].opts.params.sysparm_query).toBe(
 			"name=incident^elementINstate,priority^inactive=false^ORDERBYelement^ORDERBYsequence",
 		);
 	});
 
 	it("groups result rows by element", async () => {
-		const { client } = fakeClient({
-			result: [
-				{ element: "state", value: "1", label: "New" },
-				{ element: "state", value: "7", label: "Closed" },
-				{ element: "priority", value: "1", label: "1 - Critical" },
-			],
-		});
+		const { client } = choiceClient([
+			{ element: "state", value: "1", label: "New" },
+			{ element: "state", value: "7", label: "Closed" },
+			{ element: "priority", value: "1", label: "1 - Critical" },
+		]);
 		const byField = await fetchTableChoiceOptionsBatch({
 			table: "incident",
 			fields: ["state", "priority", "category"],
@@ -937,6 +1095,32 @@ describe("fetchTableChoiceOptionsBatch", () => {
 			// A field with no override still gets a key, mapped to [] — same
 			// per-field contract as fetchTableChoiceOptions.
 			category: [],
+		});
+	});
+
+	it("keeps the user's translation of each choice within each element", async () => {
+		const { client } = choiceClient(
+			[
+				{
+					element: "priority",
+					value: "1",
+					label: "1 - Critical",
+					language: "en",
+				},
+				{ element: "priority", value: "1", label: "1 - 重大", language: "ja" },
+				{ element: "state", value: "1", label: "New", language: "en" },
+				{ element: "state", value: "1", label: "新規", language: "ja" },
+			],
+			"ja",
+		);
+		const byField = await fetchTableChoiceOptionsBatch({
+			table: "incident",
+			fields: ["state", "priority"],
+			instance: { httpClient: client },
+		});
+		expect(byField).toEqual({
+			state: [{ value: "1", label: "新規" }],
+			priority: [{ value: "1", label: "1 - 重大" }],
 		});
 	});
 
@@ -1007,9 +1191,7 @@ describe("fetchChoiceDataBatch", () => {
 
 describe("fetchListFilterChoiceOptionsBatch", () => {
 	it("fires the sys_choice REST call and the GraphQL fallback concurrently for the full field set", async () => {
-		// Neither branch waits on the other's result to decide what to ask for —
-		// both cover every field, so this must be exactly one REST call and one
-		// GraphQL call, not a REST call followed by a narrower GraphQL one.
+		// Neither branch waits on the other's result to decide what to ask for.
 		const calls: { url: string; opts: unknown }[] = [];
 		const client: SnHttpClient = {
 			request: async (url, _method, opts) => {
@@ -1038,8 +1220,14 @@ describe("fetchListFilterChoiceOptionsBatch", () => {
 			fields: ["priority", "state"],
 			instance: { httpClient: client },
 		});
-		expect(calls).toHaveLength(2);
-		const graphqlCall = calls.find((c) => c.url === "/api/now/graphql");
+		expect(calls.map(operationOf)).toEqual([
+			"/api/now/table/sys_choice",
+			SN_USER_LANGUAGE_OPERATION_NAME,
+			SN_CHOICE_DATA_BATCH_OPERATION_NAME,
+		]);
+		const graphqlCall = calls.find(
+			(c) => operationOf(c) === SN_CHOICE_DATA_BATCH_OPERATION_NAME,
+		);
 		const vars = (graphqlCall?.opts as any).data.variables;
 		// The GraphQL fallback is requested for every field, including `state` —
 		// which turns out to have its own REST override — because at request
@@ -1342,6 +1530,46 @@ describe("fetchRecordList", () => {
 		expect(result.tableLabel).toBe("Incidents");
 		expect(result.columns[0].name).toBe("number");
 		expect(result.appliedSort).toEqual({ field: "number", dir: "asc" });
+	});
+
+	it("reports a reference column's target table and display field, and neither for other columns", async () => {
+		const reference = {
+			columnName: "assignment_group",
+			internalType: "reference",
+			columnData: {
+				label: "Assignment group",
+				fullLabel: "Assignment group",
+				internalType: "reference",
+				isSortable: true,
+				isGroupable: true,
+				referenceDisplayName: "name",
+				tableName: "sys_user_group",
+			},
+		};
+		const layout = LIST_GQL.data.GlideListLayout_Query.getListLayout;
+		const { client } = fakeClient({
+			data: {
+				GlideListLayout_Query: {
+					getListLayout: {
+						...layout,
+						allColumns: [...layout.allColumns, reference],
+					},
+				},
+			},
+		});
+		const result = await fetchRecordList({
+			table: "incident",
+			instance: { httpClient: client },
+		});
+		expect(result.columns[0]).toMatchObject({
+			referenceTable: undefined,
+			referenceDisplayField: undefined,
+		});
+		expect(result.columns[1]).toMatchObject({
+			name: "assignment_group",
+			referenceTable: "sys_user_group",
+			referenceDisplayField: "name",
+		});
 	});
 
 	it("folds an ORDERBY clause into the query when orderBy is specified", async () => {

@@ -261,8 +261,8 @@ export type ListColumn = {
 	internalType: string;
 	/** Target table when this column is a reference, else undefined. */
 	referenceTable?: string;
-	/** Display column of the target table (e.g. `name`) when this column is a reference, else undefined. */
-	referenceDisplayName?: string;
+	/** Display field of the target table (such as `name`) when this column is a reference, else undefined. */
+	referenceDisplayField?: string;
 	/** Whether the platform allows sorting on this column. */
 	sortable: boolean;
 	/** Whether the platform allows grouping by this column. */

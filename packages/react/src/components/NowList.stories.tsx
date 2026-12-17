@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { hasStoredConnection } from "../stories/connect";
-import { listColumns, listRecords } from "../stories/fixtures";
+import {
+	listColumns,
+	listRecords,
+	typedListColumns,
+	typedListRecords,
+} from "../stories/fixtures";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { NowList } from "./NowList";
 
@@ -149,6 +154,24 @@ ${useLive ? dataSnippet : liveSnippet}
 */
 `.trim(),
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * FiltersByColumnType — one column per operator menu, filtered client-side
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Each column's `internalType` picks its filter operators (see
+ * `getListFilterOperatorsForType`). There is one column per distinct menu.
+ * Boolean gets a true / false picker, and a date column the browser's date picker.
+ */
+export const FiltersByColumnType: Story = {
+	name: "Filters by column type",
+	args: {
+		records: typedListRecords,
+		columns: typedListColumns,
+		caption: "Filters by column type",
+	},
+};
 
 /* ─────────────────────────────────────────────────────────────────────────
  * AutoColumns — columns inferred from the first row's fields

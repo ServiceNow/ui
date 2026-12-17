@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+	fetchChoiceData,
 	fetchListFilterChoiceOptions,
-	fetchTableChoiceOptions,
 	type SnHttpClient,
 	type SnHttpRequestOptions,
 	updateRecord,
@@ -13,7 +13,11 @@ import {
 } from "./config";
 
 /** Records what the transport was handed for each call. See api.test.ts. */
-function fakeClient(body: unknown = { result: [] }): {
+function fakeClient(
+	body: unknown = {
+		data: { GlideLayout_Query: { choiceDataRetriever: { choice: [] } } },
+	},
+): {
 	client: SnHttpClient;
 	calls: { url: string; method: string; opts: SnHttpRequestOptions }[];
 } {
@@ -80,7 +84,7 @@ describe("resolveInstanceUrl", () => {
 describe("baseUrl applied to requests", () => {
 	it("resolves the URL for a GraphQL/REST call", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: {
@@ -89,7 +93,7 @@ describe("baseUrl applied to requests", () => {
 			},
 		});
 		expect(calls[0].url).toBe(
-			"https://dev12345.service-now.com/api/now/table/sys_choice",
+			"https://dev12345.service-now.com/api/now/graphql",
 		);
 	});
 
@@ -115,7 +119,7 @@ describe("baseUrl applied to requests", () => {
 describe("auth hooks", () => {
 	it("sends no headers and no credentials flag when nothing is configured", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: { httpClient: client },
@@ -126,7 +130,7 @@ describe("auth hooks", () => {
 
 	it("attaches headers from getAuthHeaders", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: {
@@ -139,7 +143,7 @@ describe("auth hooks", () => {
 
 	it("awaits an async getAuthHeaders", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: {
@@ -160,12 +164,12 @@ describe("auth hooks", () => {
 			},
 			httpClient: client,
 		};
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance,
 		});
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance,
@@ -177,7 +181,7 @@ describe("auth hooks", () => {
 	it("describes the request it is authenticating", async () => {
 		const { client } = fakeClient();
 		const seen: unknown[] = [];
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: {
@@ -191,16 +195,16 @@ describe("auth hooks", () => {
 		});
 		expect(seen).toEqual([
 			{
-				path: "/api/now/table/sys_choice",
-				url: "https://dev12345.service-now.com/api/now/table/sys_choice",
-				method: "GET",
+				path: "/api/now/graphql",
+				url: "https://dev12345.service-now.com/api/now/graphql",
+				method: "POST",
 			},
 		]);
 	});
 
 	it("sends X-UserToken from getUserToken", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: { getUserToken: () => "csrf-1", httpClient: client },
@@ -210,7 +214,7 @@ describe("auth hooks", () => {
 
 	it("omits X-UserToken when the token hook resolves empty", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: { getUserToken: () => undefined, httpClient: client },
@@ -220,7 +224,7 @@ describe("auth hooks", () => {
 
 	it("lets getAuthHeaders override the token hook on a collision", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: {
@@ -236,7 +240,7 @@ describe("auth hooks", () => {
 
 	it("passes withCredentials through when configured", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: { withCredentials: true, httpClient: client },
@@ -246,7 +250,7 @@ describe("auth hooks", () => {
 
 	it("passes an explicit withCredentials: false through as well", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: { withCredentials: false, httpClient: client },
@@ -260,7 +264,7 @@ describe("auth hooks", () => {
 describe("passing instance options to API calls", () => {
 	it("sends that call to the named instance", async () => {
 		const { client, calls } = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: {
@@ -269,13 +273,13 @@ describe("passing instance options to API calls", () => {
 			},
 		});
 		expect(calls[0].url).toBe(
-			"https://instance-b.service-now.com/api/now/table/sys_choice",
+			"https://instance-b.service-now.com/api/now/graphql",
 		);
 	});
 
 	it("uses a transport carried by the options", async () => {
 		const carried = fakeClient();
-		await fetchTableChoiceOptions({
+		await fetchChoiceData({
 			table: "incident",
 			field: "state",
 			instance: { httpClient: carried.client },
@@ -285,7 +289,7 @@ describe("passing instance options to API calls", () => {
 
 	it("threads through a loader-style call and its delegates", async () => {
 		// Answers both shapes, with no `sys_choice` override for the table, so the
-		// GraphQL fallback runs and two calls go out.
+		// GraphQL fallback runs after the `sys_choice` and user-language calls.
 		const calls: { url: string; method: string }[] = [];
 		const client: SnHttpClient = {
 			request: async (url, method) => {
@@ -312,6 +316,7 @@ describe("passing instance options to API calls", () => {
 		});
 		expect(calls.map((c) => c.url)).toEqual([
 			"https://instance-b.service-now.com/api/now/table/sys_choice",
+			"https://instance-b.service-now.com/api/now/graphql",
 			"https://instance-b.service-now.com/api/now/graphql",
 		]);
 	});
