@@ -9,7 +9,10 @@
 import type { JSONSchema7 } from "json-schema";
 import type { UIOptions } from "../context";
 import type { UISchema } from "../walk";
-import { InternalColumnTypes } from "./internal-column-types";
+import {
+	COLUMN_TYPES_WITHOUT_WIDGET,
+	InternalColumnTypes,
+} from "./internal-column-types";
 import {
 	DEPENDENT_KEYWORD,
 	type DependentExtension,
@@ -45,6 +48,13 @@ function internalTypeOf(el: ElementData): string {
 
 function hasChoices(el: ElementData): boolean {
 	return Array.isArray(el.choices) && el.choices.length > 0;
+}
+
+function isChoiceElement(el: ElementData): boolean {
+	return (
+		Array.isArray(el.choices) ||
+		el.dictionary.type === InternalColumnTypes.Choice
+	);
 }
 
 /**
@@ -90,11 +100,11 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	}
 
 	// Choice fields get a oneOf — the select / radio widgets read this.
-	if (hasChoices(el)) {
+	if (hasChoices(el) || (dependency && isChoiceElement(el))) {
 		return {
 			...base,
 			type: "string",
-			oneOf: el.choices?.map((c) => ({
+			oneOf: (el.choices ?? []).map((c) => ({
 				const: c.value,
 				title: c.displayValue,
 			})),
@@ -119,8 +129,6 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 			return { ...base, type: "integer" };
 		case InternalColumnTypes.Decimal:
 		case InternalColumnTypes.Float:
-		case InternalColumnTypes.Price:
-		case InternalColumnTypes.Currency:
 			return { ...base, type: "number" };
 		case InternalColumnTypes.GlideDate:
 			return { ...base, type: "string", format: "date" };
@@ -159,6 +167,19 @@ function elementToProperty(el: ElementData, readOnly: boolean): JSONSchema7 {
 	}
 }
 
+function storedSecretFields(layout: FormLayout): Set<string> {
+	const secretFields = new Set(
+		(layout.elementsData ?? [])
+			.filter((el) => internalTypeOf(el) === InternalColumnTypes.Password2)
+			.map((el) => el.name),
+	);
+	return new Set(
+		(layout.recordValues ?? [])
+			.filter((rv) => secretFields.has(rv.name) && !!rv.value)
+			.map((rv) => rv.name),
+	);
+}
+
 /** Index `fieldStates` by field name for O(1) lookup during the traversal. */
 function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
 	const map = new Map<string, FieldState>();
@@ -180,7 +201,10 @@ function fieldStateMap(layout: FormLayout): Map<string, FieldState> {
  * without this it would never enter `required` and the form would show no
  * required indicator. A field is also read-only when its dictionary
  * `canWrite` (the field's write ACL for this record) is false, and always
- * when it is a `user_image` field.
+ * when it is a `user_image`, `glide_list`, `document_id`, `conditions`,
+ * `table_name`, `glide_duration`, `currency` or `price` field, which have no
+ * editing widget. A `password2` field that already stores a secret is not
+ * required, because it loads empty and an empty field keeps the secret.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -189,6 +213,7 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 	const properties: Record<string, JSONSchema7> = {};
 	const required: string[] = [];
 	const states = fieldStateMap(layout);
+	const storedSecrets = storedSecretFields(layout);
 
 	for (const el of layout.elementsData ?? []) {
 		const state = states.get(el.name);
@@ -200,9 +225,10 @@ export function formLayoutToJsonSchema(layout: FormLayout): JSONSchema7 {
 			(state?.readonly ?? false) ||
 			!!el.dictionary.sys_readonly ||
 			el.dictionary.canWrite === false ||
-			internalTypeOf(el) === InternalColumnTypes.UserImage;
+			internalTypeOf(el) === InternalColumnTypes.UserImage ||
+			COLUMN_TYPES_WITHOUT_WIDGET.has(internalTypeOf(el));
 		properties[el.name] = elementToProperty(el, readOnly);
-		if (mandatory && !readOnly) {
+		if (mandatory && !readOnly && !storedSecrets.has(el.name)) {
 			required.push(el.name);
 		}
 	}

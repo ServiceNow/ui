@@ -481,6 +481,11 @@ Other rules:
 
 [NowField](./NowField.md#precedence) lists which wins when the UI Schema and marker props disagree.
 
+### Field types without a widget (table mode)
+
+- `glide_list`, `document_id`, `conditions`, `table_name`, `glide_duration`, `currency` and `price` fields render read-only, with the server's display value. For example, a `glide_list` shows names, not sys_ids. Save and platform UI Actions leave these fields out, so the stored value doesn't change.
+- A `password2` field loads empty, so its stored value is not in the form data or the input. While the field is empty, its placeholder shows the server's mask (`**********`) when a value is stored. Save sends the field only when the user types a new value. A mandatory `password2` field that stores a value isn't required on the form.
+
 ## Layout and sections
 
 The form uses `ui.layout.sections` when it's present and `selective` is off. Table mode fills it from the platform form layout.
@@ -491,7 +496,7 @@ The form uses `ui.layout.sections` when it's present and `selective` is off. Tab
 | Exactly one captioned section | A `<fieldset>` with a `<legend>` |
 | Two or more captioned sections | A [`Tabs`](./Tabs.md) group, one tab per section |
 
-Each row is a CSS grid with one equal column per cell. The form skips a layout field that's missing from the schema and logs a warning. Without a layout, fields render one per row in schema property order.
+Each row is a CSS grid with one equal column per cell. The form skips a layout field that's missing from the schema and logs a warning. It also skips a section that has no field in the schema, such as a platform section that holds only related lists or formatters. With two or more tabs, the form opens on the first tab that remains. Without a layout, fields render one per row in schema property order.
 
 ## Loading and errors (table mode)
 

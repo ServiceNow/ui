@@ -1,8 +1,8 @@
-import { placeholderOf } from "@servicenow/ui-sdk";
+import { inputTextOf, placeholderOf } from "@servicenow/ui-sdk";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
-import { editable, valueString } from "./shared";
+import { editable } from "./shared";
 
 export const stringWidget: InkWidget = {
 	focusable: editable,
@@ -10,7 +10,7 @@ export const stringWidget: InkWidget = {
 		return (
 			<FieldWrapper ctx={ctx} focused={focused} active={active}>
 				<TextInput
-					value={valueString(ctx)}
+					value={inputTextOf(ctx)}
 					onChange={(v) => ctx.setValue(v)}
 					focus={active && editable(ctx)}
 					showCursor={active}

@@ -191,6 +191,19 @@ function displayStringOf(ctx: WidgetContext): string;
 | `ctx` | `WidgetContext` | Yes | - |  |
 
 
+### `inputTextOf`
+
+The text a text input shows: the server's `displayValue` when the schema marks the field read-only, such as a `glide_list` showing names instead of sys_ids, otherwise the value. A `ui:readonly` field, such as every field while a save runs, keeps showing its value.
+
+```ts
+function inputTextOf(ctx: WidgetContext): string;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `ctx` | `WidgetContext` | Yes | - |  |
+
+
 ### `optionsOf`
 
 Resolve a select/radio option list from either `oneOf: [{const, title}]` or `enum + enumNames`. Returns [] for non-enum schemas.
@@ -206,7 +219,7 @@ function optionsOf(schema: JSONSchema7): Option[];
 
 ### `withOptions`
 
-Copy of `schema` with its option list replaced by `options` (as `oneOf`). Used to validate a dependent-choice field against its current, live-fetched options instead of the load-time static list `optionsOf` would otherwise read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+Copy of `schema` with its option list replaced by `options` (as `oneOf`). Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
 
 ```ts
 function withOptions(schema: JSONSchema7, options: Option[]): JSONSchema7;
@@ -220,7 +233,7 @@ function withOptions(schema: JSONSchema7, options: Option[]): JSONSchema7;
 
 ### `hasOptions`
 
-True when the schema has an option list to render (`oneOf` or `enum`) — see `optionsOf`.
+True when the schema is a choice field (`oneOf` or `enum`), also when its list is empty — see `optionsOf`.
 
 ```ts
 function hasOptions(schema: JSONSchema7): boolean;
@@ -282,7 +295,6 @@ Subset of a UI Schema element that applies to a single Control.
 | `displayValue` | `string` | No | - | For reference fields and other cases where the server returned a separate "display" string distinct from the raw value. |
 | `required` | `boolean` | No | - | True if this field is required at the schema level. |
 | `errors` | `string[]` | No | - | Validation errors for this field (from the last submit attempt). Widgets pass `!!errors?.length` as `invalid` to their control so it reflects the error state; the form renders the messages beneath. |
-| `setOptions` | `(options: Option[]) => void` | No | - | Report this field's current live option list (e.g. after a dependent choice field re-fetches on its controlling field changing), so validation checks the live list instead of the schema's load-time one. Only meaningful for choice-type widgets; omitted elsewhere. |
 
 ### `DependentExtension`
 

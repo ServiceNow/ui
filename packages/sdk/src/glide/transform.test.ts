@@ -1,3 +1,4 @@
+import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it } from "vitest";
 import formLayoutFixture from "../__fixtures__/form-layout.json";
 import { widgetKindOf } from "../widget-kind";
@@ -142,17 +143,14 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 		).toMatchObject({ type: "number" });
 	});
 
-	it("maps price as type: number", () => {
+	it.each([
+		"price",
+		"currency",
+	])("maps %s as a read-only string, to show the display value", (internalType) => {
 		expect(
-			formLayoutToJsonSchema(layoutWithInternalType("price")).properties?.field,
-		).toMatchObject({ type: "number" });
-	});
-
-	it("maps currency as type: number", () => {
-		expect(
-			formLayoutToJsonSchema(layoutWithInternalType("currency")).properties
+			formLayoutToJsonSchema(layoutWithInternalType(internalType)).properties
 				?.field,
-		).toMatchObject({ type: "number" });
+		).toMatchObject({ type: "string", readOnly: true });
 	});
 
 	it("maps glide_date as type: string, format: date", () => {
@@ -257,6 +255,95 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		expect((schema.properties?.photo as any).readOnly).toBe(true);
 		expect(schema.required ?? []).not.toContain("photo");
 		expect(widgetKindOf(schema.properties?.photo as any)).toBe("image");
+	});
+
+	it.each([
+		"glide_list",
+		"document_id",
+		"conditions",
+		"table_name",
+		"glide_duration",
+		"currency",
+		"price",
+	])("marks a %s field as readOnly and not required", (internalType) => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "raw",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType,
+						canWrite: true,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.raw as any).readOnly).toBe(true);
+		expect(schema.required ?? []).not.toContain("raw");
+	});
+
+	it("leaves an html field editable", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "body",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType: "html",
+						canWrite: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.body as any).readOnly).toBeUndefined();
+	});
+
+	describe("a mandatory password2 field", () => {
+		const secretLayout = (storedValue: string): FormLayout => ({
+			...layout,
+			fieldStates: [],
+			recordValues: [
+				{
+					name: "secret",
+					value: storedValue,
+					displayValue: "",
+					valuesList: [],
+				},
+			],
+			elementsData: [
+				{
+					name: "secret",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType: "password2",
+						canWrite: true,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		});
+
+		it("isn't required when the record stores a secret", () => {
+			expect(
+				formLayoutToJsonSchema(secretLayout("ciphertext")).required ?? [],
+			).not.toContain("secret");
+		});
+
+		it("is required when the record stores no secret", () => {
+			expect(formLayoutToJsonSchema(secretLayout("")).required).toContain(
+				"secret",
+			);
+		});
 	});
 
 	it("leaves a field the user can write (canWrite: true) editable and required", () => {
@@ -653,6 +740,30 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		const schema = formLayoutToJsonSchema(modified);
 		const sub = schema.properties?.subcategory as any;
 		expect(sub["x-snc-dependent"]).toMatchObject({ field: "category" });
+	});
+
+	it("keeps a dependent choice field with no choices a select", () => {
+		const modified: FormLayout = {
+			...layout,
+			elementsData: [
+				{
+					name: "subcategory",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						name: "subcategory",
+						label: "Subcategory",
+						type: "choice",
+						internalType: "string",
+						dependentField: "category",
+					},
+					choices: [],
+				},
+			],
+		};
+		const sub = formLayoutToJsonSchema(modified).properties
+			?.subcategory as JSONSchema7;
+		expect(sub.oneOf).toEqual([]);
+		expect(widgetKindOf(sub)).toBe("select");
 	});
 });
 

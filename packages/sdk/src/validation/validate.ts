@@ -3,7 +3,13 @@
  * no messages catalog. The {@link ValidationEngine} composes these into rules.
  */
 
-import { isDisabled, isDisplayMode, isReadOnly, optionsOf } from "../schema";
+import {
+	hasOptions,
+	isDisabled,
+	isDisplayMode,
+	isReadOnly,
+	optionsOf,
+} from "../schema";
 import type { FieldSpec } from "../walk";
 
 /**
@@ -101,8 +107,10 @@ export function validateFieldValue(field: FieldSpec, value: unknown): string[] {
 			errors.push("Enter a valid time");
 	}
 
-	const options = optionsOf(field.schema);
-	if (options.length > 0 && !options.some((o) => o.value === str))
+	if (
+		hasOptions(field.schema) &&
+		!optionsOf(field.schema).some((o) => o.value === str)
+	)
 		errors.push("Select a valid option");
 
 	return errors;

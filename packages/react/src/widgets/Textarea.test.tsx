@@ -78,6 +78,19 @@ describe("textareaWidget", () => {
 	});
 
 	describe("disabled / readOnly", () => {
+		it("shows the display value of a field the schema marks read-only", () => {
+			render(
+				textareaWidget(
+					makeCtx({
+						schema: { type: "string", readOnly: true },
+						value: "6816f79cc0a8016401c5a33be04be441",
+						displayValue: "System Administrator",
+					}),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("System Administrator");
+		});
+
 		it("sets readOnly via ui:readonly", () => {
 			render(textareaWidget(makeCtx({ ui: { "ui:readonly": true } })));
 			expect(screen.getByRole("textbox")).toHaveAttribute("readonly");

@@ -125,6 +125,20 @@ export function displayStringOf(ctx: WidgetContext): string {
 	return String(v);
 }
 
+/**
+ * The text a text input shows: the server's `displayValue` when the schema
+ * marks the field read-only, such as a `glide_list` showing names instead of
+ * sys_ids, otherwise the value. A `ui:readonly` field, such as every field
+ * while a save runs, keeps showing its value.
+ *
+ * @category Schema Helpers
+ */
+export function inputTextOf(ctx: WidgetContext): string {
+	if ((ctx.schema as JSONSchema7).readOnly && ctx.displayValue)
+		return ctx.displayValue;
+	return ctx.value == null ? "" : String(ctx.value);
+}
+
 /** @category Schema Helpers */
 export type Option = { value: string; label: string };
 
@@ -158,9 +172,7 @@ export function optionsOf(schema: JSONSchema7): Option[] {
 
 /**
  * Copy of `schema` with its option list replaced by `options` (as `oneOf`).
- * Used to validate a dependent-choice field against its current, live-fetched
- * options instead of the load-time static list `optionsOf` would otherwise
- * read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+ * Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
  *
  * @category Schema Helpers
  */
@@ -182,14 +194,11 @@ export function withOptions(
 }
 
 /**
- * True when the schema has an option list to render (`oneOf` or `enum`) —
- * see {@link optionsOf}.
+ * True when the schema is a choice field (`oneOf` or `enum`), also when its
+ * list is empty — see {@link optionsOf}.
  *
  * @category Schema Helpers
  */
 export function hasOptions(schema: JSONSchema7): boolean {
-	return (
-		(Array.isArray(schema?.enum) && schema.enum.length > 0) ||
-		(Array.isArray(schema?.oneOf) && schema.oneOf.length > 0)
-	);
+	return Array.isArray(schema?.enum) || Array.isArray(schema?.oneOf);
 }
