@@ -96,7 +96,10 @@ export async function loadGlideForm(
 		schema: formLayoutToJsonSchema(layout),
 		ui: formLayoutToUiSchema(layout),
 		data: recordValuesToData(layout.recordValues, layout.elementsData),
-		displayValues: recordValuesToDisplayValues(layout.recordValues),
+		displayValues: recordValuesToDisplayValues(
+			layout.recordValues,
+			layout.elementsData,
+		),
 		actions,
 		meta: {
 			sysId: layout.sysId,

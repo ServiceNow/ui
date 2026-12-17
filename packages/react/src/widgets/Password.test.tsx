@@ -34,23 +34,67 @@ describe("passwordWidget", () => {
 		expect(getInput()).toHaveValue("secret");
 	});
 
-	it("shows the stored mask as the placeholder while the field is empty", () => {
+	it("shows a stored secret as dots", () => {
 		render(
 			passwordWidget(makeCtx({ value: undefined, displayValue: "**********" })),
 		);
 		const input = getInput();
 		expect(input).not.toBeNull();
-		expect(input).toHaveValue("");
-		expect(input).toHaveAttribute("placeholder", "**********");
+		expect(input).toHaveValue("**********");
+		expect(input).not.toHaveAttribute("placeholder");
 	});
 
-	it("drops the mask placeholder once the user types", () => {
+	it("clears the dots on focus and restores them on blur when nothing is typed", () => {
+		const setValue = vi.fn();
 		render(
-			passwordWidget(makeCtx({ value: "n3w", displayValue: "**********" })),
+			passwordWidget(
+				makeCtx({ value: undefined, displayValue: "**********", setValue }),
+			),
 		);
 		const input = getInput();
 		expect(input).not.toBeNull();
-		expect(input).not.toHaveAttribute("placeholder");
+		fireEvent.focus(input);
+		expect(input).toHaveValue("");
+		fireEvent.blur(input);
+		expect(input).toHaveValue("**********");
+		expect(setValue).not.toHaveBeenCalled();
+	});
+
+	it("sends only what the user types over a stored secret", () => {
+		const setValue = vi.fn();
+		render(
+			passwordWidget(
+				makeCtx({ value: undefined, displayValue: "**********", setValue }),
+			),
+		);
+		const input = getInput();
+		expect(input).not.toBeNull();
+		fireEvent.focus(input);
+		fireEvent.change(input, { target: { value: "n" } });
+		expect(setValue).toHaveBeenCalledWith("n");
+	});
+
+	it("keeps the dots on focus when the field is read-only", () => {
+		render(
+			passwordWidget(
+				makeCtx({
+					value: undefined,
+					displayValue: "**********",
+					ui: { "ui:readonly": true },
+				}),
+			),
+		);
+		const input = getInput();
+		expect(input).not.toBeNull();
+		fireEvent.focus(input);
+		expect(input).toHaveValue("**********");
+	});
+
+	it("shows the typed value instead of the dots", () => {
+		render(
+			passwordWidget(makeCtx({ value: "n3w", displayValue: "**********" })),
+		);
+		expect(getInput()).toHaveValue("n3w");
 	});
 
 	it("shows empty string when ctx.value is undefined", () => {

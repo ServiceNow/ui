@@ -179,16 +179,31 @@ export function dataToWriteValues(
 /**
  * Per-field display values, keyed by element name. Used by the reference
  * widget (and others) to show the resolved label instead of the raw
- * sys_id / coded value.
+ * sys_id / coded value. The platform masks every `password2` field, so pass
+ * `elementsData` to keep the mask only on a field that stores a secret.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
  */
 export function recordValuesToDisplayValues(
 	recordValues: RecordValue[],
+	elementsData: ElementData[] = [],
 ): Record<string, string> {
+	const secretFields = new Set(
+		elementsData
+			.filter(
+				(el) =>
+					(
+						el.dictionary.internalType ||
+						el.dictionary.type ||
+						""
+					).toLowerCase() === InternalColumnTypes.Password2,
+			)
+			.map((el) => el.name),
+	);
 	const out: Record<string, string> = {};
 	for (const rv of recordValues ?? []) {
+		if (secretFields.has(rv.name) && !rv.value) continue;
 		if (rv.displayValue != null && rv.displayValue !== "") {
 			out[rv.name] = rv.displayValue;
 		}

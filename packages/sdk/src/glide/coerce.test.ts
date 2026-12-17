@@ -291,6 +291,18 @@ describe("password2 fields", () => {
 			]),
 		).toEqual({ secret: "**********" });
 	});
+
+	it("drops the mask of a field that stores no secret", () => {
+		expect(
+			recordValuesToDisplayValues(
+				[
+					rv("secret", "", "**********"),
+					rv("stored", "\uFDDEciphertext", "**********"),
+				],
+				[makeEl("secret", "password2"), makeEl("stored", "password2")],
+			),
+		).toEqual({ stored: "**********" });
+	});
 });
 
 describe("omitUnsavedFields", () => {
