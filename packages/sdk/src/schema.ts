@@ -125,6 +125,20 @@ export function displayStringOf(ctx: WidgetContext): string {
 	return String(v);
 }
 
+/**
+ * The text a text input shows: the server's `displayValue` when the schema
+ * marks the field read-only, such as a `glide_list` showing names instead of
+ * sys_ids, otherwise the value. A `ui:readonly` field, such as every field
+ * while a save runs, keeps showing its value.
+ *
+ * @category Schema Helpers
+ */
+export function inputTextOf(ctx: WidgetContext): string {
+	if ((ctx.schema as JSONSchema7).readOnly && ctx.displayValue)
+		return ctx.displayValue;
+	return ctx.value == null ? "" : String(ctx.value);
+}
+
 /** @category Schema Helpers */
 export type Option = { value: string; label: string };
 

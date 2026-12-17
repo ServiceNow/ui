@@ -39,6 +39,7 @@ import {
 	isJournalInternalType,
 	isNewRecord,
 	NEW_RECORD_SYS_ID,
+	omitUnsavedFields,
 	serializeFormFields,
 	toFieldContext,
 	toFormMessages,
@@ -659,16 +660,17 @@ function GlideBackedForm(props: NowFormTableProps) {
 		view ? { view } : undefined,
 	);
 	// Journal fields (work_notes, comments) write successfully but read back
-	// empty — the text lands in sys_journal_field, not the record's column. Left
-	// in the comparison, every journal entry would be reported as discarded, so
-	// they're excluded by dictionary type.
-	const journalFields = useMemo(
+	// empty — the text lands in sys_journal_field, not the record's column. A
+	// password2 field reads back as ciphertext. Left in the comparison, every
+	// such write would be reported as discarded, so they're excluded by
+	// dictionary type.
+	const writeOnlyFields = useMemo(
 		() =>
 			Object.entries(
 				(form?.schema.properties ?? {}) as Record<string, JSONSchema7>,
 			)
 				.filter(([, prop]) =>
-					isJournalInternalType(
+					isWriteOnlyInternalType(
 						(prop as Record<string, unknown>)["x-snc-internal-type"] as
 							| string
 							| undefined,
@@ -678,7 +680,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		[form?.schema],
 	);
 	const { submit } = useGlideSubmit(table, loadSysId, {
-		ignoreFields: journalFields,
+		ignoreFields: writeOnlyFields,
 		// The loader's date-times are in the user's zone, not UTC.
 		inputDisplayValue: true,
 		// The form submits every field it holds, so without the loaded record as a
@@ -839,7 +841,10 @@ function GlideBackedForm(props: NowFormTableProps) {
 						actionId: a.id,
 						table,
 						sysId: loadSysId,
-						fields: serializeFormFields(ctx.data, displayValues),
+						fields: serializeFormFields(
+							form ? omitUnsavedFields(ctx.data, form.schema) : ctx.data,
+							displayValues,
+						),
 						encodedRecord,
 						instance,
 					});
@@ -867,6 +872,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		needsActionFallback,
 		reloadFallbackActions,
 		instance,
+		form,
 	]);
 
 	const derivedMode: FormMode = mode ?? (isCreate ? "create" : "edit");
@@ -2155,11 +2161,16 @@ function FieldRenderer({
 
 /* ─── helpers ─── */
 
+function isWriteOnlyInternalType(internalType: string | undefined): boolean {
+	return isJournalInternalType(internalType) || internalType === "password2";
+}
+
 /**
  * The label a user would recognize for a field, for messages that name fields.
  * Same precedence the validation engine's summaries use: `ui:title`, then the
  * schema title, then the raw field name as a last resort.
  */
+
 function labelForField(fields: FieldSpec[], name: string): string {
 	const field = fields.find((f) => f.name === name);
 	if (!field) return name;

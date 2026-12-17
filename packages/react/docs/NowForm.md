@@ -481,6 +481,11 @@ Other rules:
 
 [NowField](./NowField.md#precedence) lists which wins when the UI Schema and marker props disagree.
 
+### Field types without a widget (table mode)
+
+- `glide_list`, `document_id`, `conditions`, `table_name`, `glide_duration`, `currency` and `price` fields render read-only, with the server's display value. For example, a `glide_list` shows names, not sys_ids. Save and platform UI Actions leave these fields out, so the stored value doesn't change.
+- A `password2` field loads empty, so its stored value is not in the form data or the input. While the field is empty, its placeholder shows the server's mask (`**********`) when a value is stored. Save sends the field only when the user types a new value. A mandatory `password2` field that stores a value isn't required on the form.
+
 ## Layout and sections
 
 The form uses `ui.layout.sections` when it's present and `selective` is off. Table mode fills it from the platform form layout.

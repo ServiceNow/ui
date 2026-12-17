@@ -25,6 +25,7 @@ export {
 	displayStringOf,
 	hasOptions,
 	hintOf,
+	inputTextOf,
 	isDisabled,
 	isDisplayMode,
 	isEditable,

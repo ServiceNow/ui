@@ -26,6 +26,19 @@ describe("stringWidget", () => {
 			expect(screen.getByRole("textbox")).toHaveValue("hello");
 		});
 
+		it("shows the display value of a field the schema marks read-only", () => {
+			render(
+				stringWidget(
+					makeCtx({
+						schema: { type: "string", readOnly: true },
+						value: "9e7f9864532023004247ddeeff7b121f",
+						displayValue: "Incident: INC0000601",
+					}),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("Incident: INC0000601");
+		});
+
 		it("shows empty string when ctx.value is undefined", () => {
 			render(stringWidget(makeCtx({ value: undefined })));
 			expect(screen.getByRole("textbox")).toHaveValue("");

@@ -1,4 +1,9 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import {
+	inputTextOf,
+	isDisabled,
+	isReadOnly,
+	placeholderOf,
+} from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Textarea } from "../components/unstyled/Textarea";
@@ -14,7 +19,7 @@ export const textareaWidget: ReactWidget = (ctx) => {
 			<Textarea
 				name={ctx.name}
 				rows={rows}
-				value={(ctx.value as string | undefined) ?? ""}
+				value={inputTextOf(ctx)}
 				onChange={(e) => ctx.setValue(e.target.value)}
 				required={ctx.required || undefined}
 				readOnly={isReadOnly(ctx) || undefined}

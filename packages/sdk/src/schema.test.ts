@@ -4,6 +4,7 @@ import {
 	displayStringOf,
 	hasOptions,
 	hintOf,
+	inputTextOf,
 	isDisabled,
 	isDisplayMode,
 	isEditable,
@@ -116,6 +117,47 @@ describe("isDisplayMode", () => {
 	});
 	it("returns false when not set", () => {
 		expect(isDisplayMode(ctx())).toBe(false);
+	});
+});
+
+describe("inputTextOf", () => {
+	it("shows the display value of a field the schema marks read-only", () => {
+		expect(
+			inputTextOf(
+				ctx({
+					schema: { type: "string", readOnly: true },
+					value: "6816f79c,3d826bf0",
+					displayValue: "System Administrator, Johnnie Rheaves",
+				}),
+			),
+		).toBe("System Administrator, Johnnie Rheaves");
+	});
+
+	it("shows the value of an editable field", () => {
+		expect(
+			inputTextOf(ctx({ value: "typed", displayValue: "as loaded" })),
+		).toBe("typed");
+	});
+
+	it("shows the value of a ui:readonly field, such as during a save", () => {
+		expect(
+			inputTextOf(
+				ctx({
+					ui: { "ui:readonly": true },
+					value: "typed",
+					displayValue: "as loaded",
+				}),
+			),
+		).toBe("typed");
+	});
+
+	it("falls back to the value when there is no display value", () => {
+		expect(
+			inputTextOf(
+				ctx({ schema: { type: "string", readOnly: true }, value: "x" }),
+			),
+		).toBe("x");
+		expect(inputTextOf(ctx({ value: undefined }))).toBe("");
 	});
 });
 

@@ -143,17 +143,14 @@ describe("formLayoutToJsonSchema — numeric and date internalTypes", () => {
 		).toMatchObject({ type: "number" });
 	});
 
-	it("maps price as type: number", () => {
+	it.each([
+		"price",
+		"currency",
+	])("maps %s as a read-only string, to show the display value", (internalType) => {
 		expect(
-			formLayoutToJsonSchema(layoutWithInternalType("price")).properties?.field,
-		).toMatchObject({ type: "number" });
-	});
-
-	it("maps currency as type: number", () => {
-		expect(
-			formLayoutToJsonSchema(layoutWithInternalType("currency")).properties
+			formLayoutToJsonSchema(layoutWithInternalType(internalType)).properties
 				?.field,
-		).toMatchObject({ type: "number" });
+		).toMatchObject({ type: "string", readOnly: true });
 	});
 
 	it("maps glide_date as type: string, format: date", () => {
@@ -258,6 +255,95 @@ describe("formLayoutToJsonSchema — edge cases", () => {
 		expect((schema.properties?.photo as any).readOnly).toBe(true);
 		expect(schema.required ?? []).not.toContain("photo");
 		expect(widgetKindOf(schema.properties?.photo as any)).toBe("image");
+	});
+
+	it.each([
+		"glide_list",
+		"document_id",
+		"conditions",
+		"table_name",
+		"glide_duration",
+		"currency",
+		"price",
+	])("marks a %s field as readOnly and not required", (internalType) => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "raw",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType,
+						canWrite: true,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.raw as any).readOnly).toBe(true);
+		expect(schema.required ?? []).not.toContain("raw");
+	});
+
+	it("leaves an html field editable", () => {
+		const modified: FormLayout = {
+			...layout,
+			fieldStates: [],
+			elementsData: [
+				{
+					name: "body",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType: "html",
+						canWrite: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		};
+		const schema = formLayoutToJsonSchema(modified);
+		expect((schema.properties?.body as any).readOnly).toBeUndefined();
+	});
+
+	describe("a mandatory password2 field", () => {
+		const secretLayout = (storedValue: string): FormLayout => ({
+			...layout,
+			fieldStates: [],
+			recordValues: [
+				{
+					name: "secret",
+					value: storedValue,
+					displayValue: "",
+					valuesList: [],
+				},
+			],
+			elementsData: [
+				{
+					name: "secret",
+					dictionary: {
+						...layout.elementsData[0].dictionary,
+						internalType: "password2",
+						canWrite: true,
+						isMandatory: true,
+						sys_readonly: false,
+					},
+				},
+			],
+		});
+
+		it("isn't required when the record stores a secret", () => {
+			expect(
+				formLayoutToJsonSchema(secretLayout("ciphertext")).required ?? [],
+			).not.toContain("secret");
+		});
+
+		it("is required when the record stores no secret", () => {
+			expect(formLayoutToJsonSchema(secretLayout("")).required).toContain(
+				"secret",
+			);
+		});
 	});
 
 	it("leaves a field the user can write (canWrite: true) editable and required", () => {

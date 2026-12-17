@@ -1,13 +1,17 @@
 export const InternalColumnTypes = {
 	Boolean: "boolean",
 	Choice: "choice",
+	Conditions: "conditions",
 	Currency: "currency",
 	DateTime: "datetime",
 	Decimal: "decimal",
+	DocumentId: "document_id",
 	Email: "email",
 	Float: "float",
 	GlideDate: "glide_date",
 	GlideDateTime: "glide_date_time",
+	GlideDuration: "glide_duration",
+	GlideList: "glide_list",
 	GlideTime: "glide_time",
 	Html: "html",
 	Integer: "integer",
@@ -23,7 +27,20 @@ export const InternalColumnTypes = {
 	Reference: "reference",
 	Script: "script",
 	ScriptPlain: "script_plain",
+	TableName: "table_name",
 	Url: "url",
 	UserImage: "user_image",
 	Xml: "xml",
 } as const;
+
+export const COLUMN_TYPES_WITHOUT_WIDGET: ReadonlySet<string> = new Set<string>(
+	[
+		InternalColumnTypes.Conditions,
+		InternalColumnTypes.Currency,
+		InternalColumnTypes.DocumentId,
+		InternalColumnTypes.GlideDuration,
+		InternalColumnTypes.GlideList,
+		InternalColumnTypes.Price,
+		InternalColumnTypes.TableName,
+	],
+);

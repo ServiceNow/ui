@@ -99,6 +99,7 @@
 	background: var(--ds-bg-disabled);
 	border-color: var(--ds-border-subtle);
 	cursor: default;
+	caret-color: transparent;
 	user-select: text;
 }
 

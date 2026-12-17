@@ -1,4 +1,9 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import {
+	inputTextOf,
+	isDisabled,
+	isReadOnly,
+	placeholderOf,
+} from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
@@ -10,7 +15,7 @@ export const stringWidget: ReactWidget = (ctx) => {
 		<FieldWrapper ctx={ctx}>
 			<Input
 				name={ctx.name}
-				value={(ctx.value as string | undefined) ?? ""}
+				value={inputTextOf(ctx)}
 				onChange={(e) => ctx.setValue(e.target.value)}
 				required={ctx.required || undefined}
 				readOnly={isReadOnly(ctx) || undefined}

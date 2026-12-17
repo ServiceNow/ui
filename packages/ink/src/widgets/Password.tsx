@@ -1,8 +1,12 @@
-import { placeholderOf } from "@servicenow/ui-sdk";
+import { placeholderOf, type WidgetContext } from "@servicenow/ui-sdk";
 import TextInput from "ink-text-input";
 import { FieldWrapper } from "../components/FieldWrapper";
 import type { InkWidget } from "../widget-types";
 import { editable, valueString } from "./shared";
+
+function storedSecretMask(ctx: WidgetContext) {
+	return ctx.value ? "" : ctx.displayValue || "";
+}
 
 export const passwordWidget: InkWidget = {
 	focusable: editable,
@@ -15,7 +19,7 @@ export const passwordWidget: InkWidget = {
 					focus={active && editable(ctx)}
 					showCursor={active}
 					mask="•"
-					placeholder={placeholderOf(ctx) || ""}
+					placeholder={placeholderOf(ctx) || storedSecretMask(ctx)}
 				/>
 			</FieldWrapper>
 		);
