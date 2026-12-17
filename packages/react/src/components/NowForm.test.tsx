@@ -1239,6 +1239,139 @@ describe("NowForm — schema mode", () => {
 			);
 		});
 
+		it("opens the first tab when the selected tab's section loses its fields", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+						{
+							sysId: "notes",
+							caption: "notes",
+							captionDisplay: "Notes",
+							rows: [[{ fields: ["notes"] }]],
+						},
+					],
+				},
+			};
+			const schema = {
+				type: "object" as const,
+				properties: {
+					...simpleSchema.properties,
+					notes: { type: "string" as const, title: "Notes" },
+				},
+			};
+			const { rerender } = render(<NowForm schema={schema} ui={ui} />);
+			fireEvent.mouseDown(screen.getByRole("tab", { name: "Contact" }));
+			expect(screen.getByRole("tab", { name: "Contact" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			const { email: _email, ...withoutEmail } = schema.properties;
+			rerender(
+				<NowForm schema={{ ...schema, properties: withoutEmail }} ui={ui} />,
+			);
+			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+				"General",
+				"Notes",
+			]);
+			expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+			expect(screen.getByTestId("field-name")).toBeInTheDocument();
+		});
+
+		it("keeps the selected tab when another tab's section loses its fields", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+						{
+							sysId: "notes",
+							caption: "notes",
+							captionDisplay: "Notes",
+							rows: [[{ fields: ["notes"] }]],
+						},
+					],
+				},
+			};
+			const schema = {
+				type: "object" as const,
+				properties: {
+					...simpleSchema.properties,
+					notes: { type: "string" as const, title: "Notes" },
+				},
+			};
+			const { rerender } = render(<NowForm schema={schema} ui={ui} />);
+			fireEvent.mouseDown(screen.getByRole("tab", { name: "Notes" }));
+			const { email: _email, ...withoutEmail } = schema.properties;
+			rerender(
+				<NowForm schema={{ ...schema, properties: withoutEmail }} ui={ui} />,
+			);
+			expect(screen.getByRole("tab", { name: "Notes" })).toHaveAttribute(
+				"aria-selected",
+				"true",
+			);
+		});
+
+		it("skips a section whose only property is a false subschema", () => {
+			const ui = {
+				layout: {
+					sections: [
+						{
+							sysId: "blocked",
+							caption: "blocked",
+							captionDisplay: "Blocked",
+							rows: [[{ fields: ["blocked"] }]],
+						},
+						{
+							sysId: "general",
+							caption: "general",
+							captionDisplay: "General",
+							rows: [[{ fields: ["name"] }]],
+						},
+						{
+							sysId: "contact",
+							caption: "contact",
+							captionDisplay: "Contact",
+							rows: [[{ fields: ["email"] }]],
+						},
+					],
+				},
+			};
+			const schema = {
+				type: "object" as const,
+				properties: { ...simpleSchema.properties, blocked: false },
+			};
+			render(<NowForm schema={schema} ui={ui} />);
+			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+				"General",
+				"Contact",
+			]);
+		});
+
 		it("marks fields as required or optional per schema.required in section layout", () => {
 			// Covers Array.isArray(schema.required) TRUE + includes() TRUE and FALSE.
 			const schemaWithRequired = {

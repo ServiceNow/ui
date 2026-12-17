@@ -1798,6 +1798,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		() => (sections ? sections.filter((s) => s.caption?.trim()) : []),
 		[sections],
 	);
+	const [chosenTab, setChosenTab] = useState<string>();
 
 	const renderField = (name: string) => {
 		const props = (schema.properties ?? {}) as Record<string, JSONSchema7>;
@@ -1857,6 +1858,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Stable Radix tab value per section (sysId, falling back to caption).
 	const tabValue = (section: (typeof tabSections)[number], idx: number) =>
 		section.sysId || section.caption || String(idx);
+	const tabValues = tabSections.map(tabValue);
+	const activeTab =
+		chosenTab && tabValues.includes(chosenTab) ? chosenTab : tabValues[0];
 
 	return (
 		<FormMessagesContext.Provider value={messages}>
@@ -1893,7 +1897,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										</fieldset>
 									)}
 									{tabSections.length > 1 && (
-										<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+										<Tabs value={activeTab} onValueChange={setChosenTab}>
 											<TabsList>
 												{tabSections.map((section, tIdx) => (
 													<TabsTrigger
@@ -1991,7 +1995,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 function hasRenderableField(section: UISection, schema: JSONSchema7): boolean {
 	const properties = schema.properties ?? {};
 	return section.rows.some((row) =>
-		row.some((cell) => cell.fields.some((name) => name in properties)),
+		row.some((cell) => cell.fields.some((name) => !!properties[name])),
 	);
 }
 
