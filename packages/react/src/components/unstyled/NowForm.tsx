@@ -45,6 +45,7 @@ import {
 	toFormMessages,
 	toGlideWriteError,
 	type UISchema,
+	type UISection,
 	type ValidationFormMessage,
 	type ValidationResult,
 	walkSchema,
@@ -1775,8 +1776,14 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
 	//   - ui.layout.sections is populated (Glide loader does this; BYO can too)
-	const sections =
-		!selective && ui.layout?.sections?.length ? ui.layout.sections : null;
+	// A section with no field in the schema is skipped, so it can't become an empty tab.
+	const sections = useMemo(() => {
+		const layoutSections = ui.layout?.sections;
+		if (selective || !layoutSections?.length) return null;
+		return layoutSections.filter((section) =>
+			hasRenderableField(section, schema),
+		);
+	}, [selective, ui.layout?.sections, schema]);
 
 	// ServiceNow form sections split two ways: the primary section has an
 	// empty internal `caption` and renders inline at the top; sections with
@@ -1791,6 +1798,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		() => (sections ? sections.filter((s) => s.caption?.trim()) : []),
 		[sections],
 	);
+	const [chosenTab, setChosenTab] = useState<string>();
 
 	const renderField = (name: string) => {
 		const props = (schema.properties ?? {}) as Record<string, JSONSchema7>;
@@ -1850,6 +1858,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Stable Radix tab value per section (sysId, falling back to caption).
 	const tabValue = (section: (typeof tabSections)[number], idx: number) =>
 		section.sysId || section.caption || String(idx);
+	const tabValues = tabSections.map(tabValue);
+	const activeTab =
+		chosenTab && tabValues.includes(chosenTab) ? chosenTab : tabValues[0];
 
 	return (
 		<FormMessagesContext.Provider value={messages}>
@@ -1886,7 +1897,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										</fieldset>
 									)}
 									{tabSections.length > 1 && (
-										<Tabs defaultValue={tabValue(tabSections[0], 0)}>
+										<Tabs value={activeTab} onValueChange={setChosenTab}>
 											<TabsList>
 												{tabSections.map((section, tIdx) => (
 													<TabsTrigger
@@ -1978,6 +1989,13 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				</FormDirtyContext.Provider>
 			</FormContext.Provider>
 		</FormMessagesContext.Provider>
+	);
+}
+
+function hasRenderableField(section: UISection, schema: JSONSchema7): boolean {
+	const properties = schema.properties ?? {};
+	return section.rows.some((row) =>
+		row.some((cell) => cell.fields.some((name) => !!properties[name])),
 	);
 }
 
