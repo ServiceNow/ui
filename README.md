@@ -5,7 +5,7 @@
 <p><strong>Schema-driven forms, lists, and components for ServiceNow apps. React today, other frameworks planned.</strong></p>
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)
+[![npm](https://img.shields.io/npm/v/@servicenow/ui-react.svg)](https://www.npmjs.com/package/@servicenow/ui-react)
 [![TypeScript](https://img.shields.io/badge/types-TypeScript-3178c6.svg)](https://www.typescriptlang.org)
 
 [Documentation](https://servicenow.github.io/ui/docs) ·
