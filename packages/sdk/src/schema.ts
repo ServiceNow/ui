@@ -158,9 +158,7 @@ export function optionsOf(schema: JSONSchema7): Option[] {
 
 /**
  * Copy of `schema` with its option list replaced by `options` (as `oneOf`).
- * Used to validate a dependent-choice field against its current, live-fetched
- * options instead of the load-time static list `optionsOf` would otherwise
- * read. Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
+ * Clears `enum`/`enumNames` so the new `oneOf` wins deterministically.
  *
  * @category Schema Helpers
  */
@@ -182,14 +180,11 @@ export function withOptions(
 }
 
 /**
- * True when the schema has an option list to render (`oneOf` or `enum`) —
- * see {@link optionsOf}.
+ * True when the schema is a choice field (`oneOf` or `enum`), also when its
+ * list is empty — see {@link optionsOf}.
  *
  * @category Schema Helpers
  */
 export function hasOptions(schema: JSONSchema7): boolean {
-	return (
-		(Array.isArray(schema?.enum) && schema.enum.length > 0) ||
-		(Array.isArray(schema?.oneOf) && schema.oneOf.length > 0)
-	);
+	return Array.isArray(schema?.enum) || Array.isArray(schema?.oneOf);
 }

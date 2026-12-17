@@ -122,6 +122,13 @@ describe("validateFieldValue — constraints", () => {
 		expect(validateFieldValue(f, "low")).toEqual([]);
 	});
 
+	it("rejects any value for a choice field with no choices", () => {
+		const f = field("c", { type: "string", oneOf: [] });
+		expect(validateFieldValue(f, "anything")).toEqual([
+			"Select a valid option",
+		]);
+	});
+
 	it("ignores an invalid regex in the schema rather than throwing", () => {
 		const f = field("p", { type: "string", pattern: "(" });
 		expect(() => validateFieldValue(f, "x")).not.toThrow();

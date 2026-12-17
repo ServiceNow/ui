@@ -1,8 +1,11 @@
-import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import {
+	isDisabled,
+	isReadOnly,
+	optionsOf,
+	placeholderOf,
+} from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
-import { useContext } from "react";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
-import { FormContext } from "../components/unstyled/FormContext";
 import { ReadOnlyValue } from "../components/unstyled/ReadOnlyValue";
 import {
 	Select,
@@ -11,7 +14,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "../components/unstyled/Select";
-import { useDependentChoices } from "../hooks/useDependentChoices";
 import type { ReactWidget } from "../widget-types";
 
 // Radix Select reserves value="" for "no selection" and throws on an item with
@@ -25,8 +27,7 @@ const fromRadix = (v: string) => (v === EMPTY_VALUE ? "" : v);
 /**
  * `optionsOf` stringifies option values; map a chosen option back to the
  * schema's own `enum`/`oneOf` value so numeric and boolean choices keep their
- * type. Values the schema doesn't list (e.g. live-fetched dependent choices)
- * pass through as strings.
+ * type. Values the schema doesn't list pass through as strings.
  */
 function schemaValueOf(schema: JSONSchema7, value: string): unknown {
 	const values = Array.isArray(schema.oneOf)
@@ -43,22 +44,8 @@ function schemaValueOf(schema: JSONSchema7, value: string): unknown {
 export const selectWidget: ReactWidget = (ctx) => <SelectField ctx={ctx} />;
 
 function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
-	// Read the form context optionally — a standalone render (schema mode, tests)
-	// has no provider, which correctly leaves the dependent-choices hook inert.
-	const formCtx = useContext(FormContext);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
-	// Dependent choice fields refresh their options when the controlling field
-	// changes; for a plain choice field this returns the schema's static set.
-	const { options } = useDependentChoices({
-		schema: ctx.schema,
-		field: ctx.name,
-		value: currentValue,
-		table: formCtx?.table,
-		sysId: formCtx?.sysId,
-		formData: formCtx?.data,
-		onClear: () => ctx.setValue(""),
-		onOptionsChange: ctx.setOptions,
-	});
+	const options = optionsOf(ctx.schema);
 	const matched = options.some((opt) => opt.value === currentValue);
 	const showRequired = !!ctx.required && !isReadOnly(ctx) && !isDisabled(ctx);
 
