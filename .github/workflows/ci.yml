@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -109,11 +108,13 @@ jobs:
         run: pnpm run build:ci
 
   # Continuous preview releases via https://pkg.pr.new (requires the pkg.pr.new GitHub App).
-  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push/PR once build and all tests pass;
-  # workspace: deps are rewritten to the matching preview URLs, and a comment with install
-  # commands is posted on PRs. It reuses the package builds from the build job instead of
-  # installing and rebuilding.
+  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push and
+  # each PR from a branch of this repo, once build and all tests pass. Fork PRs are skipped, so no fork
+  # can publish under this repo's name. workspace: deps are rewritten to the matching preview URLs, and a
+  # comment with install commands is posted on PRs. It reuses the package builds from the build job
+  # instead of installing and rebuilding.
   publish-package-preview:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     needs: [node-versions, build, build-docs-and-examples, test-unit, test-interaction]
     runs-on: ubuntu-latest
 
@@ -190,6 +191,9 @@ jobs:
   coverage-report:
     needs: [node-versions, test-unit]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
 
     steps:
       - name: Checkout
@@ -219,6 +223,8 @@ jobs:
 
       - name: Post coverage comment
         uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          comment-on: ${{ github.event.pull_request.head.repo.fork && 'none' || 'pr' }}
 
   test-interaction:
     needs: node-versions
