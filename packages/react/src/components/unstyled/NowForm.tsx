@@ -57,11 +57,14 @@ import {
 	isValidElement,
 	type ReactElement,
 	type ReactNode,
+	type RefObject,
 	useCallback,
 	useEffect,
 	useId,
+	useImperativeHandle,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { useBeforeUnload } from "../../hooks/useBeforeUnload";
@@ -756,6 +759,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		[runDataLookups],
 	);
 
+	const resetFieldErrorRef = useRef<((field: string) => void) | null>(null);
 	const liveChoices = useDependentChoices({
 		table,
 		sysId: loadSysId,
@@ -764,6 +768,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		onClear: (field) => {
 			setData((current) => ({ ...current, [field]: "" }));
 			markDirty({ [field]: "" });
+			resetFieldErrorRef.current?.(field);
 			runDataLookups(field, { ...data, [field]: "" });
 		},
 	});
@@ -903,6 +908,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			schema={liveChoices.form?.schema ?? form.schema}
 			ui={liveChoices.form?.ui ?? form.ui}
 			pendingChoices={liveChoices.pending}
+			resetFieldErrorRef={resetFieldErrorRef}
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
@@ -974,6 +980,8 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	serverMessages?: ValidationFormMessage[];
 	/** Dependent choice fields whose choices are not ready; a save waits for them. */
 	pendingChoices?: PendingChoices[];
+	/** Receives the function that removes a field's error, for a value that changes outside the form. */
+	resetFieldErrorRef?: RefObject<((field: string) => void) | null>;
 	/**
 	 * Dirty tracker owned by table mode, which rebases it on every load/reload
 	 * and feeds it the values its data lookups derive. Schema mode has no such
@@ -1038,6 +1046,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		reload,
 		serverMessages = [],
 		pendingChoices = NO_PENDING_CHOICES,
+		resetFieldErrorRef,
 		dirty: dirtyProp,
 		children,
 	} = props;
@@ -1144,6 +1153,32 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		remove: removeMessages,
 	} = messages;
 
+	// Editing a field clears its own stale error. The summary banner stays
+	// up as long as any field error remains — once the last one resolves,
+	// clear it too, along with a consumer's cross-field setFormMessages()
+	// that has no fieldErrors entry to key off. Only those: what came back
+	// from a save, a delete or a UI action reports what happened, and an
+	// edit doesn't make it untrue.
+	const resetFieldError = useCallback(
+		(name: string) => {
+			const remaining = fieldErrors[name]
+				? Object.fromEntries(
+						Object.entries(fieldErrors).filter(([key]) => key !== name),
+					)
+				: fieldErrors;
+			if (remaining !== fieldErrors) setFieldErrors(remaining);
+			if (Object.keys(remaining).length === 0)
+				removeMessages(
+					"action",
+					(m) => m.operation === undefined || m.operation === "validate",
+				);
+		},
+		[fieldErrors, removeMessages],
+	);
+	useImperativeHandle(resetFieldErrorRef, () => resetFieldError, [
+		resetFieldError,
+	]);
+
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
 			// Controlled without onChange can't actually apply the update — treat
@@ -1156,33 +1191,10 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			// see useDirtyFields for why this is incremental rather than a
 			// full-form diff.
 			markDirty({ [name]: value });
-			// Editing a field clears its own stale error. The summary banner stays
-			// up as long as any field error remains — once the last one resolves,
-			// clear it too, along with a consumer's cross-field setFormMessages()
-			// that has no fieldErrors entry to key off. Only those: what came back
-			// from a save, a delete or a UI action reports what happened, and an
-			// edit doesn't make it untrue.
-			const remaining = fieldErrors[name]
-				? Object.fromEntries(
-						Object.entries(fieldErrors).filter(([key]) => key !== name),
-					)
-				: fieldErrors;
-			if (remaining !== fieldErrors) setFieldErrors(remaining);
-			if (Object.keys(remaining).length === 0)
-				removeMessages(
-					"action",
-					(m) => m.operation === undefined || m.operation === "validate",
-				);
+			resetFieldError(name);
 			onChange?.(next, { field: name, value });
 		},
-		[
-			currentData,
-			isControlled,
-			onChange,
-			fieldErrors,
-			removeMessages,
-			markDirty,
-		],
+		[currentData, isControlled, onChange, resetFieldError, markDirty],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);

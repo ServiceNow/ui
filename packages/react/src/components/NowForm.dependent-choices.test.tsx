@@ -270,4 +270,34 @@ describe("NowForm: dependent choice fields", () => {
 		});
 		expect(fetchChoiceData).toHaveBeenCalledTimes(1);
 	});
+
+	it("removes the error of a dependent field that the form clears", async () => {
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="INC1"
+				actions={{
+					submit: {
+						onSubmit: ({ setFieldErrors, preventDefault }) => {
+							setFieldErrors({ subcategory: ["Pick another subcategory."] });
+							preventDefault();
+						},
+					},
+				}}
+			/>,
+		);
+		await screen.findByRole("combobox", { name: "Subcategory" });
+		submit(container);
+		expect(
+			await screen.findByText("Pick another subcategory."),
+		).toBeInTheDocument();
+
+		await choose("Category", "Software");
+
+		await waitFor(() =>
+			expect(
+				screen.queryByText("Pick another subcategory."),
+			).not.toBeInTheDocument(),
+		);
+	});
 });
