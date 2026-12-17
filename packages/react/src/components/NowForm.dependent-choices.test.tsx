@@ -300,4 +300,49 @@ describe("NowForm: dependent choice fields", () => {
 			).not.toBeInTheDocument(),
 		);
 	});
+
+	it("removes the errors of every dependent field that the form clears", async () => {
+		const form = hardwareMonitorForm();
+		const properties = form.schema.properties ?? {};
+		vi.mocked(loadGlideForm).mockResolvedValue({
+			...form,
+			schema: {
+				...form.schema,
+				properties: {
+					...properties,
+					item: { ...(properties.subcategory as object), title: "Item" },
+				},
+			},
+			data: { ...form.data, item: "laptop" },
+		});
+		const { container } = render(
+			<NowForm
+				table="incident"
+				sysId="INC1"
+				actions={{
+					submit: {
+						onSubmit: ({ setFieldErrors, preventDefault }) => {
+							setFieldErrors({
+								subcategory: ["Pick another subcategory."],
+								item: ["Pick another item."],
+							});
+							preventDefault();
+						},
+					},
+				}}
+			/>,
+		);
+		await screen.findByRole("combobox", { name: "Item" });
+		submit(container);
+		expect(await screen.findByText("Pick another item.")).toBeInTheDocument();
+
+		await choose("Category", "Software");
+
+		await waitFor(() => {
+			expect(
+				screen.queryByText("Pick another subcategory."),
+			).not.toBeInTheDocument();
+			expect(screen.queryByText("Pick another item.")).not.toBeInTheDocument();
+		});
+	});
 });

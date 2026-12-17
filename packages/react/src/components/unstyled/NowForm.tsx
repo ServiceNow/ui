@@ -1159,21 +1159,26 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// that has no fieldErrors entry to key off. Only those: what came back
 	// from a save, a delete or a UI action reports what happened, and an
 	// edit doesn't make it untrue.
+	const latestFieldErrors = useRef(fieldErrors);
+	useLayoutEffect(() => {
+		latestFieldErrors.current = fieldErrors;
+	}, [fieldErrors]);
 	const resetFieldError = useCallback(
 		(name: string) => {
-			const remaining = fieldErrors[name]
-				? Object.fromEntries(
-						Object.entries(fieldErrors).filter(([key]) => key !== name),
-					)
-				: fieldErrors;
-			if (remaining !== fieldErrors) setFieldErrors(remaining);
+			const { [name]: _, ...remaining } = latestFieldErrors.current;
+			latestFieldErrors.current = remaining;
+			setFieldErrors((current) => {
+				if (!(name in current)) return current;
+				const { [name]: _, ...rest } = current;
+				return rest;
+			});
 			if (Object.keys(remaining).length === 0)
 				removeMessages(
 					"action",
 					(m) => m.operation === undefined || m.operation === "validate",
 				);
 		},
-		[fieldErrors, removeMessages],
+		[removeMessages],
 	);
 	useImperativeHandle(resetFieldErrorRef, () => resetFieldError, [
 		resetFieldError,
