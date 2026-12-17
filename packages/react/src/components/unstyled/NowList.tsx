@@ -427,7 +427,6 @@ export type NowListProps = NowListTableProps | NowListDataProps;
 
 export function NowList(props: NowListProps) {
 	return "table" in props && typeof props.table === "string" ? (
-		// Keyed so a new table starts from its own defaults.
 		<GlideBackedList key={props.table} {...(props as NowListTableProps)} />
 	) : (
 		<DataList {...(props as NowListDataProps)} />

@@ -627,7 +627,7 @@ export default function Example() {
 | Load failure (table mode) | The caption and a `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list.". The table, toolbar, filter row and pager don't render. |
 
 On a load failure NowList calls `onError` once per distinct error string. Call
-`event.preventDefault()` to hide the banner. Without
+`event.preventDefault()` to hide the banner; the caption stays. Without
 `onError`, NowList logs `[ui-react] NowList failed to load {table}: {error}`
 with `console.error`. The raw error never renders.
 
