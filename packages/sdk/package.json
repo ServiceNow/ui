@@ -1,14 +1,20 @@
 {
 	"name": "@servicenow/ui-sdk",
 	"version": "0.0.3",
-	"description": "Adapter-neutral primitives for @servicenow/ui — JSON Schema widget resolution, helpers, and walker.",
+	"description": "Framework-neutral core for ServiceNow UI: schemas, widget resolution, and Glide data loading.",
+	"keywords": [
+		"servicenow",
+		"forms",
+		"glide",
+		"sdk"
+	],
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/ServiceNow/ui.git",
 		"directory": "packages/sdk"
 	},
-	"homepage": "https://github.com/ServiceNow/ui/tree/master/packages/sdk#readme",
+	"homepage": "https://servicenow.github.io/ui",
 	"bugs": {
 		"url": "https://github.com/ServiceNow/ui/issues"
 	},
