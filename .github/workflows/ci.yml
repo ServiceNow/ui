@@ -69,14 +69,6 @@ jobs:
       - name: Typecheck, lint, docs check
         run: pnpm run ci:checks
 
-      - name: Upload package builds for publish-package-preview
-        if: matrix.node-version == needs.node-versions.outputs.nvmrc
-        uses: actions/upload-artifact@v4
-        with:
-          name: package-dist
-          path: packages/*/dist
-          retention-days: 1
-
   build-docs-and-examples:
     needs: node-versions
     runs-on: ubuntu-latest
@@ -106,38 +98,6 @@ jobs:
 
       - name: Build packages, docs site and examples
         run: pnpm run build:ci
-
-  # Continuous preview releases via https://pkg.pr.new (requires the pkg.pr.new GitHub App).
-  # Publishes every non-private package under packages/* (pkg-pr-new skips private ones) for each push and
-  # each PR from a branch of this repo, once build and all tests pass. Fork PRs are skipped, so no fork
-  # can publish under this repo's name. workspace: deps are rewritten to the matching preview URLs, and a
-  # comment with install commands is posted on PRs. It reuses the package builds from the build job
-  # instead of installing and rebuilding.
-  publish-package-preview:
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    needs: [node-versions, build, build-docs-and-examples, test-unit, test-interaction]
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ needs.node-versions.outputs.nvmrc }}
-
-      - name: Download package builds
-        uses: actions/download-artifact@v4
-        with:
-          name: package-dist
-          path: packages
-
-      - name: Publish preview packages
-        run: pnpm dlx pkg-pr-new@0.0.93 publish --pnpm './packages/*'
 
   # Unit tests (jsdom/node) with coverage, split into two shards per Node version.
   # The Storybook browser tests run in test-interaction, so this job doesn't install
@@ -282,8 +242,7 @@ jobs:
 
   # Single check for the branch ruleset to require. It fails when any build or test
   # job fails, is cancelled or is skipped, so splitting jobs can't leave the required
-  # check green. publish-package-preview is left out so a pkg.pr.new outage doesn't
-  # block merges.
+  # check green.
   ci-passed:
     if: always()
     needs: [node-versions, build, build-docs-and-examples, test-unit, coverage-report, test-interaction]
