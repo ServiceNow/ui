@@ -491,7 +491,7 @@ The form uses `ui.layout.sections` when it's present and `selective` is off. Tab
 | Exactly one captioned section | A `<fieldset>` with a `<legend>` |
 | Two or more captioned sections | A [`Tabs`](./Tabs.md) group, one tab per section |
 
-Each row is a CSS grid with one equal column per cell. The form skips a layout field that's missing from the schema and logs a warning. Without a layout, fields render one per row in schema property order.
+Each row is a CSS grid with one equal column per cell. The form skips a layout field that's missing from the schema and logs a warning. It also skips a section that has no field in the schema, such as a platform section that holds only related lists or formatters. With two or more tabs, the form opens on the first tab that remains. Without a layout, fields render one per row in schema property order.
 
 ## Loading and errors (table mode)
 

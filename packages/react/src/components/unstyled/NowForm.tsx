@@ -45,6 +45,7 @@ import {
 	toFormMessages,
 	toGlideWriteError,
 	type UISchema,
+	type UISection,
 	type ValidationFormMessage,
 	type ValidationResult,
 	walkSchema,
@@ -1775,8 +1776,14 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	// Use section layout when:
 	//   - not in selective mode (markup is the layout in that case)
 	//   - ui.layout.sections is populated (Glide loader does this; BYO can too)
-	const sections =
-		!selective && ui.layout?.sections?.length ? ui.layout.sections : null;
+	// A section with no field in the schema is skipped, so it can't become an empty tab.
+	const sections = useMemo(() => {
+		const layoutSections = ui.layout?.sections;
+		if (selective || !layoutSections?.length) return null;
+		return layoutSections.filter((section) =>
+			hasRenderableField(section, schema),
+		);
+	}, [selective, ui.layout?.sections, schema]);
 
 	// ServiceNow form sections split two ways: the primary section has an
 	// empty internal `caption` and renders inline at the top; sections with
@@ -1978,6 +1985,13 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				</FormDirtyContext.Provider>
 			</FormContext.Provider>
 		</FormMessagesContext.Provider>
+	);
+}
+
+function hasRenderableField(section: UISection, schema: JSONSchema7): boolean {
+	const properties = schema.properties ?? {};
+	return section.rows.some((row) =>
+		row.some((cell) => cell.fields.some((name) => name in properties)),
 	);
 }
 
