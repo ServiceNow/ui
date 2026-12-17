@@ -55,6 +55,8 @@ export type ListFilterOperator =
 export type ListFilter = {
 	operator: ListFilterOperator;
 	value: string;
+	/** The name to show for a reference's sys_id `value`. The server query ignores it. */
+	displayValue?: string;
 	/** The field the server-side clause tests instead of the key (such as `assignment_group.name`). */
 	queryField?: string;
 };

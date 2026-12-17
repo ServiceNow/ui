@@ -1082,10 +1082,12 @@ function ColumnHeaderMenu({
  */
 function CellActionsMenu({
 	value,
+	displayValue,
 	labelText,
 	onFilter,
 }: {
 	value: string;
+	displayValue?: string;
 	labelText: string;
 	onFilter: (filter: ListFilter) => void;
 }) {
@@ -1098,11 +1100,13 @@ function CellActionsMenu({
 				<DotsVerticalIcon />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
-				<DropdownMenuItem onSelect={() => onFilter({ operator: "is", value })}>
+				<DropdownMenuItem
+					onSelect={() => onFilter({ operator: "is", value, displayValue })}
+				>
 					Show matching
 				</DropdownMenuItem>
 				<DropdownMenuItem
-					onSelect={() => onFilter({ operator: "isnot", value })}
+					onSelect={() => onFilter({ operator: "isnot", value, displayValue })}
 				>
 					Filter out
 				</DropdownMenuItem>
@@ -1345,10 +1349,13 @@ function ColumnFilter({
 	const toFilter = (
 		nextOperator: ListFilterOperator,
 		value: string,
-	): ListFilter =>
-		usesQueryField(nextOperator)
-			? { operator: nextOperator, value, queryField }
-			: { operator: nextOperator, value };
+		displayValue = value === committedValue ? filter?.displayValue : undefined,
+	): ListFilter => ({
+		operator: nextOperator,
+		value,
+		...(usesQueryField(nextOperator) ? { queryField } : {}),
+		...(displayValue ? { displayValue } : {}),
+	});
 	const typeValue = (next: string) => {
 		setDraft(next);
 		if (typedCommit === "change") onChange(toFilter(operator, next));
@@ -1356,9 +1363,9 @@ function ColumnFilter({
 	const submitDraft = () => {
 		if (draft !== committedValue) onChange(toFilter(operator, draft));
 	};
-	const commitNow = (next: string) => {
+	const commitNow = (next: string, nextLabel?: string) => {
 		setDraft(next);
-		onChange(toFilter(operator, next));
+		onChange(toFilter(operator, next, nextLabel));
 	};
 	const draftIsRawReference =
 		filter?.queryField === undefined &&
@@ -1416,6 +1423,9 @@ function ColumnFilter({
 					referenceLookup={referenceLookup}
 					choiceOptions={choiceOptions}
 					value={draft}
+					valueLabel={
+						draft === committedValue ? filter?.displayValue : undefined
+					}
 					onCommit={commitNow}
 					onType={typeValue}
 					onSubmit={submitDraft}
@@ -1464,6 +1474,7 @@ function FilterValue({
 	referenceLookup,
 	choiceOptions,
 	value,
+	valueLabel,
 	onCommit,
 	onType,
 	onSubmit,
@@ -1474,8 +1485,9 @@ function FilterValue({
 	referenceLookup?: ReferenceLookupTarget;
 	choiceOptions: ChoiceDataOption[] | null;
 	value: string;
+	valueLabel?: string;
 	/** Commit a discrete pick at once. */
-	onCommit: (value: string) => void;
+	onCommit: (value: string, label?: string) => void;
 	/** Update the typed text. */
 	onType: (value: string) => void;
 	/** Commit the typed text. */
@@ -1502,6 +1514,7 @@ function FilterValue({
 				operator={operator}
 				referenceLookup={referenceLookup}
 				value={value}
+				valueLabel={valueLabel}
 				onCommit={onCommit}
 				onType={onType}
 				onSubmit={onSubmit}
@@ -1551,8 +1564,10 @@ type FilterValueControlProps = {
 	referenceLookup?: ReferenceLookupTarget;
 	/** The filter's value, in the operator's format (see `ListFilter`). */
 	value: string;
+	/** The text to show for `value` when it is not the text itself, such as a reference's name. */
+	valueLabel?: string;
 	/** Commit a discrete pick at once. */
-	onCommit: (value: string) => void;
+	onCommit: (value: string, label?: string) => void;
 	/** Update a typed value, which applies as the filter's `typedCommit` says. */
 	onType: (value: string) => void;
 	/** Commit the typed value. */
@@ -1742,6 +1757,7 @@ function ReferenceFilterControl({
 	label,
 	referenceLookup,
 	value,
+	valueLabel,
 	onCommit,
 }: FilterValueControlProps) {
 	const instance = useInstanceOptions();
@@ -1753,6 +1769,7 @@ function ReferenceFilterControl({
 			label={label}
 			lookup={referenceLookup}
 			value={value}
+			valueLabel={valueLabel}
 			onCommit={onCommit}
 		/>
 	);
@@ -1762,34 +1779,40 @@ function ReferenceFilterSearch({
 	label,
 	lookup,
 	value,
+	valueLabel,
 	onCommit,
 }: {
 	label: string;
 	lookup: ReferenceLookupTarget;
 	value: string;
-	onCommit: (value: string) => void;
+	valueLabel?: string;
+	onCommit: (value: string, label?: string) => void;
 }) {
 	const { options, loading, error, search } = useReferenceFilterSearch(lookup);
-	const [picked, setPicked] = React.useState<ReferenceOption | null>(null);
-	const valueLabel = picked?.value === value ? picked.label : value;
+	const [appliedValue, setAppliedValue] = React.useState(value);
+	const [externalChanges, setExternalChanges] = React.useState(0);
+	if (value !== appliedValue) {
+		setAppliedValue(value);
+		setExternalChanges((count) => count + 1);
+	}
 	return (
 		<Typeahead
-			key={value}
+			key={externalChanges}
 			className="ds-list__filter-reference"
 			size="sm"
 			aria-label={`Filter value for ${label}`}
-			valueLabel={valueLabel}
+			valueLabel={valueLabel || value}
 			selectedValue={value}
 			options={options}
 			loading={loading}
 			error={error}
 			onSearch={search}
 			onSelect={(option) => {
-				setPicked(option);
-				onCommit(option.value);
+				setAppliedValue(option.value);
+				onCommit(option.value, option.label);
 			}}
 			onClear={() => {
-				setPicked(null);
+				setAppliedValue("");
 				onCommit("");
 			}}
 		/>
@@ -2061,6 +2084,9 @@ function ListView({
 					canFilter(col) && fv?.value ? (
 						<CellActionsMenu
 							value={fv.value}
+							displayValue={
+								col.internalType === "reference" ? fv.displayValue : undefined
+							}
 							labelText={columnLabelText(col)}
 							onFilter={(filter) => onFilterChange?.(col.field, filter)}
 						/>
