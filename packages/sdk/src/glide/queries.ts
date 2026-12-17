@@ -393,6 +393,25 @@ export const SN_CHOICE_DATA_QUERY = /* GraphQL */ `
     }
 `;
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
+export const SN_USER_LANGUAGE_OPERATION_NAME = "nowUiUserLanguage";
+
+/**
+ * The session user's language (such as `en` or `ja`). The `sys_choice` lookups
+ * use it to keep one translation of each choice.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
+ */
+export const SN_USER_LANGUAGE_QUERY = /* GraphQL */ `
+    query nowUiUserLanguage {
+        GlideDomain_Query {
+            user {
+                language
+            }
+        }
+    }
+`;
+
 /* ─── form UI actions ─── */
 
 /** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */

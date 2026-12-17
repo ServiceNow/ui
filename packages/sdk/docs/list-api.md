@@ -69,7 +69,7 @@ function fetchChoiceData(options: FetchChoiceDataOptions): Promise<ChoiceDataOpt
 
 ### `fetchTableChoiceOptions`
 
-Fetch a field's choice list straight from `sys_choice`, scoped to the exact table (`name=<table>`) rather than whatever table originally declared the field. A subtable can define its own choice set for an inherited field — `state` is the standard example: `incident`, `problem`, and `change_request` each have a distinct workflow, so each defines its own `sys_choice` rows for `state` (e.g. incident's `7` is "Closed"; the base `task`'s `7` is "Closed Skipped"). `choiceDataRetriever` (`fetchChoiceData`) resolves against the field's *declaring* table and misses this override, so a choice-backed filter built from it can show labels that don't match what the list actually displays. Returns `[]` when the table has no override of its own (the common case, e.g. `incident.priority` — only `task` defines it) — callers should fall back to `fetchChoiceData` in that case; see `fetchListFilterChoiceOptions`.
+Fetch a field's choice list straight from `sys_choice`, scoped to the exact table (`name=<table>`) rather than whatever table originally declared the field. A subtable can define its own choice set for an inherited field — `state` is the standard example: `incident`, `problem`, and `change_request` each have a distinct workflow, so each defines its own `sys_choice` rows for `state` (e.g. incident's `7` is "Closed"; the base `task`'s `7` is "Closed Skipped"). `choiceDataRetriever` (`fetchChoiceData`) resolves against the field's *declaring* table and misses this override, so a choice-backed filter built from it can show labels that don't match what the list actually displays. `sys_choice` holds a row for each translation. This returns the user's translation of each choice, or the `en` one when there is none. Returns `[]` when the table has no override of its own (the common case, e.g. `incident.priority` — only `task` defines it) — callers should fall back to `fetchChoiceData` in that case; see `fetchListFilterChoiceOptions`.
 
 ```ts
 function fetchTableChoiceOptions(options: ChoiceListOptions): Promise<ChoiceDataOption[]>;
@@ -106,9 +106,35 @@ function getListFilterOperator(value: ListFilterOperator): ListFilterOperatorDef
 | `value` | `ListFilterOperator` | Yes | - |  |
 
 
+### `getListFilterOperatorsForType`
+
+The operators a column's filter menu offers, by its `internalType` (as the list layout reports it), in the platform's order. Each type offers the operators from `LIST_FILTER_TYPE_OPERATORS` that `LIST_FILTER_OPERATORS` supports. A type it doesn't list (such as `password`), or one with no operator supported yet (such as `journal`), gets `is` and `is not`, as on the platform. A column with no `internalType` gets every operator that isn't hidden or a date operator.
+
+```ts
+function getListFilterOperatorsForType(internalType?: 'string' \| 'boolean' \| 'integer' \| 'currency' \| 'datetime' \| 'decimal' \| 'email' \| 'glide_date' \| 'glide_date_time' \| 'html' \| 'journal' \| 'journal_input' \| 'longint' \| 'ph_number' \| 'price' \| 'reference' \| 'script' \| 'script_plain' \| 'url' \| 'xml' \| 'date' \| 'auto_increment' \| 'calendar' \| 'due_date' \| 'calendar_date_time' \| 'choice' \| 'referencechoice' \| 'composite_field' \| 'composite_name' \| 'conditions' \| 'condition_string' \| 'css' \| 'currency2' \| 'email_script' \| 'field_name' \| 'geo_point' \| 'glide_duration' \| 'glide_encrypted' \| 'glide_list' \| 'GUID' \| 'html_script' \| 'html_template' \| 'ip_addr' \| 'integer_choice' \| 'long' \| 'multi_two_lines' \| 'percent_complete' \| 'phone_number_e164' \| 'referencevariable' \| 'record_hierarchy_path' \| 'replication_payload' \| 'script_server' \| 'string_choice' \| 'string_clob' \| 'string_full_utf8' \| 'string_numeric' \| 'sys_class_name' \| 'sysevent_name' \| 'table_name' \| 'timer' \| 'translated_field' \| 'translated_html' \| 'translated_text' \| 'translated_basic' \| 'uuid' \| 'workflow' \| 'domain_path' \| 'tree_code' \| 'tree_path' \| 'source_id' \| 'source_name' \| 'source_table' \| 'sc_attachment' \| 'related_tags' \| string & object): ListFilterOperatorDef[];
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `internalType` | `'string' \| 'boolean' \| 'integer' \| 'currency' \| 'datetime' \| 'decimal' \| 'email' \| 'glide_date' \| 'glide_date_time' \| 'html' \| 'journal' \| 'journal_input' \| 'longint' \| 'ph_number' \| 'price' \| 'reference' \| 'script' \| 'script_plain' \| 'url' \| 'xml' \| 'date' \| 'auto_increment' \| 'calendar' \| 'due_date' \| 'calendar_date_time' \| 'choice' \| 'referencechoice' \| 'composite_field' \| 'composite_name' \| 'conditions' \| 'condition_string' \| 'css' \| 'currency2' \| 'email_script' \| 'field_name' \| 'geo_point' \| 'glide_duration' \| 'glide_encrypted' \| 'glide_list' \| 'GUID' \| 'html_script' \| 'html_template' \| 'ip_addr' \| 'integer_choice' \| 'long' \| 'multi_two_lines' \| 'percent_complete' \| 'phone_number_e164' \| 'referencevariable' \| 'record_hierarchy_path' \| 'replication_payload' \| 'script_server' \| 'string_choice' \| 'string_clob' \| 'string_full_utf8' \| 'string_numeric' \| 'sys_class_name' \| 'sysevent_name' \| 'table_name' \| 'timer' \| 'translated_field' \| 'translated_html' \| 'translated_text' \| 'translated_basic' \| 'uuid' \| 'workflow' \| 'domain_path' \| 'tree_code' \| 'tree_path' \| 'source_id' \| 'source_name' \| 'source_table' \| 'sc_attachment' \| 'related_tags' \| string & object` | No | - |  |
+
+
+### `getDefaultListFilterOperatorForType`
+
+The operator a column's filter starts on, by its `internalType`: `DEFAULT_LIST_FILTER_OPERATOR` when the type's menu offers it, else the menu's first operator (`is` for a boolean or number, `on` for a date, `is empty` for an attachment).
+
+```ts
+function getDefaultListFilterOperatorForType(internalType?: 'string' \| 'boolean' \| 'integer' \| 'currency' \| 'datetime' \| 'decimal' \| 'email' \| 'glide_date' \| 'glide_date_time' \| 'html' \| 'journal' \| 'journal_input' \| 'longint' \| 'ph_number' \| 'price' \| 'reference' \| 'script' \| 'script_plain' \| 'url' \| 'xml' \| 'date' \| 'auto_increment' \| 'calendar' \| 'due_date' \| 'calendar_date_time' \| 'choice' \| 'referencechoice' \| 'composite_field' \| 'composite_name' \| 'conditions' \| 'condition_string' \| 'css' \| 'currency2' \| 'email_script' \| 'field_name' \| 'geo_point' \| 'glide_duration' \| 'glide_encrypted' \| 'glide_list' \| 'GUID' \| 'html_script' \| 'html_template' \| 'ip_addr' \| 'integer_choice' \| 'long' \| 'multi_two_lines' \| 'percent_complete' \| 'phone_number_e164' \| 'referencevariable' \| 'record_hierarchy_path' \| 'replication_payload' \| 'script_server' \| 'string_choice' \| 'string_clob' \| 'string_full_utf8' \| 'string_numeric' \| 'sys_class_name' \| 'sysevent_name' \| 'table_name' \| 'timer' \| 'translated_field' \| 'translated_html' \| 'translated_text' \| 'translated_basic' \| 'uuid' \| 'workflow' \| 'domain_path' \| 'tree_code' \| 'tree_path' \| 'source_id' \| 'source_name' \| 'source_table' \| 'sc_attachment' \| 'related_tags' \| string & object): ListFilterOperator;
+```
+
+| Param | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `internalType` | `'string' \| 'boolean' \| 'integer' \| 'currency' \| 'datetime' \| 'decimal' \| 'email' \| 'glide_date' \| 'glide_date_time' \| 'html' \| 'journal' \| 'journal_input' \| 'longint' \| 'ph_number' \| 'price' \| 'reference' \| 'script' \| 'script_plain' \| 'url' \| 'xml' \| 'date' \| 'auto_increment' \| 'calendar' \| 'due_date' \| 'calendar_date_time' \| 'choice' \| 'referencechoice' \| 'composite_field' \| 'composite_name' \| 'conditions' \| 'condition_string' \| 'css' \| 'currency2' \| 'email_script' \| 'field_name' \| 'geo_point' \| 'glide_duration' \| 'glide_encrypted' \| 'glide_list' \| 'GUID' \| 'html_script' \| 'html_template' \| 'ip_addr' \| 'integer_choice' \| 'long' \| 'multi_two_lines' \| 'percent_complete' \| 'phone_number_e164' \| 'referencevariable' \| 'record_hierarchy_path' \| 'replication_payload' \| 'script_server' \| 'string_choice' \| 'string_clob' \| 'string_full_utf8' \| 'string_numeric' \| 'sys_class_name' \| 'sysevent_name' \| 'table_name' \| 'timer' \| 'translated_field' \| 'translated_html' \| 'translated_text' \| 'translated_basic' \| 'uuid' \| 'workflow' \| 'domain_path' \| 'tree_code' \| 'tree_path' \| 'source_id' \| 'source_name' \| 'source_table' \| 'sc_attachment' \| 'related_tags' \| string & object` | No | - |  |
+
+
 ### `isListFilterActive`
 
-A filter counts as "applied" when it can actually narrow the results: a unary operator (`is empty` / `is not empty`) always does; a value operator does only once its value is non-blank. Only applied filters build query clauses or take part in matching.
+A filter counts as "applied" when it can actually narrow the results: a unary operator (`is empty` / `is not empty`) always does; a value operator does only once its value is non-blank, and a date operator only once it has a whole `YYYY-MM-DD` date (both dates for `between`). Only applied filters build query clauses or take part in matching.
 
 ```ts
 function isListFilterActive(filter: ListFilter \| undefined): filter is ListFilter;
@@ -121,7 +147,7 @@ function isListFilterActive(filter: ListFilter \| undefined): filter is ListFilt
 
 ### `recordMatchesFilters`
 
-Client-side counterpart of `buildFilterQuery`: a row passes when it satisfies every applied filter. Text operators match against both the raw value and the display value (case-insensitive); the `empty` operators test the raw stored value.
+Client-side counterpart of `buildFilterQuery`: a row passes when it satisfies every applied filter. Text operators match against both the raw value and the display value (case-insensitive); the `empty` operators test the raw stored value. Date operators compare the date the raw value starts with (`YYYY-MM-DD`), as stored, with no time zone conversion; a value without one doesn't match.
 
 ```ts
 function recordMatchesFilters(record: ListRecord, filters: ListFilters): boolean;
@@ -153,8 +179,9 @@ function loadGlideList(options: FetchRecordListOptions): Promise<RecordListResul
 <!-- The below content is automatically added from ./generated/list-api.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `ListFilterOperator` | `'is' \| 'isnot' \| 'startswith' \| 'endswith' \| 'contains' \| 'notcontains' \| 'isempty' \| 'isnotempty' \| 'in'` | A column-filter operator. Mirrors the operators offered in a list's header filter row (`is`, `contains`, `is empty`, …). The two `empty` operators are unary — they need no value. |
+| `ListFilterOperator` | `'is' \| 'isnot' \| 'startswith' \| 'endswith' \| 'contains' \| 'notcontains' \| 'isempty' \| 'isnotempty' \| 'in' \| 'on' \| 'noton' \| 'before' \| 'after' \| 'between'` | A column-filter operator. Mirrors the operators offered in a list's header filter row (`is`, `contains`, `is empty`, …). The two `empty` operators are unary — they need no value. |
 | `ListFilters` | `Record<string, ListFilter>` | Active filters keyed by field name. |
+| `ListFilterFieldType` | `keyof typeof LIST_FILTER_TYPE_OPERATORS` | A field type listed in `LIST_FILTER_TYPE_OPERATORS`. |
 | `LoadGlideListOptions` | `FetchRecordListOptions` |  |
 | `LoadGlideListResult` | `RecordListResult` |  |
 
@@ -246,12 +273,13 @@ Also accepts every field of `RequestOptions`.
 
 ### `ListFilter`
 
-One column's active filter: an operator and (for non-unary operators) a value. For `in`, `value` is a comma-joined list of raw values (e.g. the choice codes picked from a column's multi-select filter, `"1,2"`).
+One column's active filter: an operator and (for non-unary operators) a value. For `in`, `value` is a comma-joined list of raw values (e.g. the choice codes picked from a column's multi-select filter, `"1,2"`). For a date operator it's a `YYYY-MM-DD` date, and for `between` two of them joined by a comma (`"2026-12-01,2026-12-16"`).
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `operator` | `ListFilterOperator` | Yes | - |  |
 | `value` | `string` | Yes | - |  |
+| `queryField` | `string` | No | - | The field the server-side clause tests instead of the key (such as `assignment_group.name`). |
 
 ### `ListFilterOperatorDef`
 
@@ -264,6 +292,7 @@ Catalogue entry describing one operator.
 | `query` | `string` | Yes | - | Encoded-query token placed after the field name (server-side). |
 | `unary` | `boolean` | No | - | No value input — the operator stands alone (e.g. `is empty`). |
 | `hidden` | `boolean` | No | - | Not offered in the operator menu — set programmatically instead. `in` is driven by a column's choice multi-select (see `NowList`'s `ColumnFilter`) rather than picked from the operator dropdown, since it needs a value *list*, not the single text value the menu's other operators collect. |
+| `date` | `boolean` | No | - | Takes a `YYYY-MM-DD` date (two for `between`) and is offered only for date columns. |
 
 ### `ListFieldValue`
 
@@ -296,6 +325,7 @@ Normalized column metadata from the list layout (`allColumns`).
 | `label` | `string` | Yes | - | Human label. |
 | `internalType` | `string` | Yes | - | Glide internal type (`string`, `integer`, `reference`, `glide_date_time`, …). |
 | `referenceTable` | `string` | No | - | Target table when this column is a reference, else undefined. |
+| `referenceDisplayField` | `string` | No | - | Display field of the target table (such as `name`) when this column is a reference, else undefined. |
 | `sortable` | `boolean` | Yes | - | Whether the platform allows sorting on this column. |
 | `groupable` | `boolean` | No | - | Whether the platform allows grouping by this column. |
 | `isChoice` | `boolean` | No | - | Whether the platform resolves this column against a `sys_choice` list. |
