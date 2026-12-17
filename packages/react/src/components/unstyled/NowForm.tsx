@@ -60,6 +60,7 @@ import {
 	useCallback,
 	useEffect,
 	useId,
+	useLayoutEffect,
 	useMemo,
 	useState,
 } from "react";
@@ -724,11 +725,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 		setData(form.data);
 		setDisplayValues(form.displayValues);
 	}
-	useEffect(() => {
+	// Layout effect: the loaded values are already on screen, so an edit made before a passive effect ran would be wiped.
+	useLayoutEffect(() => {
 		if (form) {
-			// The record as loaded is the dirty-check baseline — "as last saved"
-			// after a post-save reload, so anything typed since either point counts
-			// as dirty and nothing else does.
 			rebaseDirty(form.data);
 		}
 	}, [form, rebaseDirty]);
