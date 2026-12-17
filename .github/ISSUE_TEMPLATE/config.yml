@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question or report a problem
+    url: https://github.com/ServiceNow/ui/discussions
+    about: Use GitHub Discussions for questions, problem reports and feature ideas.
+  - name: Documentation
+    url: https://servicenow.github.io/ui/docs
+    about: Guides and an API reference for each component and hook.
