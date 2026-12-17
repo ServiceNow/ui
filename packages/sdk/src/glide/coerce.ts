@@ -176,11 +176,18 @@ export function dataToWriteValues(
 	return out;
 }
 
+const SECRET_COLUMN_TYPES: ReadonlySet<string> = new Set([
+	InternalColumnTypes.Password,
+	InternalColumnTypes.Password2,
+]);
+
 /**
  * Per-field display values, keyed by element name. Used by the reference
  * widget (and others) to show the resolved label instead of the raw
- * sys_id / coded value. The platform masks every `password2` field, so pass
- * `elementsData` to keep the mask only on a field that stores a secret.
+ * sys_id / coded value. The platform masks every `password` and `password2`
+ * field, even an empty one, so pass `elementsData` to keep the mask only on a
+ * field whose value says it stores a secret. A one-way `password` field always
+ * loads empty, so it never keeps the mask.
  *
  * @internal {@link loadGlideForm} already does this — only useful when
  * hand-rolling your own loader against a raw `FormLayout`.
@@ -191,13 +198,14 @@ export function recordValuesToDisplayValues(
 ): Record<string, string> {
 	const secretFields = new Set(
 		elementsData
-			.filter(
-				(el) =>
+			.filter((el) =>
+				SECRET_COLUMN_TYPES.has(
 					(
 						el.dictionary.internalType ||
 						el.dictionary.type ||
 						""
-					).toLowerCase() === InternalColumnTypes.Password2,
+					).toLowerCase(),
+				),
 			)
 			.map((el) => el.name),
 	);

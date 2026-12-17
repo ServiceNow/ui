@@ -303,6 +303,15 @@ describe("password2 fields", () => {
 			),
 		).toEqual({ stored: "**********" });
 	});
+
+	it("drops the mask of a one-way password field, which always loads empty", () => {
+		expect(
+			recordValuesToDisplayValues(
+				[rv("user_password", "", "********")],
+				[makeEl("user_password", "password")],
+			),
+		).toEqual({});
+	});
 });
 
 describe("omitUnsavedFields", () => {
