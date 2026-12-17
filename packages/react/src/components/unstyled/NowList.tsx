@@ -1774,6 +1774,7 @@ function ReferenceFilterSearch({
 	const valueLabel = picked?.value === value ? picked.label : value;
 	return (
 		<Typeahead
+			key={value}
 			className="ds-list__filter-reference"
 			size="sm"
 			aria-label={`Filter value for ${label}`}

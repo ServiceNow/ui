@@ -2656,6 +2656,21 @@ describe("NowList — table mode reference picker", () => {
 		expect(searchBox()).toHaveValue("36c741fa");
 	});
 
+	it("replaces an unpicked search with the sys_id after Show matching", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const { container } = renderList();
+		await chooseOperator("is");
+		search("Open");
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(searchBox()).toHaveValue("36c741fa");
+	});
+
 	it("cancels a pending search when the list unmounts", async () => {
 		const { unmount } = renderList();
 		await chooseOperator("is");
