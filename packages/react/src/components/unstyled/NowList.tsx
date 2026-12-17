@@ -1789,15 +1789,8 @@ function ReferenceFilterSearch({
 	onCommit: (value: string, label?: string) => void;
 }) {
 	const { options, loading, error, search } = useReferenceFilterSearch(lookup);
-	const [appliedValue, setAppliedValue] = React.useState(value);
-	const [externalChanges, setExternalChanges] = React.useState(0);
-	if (value !== appliedValue) {
-		setAppliedValue(value);
-		setExternalChanges((count) => count + 1);
-	}
 	return (
 		<Typeahead
-			key={externalChanges}
 			className="ds-list__filter-reference"
 			size="sm"
 			aria-label={`Filter value for ${label}`}
@@ -1807,14 +1800,8 @@ function ReferenceFilterSearch({
 			loading={loading}
 			error={error}
 			onSearch={search}
-			onSelect={(option) => {
-				setAppliedValue(option.value);
-				onCommit(option.value, option.label);
-			}}
-			onClear={() => {
-				setAppliedValue("");
-				onCommit("");
-			}}
+			onSelect={(option) => onCommit(option.value, option.label)}
+			onClear={() => onCommit("")}
 		/>
 	);
 }

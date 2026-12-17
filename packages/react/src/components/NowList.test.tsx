@@ -7,7 +7,7 @@ import {
 	within,
 } from "@testing-library/react";
 import { createPortal } from "react-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../hooks/useGlideList", () => ({
 	useGlideList: vi.fn(),
@@ -2452,6 +2452,14 @@ describe("NowList — table mode filtering (reference columns)", () => {
 });
 
 describe("NowList — table mode reference picker", () => {
+	beforeEach(() => {
+		vi.spyOn(document, "hasFocus").mockReturnValue(true);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	const records = [
 		makeRecord("1", {
 			assignment_group: { value: "36c741fa", displayValue: "Openspace" },
@@ -2673,19 +2681,33 @@ describe("NowList — table mode reference picker", () => {
 		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
 	});
 
-	it("replaces an unpicked search with the cell's name after Show matching", async () => {
-		const { container } = renderList();
-		await chooseOperator("is");
-		search("Open");
-		await showMatching(container);
-		expect(searchBox()).toHaveValue("Openspace");
-	});
-
 	it("keeps the cell's name when is changes to is not", async () => {
 		const { container } = renderList(referenceColumn, rowsWithSysId);
 		await chooseOperator("is");
 		await showMatching(container);
 		await chooseOperator("is not");
+		expect(searchBox()).toHaveValue("Openspace");
+	});
+
+	it("drops an unpicked search when is changes to is not", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		searchBox().focus();
+		search("Network");
+		await chooseOperator("is not");
+		expect(searchBox()).toHaveValue("Openspace");
+	});
+
+	it("drops an unpicked search when Show matching reapplies the same record", async () => {
+		const { container } = renderList(referenceColumn, rowsWithSysId);
+		await chooseOperator("is");
+		await showMatching(container);
+		searchBox().focus();
+		search("Network");
+		await showMatching(container);
 		expect(searchBox()).toHaveValue("Openspace");
 	});
 
