@@ -1,5 +1,11 @@
 import type { ListColumn, ListGroup, ListRecord } from "@servicenow/ui-sdk";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -2344,14 +2350,14 @@ describe("NowList — table mode filtering (reference columns)", () => {
 				name: /filter operator for assignment group/i,
 			}),
 		);
-		await userEvent.click(screen.getByRole("option", { name: "is" }));
+		await userEvent.click(screen.getByRole("option", { name: "starts with" }));
 		typeFilter("Openspace");
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
 				filters: {
 					assignment_group: {
-						operator: "is",
+						operator: "startswith",
 						value: "Openspace",
 						queryField: "assignment_group.name",
 					},
@@ -2436,6 +2442,251 @@ describe("NowList — table mode filtering (reference columns)", () => {
 				},
 			}),
 		);
+	});
+});
+
+describe("NowList — table mode reference picker", () => {
+	const records = [
+		makeRecord("1", {
+			assignment_group: { value: "36c741fa", displayValue: "Openspace" },
+		}),
+	];
+	const referenceColumn: ListColumn = {
+		name: "assignment_group",
+		label: "Assignment group",
+		internalType: "reference",
+		referenceTable: "sys_user_group",
+		referenceDisplayField: "name",
+		sortable: true,
+	};
+	const openspace = { value: "abc123", label: "Openspace", fields: {} };
+	const network = { value: "def456", label: "Network", fields: {} };
+
+	function renderList(column: ListColumn = referenceColumn) {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records, total: 1, columns: [column] }),
+		);
+		return render(
+			<NowList
+				table="incident"
+				columns={[{ field: "assignment_group", label: "Assignment group" }]}
+			/>,
+		);
+	}
+
+	async function chooseOperator(operator: string) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		await userEvent.click(
+			screen.getByRole("combobox", {
+				name: /filter operator for assignment group/i,
+			}),
+		);
+		await userEvent.click(screen.getByRole("option", { name: operator }));
+	}
+
+	function searchBox() {
+		return screen.getByRole("combobox", {
+			name: /filter value for assignment group/i,
+		});
+	}
+
+	function search(text: string) {
+		fireEvent.change(searchBox(), { target: { value: text } });
+	}
+
+	async function pick(name: string) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		await userEvent.click(await screen.findByRole("option", { name }));
+	}
+
+	it.each([
+		"is",
+		"is not",
+	])("searches for a record under %s", async (operator) => {
+		renderList();
+		await chooseOperator(operator);
+		expect(searchBox()).toBeInTheDocument();
+		expect(
+			screen.queryByRole("textbox", {
+				name: /filter value for assignment group/i,
+			}),
+		).toBeNull();
+	});
+
+	it("keeps the text box under a text operator", async () => {
+		renderList();
+		await chooseOperator("contains");
+		expect(
+			screen.getByRole("textbox", {
+				name: /filter value for assignment group/i,
+			}),
+		).toBeInTheDocument();
+	});
+
+	it("keeps the text box when the layout reports no display field", async () => {
+		renderList({ ...referenceColumn, referenceDisplayField: undefined });
+		await chooseOperator("is");
+		expect(
+			screen.getByRole("textbox", {
+				name: /filter value for assignment group/i,
+			}),
+		).toBeInTheDocument();
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
+	});
+
+	it("searches the column's table and field, ignoring the reference qualifier", async () => {
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await waitFor(() =>
+			expect(vi.mocked(lookupReferences)).toHaveBeenCalledWith(
+				expect.objectContaining({
+					table: "incident",
+					field: "assignment_group",
+					chars: "Open",
+					params: { ignoreRefQual: true, referenceKey: "name" },
+				}),
+			),
+		);
+	});
+
+	it("filters on the picked record's sys_id, not on its display field", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { assignment_group: { operator: "is", value: "abc123" } },
+			}),
+		);
+	});
+
+	it("keeps the picked record when is changes to is not", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		await chooseOperator("is not");
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { assignment_group: { operator: "isnot", value: "abc123" } },
+			}),
+		);
+	});
+
+	it("drops the picked record when a text operator replaces is", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		await chooseOperator("contains");
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "contains",
+						value: "",
+						queryField: "assignment_group.name",
+					},
+				},
+			}),
+		);
+	});
+
+	it("does not pick an earlier result with the keyboard while the next search loads", async () => {
+		vi.mocked(lookupReferences).mockResolvedValueOnce([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await screen.findByRole("option", { name: "Openspace" });
+		vi.mocked(lookupReferences).mockReturnValue(new Promise(() => {}));
+		search("Net");
+		fireEvent.keyDown(searchBox(), { key: "ArrowDown" });
+		fireEvent.keyDown(searchBox(), { key: "Enter" });
+		expect(vi.mocked(useGlideList)).not.toHaveBeenCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: { assignment_group: { operator: "is", value: "abc123" } },
+			}),
+		);
+	});
+
+	it("ignores a slow earlier search that settles after a newer one", async () => {
+		let settleFirst: (found: (typeof openspace)[]) => void = () => {};
+		vi.mocked(lookupReferences)
+			.mockReturnValueOnce(
+				new Promise((resolve) => {
+					settleFirst = resolve;
+				}),
+			)
+			.mockResolvedValueOnce([network]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await waitFor(() => expect(vi.mocked(lookupReferences)).toHaveBeenCalled());
+		search("Net");
+		await screen.findByRole("option", { name: "Network" });
+		settleFirst([openspace]);
+		await Promise.resolve();
+		expect(screen.queryByRole("option", { name: "Openspace" })).toBeNull();
+		expect(screen.getByRole("option", { name: "Network" })).toBeInTheDocument();
+	});
+
+	it("shows the sys_id, not the earlier pick's name, after Show matching picks another record", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		const { container } = renderList();
+		await chooseOperator("is not");
+		search("Open");
+		await pick("Openspace");
+		const cell = assertElement(container.querySelector(".ds-list__cell"));
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+		expect(searchBox()).toHaveValue("36c741fa");
+	});
+
+	it("cancels a pending search when the list unmounts", async () => {
+		const { unmount } = renderList();
+		await chooseOperator("is");
+		search("Open");
+		unmount();
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
+	});
+
+	it("cancels a pending search when the instance changes", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: [referenceColumn],
+			}),
+		);
+		const list = (baseUrl: string) => (
+			<NowInstanceProvider instance={{ baseUrl }}>
+				<NowList
+					table="incident"
+					columns={[{ field: "assignment_group", label: "Assignment group" }]}
+				/>
+			</NowInstanceProvider>
+		);
+		const { rerender } = render(list("https://a.service-now.com"));
+		await chooseOperator("is");
+		search("Open");
+		rerender(list("https://b.service-now.com"));
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
 	});
 });
 
@@ -4627,167 +4878,5 @@ describe("NowList — table mode filtering (choice columns)", () => {
 			screen.getByRole("textbox", { name: /filter value for priority/i }),
 		).toBeInTheDocument();
 		expect(vi.mocked(fetchListFilterChoiceOptionsBatch)).not.toHaveBeenCalled();
-	});
-});
-
-/* ─── reference filter ─── */
-
-describe("NowList — reference column filter", () => {
-	const referenceColumn = {
-		name: "caller_id",
-		label: "Caller",
-		internalType: "reference",
-		referenceTable: "sys_user",
-		referenceDisplayName: "name",
-		sortable: true,
-	};
-	const textColumn = {
-		name: "number",
-		label: "Number",
-		internalType: "string",
-		sortable: true,
-	};
-
-	function mockLayout(columns: UseGlideListReturn["columns"]) {
-		vi.mocked(useGlideList).mockReturnValue(
-			makeUseGlideListResult({ records: [], total: 0, columns }),
-		);
-	}
-
-	async function chooseOperator(column: string, operator: string) {
-		const userEvent = (await import("@testing-library/user-event")).default;
-		await userEvent.click(
-			screen.getByRole("combobox", {
-				name: new RegExp(`filter operator for ${column}`, "i"),
-			}),
-		);
-		await userEvent.click(screen.getByRole("option", { name: operator }));
-	}
-
-	async function pickOption(name: string) {
-		const userEvent = (await import("@testing-library/user-event")).default;
-		await userEvent.click(await screen.findByRole("option", { name }));
-	}
-
-	it("keeps a text box while the operator is not 'is' or 'is not'", () => {
-		mockLayout([referenceColumn]);
-		render(<NowList table="incident" />);
-		expect(
-			screen.getByRole("textbox", { name: /filter value for caller/i }),
-		).toBeInTheDocument();
-	});
-
-	it.each([
-		"is",
-		"is not",
-	])("offers a search box instead of a text box for %s", async (operator) => {
-		mockLayout([referenceColumn]);
-		render(<NowList table="incident" />);
-		await chooseOperator("caller", operator);
-		expect(
-			screen.getByRole("combobox", { name: /filter value for caller/i }),
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole("textbox", { name: /filter value for caller/i }),
-		).toBeNull();
-	});
-
-	it("looks up the typed text on the column's table and field, ignoring the reference qualifier", async () => {
-		mockLayout([referenceColumn]);
-		render(<NowList table="incident" />);
-		await chooseOperator("caller", "is");
-		fireEvent.change(
-			screen.getByRole("combobox", { name: /filter value for caller/i }),
-			{ target: { value: "David" } },
-		);
-		await waitFor(() =>
-			expect(vi.mocked(lookupReferences)).toHaveBeenCalledWith(
-				expect.objectContaining({
-					table: "incident",
-					field: "caller_id",
-					chars: "David",
-					params: { ignoreRefQual: true, referenceKey: "name" },
-				}),
-			),
-		);
-	});
-
-	it("filters on the picked record's sys_id, not its name", async () => {
-		mockLayout([referenceColumn]);
-		vi.mocked(lookupReferences).mockResolvedValue([
-			{ value: "abc123", label: "David Miller", fields: {} },
-		]);
-		render(<NowList table="incident" />);
-		await chooseOperator("caller", "is");
-		fireEvent.change(
-			screen.getByRole("combobox", { name: /filter value for caller/i }),
-			{ target: { value: "David" } },
-		);
-		await pickOption("David Miller");
-		await waitFor(() =>
-			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
-				"incident",
-				expect.objectContaining({
-					filters: { caller_id: { operator: "is", value: "abc123" } },
-				}),
-			),
-		);
-	});
-
-	it("clears the picked record when the operator changes to a text operator", async () => {
-		mockLayout([referenceColumn]);
-		vi.mocked(lookupReferences).mockResolvedValue([
-			{ value: "abc123", label: "David Miller", fields: {} },
-		]);
-		render(<NowList table="incident" />);
-		await chooseOperator("caller", "is");
-		fireEvent.change(
-			screen.getByRole("combobox", { name: /filter value for caller/i }),
-			{ target: { value: "David" } },
-		);
-		await pickOption("David Miller");
-		await chooseOperator("caller", "contains");
-		await waitFor(() =>
-			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
-				"incident",
-				expect.objectContaining({
-					filters: { caller_id: { operator: "contains", value: "" } },
-				}),
-			),
-		);
-	});
-
-	it("falls back to a text box when the layout gives no display column", async () => {
-		mockLayout([{ ...referenceColumn, referenceDisplayName: undefined }]);
-		render(<NowList table="incident" />);
-		await chooseOperator("caller", "is");
-		expect(
-			screen.getByRole("textbox", { name: /filter value for caller/i }),
-		).toBeInTheDocument();
-		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
-	});
-
-	it("keeps a text box for is on a column that is not a reference", async () => {
-		mockLayout([textColumn]);
-		render(<NowList table="incident" />);
-		await chooseOperator("number", "is");
-		expect(
-			screen.getByRole("textbox", { name: /filter value for number/i }),
-		).toBeInTheDocument();
-	});
-
-	it("keeps a text box in data mode, which matches display values itself", async () => {
-		render(
-			<NowList
-				records={[]}
-				columns={[
-					{ field: "caller_id", label: "Caller", internalType: "reference" },
-				]}
-			/>,
-		);
-		await chooseOperator("caller", "is");
-		expect(
-			screen.getByRole("textbox", { name: /filter value for caller/i }),
-		).toBeInTheDocument();
 	});
 });

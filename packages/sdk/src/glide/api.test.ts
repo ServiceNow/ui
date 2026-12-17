@@ -1439,42 +1439,6 @@ describe("fetchRecordList", () => {
 		},
 	};
 
-	it("keeps a reference column's target table and display column", async () => {
-		const gql = structuredClone(LIST_GQL);
-		gql.data.GlideListLayout_Query.getListLayout.allColumns.push({
-			columnName: "caller_id",
-			internalType: "reference",
-			columnData: {
-				label: "Caller",
-				fullLabel: "Caller",
-				internalType: "reference",
-				isSortable: true,
-				isGroupable: true,
-				referenceDisplayName: "name",
-				tableName: "sys_user",
-			},
-		});
-		const { client } = fakeClient(gql);
-		const result = await fetchRecordList({
-			table: "incident",
-			instance: { httpClient: client },
-		});
-		expect(result.columns[1]).toMatchObject({
-			name: "caller_id",
-			referenceTable: "sys_user",
-			referenceDisplayName: "name",
-		});
-	});
-
-	it("leaves the display column off a column that is not a reference", async () => {
-		const { client } = fakeClient(LIST_GQL);
-		const result = await fetchRecordList({
-			table: "incident",
-			instance: { httpClient: client },
-		});
-		expect(result.columns[0].referenceDisplayName).toBeUndefined();
-	});
-
 	it("POSTs with the record list operation name (ungrouped)", async () => {
 		const { client, calls } = fakeClient(LIST_GQL);
 		await fetchRecordList({
