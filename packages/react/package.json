@@ -6,6 +6,7 @@
 		"servicenow",
 		"react",
 		"forms",
+		"lists",
 		"components"
 	],
 	"license": "MIT",
