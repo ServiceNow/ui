@@ -465,11 +465,6 @@ type PaginationState = {
 	 * `pageSize` = rows shown per group.
 	 */
 	grouped?: boolean;
-	/**
-	 * After a failed load the range isn't known: hide "Showing X-Y of Z" and
-	 * disable Next, but keep the other controls.
-	 */
-	countUnknown?: boolean;
 };
 
 function GlideBackedList(props: NowListTableProps) {
@@ -514,12 +509,6 @@ function GlideBackedList(props: NowListTableProps) {
 	const [filters, setFilters] = React.useState<ListFilters>({});
 	const [pageSize, setPageSize] = React.useState(defaultLimit);
 	const [offset, setOffset] = React.useState(0);
-	// Reset during render so the first request for a new `query` asks for page 1.
-	const [pagedQuery, setPagedQuery] = React.useState(query);
-	if (query !== pagedQuery) {
-		setPagedQuery(query);
-		setOffset(0);
-	}
 	// The platform pages grouped results by a fixed server-side window (≈ its
 	// default list page size), independent of the request `limit` (which caps
 	// rows *within* each group). It isn't reported directly, so we learn it from
@@ -544,6 +533,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const [groupQuery, setGroupQuery] = React.useState(query);
 	if (query !== groupQuery) {
 		setGroupQuery(query);
+		setOffset(0);
 		const queryGroupBy = getQueryGroupBy(query);
 		if (!hasDefaultGroupBy && !groupPicked && queryGroupBy !== groupBy) {
 			applyGroupBy(queryGroupBy);
@@ -594,10 +584,6 @@ function GlideBackedList(props: NowListTableProps) {
 	});
 
 	const grouped = !!groupBy;
-
-	// Once any load has finished or failed, retries keep the list mounted.
-	const [settled, setSettled] = React.useState(false);
-	if (!settled && (records !== null || error)) setSettled(true);
 
 	// Report a load failure once per distinct error, not per render. `onError`
 	// may suppress the default banner, so that verdict is state the render
@@ -753,7 +739,31 @@ function GlideBackedList(props: NowListTableProps) {
 		void reload();
 	}
 
-	if (!settled) {
+	if (error) {
+		return (
+			<>
+				<ListSrStatus text="" />
+				<div className={cx("ds-list", props.className)}>
+					{props.caption ? (
+						<div className="ds-list__caption">
+							<span className="ds-list__caption-text">{props.caption}</span>
+						</div>
+					) : null}
+					{errorSuppressed ? null : (
+						<div className="ds-list__error">
+							{/* `level="negative"` carries its own role="alert". The raw
+							    failure is deliberately not rendered — resolver paths and
+							    package tags are for `onError`, not for the reader. */}
+							<NotificationMessage level="negative">
+								{errorMessage ?? "Couldn't load this list."}
+							</NotificationMessage>
+						</div>
+					)}
+				</div>
+			</>
+		);
+	}
+	if (records === null) {
 		// First load only — refetches keep the previous rows visible.
 		return (
 			<>
@@ -773,21 +783,6 @@ function GlideBackedList(props: NowListTableProps) {
 		);
 	}
 
-	// While an error shows, rows from an earlier request would sit under
-	// controls that describe the failed one, so the body stays empty.
-	const shownRecords = error ? [] : (records ?? []);
-	const errorBanner =
-		error && !errorSuppressed ? (
-			<div className="ds-list__error">
-				{/* `level="negative"` carries its own role="alert". The raw
-				    failure is deliberately not rendered — resolver paths and
-				    package tags are for `onError`, not for the reader. */}
-				<NotificationMessage level="negative">
-					{errorMessage ?? "Couldn't load this list."}
-				</NotificationMessage>
-			</div>
-		) : null;
-
 	// While grouped, `offset` pages the groups and the footer counts groups
 	// (total is `groupCount`); the pager steps by the server's group window, not
 	// by `pageSize` (which sets rows per group). Ungrouped, it pages records as
@@ -797,18 +792,15 @@ function GlideBackedList(props: NowListTableProps) {
 	const groupsPerPage = grouped
 		? (groupWindow ?? groups?.length ?? 1)
 		: pageSize;
-	const pageTotal = error ? undefined : grouped ? groupCount : total;
-	const pageCount = grouped ? (groups?.length ?? 0) : shownRecords.length;
 	const pagination: PaginationState | undefined = !hidePagination
 		? {
 				offset,
 				pageSize,
 				pageStep: groupsPerPage,
-				count: pageCount,
-				total: pageTotal,
+				count: grouped ? (groups?.length ?? 0) : records.length,
+				total: grouped ? groupCount : total,
 				pageSizeOptions,
 				grouped,
-				countUnknown: !!error || records === null,
 				goToPage: (pageIndex) =>
 					setOffset(Math.max(0, pageIndex) * groupsPerPage),
 				onPageSize: (size) => {
@@ -820,16 +812,15 @@ function GlideBackedList(props: NowListTableProps) {
 
 	return (
 		<>
-			<ListSrStatus text={error ? "" : listStatusText(records, total)} />
+			<ListSrStatus text={listStatusText(records, total)} />
 			<ListView
-				records={shownRecords}
-				notice={errorBanner}
+				records={records}
 				columns={effectiveColumns}
 				sort={activeSort}
 				onSort={handleSort}
 				pagination={pagination}
 				loading={loading}
-				groups={error ? undefined : groups}
+				groups={groups}
 				defaultGroupBy={groupBy}
 				onGroupByChange={handleGroupBy}
 				filters={filters}
@@ -837,12 +828,8 @@ function GlideBackedList(props: NowListTableProps) {
 				filterDebounceMs={FILTER_DEBOUNCE_MS}
 				table={table}
 				onRefresh={reload}
-				// Before a load succeeds, a save would replace the saved columns.
-				onEditColumns={
-					records !== null ? () => setColumnsDialogOpen(true) : undefined
-				}
+				onEditColumns={() => setColumnsDialogOpen(true)}
 				{...rest}
-				emptyMessage={records === null || error ? "" : rest.emptyMessage}
 			/>
 			<EditColumnsDialog
 				open={columnsDialogOpen}
@@ -1007,8 +994,6 @@ type ListViewProps = NowListCommonProps & {
 	onRefresh?: () => Promise<void>;
 	/** Open the "Edit columns" dialog (table mode only). Adds an "Edit columns" toolbar button. */
 	onEditColumns?: () => void;
-	/** Rendered after the toolbar, above the table (e.g. a load-error banner). */
-	notice?: React.ReactNode;
 };
 
 /** A run of records sharing the same grouped-field value. */
@@ -1532,7 +1517,6 @@ function ListView({
 	table,
 	onRefresh,
 	onEditColumns,
-	notice,
 }: ListViewProps) {
 	// The caption is arbitrary nodes, so the table takes its name by reference
 	// rather than as an `aria-label` string.
@@ -1769,7 +1753,6 @@ function ListView({
 					</div>
 				) : null}
 
-				{notice}
 				{loading ? (
 					<div className="ds-list__progress" aria-hidden="true" />
 				) : null}
@@ -2617,7 +2600,6 @@ function Pager({
 	goToPage,
 	onPageSize,
 	grouped,
-	countUnknown,
 }: PaginationState) {
 	// Navigation strides by `pageStep` (groups-per-page when grouped); the size
 	// selector below still shows `pageSize` (rows per group when grouped).
@@ -2630,11 +2612,8 @@ function Pager({
 	const canPrev = current > 0;
 	// When total is unknown, use the heuristic: a full page suggests there may be
 	// more. `count >= step` (not ===) to be safe if count ever exceeds the window.
-	const canNext = countUnknown
-		? false
-		: totalPages != null
-			? current < totalPages - 1
-			: count > 0 && count >= step;
+	const canNext =
+		totalPages != null ? current < totalPages - 1 : count > 0 && count >= step;
 	// Always offer the current size, even if it isn't one of the presets.
 	// Dedupe with concat + filter (not `new Set` / `Array.from`): Prototype.js
 	// on classic UI pages returns [] for `Array.from(set)`, which would empty
@@ -2650,17 +2629,13 @@ function Pager({
 	// stays, since "Showing 0-0 of 0" is the useful part. Controls return once the
 	// user has paged past the end, which is the one empty page they must navigate
 	// off.
-	const navigable = countUnknown || offset > 0 || (total ?? count) > 0;
+	const navigable = offset > 0 || (total ?? count) > 0;
 
 	return (
 		<div className="ds-list__footer">
 			<span className="ds-list__count">
-				{countUnknown ? null : (
-					<>
-						Showing {from}-{to}
-						{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}
-					</>
-				)}
+				Showing {from}-{to}
+				{total != null ? ` of ${total}${grouped ? " groups" : ""}` : ""}
 			</span>
 
 			{navigable ? (

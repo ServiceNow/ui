@@ -458,8 +458,8 @@ const [columns, setColumns] = React.useState<NowListColumn[]>(initialColumns);
 />;
 ```
 
-A saved selection lasts for the life of the component. If `columns` is set, a
-remounted list renders `columns` again. If `columns` is omitted, the layout
+A saved selection lasts until the list remounts or `table` changes. If `columns`
+is set, the list then renders `columns` again. If `columns` is omitted, the layout
 request runs again, and whether it reflects the saved selection is server behavior
 the library doesn't control. To build your own picker, call
 `fetchAvailableColumns({ table: "incident" })`, which returns the dialog's
@@ -592,15 +592,18 @@ export default function Example() {
 | First load (table mode) | The root with `aria-busy="true"`, the caption, and a skeleton table hidden from assistive tech: one column per `columns` entry (4 without it) and up to 10 rows. The styled CSS keeps the skeleton hidden for its first 200 ms. The live region announces "Loading…". |
 | Refetch (page, sort, filter, `reload()`) | The previous rows stay. The root gets `data-loading` and `aria-busy="true"`, and a progress bar shows. |
 | Zero rows | Headers and filter row stay (except in one data-mode case, see Caveats). One spanning body row shows `emptyMessage` (default "No records."). |
-| Load failure (table mode) | A `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list." above the table. The toolbar, filters and pager stay, and the table body is empty while the error shows. |
+| Load failure (table mode) | The caption and a `negative` [NotificationMessage](./NotificationMessage.md) with `errorMessage` or "Couldn't load this list.". The table, toolbar, filter row and pager don't render. |
 
 On a load failure NowList calls `onError` once per distinct error string. Call
 `event.preventDefault()` to hide the banner. Without
 `onError`, NowList logs `[ui-react] NowList failed to load {table}: {error}`
 with `console.error`. The raw error never renders.
 
-Refresh retries the load, as does changing a filter, the sort, the page or a
-prop that feeds the request, such as `query`.
+NowList renders no retry control in the error state, and keeps the filters,
+sort and page that failed. To give the user a way to recover, call
+`event.preventDefault()` in `onError` and render your own message with an
+action. To start over from the defaults, remount the list with a new `key`. The
+list also recovers when a prop that feeds the request changes, such as `query`.
 
 ## Accessibility
 
