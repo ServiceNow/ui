@@ -1,0 +1,43 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing discussions before you post. Add a 👍 or a comment to a matching discussion instead of starting a new one. Post one topic in each discussion.
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: What are you posting?
+      options:
+        - Bug report
+        - Feature request
+        - Question
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: For a bug, describe what you expected and what happened instead. For a feature request, describe the problem you want to solve and the change you have in mind. For a question, describe what you are trying to do.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Bug reports only. Add the smallest code sample that reproduces the problem, and the steps to run it.
+      render: tsx
+
+  - type: input
+    id: version
+    attributes:
+      label: Package and version
+      description: Bug reports only. For example, `@servicenow/ui-react` 1.0.1.
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Bug reports only. Add the browser, OS, and React version.
