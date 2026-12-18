@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	dataToWriteValues,
+	losesIntegerPrecision,
 	omitUnsavedFields,
 	recordValuesToData,
 	recordValuesToDisplayValues,
@@ -271,6 +272,29 @@ describe("recordValuesToData — type coercion", () => {
 	it("omits unknown element when its value is empty", () => {
 		const result = recordValuesToData([rv("extra", "")], []);
 		expect("extra" in result).toBe(false);
+	});
+});
+
+describe("losesIntegerPrecision", () => {
+	it.each([
+		"9007199254740993",
+		"-9007199254740993",
+		"009007199254740993",
+		"1152921504606846976",
+		"1000000000000000000000",
+	])("is true for %s", (text) => {
+		expect(losesIntegerPrecision(text)).toBe(true);
+	});
+
+	it.each([
+		"9007199254740992",
+		"-42",
+		"09007199254740992",
+		"1.5",
+		"1e21",
+		"",
+	])("is false for %s", (text) => {
+		expect(losesIntegerPrecision(text)).toBe(false);
 	});
 });
 
