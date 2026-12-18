@@ -427,6 +427,8 @@ In table mode, the form renders the record's UI Actions (the platform's form but
 - The rest render in their platform `order`, before your `custom` actions. Each one's `name` is `platform:<id>`.
 - Clicking one sends the current values to the instance's UI Action endpoint, then reloads the record and the action list.
 - A failure shows a `negative` banner. `onSuccess` and `onError` don't fire.
+- The messages that the action's script adds with `gs.addInfoMessage` or `gs.addErrorMessage` show with the rule messages from a save, in the `session` bucket. An action that refuses to run usually tells the user why in this way.
+- The instance keeps these messages only in an interactive session, such as a browser session that sends `X-UserToken`. If you use basic auth, the instance discards them and the form cannot show them.
 
 The actions come back with the form load. On an older instance without that support, the form fetches them separately through [`useGlideActions`](./useGlideActions.md).
 
@@ -455,7 +457,8 @@ The actions come back with the form load. On an older instance without that supp
 | `onSubmit` or the default save throws | `onError` (`"submit"`) | A `negative` banner with `error.message`, plus any rule messages |
 | Delete succeeds (default or prevented) | `onSuccess` (`"delete"`) | Any rule messages |
 | `onDelete` or the default delete throws | `onError` (`"delete"`) | A `negative` banner, plus any rule messages |
-| Custom or platform action | Neither | A `negative` banner if it throws |
+| Custom action | Neither | A `negative` banner if it throws |
+| Platform action | Neither | Any messages from the action's script, plus a `negative` banner if it fails |
 
 Other rules:
 
