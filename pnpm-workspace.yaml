@@ -38,7 +38,7 @@ catalog:
   react-dom: 19.2.7
   react-router-dom: 7.17.0
   sn-http-request: 24.0.3
-  storybook: 10.4.6
+  storybook: 10.6.2
   'storybook-addon-code-editor': 6.1.3
   string-strip-html: 13.6.1
   tsup: 8.5.1
