@@ -1,0 +1,40 @@
+name: Set up Node.js and pnpm
+description: Install pnpm and a Node.js version, with the pnpm store cache.
+
+inputs:
+  node:
+    description: "`nvmrc` for the version in .nvmrc, or `latest-even` for the newest even-numbered Node.js release."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Node.js version
+      id: version
+      shell: bash
+      env:
+        NODE_CHANNEL: ${{ inputs.node }}
+      run: |
+        case "$NODE_CHANNEL" in
+          nvmrc)
+            version=$(cat .nvmrc)
+            ;;
+          latest-even)
+            version=$(curl -fsSL https://nodejs.org/dist/index.json \
+              | jq -r 'first(.[] | .version | select((ltrimstr("v") | split(".")[0] | tonumber) % 2 == 0)) | ltrimstr("v")')
+            ;;
+          *)
+            echo "::error::Unknown node input '$NODE_CHANNEL'. Use nvmrc or latest-even."
+            exit 1
+            ;;
+        esac
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ steps.version.outputs.version }}
+        cache: pnpm
