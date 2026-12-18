@@ -46,4 +46,4 @@ catalog:
   typedoc: 0.28.20
   typescript: 6.0.3
   vite: 8.1.0
-  vitest: 4.1.9
+  vitest: 4.1.11

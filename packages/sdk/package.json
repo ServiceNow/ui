@@ -58,7 +58,7 @@
 		"tsx": "catalog:",
 		"typedoc": "catalog:",
 		"typescript": "catalog:",
-		"vitest": "4.1.9"
+		"vitest": "4.1.11"
 	},
 	"publishConfig": {
 		"access": "public"
