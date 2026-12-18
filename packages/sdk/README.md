@@ -1,25 +1,24 @@
-# `@servicenow/ui-sdk`
+<div align="center">
 
-Adapter-neutral primitives for `@servicenow/ui`: JSON Schema widget resolution, schema helpers,
-validation, and ServiceNow instance requests. The framework bindings
-[`@servicenow/ui-react`](../react/README.md) and [`@servicenow/ui-ink`](../ink/README.md) are built
-on it.
+<h1>@servicenow/ui-sdk</h1>
 
-## Install
+<p><strong>Framework-neutral core for ServiceNow UI.</strong></p>
 
-```bash
-npm install @servicenow/ui-sdk
-```
+[Documentation](https://servicenow.github.io/ui/docs) ·
+[Playground](https://servicenow.github.io/ui/playground)
 
-Most apps don't install this directly. Install it alongside a binding when you need to customize field
-widgets, add validation rules, or build a custom list filter row.
+</div>
+
+---
+
+`@servicenow/ui-sdk` is the framework-neutral core of [ServiceNow UI](https://github.com/ServiceNow/ui), an open-source component library for building [ServiceNow](https://www.servicenow.com) apps with the SDK. It handles schemas, widget resolution, validation, and Glide data loading.
+
+Most apps install an adapter instead of this package.
 
 ## Documentation
 
-See the [docs index](./docs/README.md):
+The [documentation site](https://servicenow.github.io/ui) covers the adapters.
 
-- [Form API](./docs/form-api.md): load, save, insert, update and delete one record.
-- [List API](./docs/list-api.md): paging, sorting, grouping and filtering a record list.
-- [Glide Config](./docs/config.md): where instance requests go, and how they are authenticated.
-- [Schema Helpers](./docs/schema.md): the widget and context contract.
-- [Validation Engine](./docs/engine.md): the engine and its rule building blocks.
+## License
+
+[MIT](https://github.com/ServiceNow/ui/blob/master/LICENSE) © ServiceNow, Inc.
