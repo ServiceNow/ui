@@ -51,14 +51,14 @@
 		"string-strip-html": "catalog:"
 	},
 	"devDependencies": {
-		"@vitest/coverage-istanbul": "4.1.9",
+		"@vitest/coverage-istanbul": "catalog:",
 		"jsdom": "29.1.1",
 		"markdown-autodocs": "catalog:",
 		"tsup": "catalog:",
 		"tsx": "catalog:",
 		"typedoc": "catalog:",
 		"typescript": "catalog:",
-		"vitest": "4.1.9"
+		"vitest": "catalog:"
 	},
 	"publishConfig": {
 		"access": "public"
