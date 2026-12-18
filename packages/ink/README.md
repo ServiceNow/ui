@@ -1,30 +1,31 @@
-# `@servicenow/ui-ink`
+<div align="center">
 
-[Ink](https://github.com/vadimdemedes/ink) (terminal) components for schema-driven ServiceNow table
-forms and lists, built on [`@servicenow/ui-sdk`](../sdk/README.md).
+<h1>@servicenow/ui-ink</h1>
+
+<p><strong>Ink terminal components for schema-driven ServiceNow forms and lists.</strong></p>
+
+[Repository](https://github.com/ServiceNow/ui)
+
+</div>
+
+---
+
+`@servicenow/ui-ink` is the [Ink](https://github.com/vadimdemedes/ink) terminal adapter for [ServiceNow UI](https://github.com/ServiceNow/ui), an open-source component library for building [ServiceNow](https://www.servicenow.com) apps with the SDK. It is built on [`@servicenow/ui-sdk`](../sdk/README.md). It is in development and not published to npm yet.
 
 ## Install
 
-This package isn't published to npm yet (it's `private` for now). Use it from this repository's
-workspace, as [`examples/ink/user-profile-cli`](../../examples/ink/user-profile-cli/) does. Once it's
-published, install it with:
+This package is `private` for now. Use it from this repository's workspace. Once it is published, install it with:
 
 ```bash
 npm install @servicenow/ui-ink ink react
 ```
 
-Requires Node 22 or later.
+It requires Node 22 or later.
 
-## Use
+## Documentation
 
-```tsx
-import { InstanceProvider, NowForm, NowList } from "@servicenow/ui-ink";
+See the [ServiceNow UI documentation](https://servicenow.github.io/ui). For a complete CLI, see [`examples/ink/user-profile-cli`](../../examples/ink/user-profile-cli).
 
-<InstanceProvider instance={{ httpClient }}>
-	<NowList table="sys_user" />
-	<NowForm table="sys_user" sysId={sysId} />
-</InstanceProvider>;
-```
+## License
 
-The form fetches the schema and the record, and saves on submit. See
-[`examples/ink/user-profile-cli`](../../examples/ink/user-profile-cli) for a complete CLI.
+[MIT](https://github.com/ServiceNow/ui/blob/master/LICENSE) © ServiceNow, Inc.

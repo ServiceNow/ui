@@ -1,7 +1,17 @@
-# `@servicenow/ui-react`
+<div align="center">
 
-React components for schema-driven ServiceNow forms and lists, plus the
-base components they're built from.
+<h1>@servicenow/ui-react</h1>
+
+<p><strong>React forms, lists, and components for ServiceNow apps.</strong></p>
+
+[Documentation](https://servicenow.github.io/ui/docs) ·
+[Playground](https://servicenow.github.io/ui/playground)
+
+</div>
+
+---
+
+`@servicenow/ui-react` is the React adapter for [ServiceNow UI](https://github.com/ServiceNow/ui), an open-source component library for building [ServiceNow](https://www.servicenow.com) apps with the SDK. It is an option for teams that have standardized on React, the first supported framework. It does not replace Lux or any other UI framework on the ServiceNow AI Platform. It requires React 19.2 or later and is built on [`@servicenow/ui-sdk`](https://www.npmjs.com/package/@servicenow/ui-sdk).
 
 ## Install
 
@@ -9,92 +19,22 @@ base components they're built from.
 npm install @servicenow/ui-react
 ```
 
-Requires React 19.2 or later.
-
-## Use
-
-The shortest path: the form fetches the schema and the record, and saves on submit.
-
-```tsx
-import { NowForm } from "@servicenow/ui-react";
-
-<NowForm table="incident" sysId={sysId} />;
-```
-
-Styles come with the component. A component's subpath (`@servicenow/ui-react/Button`)
-imports that component's CSS as a side effect. The package entry imports every
-component's CSS. See [Styling](./docs/Styling.md) for the unstyled entries, the design tokens,
-and overrides.
-
-Every module except `@servicenow/ui-react/cx` is marked `"use client"`, so the
-components can be rendered from React Server Components (for example, a Next.js App
-Router page). Server code that calls a schema helper such as `labelOf` should import it
-from `@servicenow/ui-sdk`, not from this package.
-
-A `NowForm` with `NowField` children must be created inside a client component. Created
-directly in a server component, the form doesn't recognize its `NowField` children: a
-`selective` form renders no fields, and other forms ignore the field overrides.
-
 ## Documentation
 
-Full API docs and worked examples: **[`docs/`](./docs/README.md)**.
+The [documentation site](https://servicenow.github.io/ui/docs) has the getting started guide, an API reference for every component and hook, and live examples. The Markdown sources are in [`docs/`](./docs/README.md).
 
-- [NowForm](./docs/NowForm.md): a record form, from a table or a JSON Schema.
-- [NowField](./docs/NowField.md): per-field overrides and custom rendering.
-- [NowList](./docs/NowList.md): a record list over a table (sorted, filtered, grouped, and paged
-  server-side), or over rows you supply.
-- [Widgets](./docs/widgets.md): decide which component renders a schema field.
+## How this differs from Lux
 
-Every primitive ([Button](./docs/Button.md), [Select](./docs/Select.md),
-[Dialog](./docs/Dialog.md), [Typeahead](./docs/Typeahead.md), …) and every hook
-([useGlideForm](./docs/useGlideForm.md), [useGlideList](./docs/useGlideList.md), …)
-has a page of its own. See the [index](./docs/README.md).
+Lux and this library solve different parts of the build for different teams.
 
-## Import paths
+- **Choose this library** if you build with the SDK, have standardized on
+  React, and want a published component library for record forms and lists.
+- **Stay on Lux** if you are building on it. Nothing about your approach
+  changes.
 
-Components are individually importable, so you only pay for what you render:
+This library also works outside the instance. A standalone React app can pass an
+instance URL and auth headers, and one page can show data from two instances.
 
-```ts
-import { Button } from "@servicenow/ui-react/Button";
-import { useGlideForm } from "@servicenow/ui-react/hooks/useGlideForm";
-```
+## License
 
-Prefer these subpath imports in apps that care about bundle size. The package entry
-(`@servicenow/ui-react`) is a single module that pulls in every component and all of
-their CSS, whichever ones you use.
-
-Each entry point carries its own copy of the React contexts that connect components.
-Import a provider and everything that reads it from the same entry: the package entry,
-or `@servicenow/ui-react/unstyled`.
-
-- `NowInstanceProvider` and the `NowForm`, `NowList` and hooks under it. A `NowList`
-  imported from `@servicenow/ui-react/NowList` under a provider from
-  `@servicenow/ui-react` ignores the provider and uses the same-origin defaults.
-- `NowForm` and the `FieldWrapper`, `Input`, `Select`, `Textarea`, `Typeahead` or
-  `useFieldA11y` a custom widget uses. Imported from their own subpaths, they lose the
-  field's wiring: the label has no `for`, and the control has no `id`,
-  `aria-describedby` or `aria-invalid`.
-
-Every component also has an unstyled twin, for apps that bring their own CSS:
-
-```ts
-import { Button } from "@servicenow/ui-react/unstyled/Button";
-```
-
-## Contributing to the docs
-
-The prose in `docs/` is hand-written. Everything between `MARKDOWN-AUTO-DOCS`
-markers is generated: props and types tables from the source's TypeScript and
-JSDoc, examples from `examples/`.
-
-```bash
-pnpm run docs:generate  # regenerate the tables and re-inject everything
-pnpm run docs:check     # fail if the checked-in pages are stale
-```
-
-`docs/typedoc/` and `docs/generated/` are gitignored intermediates; the `.md` pages
-are the committed artifact.
-
-To change a props table, change the JSDoc in `src/`. To change an example, edit the
-file in `examples/`. `pnpm run typecheck` checks the examples against the working tree,
-so a doc example can't drift from the API without CI noticing.
+[MIT](https://github.com/ServiceNow/ui/blob/master/LICENSE) © ServiceNow, Inc.
