@@ -671,6 +671,92 @@ describe("NowList — table mode", () => {
 		);
 	});
 
+	describe("changing table or query", () => {
+		const columns = [
+			{
+				name: "number",
+				label: "Number",
+				internalType: "string",
+				sortable: true,
+			},
+		];
+		const rows = Array.from({ length: 10 }, (_, i) =>
+			makeRecord(String(i), {
+				number: { value: `INC00${i}`, displayValue: `INC00${i}` },
+			}),
+		);
+
+		beforeEach(() => {
+			vi.mocked(useGlideList).mockReturnValue(
+				makeUseGlideListResult({ records: rows, total: 30, columns }),
+			);
+		});
+
+		it("starts a new table from its defaults, not the previous table's state", () => {
+			const { rerender } = render(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /^number/i }));
+			const input = screen.getByRole("textbox", {
+				name: /filter value for number/i,
+			});
+			fireEvent.change(input, { target: { value: "INC" } });
+			fireEvent.keyDown(input, { key: "Enter" });
+			fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({
+					offset: 10,
+					orderBy: "number",
+					filters: { number: { operator: "contains", value: "INC" } },
+				}),
+			);
+
+			rerender(
+				<NowList
+					table="problem"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			const [table, options] = vi.mocked(useGlideList).mock.lastCall ?? [];
+			expect(table).toBe("problem");
+			expect(options).toMatchObject({ limit: 10, offset: 0, filters: {} });
+			expect(options?.orderBy).toBeUndefined();
+		});
+
+		it("goes back to the first page when query changes", () => {
+			const { rerender } = render(
+				<NowList
+					table="incident"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			fireEvent.click(screen.getByRole("button", { name: /next page/i }));
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ offset: 10 }),
+			);
+			rerender(
+				<NowList
+					table="incident"
+					query="active=true"
+					columns={[{ field: "number", label: "Number" }]}
+					defaultLimit={10}
+				/>,
+			);
+			expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+				"incident",
+				expect.objectContaining({ query: "active=true", offset: 0 }),
+			);
+		});
+	});
+
 	it("renders records returned by useGlideList", () => {
 		const records = [
 			makeRecord("1", { number: { value: "INC001", displayValue: "INC001" } }),
