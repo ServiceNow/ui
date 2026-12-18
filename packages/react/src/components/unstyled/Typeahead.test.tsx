@@ -306,6 +306,35 @@ describe("Typeahead", () => {
 			expect(onSearch).not.toHaveBeenCalled();
 		});
 
+		it("scrolls the highlighted last option into view when the panel reopens", async () => {
+			const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+			const manyOptions = Array.from({ length: 30 }, (_, i) => ({
+				value: `v${i}`,
+				label: `Option ${i}`,
+			}));
+			const { input } = setupWithNeighbour({ options: manyOptions });
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}".repeat(30));
+			await userEvent.keyboard("{Escape}");
+			scrollIntoView.mockClear();
+			await userEvent.keyboard("{ArrowDown}");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+			scrollIntoView.mockRestore();
+		});
+
+		it("does not scroll again while the panel stays open and re-renders", async () => {
+			const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+			const { input } = setupWithNeighbour();
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}");
+			scrollIntoView.mockClear();
+			fireEvent.scroll(window);
+			fireEvent.scroll(window);
+			expect(scrollIntoView).not.toHaveBeenCalled();
+			scrollIntoView.mockRestore();
+		});
+
 		it("keeps focus, text and panel when a non-option row is clicked", async () => {
 			const { input } = setupWithNeighbour({ options: [] });
 			await userEvent.type(input, "zz");

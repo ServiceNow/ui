@@ -269,13 +269,13 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 
 	// Keep the highlighted row in view.
 	React.useEffect(() => {
-		if (active < 0) return;
+		if (!open || active < 0) return;
 		listRef.current
 			?.querySelector(`#${CSS.escape(optionId(active))}`)
 			?.scrollIntoView({
 				block: "nearest",
 			});
-	}, [active, optionId]);
+	}, [open, active, optionId]);
 
 	const inputValue = dirty ? search : valueLabel;
 
