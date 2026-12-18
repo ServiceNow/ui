@@ -370,12 +370,14 @@ describe("loadGlideForm — longint column", () => {
 		expect(schema.properties?.big).toMatchObject({ type: "integer" });
 	});
 
-	it("keeps a value above 2^53 exactly from load to save", async () => {
-		const aboveSafeInteger = "9007199254740993";
-		const { data, schema } = await loadLongint(aboveSafeInteger);
-		expect(data.big).toBe(aboveSafeInteger);
+	it.each([
+		"9007199254740993",
+		"1152921504606846976",
+	])("keeps %s exactly from load to save", async (stored) => {
+		const { data, schema } = await loadLongint(stored);
+		expect(data.big).toBe(stored);
 		expect((await validateForm(walkSchema(schema), data)).valid).toBe(true);
-		expect(dataToWriteValues(data, schema).big).toBe(aboveSafeInteger);
+		expect(dataToWriteValues(data, schema).big).toBe(stored);
 	});
 });
 

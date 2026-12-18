@@ -36,15 +36,16 @@ function hasChoices(el: ElementData): boolean {
 }
 
 /**
- * True when `text` is a whole number that a JavaScript number can't hold
- * exactly, such as a `longint` above 2^53. Keep such a value as its text.
+ * True when `text` is a whole number that a JavaScript number can't hold or
+ * print exactly, such as a `longint` above 2^53. Keep such a value as its text.
  *
  * @internal Used by the form loader and the number widget.
  */
 export function losesIntegerPrecision(text: string): boolean {
 	if (!/^-?\d+$/.test(text)) return false;
 	const n = Number(text);
-	return !Number.isFinite(n) || BigInt(text) !== BigInt(n);
+	if (Number.isSafeInteger(n)) return false;
+	return String(n) !== text.replace(/^(-?)0+(?=\d)/, "$1");
 }
 
 function coerceValue(rawValue: string, el: ElementData): unknown {
@@ -170,7 +171,7 @@ export function dataToWriteValues(
 			const plain = value === 0 ? 0 : value;
 			out[name] = plain.toLocaleString("en-US", {
 				useGrouping: false,
-				maximumFractionDigits: 20,
+				maximumSignificantDigits: 21,
 			});
 			continue;
 		}

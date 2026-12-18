@@ -164,6 +164,7 @@ describe("NowForm: what Save sends", () => {
 		["Decimal", "decimal", "10000000.5"],
 		["Decimal", "decimal", "0.001"],
 		["Decimal", "decimal", "0.0005"],
+		["Decimal", "decimal", "0.0000012345678901234567"],
 		["Integer", "integer", "12345678"],
 		["Long integer", "long_integer", "9007199254740995"],
 	])("sends the %s %s exactly as the user typed it", async (label, field, typed) => {
