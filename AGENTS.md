@@ -729,3 +729,10 @@ stylesheet for multi-column layouts.
 | Edits don't show up | Controlled but no `onChange`. | Either add `onChange`, or switch to `defaultData`. |
 | Reference field shows raw sys_id | `displayValues` not provided. | Pass `displayValues` from `loadGlideForm`. |
 | Build error: `Could not load .../dist/...` | Library hasn't been built. | `pnpm build` at the workspace root. |
+
+## Pull requests
+
+Write each pull request title as `type(scope): summary`, such as
+`fix(react): keep dependent choices correct after a field remounts`. Add `!`
+after the type for a breaking change. The title sets the release notes
+section. [`CONTRIBUTING.md`](./CONTRIBUTING.md) lists the types.
