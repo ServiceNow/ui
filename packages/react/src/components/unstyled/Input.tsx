@@ -27,8 +27,10 @@ export interface InputProps
 	invalid?: boolean;
 	/** Icon or short text pinned inside the field's leading edge. */
 	startIcon?: React.ReactNode;
-	/** Icon or short text pinned inside the field's trailing edge. */
+	/** Icon or short text pinned inside the field's trailing edge. Not clickable: use `endAction` for anything interactive. */
 	endIcon?: React.ReactNode;
+	/** Clickable content such as a button, pinned inside the field's trailing edge. Replaces `endIcon`. Does not inherit `disabled` or `readOnly`. */
+	endAction?: React.ReactNode;
 }
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
@@ -39,6 +41,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 			invalid,
 			startIcon,
 			endIcon,
+			endAction,
 			style,
 			id,
 			"aria-describedby": describedBy,
@@ -47,6 +50,21 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 		ref,
 	) {
 		const fieldA11y = useFieldA11y();
+		const [actionWidth, setActionWidth] = React.useState<number>();
+		const hasAction = !!endAction;
+
+		const actionRef = React.useCallback((action: HTMLSpanElement | null) => {
+			if (!action) return;
+			const measure = () => setActionWidth(action.offsetWidth);
+			measure();
+			const observer = new ResizeObserver(measure);
+			observer.observe(action);
+			return () => {
+				observer.disconnect();
+				setActionWidth(undefined);
+			};
+		}, []);
+
 		const input = (
 			<input
 				ref={ref}
@@ -59,15 +77,23 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 			/>
 		);
 
-		if (!startIcon && !endIcon) return input;
+		const hasEndIcon = !!endIcon && !hasAction;
+
+		if (!startIcon && !hasEndIcon && !hasAction) return input;
 
 		return (
 			<span
 				className={cx(
 					"ds-input-wrap",
 					!!startIcon && "ds-input-wrap--leading",
-					!!endIcon && "ds-input-wrap--trailing",
+					hasEndIcon && "ds-input-wrap--trailing",
+					hasAction && "ds-input-wrap--action",
 				)}
+				style={
+					actionWidth === undefined
+						? undefined
+						: ({ "--_action-width": `${actionWidth}px` } as React.CSSProperties)
+				}
 			>
 				{startIcon ? (
 					<span className="ds-input-wrap__affix ds-input-wrap__affix--leading">
@@ -75,9 +101,14 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 					</span>
 				) : null}
 				{input}
-				{endIcon ? (
+				{hasEndIcon ? (
 					<span className="ds-input-wrap__affix ds-input-wrap__affix--trailing">
 						{endIcon}
+					</span>
+				) : null}
+				{hasAction ? (
+					<span ref={actionRef} className="ds-input-wrap__action">
+						{endAction}
 					</span>
 				) : null}
 			</span>

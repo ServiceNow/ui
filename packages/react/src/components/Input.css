@@ -147,3 +147,20 @@
 .ds-input-wrap__affix--trailing {
 	inset-inline-end: var(--ds-space-3);
 }
+
+.ds-input-wrap--action .ds-input {
+	padding-inline-end: calc(
+		var(--ds-space-1) +
+		var(--_action-width, 1.5rem) +
+		var(--ds-space-2)
+	);
+}
+
+.ds-input-wrap__action {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	inset-inline-end: var(--ds-space-1);
+	display: inline-flex;
+	align-items: center;
+}

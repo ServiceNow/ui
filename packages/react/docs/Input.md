@@ -84,7 +84,8 @@ Also accepts every prop of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 's
 | `size` | `InputSize` | No | `"md"` | Height/padding scale. |
 | `invalid` | `boolean` | No | `false` | Mark the field as failing validation — sets `aria-invalid` and the error styling. Pair with a visible message (see `Field`'s `error`). Inside a `<NowForm>` field this defaults to whether that field has errors, so most widgets never need to pass it. |
 | `startIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's leading edge. |
-| `endIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's trailing edge. |
+| `endIcon` | `React.ReactNode` | No | - | Icon or short text pinned inside the field's trailing edge. Not clickable: use `endAction` for anything interactive. |
+| `endAction` | `React.ReactNode` | No | - | Clickable content such as a button, pinned inside the field's trailing edge. Replaces `endIcon`. Does not inherit `disabled` or `readOnly`. |
 
 ### `Field`
 
@@ -112,7 +113,7 @@ Label / hint / error scaffolding around a single, hand-built form control. You o
 ## Where props land
 
 - `Input` renders `<input class="ds-input ds-input--{size}">`. `className`, `style`, `ref` (`HTMLInputElement`), and all other props go to the `<input>`.
-- If `startIcon` or `endIcon` is set, the `<input>` sits inside `<span class="ds-input-wrap">` with the icons in `ds-input-wrap__affix` spans. `className` still targets the `<input>`, not the wrapper.
+- If you set `startIcon`, `endIcon`, or `endAction`, the `<input>` sits inside `<span class="ds-input-wrap">` with the icons in `ds-input-wrap__affix` spans. `endAction` renders in a `ds-input-wrap__action` span, a sibling of the `<input>`. It also adds `ds-input-wrap--action` to the wrapper. `className` still targets the `<input>`, not the wrapper.
 - `Field` renders `<div class="ds-field">` and applies `className` there. It accepts no other props, so it forwards no `ref` or `data-*` attributes.
 
 ## Field and Input
@@ -154,12 +155,49 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 
 ## Icons
 
-`startIcon` and `endIcon` pin content inside the field's edges and add matching padding. Use them for a search icon or a unit. Don't put buttons there: the affix spans set `pointer-events: none`, so clicks pass through to the input.
+`startIcon` and `endIcon` pin content inside the field's edges and add matching padding. Use them for a search icon or a unit. Don't put buttons there: the affix spans set `pointer-events: none`, so clicks pass through to the input. For anything clickable, use `endAction`.
 
 ```tsx
 <Input startIcon={<MagnifyingGlassIcon />} placeholder="Search incidents" />
 <Input endIcon="%" inputMode="numeric" />
 ```
+
+## End action
+
+`endAction` pins clickable content, such as a button, inside the field's trailing edge. The action sits inside the field's border, takes the place of `endIcon` when both are set, and keeps its pointer events. The input reserves space for the action's measured width, so text stops before it.
+
+```tsx
+<form onSubmit={ask}>
+	<Input
+		aria-label="Question"
+		placeholder="Ask anything"
+		endAction={<Button type="submit" size="xs">Ask AI</Button>}
+	/>
+</form>
+```
+
+```tsx
+const [visible, setVisible] = useState(false);
+
+<Input
+	aria-label="Password"
+	type={visible ? "text" : "password"}
+	endAction={
+		<Button
+			type="button"
+			variant="bare"
+			size="xs"
+			aria-label="Show password"
+			aria-pressed={visible}
+			onClick={() => setVisible(!visible)}
+		>
+			{visible ? <EyeClosedIcon /> : <EyeOpenIcon />}
+		</Button>
+	}
+/>
+```
+
+The action is a sibling of the `<input>`, so it does not inherit `disabled` or `readOnly`. Set them on the action yourself.
 
 ## Accessibility
 
@@ -167,4 +205,5 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 - A placeholder is not a label. It disappears on the first keystroke.
 - `invalid` sets `aria-invalid="true"` but gives no reason. Link a visible message with `aria-describedby`.
 - `readOnly` keeps the input focusable and submitted with its form. `disabled` removes it from the tab order and from submission.
+- Give an icon-only `endAction` button a fixed `aria-label`. For a toggle, show its state with `aria-pressed` and keep the label the same. Tab from the input reaches the action.
 - The component adds no keyboard behavior. It is a native `<input>`.

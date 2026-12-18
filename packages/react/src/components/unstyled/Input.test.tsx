@@ -107,6 +107,36 @@ describe("Input", () => {
 		});
 	});
 
+	describe("endAction", () => {
+		it("wraps the input and renders the action in its own slot", () => {
+			const { container } = render(
+				<Input
+					startIcon="$"
+					endAction={<button type="button">Ask AI</button>}
+				/>,
+			);
+			const wrap = container.querySelector(".ds-input-wrap");
+			const slot = container.querySelector(".ds-input-wrap__action");
+			expect(wrap).toHaveClass("ds-input-wrap--action");
+			expect(slot).toContainElement(screen.getByRole("button"));
+			expect(slot).not.toHaveClass("ds-input-wrap__affix");
+			expect(
+				container.querySelector(".ds-input-wrap__affix--leading"),
+			).toBeInTheDocument();
+			expect(slot?.previousElementSibling).toBe(screen.getByRole("textbox"));
+		});
+
+		it("takes the place of endIcon", () => {
+			const { container } = render(
+				<Input endIcon="kg" endAction={<button type="button">Go</button>} />,
+			);
+			expect(screen.queryByText("kg")).toBeNull();
+			expect(
+				container.querySelector(".ds-input-wrap__affix--trailing"),
+			).toBeNull();
+		});
+	});
+
 	describe("both affixes", () => {
 		it("renders both leading and trailing affix spans", () => {
 			const { container } = render(
