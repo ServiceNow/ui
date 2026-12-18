@@ -17,7 +17,7 @@ Most apps install an adapter instead of this package.
 
 ## Documentation
 
-The [documentation site](https://servicenow.github.io/ui) covers the adapters.
+The [documentation site](https://servicenow.github.io/ui) covers the adapters. The API guides for this package are in [`docs/`](./docs/README.md).
 
 ## License
 

@@ -24,8 +24,7 @@ It requires Node 22 or later.
 
 ## Documentation
 
-See the [ServiceNow UI documentation](https://servicenow.github.io/ui).
-
+See the [ServiceNow UI documentation](https://servicenow.github.io/ui). For a complete CLI, see [`examples/ink/user-profile-cli`](../../examples/ink/user-profile-cli).
 
 ## License
 
