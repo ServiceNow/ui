@@ -1,7 +1,13 @@
 import type { ListColumn, ListGroup, ListRecord } from "@servicenow/ui-sdk";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { createPortal } from "react-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../hooks/useGlideList", () => ({
 	useGlideList: vi.fn(),
@@ -16,6 +22,7 @@ vi.mock("@servicenow/ui-sdk", async () => {
 		...actual,
 		fetchListFilterChoiceOptionsBatch: vi.fn(),
 		fetchAvailableColumns: vi.fn(),
+		lookupReferences: vi.fn(),
 		saveListColumns: vi.fn(),
 	};
 });
@@ -23,6 +30,7 @@ vi.mock("@servicenow/ui-sdk", async () => {
 import {
 	fetchAvailableColumns,
 	fetchListFilterChoiceOptionsBatch,
+	lookupReferences,
 	saveListColumns,
 } from "@servicenow/ui-sdk";
 import { useGlideList } from "../hooks/useGlideList";
@@ -72,6 +80,7 @@ beforeEach(() => {
 	// input unless a test explicitly resolves a choice list.
 	vi.mocked(fetchListFilterChoiceOptionsBatch).mockResolvedValue({});
 	vi.mocked(fetchAvailableColumns).mockResolvedValue([]);
+	vi.mocked(lookupReferences).mockResolvedValue([]);
 	vi.mocked(saveListColumns).mockResolvedValue(undefined);
 });
 
@@ -2341,14 +2350,14 @@ describe("NowList — table mode filtering (reference columns)", () => {
 				name: /filter operator for assignment group/i,
 			}),
 		);
-		await userEvent.click(screen.getByRole("option", { name: "is" }));
+		await userEvent.click(screen.getByRole("option", { name: "starts with" }));
 		typeFilter("Openspace");
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
 				filters: {
 					assignment_group: {
-						operator: "is",
+						operator: "startswith",
 						value: "Openspace",
 						queryField: "assignment_group.name",
 					},
@@ -2387,7 +2396,13 @@ describe("NowList — table mode filtering (reference columns)", () => {
 		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
 			"incident",
 			expect.objectContaining({
-				filters: { assignment_group: { operator: "is", value: "36c741fa" } },
+				filters: {
+					assignment_group: {
+						operator: "is",
+						value: "36c741fa",
+						displayValue: "Openspace",
+					},
+				},
 			}),
 		);
 	});
@@ -2433,6 +2448,327 @@ describe("NowList — table mode filtering (reference columns)", () => {
 				},
 			}),
 		);
+	});
+});
+
+describe("NowList — table mode reference picker", () => {
+	beforeEach(() => {
+		vi.spyOn(document, "hasFocus").mockReturnValue(true);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	const records = [
+		makeRecord("1", {
+			assignment_group: { value: "36c741fa", displayValue: "Openspace" },
+		}),
+	];
+	const referenceColumn: ListColumn = {
+		name: "assignment_group",
+		label: "Assignment group",
+		internalType: "reference",
+		referenceTable: "sys_user_group",
+		referenceDisplayField: "name",
+		sortable: true,
+	};
+	const openspace = { value: "abc123", label: "Openspace", fields: {} };
+	const network = { value: "def456", label: "Network", fields: {} };
+
+	function renderList(column: ListColumn = referenceColumn, rows = records) {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({ records: rows, total: 1, columns: [column] }),
+		);
+		return render(
+			<NowList
+				table="incident"
+				columns={[{ field: "assignment_group", label: "Assignment group" }]}
+			/>,
+		);
+	}
+
+	async function chooseOperator(operator: string) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		await userEvent.click(
+			screen.getByRole("combobox", {
+				name: /filter operator for assignment group/i,
+			}),
+		);
+		await userEvent.click(screen.getByRole("option", { name: operator }));
+	}
+
+	function searchBox() {
+		return screen.getByRole("combobox", {
+			name: /filter value for assignment group/i,
+		});
+	}
+
+	function search(text: string) {
+		fireEvent.change(searchBox(), { target: { value: text } });
+	}
+
+	async function pick(name: string) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		await userEvent.click(await screen.findByRole("option", { name }));
+	}
+
+	async function showMatching(container: HTMLElement, row = 0) {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		const cell = assertElement(
+			container.querySelectorAll(".ds-list__cell")[row],
+		);
+		await userEvent.click(
+			within(cell).getByRole("button", { name: /cell actions/i }),
+		);
+		await userEvent.click(
+			screen.getByRole("menuitem", { name: /show matching/i }),
+		);
+	}
+
+	const sysId = "0123456789abcdef0123456789abcdef";
+	const otherSysId = "fedcba9876543210fedcba9876543210";
+	const rowsWithSysId = [
+		makeRecord("1", {
+			assignment_group: { value: sysId, displayValue: "Openspace" },
+		}),
+		makeRecord("2", {
+			assignment_group: { value: otherSysId, displayValue: "Network" },
+		}),
+	];
+
+	it("keeps the text box when the layout reports no display field", async () => {
+		renderList({ ...referenceColumn, referenceDisplayField: undefined });
+		await chooseOperator("is");
+		expect(
+			screen.getByRole("textbox", {
+				name: /filter value for assignment group/i,
+			}),
+		).toBeInTheDocument();
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
+	});
+
+	it("searches the column's table, ignoring the qualifier, and filters on the picked sys_id", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		expect(vi.mocked(lookupReferences)).toHaveBeenCalledWith(
+			expect.objectContaining({
+				table: "incident",
+				field: "assignment_group",
+				chars: "Open",
+				params: { ignoreRefQual: true, referenceKey: "name" },
+			}),
+		);
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "is",
+						value: "abc123",
+						displayValue: "Openspace",
+					},
+				},
+			}),
+		);
+	});
+
+	it("keeps the picked record when is changes to is not", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		await chooseOperator("is not");
+		expect(searchBox()).toHaveValue("Openspace");
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "isnot",
+						value: "abc123",
+						displayValue: "Openspace",
+					},
+				},
+			}),
+		);
+	});
+
+	it("drops the picked record when a text operator replaces is", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		await chooseOperator("contains");
+		expect(
+			screen.getByRole("textbox", {
+				name: /filter value for assignment group/i,
+			}),
+		).toBeInTheDocument();
+		expect(vi.mocked(useGlideList)).toHaveBeenLastCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "contains",
+						value: "",
+						queryField: "assignment_group.name",
+					},
+				},
+			}),
+		);
+	});
+
+	it("does not pick an earlier result with the keyboard while the next search loads", async () => {
+		vi.mocked(lookupReferences).mockResolvedValueOnce([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await screen.findByRole("option", { name: "Openspace" });
+		vi.mocked(lookupReferences).mockReturnValue(new Promise(() => {}));
+		search("Net");
+		fireEvent.keyDown(searchBox(), { key: "ArrowDown" });
+		fireEvent.keyDown(searchBox(), { key: "Enter" });
+		expect(vi.mocked(useGlideList)).not.toHaveBeenCalledWith(
+			"incident",
+			expect.objectContaining({
+				filters: {
+					assignment_group: {
+						operator: "is",
+						value: "abc123",
+						displayValue: "Openspace",
+					},
+				},
+			}),
+		);
+	});
+
+	it("ignores a slow earlier search that settles after a newer one", async () => {
+		let settleFirst: (found: (typeof openspace)[]) => void = () => {};
+		vi.mocked(lookupReferences)
+			.mockReturnValueOnce(
+				new Promise((resolve) => {
+					settleFirst = resolve;
+				}),
+			)
+			.mockResolvedValueOnce([network]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await waitFor(() => expect(vi.mocked(lookupReferences)).toHaveBeenCalled());
+		search("Net");
+		await screen.findByRole("option", { name: "Network" });
+		settleFirst([openspace]);
+		await Promise.resolve();
+		expect(screen.queryByRole("option", { name: "Openspace" })).toBeNull();
+		expect(screen.getByRole("option", { name: "Network" })).toBeInTheDocument();
+	});
+
+	it("shows the cell's name after Show matching, not an earlier pick's", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		const { container } = renderList(referenceColumn, rowsWithSysId);
+		await chooseOperator("is not");
+		search("Open");
+		await pick("Openspace");
+		vi.mocked(lookupReferences).mockClear();
+		await showMatching(container, 1);
+		expect(searchBox()).toHaveValue("Network");
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
+	});
+
+	it("keeps the cell's name when is changes to is not", async () => {
+		const { container } = renderList(referenceColumn, rowsWithSysId);
+		await chooseOperator("is");
+		await showMatching(container);
+		await chooseOperator("is not");
+		expect(searchBox()).toHaveValue("Openspace");
+	});
+
+	it("drops an unpicked search when is changes to is not", async () => {
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		search("Open");
+		await pick("Openspace");
+		searchBox().focus();
+		search("Network");
+		await chooseOperator("is not");
+		expect(searchBox()).toHaveValue("Openspace");
+	});
+
+	it("drops an unpicked search when Show matching reapplies the same record", async () => {
+		const { container } = renderList(referenceColumn, rowsWithSysId);
+		await chooseOperator("is");
+		await showMatching(container);
+		searchBox().focus();
+		search("Network");
+		await showMatching(container);
+		expect(searchBox()).toHaveValue("Openspace");
+	});
+
+	it("falls back to the sys_id when the cell has no display value", async () => {
+		const { container } = renderList(referenceColumn, [
+			makeRecord("1", { assignment_group: { value: sysId, displayValue: "" } }),
+		]);
+		await chooseOperator("is");
+		await showMatching(container);
+		expect(searchBox()).toHaveValue(sysId);
+	});
+
+	it("keeps the same search box, still focused, after a keyboard pick and a clear", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		vi.mocked(lookupReferences).mockResolvedValue([openspace]);
+		renderList();
+		await chooseOperator("is");
+		const box = searchBox();
+		box.focus();
+		search("Open");
+		await screen.findByRole("option", { name: "Openspace" });
+		await userEvent.keyboard("{ArrowDown}{Enter}");
+		expect(searchBox()).toBe(box);
+		expect(box).toHaveFocus();
+		expect(box).toHaveValue("Openspace");
+		await userEvent.click(screen.getByRole("button", { name: /^clear$/i }));
+		expect(searchBox()).toBe(box);
+		expect(box).toHaveValue("");
+	});
+
+	it("cancels a pending search when the list unmounts", async () => {
+		const { unmount } = renderList();
+		await chooseOperator("is");
+		search("Open");
+		unmount();
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
+	});
+
+	it("cancels a pending search when the instance changes", async () => {
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records,
+				total: 1,
+				columns: [referenceColumn],
+			}),
+		);
+		const list = (baseUrl: string) => (
+			<NowInstanceProvider instance={{ baseUrl }}>
+				<NowList
+					table="incident"
+					columns={[{ field: "assignment_group", label: "Assignment group" }]}
+				/>
+			</NowInstanceProvider>
+		);
+		const { rerender } = render(list("https://a.service-now.com"));
+		await chooseOperator("is");
+		search("Open");
+		rerender(list("https://b.service-now.com"));
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(vi.mocked(lookupReferences)).not.toHaveBeenCalled();
 	});
 });
 

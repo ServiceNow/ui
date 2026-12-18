@@ -249,6 +249,16 @@
 	font-weight: var(--ds-font-weight-regular);
 }
 
+.ds-list__filter-reference {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.ds-list__filter-reference .ds-input.ds-typeahead__input {
+	font-size: var(--ds-font-size-md);
+	border-radius: var(--ds-radius-sm);
+}
+
 .ds-list__filter-input::placeholder {
 	color: var(--ds-text-tertiary);
 }

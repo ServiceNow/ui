@@ -199,11 +199,11 @@ Typeahead is controlled for the selection and keeps its own state for the typed 
 - `valueLabel` is the text shown while the user hasn't typed. It defaults to `""`.
 - Neither is derived from `options`, because the selected record is usually not in the current results.
 
-The input shows `valueLabel` until the user types. Focusing the input selects its text, so the next keystroke starts a fresh search instead of appending. After the first change, the input shows the typed text until the user selects an option, clears the field, or focuses the input again.
+The input shows `valueLabel` until the user types. Focusing the input selects its text, so the next keystroke starts a fresh search instead of appending. After the first change, the input shows the typed text until the user selects an option, clears the field, or moves focus out of the input. Leaving the input without a choice drops the typed text and shows `valueLabel` again. Switching to another window keeps the typed text.
 
 Selecting an option calls `onSelect(option)`, closes the panel, and resets the typed text. The input then shows `valueLabel`. Update `valueLabel` and `selectedValue` in `onSelect`, or the old label returns.
 
-`onClear` is optional. If you omit it, the clear button never renders. The button shows when the field isn't `disabled` and there is something to clear. After the user types, that means the typed text is non-empty. Before then, it means `valueLabel` is non-empty. It calls `onClear()`, drops the typed text, and calls `onSearch("")`.
+`onClear` is optional. If you omit it, the clear button never renders. The button shows when the field isn't `disabled` and there is something to clear. After the user types, that means the typed text is non-empty. Before then, it means `valueLabel` is non-empty. It calls `onClear()`, drops the typed text, calls `onSearch("")`, moves focus back to the input, and closes the panel.
 
 ## Panel position and height
 
@@ -248,7 +248,7 @@ Keyboard, all from the input:
 | `Enter` | If the panel is open and a row is highlighted, selects it and closes the panel. Otherwise it does nothing itself and doesn't call `preventDefault`, so inside a `<form>` the browser's implicit submit still runs. |
 | `Escape` | Closes the panel if open. It does not clear the typed text. Inside a `Dialog`, it closes only the panel; the next `Escape` closes the dialog. |
 
-`Home`, `End`, `PageUp`, `PageDown`, and type-ahead-by-letter are not handled. Hovering a row highlights it. When `options` changes, the highlight stays on the same option, or clears if that option is gone. Rows select on `mousedown`, so the input keeps focus.
+`Home`, `End`, `PageUp`, `PageDown`, and type-ahead-by-letter are not handled. Hovering a row highlights it. When `options` changes, the highlight stays on the same option, or clears if that option is gone. Rows select on `mousedown`, so the input keeps focus. A click anywhere else in the panel, such as a status row, also leaves focus and the typed text alone.
 
 The consumer supplies:
 
@@ -259,7 +259,7 @@ The panel sets no `aria-live` region. The `Searching…`, error and empty rows a
 
 ## Caveats
 
-- **Tab leaves the panel open.** There is no blur handler. After `Tab`, the panel stays open until the user presses `Escape` (only works with focus in the input), selects a row, or clicks outside.
+- **Leaving the input closes the panel.** Moving focus out of the input drops the typed text and closes the panel. Moving focus to the clear button keeps both. It also calls `onSearch("")`, so clear your results there. `Shift+Tab` back into the input then opens the panel with no stale results.
 - **Background scroll locks while open.** The panel sets `overflow: hidden` on `<body>` and restores it on close.
-- **Stale options show on focus.** Focusing the input opens the panel with the last `options` you supplied. Those options may belong to an earlier query.
+- **Stale options show on focus.** Focusing the input opens the panel with the last `options` you supplied. Clear them when `onSearch` receives an empty string.
 - **Multi-select is not supported.** `Typeahead` and [`useReferenceLookup`](./useReferenceLookup.md) are single-select only. There is no `multiple` prop and no chip UI. The transport carries multi-valued fields (a `glide_list` or `watch_list` field's `RecordValue.valuesList`), but no component renders them. The [reference widget](./useReferenceLookup.md) would show such a field as a single-select control, so don't wire a multi-valued reference field to it.

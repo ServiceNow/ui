@@ -279,6 +279,7 @@ One column's active filter: an operator and (for non-unary operators) a value. F
 | --- | --- | --- | --- | --- |
 | `operator` | `ListFilterOperator` | Yes | - |  |
 | `value` | `string` | Yes | - |  |
+| `displayValue` | `string` | No | - | The name to show for a reference's sys_id `value`. The server query ignores it. |
 | `queryField` | `string` | No | - | The field the server-side clause tests instead of the key (such as `assignment_group.name`). |
 
 ### `ListFilterOperatorDef`

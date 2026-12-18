@@ -1,7 +1,15 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type React from "react";
-import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	type MockInstance,
+	vi,
+} from "vitest";
 import { Dialog, DialogContent, DialogTitle } from "./Dialog";
 import { FieldA11yContext } from "./FieldWrapper";
 import { Typeahead } from "./Typeahead";
@@ -27,6 +35,16 @@ function setup(props: Partial<React.ComponentProps<typeof Typeahead>> = {}) {
 }
 
 describe("Typeahead", () => {
+	let hasFocus: MockInstance<Document["hasFocus"]>;
+
+	beforeEach(() => {
+		hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+	});
+
+	afterEach(() => {
+		hasFocus.mockRestore();
+	});
+
 	describe("base structure", () => {
 		it("renders a combobox input", () => {
 			setup();
@@ -220,6 +238,241 @@ describe("Typeahead", () => {
 			const { input } = setup({ onClear: vi.fn() });
 			await userEvent.type(input, "ap");
 			expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+		});
+	});
+
+	describe("leaving the input", () => {
+		function setupWithNeighbour(
+			props: Partial<React.ComponentProps<typeof Typeahead>> = {},
+		) {
+			const view = setup({ valueLabel: "Alice", onClear: vi.fn(), ...props });
+			render(<button type="button">Neighbour</button>);
+			return view;
+		}
+
+		it("drops unpicked text and shows the label again", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			expect(input).toHaveValue("Bob");
+			await userEvent.click(screen.getByRole("button", { name: "Neighbour" }));
+			expect(input).toHaveValue("Alice");
+		});
+
+		it("drops unpicked text when Tab moves focus away", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			await userEvent.tab();
+			await userEvent.tab();
+			expect(input).not.toHaveFocus();
+			expect(input).toHaveValue("Alice");
+		});
+
+		it("keeps the text and the panel while focus moves to the clear button", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			await userEvent.tab();
+			expect(screen.getByRole("button", { name: "Clear" })).toHaveFocus();
+			expect(input).toHaveValue("Bob");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+		});
+
+		it("closes the panel, and Shift+Tab reopens it", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Ap");
+			await userEvent.tab();
+			await userEvent.tab();
+			expect(screen.queryByRole("listbox")).toBeNull();
+			await userEvent.tab({ shift: true });
+			await userEvent.tab({ shift: true });
+			expect(input).toHaveFocus();
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+		});
+
+		it("asks the parent to clear its results once when typed text is dropped", async () => {
+			const { input, onSearch } = setupWithNeighbour();
+			await userEvent.type(input, "a");
+			onSearch.mockClear();
+			await userEvent.tab();
+			await userEvent.tab();
+			expect(onSearch).toHaveBeenCalledTimes(1);
+			expect(onSearch).toHaveBeenCalledWith("");
+		});
+
+		it("does not search when nothing was typed", async () => {
+			const { input, onSearch } = setupWithNeighbour();
+			await userEvent.click(input);
+			await userEvent.tab();
+			await userEvent.tab();
+			expect(onSearch).not.toHaveBeenCalled();
+		});
+
+		it("scrolls the highlighted last option into view when the panel reopens", async () => {
+			const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+			const manyOptions = Array.from({ length: 30 }, (_, i) => ({
+				value: `v${i}`,
+				label: `Option ${i}`,
+			}));
+			const { input } = setupWithNeighbour({ options: manyOptions });
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}".repeat(30));
+			await userEvent.keyboard("{Escape}");
+			scrollIntoView.mockClear();
+			await userEvent.keyboard("{ArrowDown}");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+			scrollIntoView.mockRestore();
+		});
+
+		it("does not scroll again while the panel stays open and re-renders", async () => {
+			const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
+			const { input } = setupWithNeighbour();
+			await userEvent.click(input);
+			await userEvent.keyboard("{ArrowDown}");
+			scrollIntoView.mockClear();
+			fireEvent.scroll(window);
+			fireEvent.scroll(window);
+			expect(scrollIntoView).not.toHaveBeenCalled();
+			scrollIntoView.mockRestore();
+		});
+
+		it("keeps focus, text and panel when a non-option row is clicked", async () => {
+			const { input } = setupWithNeighbour({ options: [] });
+			await userEvent.type(input, "zz");
+			await userEvent.click(screen.getByText("No matches"));
+			expect(input).toHaveFocus();
+			expect(input).toHaveValue("zz");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+		});
+
+		it("keeps the typed text after Escape closes the panel", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			await userEvent.keyboard("{Escape}");
+			expect(screen.queryByRole("listbox")).toBeNull();
+			expect(input).toHaveFocus();
+			expect(input).toHaveValue("Bob");
+		});
+
+		it("picks the highlighted option with the keyboard, then leaves cleanly", async () => {
+			const { input, onSelect } = setupWithNeighbour();
+			await userEvent.type(input, "Ap");
+			await userEvent.keyboard("{ArrowDown}{Enter}");
+			expect(onSelect).toHaveBeenCalledTimes(1);
+			expect(onSelect).toHaveBeenCalledWith(OPTIONS[0]);
+			await userEvent.tab();
+			await userEvent.tab();
+			expect(onSelect).toHaveBeenCalledTimes(1);
+		});
+
+		it("keeps the text when the window loses focus", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			hasFocus.mockReturnValue(false);
+			fireEvent.blur(input);
+			hasFocus.mockReturnValue(true);
+			expect(input).toHaveFocus();
+			expect(input).toHaveValue("Bob");
+		});
+
+		it("keeps the text when the window loses focus and the input is focused again", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			hasFocus.mockReturnValue(false);
+			fireEvent.blur(input);
+			hasFocus.mockReturnValue(true);
+			fireEvent.focus(input);
+			expect(input).toHaveValue("Bob");
+		});
+
+		it("keeps the panel open and does not search when the window loses focus", async () => {
+			const { input, onSearch } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			onSearch.mockClear();
+			hasFocus.mockReturnValue(false);
+			fireEvent.blur(input);
+			hasFocus.mockReturnValue(true);
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			expect(onSearch).not.toHaveBeenCalled();
+		});
+
+		it("does not search when focus moves to the clear button", async () => {
+			const { input, onSearch } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			onSearch.mockClear();
+			await userEvent.tab();
+			expect(screen.getByRole("button", { name: "Clear" })).toHaveFocus();
+			expect(onSearch).not.toHaveBeenCalled();
+		});
+
+		it("keeps the text and panel when focus moves into the panel", async () => {
+			const { input, onSearch } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			onSearch.mockClear();
+			fireEvent.blur(input, { relatedTarget: screen.getByRole("listbox") });
+			expect(input).toHaveValue("Bob");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			expect(onSearch).not.toHaveBeenCalled();
+		});
+
+		it("shows the label, not the dropped text, when the input is focused again", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.type(input, "Bob");
+			await userEvent.tab();
+			await userEvent.tab();
+			await userEvent.tab({ shift: true });
+			await userEvent.tab({ shift: true });
+			expect(input).toHaveFocus();
+			expect(input).toHaveValue("Alice");
+		});
+
+		it("keeps focus on the input and the panel working after the clear button is pressed with the keyboard", async () => {
+			function Harness() {
+				const [selected, setSelected] = React.useState(true);
+				return (
+					<Typeahead
+						options={OPTIONS}
+						valueLabel={selected ? "Alice" : ""}
+						onSearch={vi.fn()}
+						onSelect={vi.fn()}
+						onClear={() => setSelected(false)}
+					/>
+				);
+			}
+			render(<Harness />);
+			const input = screen.getByRole("combobox");
+			await userEvent.click(input);
+			await userEvent.tab();
+			await userEvent.keyboard("{Enter}");
+			expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+			expect(input).toHaveFocus();
+			expect(input).toHaveValue("");
+			expect(screen.queryByRole("listbox")).toBeNull();
+			expect(document.body.style.overflow).not.toBe("hidden");
+		});
+
+		it("closes the panel when the clear button is clicked with the mouse", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.click(input);
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+			await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+			expect(input).toHaveFocus();
+			expect(screen.queryByRole("listbox")).toBeNull();
+		});
+
+		it("opens the panel again when the user types after clearing", async () => {
+			const { input } = setupWithNeighbour();
+			await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+			await userEvent.type(input, "a");
+			expect(screen.getByRole("listbox")).toBeInTheDocument();
+		});
+
+		it("keeps the picked option when the input is left", async () => {
+			const { input, onSelect } = setupWithNeighbour();
+			await userEvent.type(input, "Ap");
+			await userEvent.click(screen.getByRole("option", { name: "Apple" }));
+			expect(onSelect).toHaveBeenCalledWith(OPTIONS[0]);
+			await userEvent.click(screen.getByRole("button", { name: "Neighbour" }));
+			expect(onSelect).toHaveBeenCalledTimes(1);
 		});
 	});
 

@@ -360,12 +360,20 @@ NowList sends the typed value as literal text. Each `^` goes out as `^^`, so
 the one exception; see [Caveats](#caveats). How the instance matches the value
 against a choice field is server behavior the library doesn't control.
 
-A reference column stores a sys_id, so in table mode NowList matches typed text
-against the target table's display field, as the platform's column search does.
-For example, `is Openspace` on `assignment_group` sends
-`assignment_group.name=Openspace`. The layout supplies the display field as the
-column's `referenceDisplayField`. `is empty`, `is not empty`, "Show matching",
-and "Filter out" test the reference itself.
+A reference column stores the sys_id of a record in another table.
+
+- `is` and `is not` show a search box in table mode. Pick a record, and NowList
+  filters on its sys_id. The search ignores the field's reference qualifier, as
+  the platform list filter does.
+- `starts with`, `ends with`, `contains`, and `does not contain` match your text
+  against the target table's display field. For example, `starts with Open` on
+  `assignment_group` sends `assignment_group.nameSTARTSWITHOpen`. The layout
+  supplies the display field as `referenceDisplayField`.
+- `is empty`, `is not empty`, "Show matching", and "Filter out" test the stored
+  sys_id.
+
+Without `referenceDisplayField`, `is` and `is not` show a text box that compares
+your text with the stored sys_id.
 
 In data mode NowList filters on every keystroke. Text operators compare
 case-insensitively against both `value` and `displayValue`. `is empty` and

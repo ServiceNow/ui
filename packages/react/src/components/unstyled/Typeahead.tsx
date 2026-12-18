@@ -150,6 +150,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const controlRef = React.useRef<HTMLDivElement>(null);
+	const inputRef = React.useRef<HTMLInputElement>(null);
 	const panelRef = React.useRef<HTMLDivElement>(null);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const reactId = React.useId();
@@ -158,7 +159,10 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	const resolvedInvalid = invalid ?? fieldA11y?.invalid ?? false;
 	const resolvedDescribedBy = describedByProp ?? fieldA11y?.describedBy;
 	const listId = `${baseId}-list`;
-	const optionId = (i: number) => `${baseId}-opt-${i}`;
+	const optionId = React.useCallback(
+		(i: number) => `${baseId}-opt-${i}`,
+		[baseId],
+	);
 
 	// The panel is portaled to <body> so it can't be clipped or stacked under
 	// form containers; we position it ourselves from measured geometry.
@@ -265,14 +269,13 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 
 	// Keep the highlighted row in view.
 	React.useEffect(() => {
-		if (active < 0) return;
+		if (!open || active < 0) return;
 		listRef.current
 			?.querySelector(`#${CSS.escape(optionId(active))}`)
 			?.scrollIntoView({
 				block: "nearest",
 			});
-		// biome-ignore lint/correctness/useExhaustiveDependencies: optionId is stable for a given baseId/active
-	}, [active, optionId]);
+	}, [open, active, optionId]);
 
 	const inputValue = dirty ? search : valueLabel;
 
@@ -281,6 +284,19 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		setSearch(next);
 		setOpen(true);
 		onSearch(next);
+	};
+
+	const abandonSearch = (e: React.FocusEvent<HTMLDivElement>) => {
+		const next = e.relatedTarget;
+		const staysInside =
+			next instanceof Node &&
+			(rootRef.current?.contains(next) || panelRef.current?.contains(next));
+		if (staysInside || !document.hasFocus()) return;
+		const hadTypedText = dirty && search !== "";
+		setDirty(false);
+		setSearch("");
+		setOpen(false);
+		if (hadTypedText) onSearch("");
 	};
 
 	const choose = (option: T) => {
@@ -296,6 +312,8 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 		setDirty(false);
 		setSearch("");
 		onSearch("");
+		inputRef.current?.focus();
+		setOpen(false);
 	};
 
 	const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -379,13 +397,18 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	}
 
 	return (
-		<div className={cx("ds-typeahead", className)} ref={rootRef}>
+		<div
+			className={cx("ds-typeahead", className)}
+			ref={rootRef}
+			onBlur={abandonSearch}
+		>
 			<div className="ds-typeahead__control" ref={controlRef}>
 				<MagnifyingGlassIcon
 					className="ds-typeahead__search-icon"
 					aria-hidden
 				/>
 				<input
+					ref={inputRef}
 					id={baseId}
 					name={name}
 					type="text"
@@ -413,7 +436,6 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 					onChange={(e) => runSearch(e.target.value)}
 					onFocus={(e) => {
 						setOpen(true);
-						setDirty(false);
 						// Select the shown label so the first keystroke replaces it
 						// (starts a fresh search) rather than appending to it.
 						e.currentTarget.select();
@@ -451,6 +473,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 						}}
 						// Focus stays in the input while the list is open.
 						onFocusOutside={(e) => e.preventDefault()}
+						onMouseDown={(e) => e.preventDefault()}
 						style={
 							anchor
 								? {
