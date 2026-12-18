@@ -35,7 +35,7 @@ import {
 	resolveInstanceUrl,
 } from "./config";
 import { removeQueryTerms } from "./encoded-query";
-import { throwGlideWriteError } from "./errors";
+import { GlideWriteFailure, throwGlideWriteError } from "./errors";
 import { buildFilterQuery, type ListFilters } from "./filters";
 import { InternalColumnTypes } from "./internal-column-types";
 import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
@@ -1129,6 +1129,8 @@ export type ExecuteFormActionResult = {
 		query_params?: Record<string, string>;
 		type_metadata?: { sys_id?: string; table?: string; query?: string };
 	};
+	/** What the action script said, via `gs.addErrorMessage` and the like. */
+	messages: ValidationFormMessage[];
 };
 
 /** @category Form API */
@@ -1149,8 +1151,14 @@ export type ExecuteFormActionOptions = {
  * Execute a server-side UI action against the current form state. POSTs the
  * serialized record to `/api/now/ui/ui_action/{actionId}` — the same endpoint
  * the platform form uses — so the action's server script (e.g. Resolve) runs
- * with the in-progress edits applied. Returns the server's `operation` +
- * optional redirect; throws when the server reports a failure.
+ * with the in-progress edits applied. Returns the server's `operation`, an
+ * optional redirect, and the messages the script pushed. Throws a
+ * {@link import('./errors').GlideWriteFailure} when the server reports a
+ * failure, with those messages on `glideError.serverMessages`.
+ *
+ * The platform keeps `gs.add*Message` output only in an interactive session,
+ * such as a browser session that sends `X-UserToken`. With basic auth the
+ * messages are always empty.
  *
  * The request body uses the `{ name, value, displayValue }` serialization (same
  * as the data-lookup endpoint) — confirmed against a live instance.
@@ -1172,9 +1180,11 @@ export async function executeFormAction(
 				encodedRecord: options.encodedRecord ?? "",
 				fields: options.fields,
 			},
+			headers: { ...SESSION_MESSAGE_HEADERS },
 		},
 		options.instance,
 	);
+	const messages = readSessionMessages(body);
 	// The endpoint wraps the outcome in a `result` envelope — verified against a
 	// live instance, where BOTH success (`operation`/`record`/`redirect`) and
 	// failure (`status: "failure"` + `error`) live inside `result`, e.g.
@@ -1187,9 +1197,14 @@ export async function executeFormAction(
 		const message =
 			payload?.error?.message ??
 			(typeof payload?.error === "string" ? payload.error : "UI action failed");
-		throw new Error(`[ui] ${message}`);
+		throw new GlideWriteFailure({
+			kind: "unknown",
+			message: `[ui] ${message}`,
+			...(messages.length > 0 ? { serverMessages: messages } : {}),
+			cause: body,
+		});
 	}
-	return (payload as ExecuteFormActionResult | undefined) ?? {};
+	return { ...payload, messages };
 }
 
 /* ─── record list (GlideListLayout GraphQL) ─── */

@@ -126,7 +126,7 @@ function fetchFormActions(options: FetchFormActionsOptions): Promise<FormActions
 
 ### `executeFormAction`
 
-Execute a server-side UI action against the current form state. POSTs the serialized record to `/api/now/ui/ui_action/{actionId}` — the same endpoint the platform form uses — so the action's server script (e.g. Resolve) runs with the in-progress edits applied. Returns the server's `operation` + optional redirect; throws when the server reports a failure. The request body uses the `{ name, value, displayValue }` serialization (same as the data-lookup endpoint) — confirmed against a live instance.
+Execute a server-side UI action against the current form state. POSTs the serialized record to `/api/now/ui/ui_action/{actionId}` — the same endpoint the platform form uses — so the action's server script (e.g. Resolve) runs with the in-progress edits applied. Returns the server's `operation`, an optional redirect, and the messages the script pushed. Throws a `GlideWriteFailure` when the server reports a failure, with those messages on `glideError.serverMessages`. The platform keeps `gs.add*Message` output only in an interactive session, such as a browser session that sends `X-UserToken`. With basic auth the messages are always empty. The request body uses the `{ name, value, displayValue }` serialization (same as the data-lookup endpoint) — confirmed against a live instance.
 
 ```ts
 function executeFormAction(options: ExecuteFormActionOptions): Promise<ExecuteFormActionResult>;
@@ -464,6 +464,7 @@ Result of running a server UI action.
 | `operation` | `'insert' \| 'update' \| 'delete'` | No | - | What the server did with the record. |
 | `record` | `{ sys_id: string; table: string }` | No | - |  |
 | `redirect` | `{ type?: string; url?: string; query_params?: Record<string, string>; type_metadata?: { sys_id?: string; table?: string; query?: string } }` | No | - | Present when the action asks the client to navigate elsewhere. |
+| `messages` | `ValidationFormMessage[]` | Yes | - | What the action script said, via `gs.addErrorMessage` and the like. |
 
 ### `ExecuteFormActionOptions`
 

@@ -23,6 +23,8 @@ import {
 	serializeFormFields,
 	updateRecord,
 } from "./api";
+import { GlideWriteFailure } from "./errors";
+import { SESSION_MESSAGE_HEADERS } from "./messages";
 import {
 	NOW_UI_FORM_OPERATION_NAME,
 	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
@@ -641,6 +643,46 @@ describe("executeFormAction", () => {
 			instance: { httpClient: client },
 		});
 		expect((calls[0].opts as any).params.sysparm_sys_id).toBe("-1");
+	});
+
+	it("asks for the script's session messages and returns them", async () => {
+		const { client, calls } = fakeClient({
+			result: { record: { sys_id: "abc123", table: "incident" } },
+			session: {
+				notifications: [
+					{ type: "error", text: "Select one as Assignment group" },
+				],
+			},
+		});
+		const result = await executeFormAction({
+			actionId: "a",
+			table: "incident",
+			sysId: "abc123",
+			fields: [],
+			instance: { httpClient: client },
+		});
+		expect((calls[0].opts as any).headers).toEqual(SESSION_MESSAGE_HEADERS);
+		expect(result.messages).toEqual([
+			{ message: "Select one as Assignment group", level: "negative" },
+		]);
+	});
+
+	it("puts a failed action's session messages on the error", async () => {
+		const { client } = fakeClient({
+			result: { status: "failure", error: { message: "Invalid update" } },
+			session: { notifications: [{ type: "error", text: "Close notes" }] },
+		});
+		const error = await executeFormAction({
+			actionId: "a",
+			table: "incident",
+			fields: [],
+			instance: { httpClient: client },
+		}).catch((err: unknown) => err);
+		expect(error).toBeInstanceOf(GlideWriteFailure);
+		expect((error as GlideWriteFailure).message).toBe("[ui] Invalid update");
+		expect((error as GlideWriteFailure).glideError.serverMessages).toEqual([
+			{ message: "Close notes", level: "negative" },
+		]);
 	});
 
 	it("throws when the server reports a failure", async () => {
