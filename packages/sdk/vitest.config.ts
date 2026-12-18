@@ -6,5 +6,6 @@ export default defineConfig({
 		pool: "threads",
 		environment: "node",
 		globals: true,
+		coverage: { provider: "istanbul" },
 	},
 });

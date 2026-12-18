@@ -35,6 +35,14 @@ declare global {
                     },
                     {
                         table: 'sn_glider_source_artifact_m2m'
+                        id: '1532b1dc6ca14f0697b27d5494cdaafe'
+                        key: {
+                            application_file: '1e9e23f99d5346358ed844a0711335a7'
+                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
                         id: '18d8af3145d0402c8b1e54754d4febc3'
                         key: {
                             application_file: '0ceb1b15c6f44d34867e610b394b54be'
@@ -50,6 +58,13 @@ declare global {
                         }
                     },
                     {
+                        table: 'sys_ux_lib_asset'
+                        id: '1e9e23f99d5346358ed844a0711335a7'
+                        key: {
+                            name: 'x_snc_nsu_examples/vendor-lodash--47834a34'
+                        }
+                    },
+                    {
                         table: 'sn_glider_source_artifact_m2m'
                         id: '503abdf5edf64d98acf6cefa99380726'
                         key: {
@@ -62,36 +77,6 @@ declare global {
                         id: '51324e7fbf324dcea885df3c2de03458'
                         key: {
                             name: 'x_snc_nsu_examples/index.js.map'
-                        }
-                    },
-                    {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: '6df09a723ff84bc39ad7d01c5c5f310e'
-                        key: {
-                            application_file: 'a3079fd1cb304d53b17aad70fc2855ec'
-                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
-                        }
-                    },
-                    {
-                        table: 'sys_ux_lib_asset'
-                        id: '87655e028f9e40f3ba2480ca06a1342a'
-                        key: {
-                            name: 'x_snc_nsu_examples/vendor-lodash--06b6a5f7.js.map'
-                        }
-                    },
-                    {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: '95bd657530bc45e599c18db0f0c62e60'
-                        key: {
-                            application_file: '87655e028f9e40f3ba2480ca06a1342a'
-                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
-                        }
-                    },
-                    {
-                        table: 'sys_ux_lib_asset'
-                        id: 'a3079fd1cb304d53b17aad70fc2855ec'
-                        key: {
-                            name: 'x_snc_nsu_examples/vendor-lodash--06b6a5f7'
                         }
                     },
                     {
@@ -136,6 +121,21 @@ declare global {
                         id: 'b60c205f38d9416091dfc9c3c83710ee'
                         key: {
                             application_file: 'a7e066da560a41c9801a346f098e1e0a'
+                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'bd1b0109be094ed09f6d7a0b311c334e'
+                        key: {
+                            name: 'x_snc_nsu_examples/vendor-lodash--47834a34.js.map'
+                        }
+                    },
+                    {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: 'dbccc7b61c8749c3b91952a93794e670'
+                        key: {
+                            application_file: 'bd1b0109be094ed09f6d7a0b311c334e'
                             source_artifact: 'e037bdebed1f4f5baed85905321880e7'
                         }
                     },

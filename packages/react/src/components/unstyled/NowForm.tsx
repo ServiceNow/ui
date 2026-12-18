@@ -762,6 +762,9 @@ function GlideBackedForm(props: NowFormTableProps) {
 	);
 
 	const resetFieldErrorRef = useRef<((field: string) => void) | null>(null);
+	const addSessionMessagesRef = useRef<
+		((messages: ValidationFormMessage[]) => void) | null
+	>(null);
 	const liveChoices = useDependentChoices({
 		table,
 		sysId: loadSysId,
@@ -848,6 +851,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 						encodedRecord,
 						instance,
 					});
+					addSessionMessagesRef.current?.(result.messages);
 					const insertedId =
 						result.operation === "insert" ? result.record?.sys_id : undefined;
 					if (isCreate && insertedId) {
@@ -915,6 +919,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			ui={liveChoices.form?.ui ?? form.ui}
 			pendingChoices={liveChoices.pending}
 			resetFieldErrorRef={resetFieldErrorRef}
+			addSessionMessagesRef={addSessionMessagesRef}
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
@@ -988,6 +993,10 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	pendingChoices?: PendingChoices[];
 	/** Receives the function that removes a field's error, for a value that changes outside the form. */
 	resetFieldErrorRef?: RefObject<((field: string) => void) | null>;
+	/** Receives the function that shows what a platform action's script said. */
+	addSessionMessagesRef?: RefObject<
+		((messages: ValidationFormMessage[]) => void) | null
+	>;
 	/**
 	 * Dirty tracker owned by table mode, which rebases it on every load/reload
 	 * and feeds it the values its data lookups derive. Schema mode has no such
@@ -1053,6 +1062,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		serverMessages = [],
 		pendingChoices = NO_PENDING_CHOICES,
 		resetFieldErrorRef,
+		addSessionMessagesRef,
 		dirty: dirtyProp,
 		children,
 	} = props;
@@ -1337,6 +1347,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		},
 		[addMessages],
 	);
+	useImperativeHandle(addSessionMessagesRef, () => addSessionMessages, [
+		addSessionMessages,
+	]);
 
 	// Messages the server sent with the record, republished whenever a load or
 	// reload replaces them. `set` rather than `add`: five reloads leave one batch.

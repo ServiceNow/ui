@@ -48,25 +48,10 @@ declare global {
                         }
                     },
                     {
-                        table: 'sys_ux_lib_asset'
-                        id: '22374570589e4070b16c2729b7c2945d'
-                        key: {
-                            name: 'sn_incident_manage/vendor-lodash--06b6a5f7'
-                        }
-                    },
-                    {
                         table: 'sn_glider_source_artifact_m2m'
                         id: '2c1070ec48ad4b7db5f7c86f04c4c9c3'
                         key: {
                             application_file: 'e2301f3160f045f1b419d36b0f20bce0'
-                            source_artifact: 'e7af19d42b664cf6a9a54f4f970247ca'
-                        }
-                    },
-                    {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: '2c392952387741b88dd05587f89316cc'
-                        key: {
-                            application_file: '3d4a570871c142efb5039b6c45dc3620'
                             source_artifact: 'e7af19d42b664cf6a9a54f4f970247ca'
                         }
                     },
@@ -79,6 +64,14 @@ declare global {
                         }
                     },
                     {
+                        table: 'sn_glider_source_artifact_m2m'
+                        id: '31d6481600044e5fad61d9f08da55a31'
+                        key: {
+                            application_file: '44284ddc8a5646358e8805ff52bba9a8'
+                            source_artifact: 'e7af19d42b664cf6a9a54f4f970247ca'
+                        }
+                    },
+                    {
                         table: 'sys_ux_lib_asset'
                         id: '325459a15dc8464dbb500ea13c229f4e'
                         key: {
@@ -87,16 +80,16 @@ declare global {
                     },
                     {
                         table: 'sys_ux_lib_asset'
-                        id: '3d4a570871c142efb5039b6c45dc3620'
+                        id: '44284ddc8a5646358e8805ff52bba9a8'
                         key: {
-                            name: 'sn_incident_manage/vendor-lodash--06b6a5f7.js.map'
+                            name: 'sn_incident_manage/vendor-lodash--47834a34.js.map'
                         }
                     },
                     {
                         table: 'sn_glider_source_artifact_m2m'
-                        id: '50189380feab4983a0476757f8b81566'
+                        id: '5671ed6d600b4c04a0b68c0532db02cf'
                         key: {
-                            application_file: '22374570589e4070b16c2729b7c2945d'
+                            application_file: 'f2383ae3b3a14545ac07888d3aeb0b67'
                             source_artifact: 'e7af19d42b664cf6a9a54f4f970247ca'
                         }
                     },
@@ -186,6 +179,13 @@ declare global {
                         id: 'e9752d8b29e24220a0bde44bfab46fb3'
                         key: {
                             name: 'sn_incident_manage/index'
+                        }
+                    },
+                    {
+                        table: 'sys_ux_lib_asset'
+                        id: 'f2383ae3b3a14545ac07888d3aeb0b67'
+                        key: {
+                            name: 'sn_incident_manage/vendor-lodash--47834a34'
                         }
                     },
                     {

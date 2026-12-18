@@ -3665,6 +3665,7 @@ describe("NowForm — table mode", () => {
 			const { reload, onCreated } = renderCreateWithAction({
 				operation: "insert",
 				record: { sys_id: "new123", table: "incident" },
+				messages: [],
 			});
 			await waitFor(() => expect(onCreated).toHaveBeenCalledWith("new123"));
 			expect(onCreated).toHaveBeenCalledTimes(1);
@@ -3674,9 +3675,68 @@ describe("NowForm — table mode", () => {
 		it("reloads the draft when an action on a create form doesn't insert", async () => {
 			const { reload, onCreated } = renderCreateWithAction({
 				record: { sys_id: "new123", table: "incident" },
+				messages: [],
 			});
 			await waitFor(() => expect(reload).toHaveBeenCalled());
 			expect(onCreated).not.toHaveBeenCalled();
+		});
+
+		function renderEditWithAssignToMe() {
+			vi.mocked(useGlideForm).mockReturnValue({
+				form: makeFormResult(),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			vi.mocked(useGlideActions).mockReturnValue({
+				actions: actionsResult([
+					{
+						id: "a1",
+						name: "Assign to me",
+						actionName: "ws_assign_incident_to_me",
+						order: 1,
+						formStyle: null,
+					},
+				]),
+				loading: false,
+				error: null,
+				reload: vi.fn().mockResolvedValue(undefined),
+			});
+			render(<NowForm table="incident" sysId="abc123" />);
+			fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
+		}
+
+		it("shows the message an action's script pushed while refusing", async () => {
+			vi.mocked(executeFormAction).mockResolvedValueOnce({
+				record: { sys_id: "abc123", table: "incident" },
+				messages: [
+					{
+						level: "negative",
+						message: "Select one group as Assignment group",
+					},
+				],
+			});
+			renderEditWithAssignToMe();
+			await waitFor(() =>
+				expect(
+					screen.getByText("Select one group as Assignment group"),
+				).toBeInTheDocument(),
+			);
+		});
+
+		it("shows the messages that come with a failed action", async () => {
+			vi.mocked(executeFormAction).mockRejectedValueOnce(
+				new GlideWriteFailure({
+					kind: "unknown",
+					message: "[ui] Invalid update",
+					serverMessages: [{ level: "negative", message: "Add close notes" }],
+					cause: null,
+				}),
+			);
+			renderEditWithAssignToMe();
+			await waitFor(() =>
+				expect(screen.getByText("Add close notes")).toBeInTheDocument(),
+			);
 		});
 
 		it("skips fetching platform actions when hidePlatformActions is set", () => {

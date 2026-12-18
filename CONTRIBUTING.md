@@ -51,6 +51,26 @@ on staged files and stages any fixes it makes.
 
 Example apps need a ServiceNow instance and now-sdk credentials.
 
+## Pull request titles
+
+Write each pull request title as `type(scope): summary`, for example
+`fix(react): keep dependent choices correct after a field remounts`. The scope
+is optional. The title becomes the commit message on `master`. It also sets
+the label that places the change in the release notes.
+
+| Type | Release notes section |
+| --- | --- |
+| `feat`, `perf` | Features |
+| `fix` | Fixes |
+| `docs` | Documentation |
+| `chore`, `ci`, `refactor`, `build`, `test`, `style`, `revert` | Left out |
+
+To mark a breaking change, add `!` after the type or scope, for example
+`feat(sdk)!: rename the instance option`. The change then appears under
+Breaking changes, whatever its type.
+
+Write the summary for a user of the library. Describe the change a user sees.
+
 ## Working with AI agents
 
 Agents should read [`AGENTS.md`](./AGENTS.md) first. It covers the repo's

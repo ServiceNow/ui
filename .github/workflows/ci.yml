@@ -143,6 +143,7 @@ jobs:
     needs: test-unit
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: write
 
@@ -168,10 +169,43 @@ jobs:
       - name: Merge reports and coverage
         run: pnpm run ci:test:merge-coverage
 
+      - name: Upload master coverage summary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-summary-master
+          path: coverage/coverage-summary.json
+          retention-days: 90
+
+      - name: Download master coverage summary
+        id: baseline
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          WORKFLOW_FILE: ${{ github.workflow_ref }}
+        run: |
+          workflow="$(basename "${WORKFLOW_FILE%@*}")"
+          list_runs() {
+            gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch "$BASE_REF" \
+              --event push --limit "$1" --json databaseId --jq '.[].databaseId' "${@:2}"
+          }
+          for run_id in $(list_runs 1 --commit "$BASE_SHA") $(list_runs 10); do
+            if gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name coverage-summary-master --dir coverage-master; then
+              echo "Comparing coverage with run $run_id."
+              echo "path=coverage-master/coverage-summary.json" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "::notice::No master coverage summary found. The coverage comment shows no deltas."
+
       - name: Post coverage comment
         uses: davelosert/vitest-coverage-report-action@v2
         with:
           comment-on: ${{ github.event.pull_request.head.repo.fork && 'none' || 'pr' }}
+          json-summary-compare-path: ${{ steps.baseline.outputs.path }}
+          file-coverage-mode: changes-affected
 
   test-interaction:
     runs-on: ubuntu-latest
