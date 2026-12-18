@@ -51,5 +51,6 @@ export default (phase) => {
 		...config,
 		output: "export",
 		images: { unoptimized: true },
+		experimental: { turbopackFileSystemCacheForBuild: true },
 	});
 };
