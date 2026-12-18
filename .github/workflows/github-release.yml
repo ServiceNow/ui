@@ -23,8 +23,10 @@ jobs:
             exit 0
           fi
 
+          existing_tags=$(gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")')
+
           previous=$(
-            { gh api --paginate "repos/$REPO/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")'; echo "$TAG"; } \
+            printf '%s\n%s\n' "$existing_tags" "$TAG" \
               | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
               | sort -Vu \
               | grep -B1 -xF "$TAG" \
