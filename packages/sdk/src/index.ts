@@ -68,6 +68,7 @@ export {
 } from "./glide/api";
 export {
 	dataToWriteValues,
+	losesIntegerPrecision,
 	omitUnsavedFields,
 	recordValuesToData,
 	recordValuesToDisplayValues,

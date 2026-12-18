@@ -35,6 +35,19 @@ function hasChoices(el: ElementData): boolean {
 	return Array.isArray(el.choices) && el.choices.length > 0;
 }
 
+/**
+ * True when `text` is a whole number that a JavaScript number can't hold or
+ * print exactly, such as a `longint` above 2^53. Keep such a value as its text.
+ *
+ * @internal Used by the form loader and the number widget.
+ */
+export function losesIntegerPrecision(text: string): boolean {
+	if (!/^-?\d+$/.test(text)) return false;
+	const n = Number(text);
+	if (Number.isSafeInteger(n)) return false;
+	return String(n) !== text.replace(/^(-?)0+(?=\d)/, "$1");
+}
+
 function coerceValue(rawValue: string, el: ElementData): unknown {
 	const dict: ElementDictionary = el.dictionary;
 	const t = (dict.internalType || dict.type || "").toLowerCase();
@@ -49,6 +62,7 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 		}
 		case InternalColumnTypes.Integer:
 		case InternalColumnTypes.LongInt: {
+			if (losesIntegerPrecision(String(rawValue))) return String(rawValue);
 			const n = Number.parseInt(String(rawValue), 10);
 			return Number.isFinite(n) ? n : undefined;
 		}
@@ -139,9 +153,9 @@ export function omitUnsavedFields(
 /**
  * The reverse of {@link recordValuesToData}: add seconds to date-times and
  * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and clears
- * `HH:mm`, and write numbers without an exponent, which the server misreads as
- * display text (`1e-7` as 1.07). Fields {@link omitUnsavedFields} drops are
- * left out.
+ * `HH:mm`, and write numbers as plain decimal text, since the server reads a
+ * JSON number through Java's exponent form and misreads it (`10000000.5` as 1).
+ * Fields {@link omitUnsavedFields} drops are left out.
  *
  * @internal Used by the NowForm adapters before saving.
  */
@@ -153,14 +167,11 @@ export function dataToWriteValues(
 	const saved = omitUnsavedFields(data, schema);
 	const out = { ...saved };
 	for (const [name, value] of Object.entries(saved)) {
-		if (
-			typeof value === "number" &&
-			Number.isFinite(value) &&
-			/e/i.test(String(value))
-		) {
-			out[name] = value.toLocaleString("en-US", {
+		if (typeof value === "number" && Number.isFinite(value)) {
+			const plain = value === 0 ? 0 : value;
+			out[name] = plain.toLocaleString("en-US", {
 				useGrouping: false,
-				maximumFractionDigits: 20,
+				maximumSignificantDigits: 21,
 			});
 			continue;
 		}

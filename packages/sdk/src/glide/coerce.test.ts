@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	dataToWriteValues,
+	losesIntegerPrecision,
 	omitUnsavedFields,
 	recordValuesToData,
 	recordValuesToDisplayValues,
@@ -274,6 +275,29 @@ describe("recordValuesToData — type coercion", () => {
 	});
 });
 
+describe("losesIntegerPrecision", () => {
+	it.each([
+		"9007199254740993",
+		"-9007199254740993",
+		"009007199254740993",
+		"1152921504606846976",
+		"1000000000000000000000",
+	])("is true for %s", (text) => {
+		expect(losesIntegerPrecision(text)).toBe(true);
+	});
+
+	it.each([
+		"9007199254740992",
+		"-42",
+		"09007199254740992",
+		"1.5",
+		"1e21",
+		"",
+	])("is false for %s", (text) => {
+		expect(losesIntegerPrecision(text)).toBe(false);
+	});
+});
+
 describe("password2 fields", () => {
 	it("leaves the stored value out of the data", () => {
 		expect(
@@ -424,20 +448,24 @@ describe("dataToWriteValues", () => {
 		});
 	});
 
-	it("writes very small and very large numbers without an exponent", () => {
+	it("writes every number as plain decimal text", () => {
 		expect(
-			dataToWriteValues({ a: 1e-7, b: 1e21, c: 1.5, d: -2.5e-7 }, schema),
+			dataToWriteValues(
+				{ a: 1e-7, b: 1e21, c: 1.5, d: -2.5e-7, e: -0 },
+				schema,
+			),
 		).toEqual({
 			a: "0.0000001",
 			b: "1000000000000000000000",
-			c: 1.5,
+			c: "1.5",
 			d: "-0.00000025",
+			e: "0",
 		});
 	});
 
 	it("leaves values that already have seconds or aren't strings", () => {
 		expect(
-			dataToWriteValues({ start_time: "02:15:30", other: 5 }, schema),
-		).toEqual({ start_time: "02:15:30", other: 5 });
+			dataToWriteValues({ start_time: "02:15:30", other: true }, schema),
+		).toEqual({ start_time: "02:15:30", other: true });
 	});
 });

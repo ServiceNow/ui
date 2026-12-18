@@ -1,7 +1,10 @@
 import type { JSONSchema7 } from "json-schema";
 import { describe, expect, it } from "vitest";
+import { validateForm } from "../validation/engine";
+import { walkSchema } from "../walk";
 import { widgetKindOf } from "../widget-kind";
 import type { SnHttpClient } from "./api";
+import { dataToWriteValues } from "./coerce";
 import {
 	type LoadGlideFormResult,
 	loadGlideForm,
@@ -316,6 +319,65 @@ describe("loadGlideForm — radio choice column", () => {
 		]);
 		expect(widgetKindOf(tier, result.ui.fields?.tier)).toBe("radio");
 		expect(result.data.tier).toBe("silver");
+	});
+});
+
+describe("loadGlideForm — longint column", () => {
+	function longintServer(value: string): SnHttpClient {
+		const layout = FORM_GQL.data.GlideLayout_Query.formLayout;
+		const big = {
+			name: "big",
+			dictionary: {
+				...layout.elementsData[0].dictionary,
+				type: "longint",
+				name: "big",
+				label: "Big",
+				internalType: "longint",
+			},
+		};
+		return makeClient({
+			data: {
+				...FORM_GQL.data,
+				GlideLayout_Query: {
+					formLayout: {
+						...layout,
+						recordValues: [
+							{ name: "big", value, displayValue: value, valuesList: [] },
+						],
+						elementsData: [big],
+					},
+				},
+			},
+		});
+	}
+
+	async function loadLongint(value: string) {
+		return loadGlideForm({
+			table: "x_snc_nfl_sink",
+			sysId: "abc123",
+			instance: { httpClient: longintServer(value) },
+		});
+	}
+
+	it.each([
+		["9007199254740991", 9007199254740991],
+		["9007199254740992", 9007199254740992],
+		["09007199254740992", 9007199254740992],
+		["-42", -42],
+	])("loads %s, which a JavaScript number holds exactly, as a number", async (stored, loaded) => {
+		const { data, schema } = await loadLongint(stored);
+		expect(data.big).toBe(loaded);
+		expect(schema.properties?.big).toMatchObject({ type: "integer" });
+	});
+
+	it.each([
+		"9007199254740993",
+		"1152921504606846976",
+	])("keeps %s exactly from load to save", async (stored) => {
+		const { data, schema } = await loadLongint(stored);
+		expect(data.big).toBe(stored);
+		expect((await validateForm(walkSchema(schema), data)).valid).toBe(true);
+		expect(dataToWriteValues(data, schema).big).toBe(stored);
 	});
 });
 
