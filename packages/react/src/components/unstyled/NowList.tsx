@@ -389,7 +389,17 @@ export type NowListTableProps = NowListCommonProps & {
 		columns: NowListColumn[],
 		event: NowListColumnsChangeEvent,
 	) => void | Promise<void>;
+	/** Called with `true` when loading starts and `false` when it settles (table mode). */
+	onLoadingChange?: (loading: boolean) => void;
+	/** Ref whose `reload()` reloads the list (table mode). */
+	ref?: React.Ref<NowListHandle>;
 	records?: never;
+};
+
+/** The object the `ref` prop receives in table mode. */
+export type NowListHandle = {
+	/** Re-fetches with the current page, sort and filters. Resolves when the fetch settles. Never rejects. */
+	reload: () => Promise<void>;
 };
 
 /** Passed to {@link NowListTableProps.onError}. */
@@ -420,6 +430,8 @@ export type NowListDataProps = NowListCommonProps & {
 	hidePagination?: never;
 	pageSizeOptions?: never;
 	onColumnsChange?: never;
+	onLoadingChange?: never;
+	ref?: never;
 };
 
 export type NowListProps = NowListTableProps | NowListDataProps;
@@ -479,6 +491,8 @@ function GlideBackedList(props: NowListTableProps) {
 		// `onError` is a DOM event name, so it must never ride along in `rest`.
 		errorMessage,
 		onError,
+		onLoadingChange,
+		ref,
 		...rest
 	} = props;
 
@@ -573,7 +587,10 @@ function GlideBackedList(props: NowListTableProps) {
 		// The loader encodes these into the query (server-side), alongside
 		// sort/group — see `buildFilterQuery` in core.
 		filters,
+		onLoadingChange,
 	});
+
+	React.useImperativeHandle(ref, () => ({ reload }), [reload]);
 
 	const grouped = !!groupBy;
 
