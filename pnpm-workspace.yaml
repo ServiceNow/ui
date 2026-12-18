@@ -15,7 +15,7 @@ catalog:
   '@servicenow/sdk': 4.14.2
   '@servicenow/sdk-cli': 4.14.2
   '@storybook/addon-docs': 10.4.6
-  '@storybook/addon-vitest': 10.4.6
+  '@storybook/addon-vitest': 10.6.2
   '@storybook/react-vite': 10.4.6
   '@testing-library/jest-dom': 6.9.1
   '@testing-library/react': 16.3.2
