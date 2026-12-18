@@ -81,40 +81,6 @@ declare global {
                     },
                     {
                         table: 'sn_glider_source_artifact_m2m'
-                        id: '6df09a723ff84bc39ad7d01c5c5f310e'
-                        deleted: true
-                        key: {
-                            application_file: 'a3079fd1cb304d53b17aad70fc2855ec'
-                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
-                        }
-                    },
-                    {
-                        table: 'sys_ux_lib_asset'
-                        id: '87655e028f9e40f3ba2480ca06a1342a'
-                        deleted: true
-                        key: {
-                            name: 'x_snc_nsu_examples/vendor-lodash--06b6a5f7.js.map'
-                        }
-                    },
-                    {
-                        table: 'sn_glider_source_artifact_m2m'
-                        id: '95bd657530bc45e599c18db0f0c62e60'
-                        deleted: true
-                        key: {
-                            application_file: '87655e028f9e40f3ba2480ca06a1342a'
-                            source_artifact: 'e037bdebed1f4f5baed85905321880e7'
-                        }
-                    },
-                    {
-                        table: 'sys_ux_lib_asset'
-                        id: 'a3079fd1cb304d53b17aad70fc2855ec'
-                        deleted: true
-                        key: {
-                            name: 'x_snc_nsu_examples/vendor-lodash--06b6a5f7'
-                        }
-                    },
-                    {
-                        table: 'sn_glider_source_artifact_m2m'
                         id: 'a561f89c72064ff88ead510f2cf74272'
                         key: {
                             application_file: '063a3398a66842e88792df4112cea795'
