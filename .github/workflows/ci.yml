@@ -13,55 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  node-versions:
-    runs-on: ubuntu-latest
-    outputs:
-      nvmrc: ${{ steps.nvmrc.outputs.version }}
-      node-latest-even: ${{ steps.node-even.outputs.version }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Read .nvmrc
-        id: nvmrc
-        run: echo "version=$(cat .nvmrc)" >> "$GITHUB_OUTPUT"
-
-      - name: Resolve latest even-numbered Node release
-        id: node-even
-        run: |
-          version=$(curl -fsSL https://nodejs.org/dist/index.json \
-            | jq -r 'first(.[] | .version | select((ltrimstr("v") | split(".")[0] | tonumber) % 2 == 0)) | ltrimstr("v")')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - ${{ needs.node-versions.outputs.nvmrc }}
-          - ${{ needs.node-versions.outputs.node-latest-even }}
+        node: [nvmrc, latest-even]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: pnpm
+          node: ${{ matrix.node }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # The docs site and example apps are built in the build-docs-and-examples job,
-      # so this job builds only the packages before running the checks.
+      # The docs site and example apps are built in the build-docs and build-examples
+      # jobs, so this job builds only the packages before running the checks.
       # `pnpm ci` still runs everything.
       - name: Build packages
         run: pnpm -r --filter './packages/*' build:ci
@@ -69,78 +42,96 @@ jobs:
       - name: Typecheck, lint, docs check
         run: pnpm run ci:checks
 
-  build-docs-and-examples:
-    needs: node-versions
+      - name: Test built output
+        run: pnpm exec vitest run packages/react/src/dist-
+
+  build-docs:
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - ${{ needs.node-versions.outputs.nvmrc }}
-          - ${{ needs.node-versions.outputs.node-latest-even }}
+        node: [nvmrc, latest-even]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: pnpm
+          node: ${{ matrix.node }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build packages, docs site and examples
-        run: pnpm run build:ci
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: apps/docs/.next/cache
+          key: nextjs-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/docs/**', 'packages/*/src/**', '!apps/docs/node_modules/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ matrix.node }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
-  # Unit tests (jsdom/node) with coverage, split into two shards per Node version.
-  # The Storybook browser tests run in test-interaction, so this job doesn't install
-  # Playwright. The coverage-report job merges the .nvmrc shards' reports and posts the comment.
-  test-unit:
-    name: test-unit (Node ${{ matrix.node-version }}, shard ${{ matrix.shard }}/2)
-    needs: node-versions
+      - name: Build packages and docs site
+        run: pnpm --filter '@servicenow/ui-docs...' build:ci
+
+  build-examples:
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - ${{ needs.node-versions.outputs.nvmrc }}
-          - ${{ needs.node-versions.outputs.node-latest-even }}
+        node: [nvmrc, latest-even]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup
+        with:
+          node: ${{ matrix.node }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages and examples
+        run: pnpm -r --filter '{./examples/**}...' build:ci
+
+  # Unit tests (jsdom/node) with coverage, split into two shards per Node version.
+  # The Storybook browser tests run in test-interaction, so this job doesn't install
+  # Playwright. The coverage-report job merges the .nvmrc shards' reports and posts the comment.
+  test-unit:
+    name: test-unit (${{ matrix.node }}, shard ${{ matrix.shard }}/2)
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [nvmrc, latest-even]
         shard: [1, 2]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: pnpm
+          node: ${{ matrix.node }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build packages
-        run: pnpm -r --filter './packages/*' build:ci
-
       # Standard runners for internal repos have 2 vCPUs, and vitest defaults to one
       # worker fewer than the CPU count, which would leave one core idle.
+      # The dist-* tests need the built packages, so they run in the build job.
       - name: Test
-        run: pnpm run ci:test:unit --shard=${{ matrix.shard }}/2 --maxWorkers=2 --reporter=default --reporter=blob
+        run: pnpm run ci:test:unit --exclude '**/dist-*.test.*' --shard=${{ matrix.shard }}/2 --maxWorkers=2 --reporter=default --reporter=blob
 
       - name: Upload shard report
-        if: matrix.node-version == needs.node-versions.outputs.nvmrc
+        if: matrix.node == 'nvmrc'
         uses: actions/upload-artifact@v4
         with:
           name: vitest-blob-${{ matrix.shard }}
@@ -149,7 +140,7 @@ jobs:
           retention-days: 1
 
   coverage-report:
-    needs: [node-versions, test-unit]
+    needs: test-unit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -159,14 +150,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup
         with:
-          node-version: ${{ needs.node-versions.outputs.nvmrc }}
-          cache: pnpm
+          node: nvmrc
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -187,28 +174,21 @@ jobs:
           comment-on: ${{ github.event.pull_request.head.repo.fork && 'none' || 'pr' }}
 
   test-interaction:
-    needs: node-versions
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
-        node-version:
-          - ${{ needs.node-versions.outputs.nvmrc }}
-          - ${{ needs.node-versions.outputs.node-latest-even }}
+        node: [nvmrc, latest-even]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: pnpm
+          node: ${{ matrix.node }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -245,7 +225,7 @@ jobs:
   # check green.
   ci-passed:
     if: always()
-    needs: [node-versions, build, build-docs-and-examples, test-unit, coverage-report, test-interaction]
+    needs: [build, build-docs, build-examples, test-unit, coverage-report, test-interaction]
     runs-on: ubuntu-latest
 
     steps:
