@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/ui-sdk",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Framework-neutral core for ServiceNow UI: schemas, widget resolution, and Glide data loading.",
 	"keywords": [
 		"servicenow",

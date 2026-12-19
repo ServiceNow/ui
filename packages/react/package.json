@@ -1,6 +1,6 @@
 {
 	"name": "@servicenow/ui-react",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "React forms, lists, and components for ServiceNow apps.",
 	"keywords": [
 		"servicenow",
