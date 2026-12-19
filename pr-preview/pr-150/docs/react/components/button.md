@@ -1,0 +1,187 @@
+# Button (/ui/pr-preview/pr-150/docs/react/components/button)
+
+Renders a native `<button>`.
+
+```ts
+import { Button } from "@servicenow/ui-react/Button";
+```
+
+## When to use [#when-to-use]
+
+- To run an action: save, delete, add, cancel.
+- To open a dialog, menu, or popover: render `<Button>` inside that component's
+  trigger and set `asChild` on the trigger. `Button` forwards its ref and rest props, so the trigger can attach to it.
+
+For navigation, use an `<a>`. Users expect a link to respond to Enter and a button to respond to Space.
+
+## Basic usage [#basic-usage]
+
+<ComponentPreview playground="Button">
+```tsx
+import { Button } from "@servicenow/ui-react/Button";
+import {
+	DownloadIcon,
+	GearIcon,
+	PlusIcon,
+	TrashIcon,
+} from "@servicenow/ui-react/icons";
+
+export default function Example() {
+	return (
+		<div style={{ display: "grid", gap: 16 }}>
+			{/* Variants. */}
+			<div
+				style={{
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 8,
+					alignItems: "center",
+				}}
+			>
+				<Button>Primary</Button>
+				<Button variant="secondary">Secondary</Button>
+				<Button variant="tertiary">Tertiary</Button>
+				<Button variant="negative">Negative</Button>
+				<Button variant="bare">Bare</Button>
+				<Button disabled>Disabled</Button>
+			</div>
+
+			{/* Sizes. */}
+			<div
+				style={{
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 8,
+					alignItems: "center",
+				}}
+			>
+				<Button size="sm">Small</Button>
+				<Button size="md">Medium</Button>
+				<Button size="lg">Large</Button>
+			</div>
+
+			{/* Icons before or after the label, and an icon-only button. */}
+			<div
+				style={{
+					display: "flex",
+					flexWrap: "wrap",
+					gap: 8,
+					alignItems: "center",
+				}}
+			>
+				<Button startIcon={<PlusIcon />}>Create item</Button>
+				<Button variant="secondary" endIcon={<DownloadIcon />}>
+					Export
+				</Button>
+				<Button variant="bare" iconOnly aria-label="Settings">
+					<GearIcon />
+				</Button>
+				<Button variant="negative" startIcon={<TrashIcon />}>
+					Delete
+				</Button>
+			</div>
+		</div>
+	);
+}
+```
+</ComponentPreview>
+
+## Props [#props]
+
+<ButtonExplorerExplorer />
+
+### `Button` [#button]
+
+A labelled button, or with `iconOnly` a square icon button that needs an `aria-label`. The two can't mix.
+
+One of `ButtonLabelProps` or `ButtonIconOnlyProps`, documented below — the two are mutually exclusive.
+
+### `ButtonCommonProps` [#buttoncommonprops]
+
+Props accepted by every button.
+
+Also accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from `@types/react`).
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `variant` | `ButtonVariant` | No | `"primary"` | Visual emphasis. |
+| `size` | `ButtonSize` | No | `"md"` | Height/padding scale. |
+
+### `ButtonLabelProps` [#buttonlabelprops]
+
+A button with a text label, and optionally an icon on either side.
+
+Also accepts every prop of `ButtonCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `iconOnly` | `false` | No | `false` | Set `true` for a square icon button; see `ButtonIconOnlyProps`. |
+| `startIcon` | `React.ReactNode` | No | - | Icon rendered before the label. |
+| `endIcon` | `React.ReactNode` | No | - | Icon rendered after the label. |
+
+### `ButtonIconOnlyProps` [#buttonicononlyprops]
+
+A square button with an icon as `children` and no visible label, so `aria-label` is required. It has no `startIcon` or `endIcon`.
+
+Also accepts every prop of `ButtonCommonProps`.
+
+| Prop | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `iconOnly` | `true` | Yes | - | Render as a square icon button: equal padding, no text gap. |
+| `aria-label` | `string` | Yes | - | The button's accessible name, since it has no visible label. |
+
+`className`, `ref` (an `HTMLButtonElement`) and rest props go on the `<button>`. The element has the classes `ds-button`, `ds-button--{variant}` and `ds-button--{size}`, plus `ds-button--icon` when `iconOnly` is set.
+
+`type` defaults to `"button"`, not the HTML default of `"submit"`. A button inside a form does not submit it unless you set `type="submit"`:
+
+```tsx
+<Button type="submit">Save</Button>
+```
+
+## Types [#types]
+
+| Type | Definition | Description |
+| --- | --- | --- |
+| `ButtonVariant` | `'primary' \| 'secondary' \| 'tertiary' \| 'negative' \| 'bare'` | Visual emphasis of a button. One `primary` per view; `negative` for destructive actions; `bare` for chrome that shouldn't compete with content. |
+| `ButtonSize` | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` | Button height/padding scale. |
+
+## Choosing a variant [#choosing-a-variant]
+
+| Variant | Use it for |
+| --- | --- |
+| `primary` | The one action the view is about. At most one per view. |
+| `secondary` | Real alternatives to the primary action: Cancel, Back. |
+| `tertiary` | Useful-but-quiet actions that still need a visible edge. |
+| `negative` | Destructive actions. Confirm first with [AlertDialog](/ui/pr-preview/pr-150/docs/react/components/alert-dialog). |
+| `bare` | Chrome that shouldn't compete with content: toolbar icons, row actions. |
+
+## Sizes [#sizes]
+
+| `size` | Height | Icon slot |
+| --- | --- | --- |
+| `xs` | 24px | 16px |
+| `sm` | 32px | 16px |
+| `md` (default) | 40px | 16px |
+| `lg` | 48px | 20px |
+| `xl` | 56px | 20px |
+
+With `iconOnly`, the button is square: its width follows the height of the chosen `size`.
+
+## Icons [#icons]
+
+`startIcon` and `endIcon` render inside `<span class="ds-button__icon">`, before and after `children`. The span is not hidden from assistive technology. If an icon is decorative, set `aria-hidden` on the icon element.
+
+`iconOnly` expects one icon as `children` and no text. Nothing then names the button, so set `aria-label`:
+
+```tsx
+<Button variant="bare" iconOnly aria-label="Delete attachment">
+	<TrashIcon />
+</Button>
+```
+
+## Accessibility [#accessibility]
+
+- An icon-only button needs `aria-label`. Without one the button's accessible name is empty.
+- `disabled` removes the button from the tab order, so a keyboard user can't reach it to learn why it is off. If the reason matters, keep the button enabled and explain on click.
+- A `disabled` button is not focusable, so a [Tooltip](/ui/pr-preview/pr-150/docs/react/components/tooltip) on the button itself can't open on focus. Put the tooltip on a wrapping element.
+- While async work runs, `Button` has no pending state. Guard the click handler against repeat clicks and show progress in the label (`"Saving…"`).
