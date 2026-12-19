@@ -22,7 +22,7 @@ catalog:
   '@testing-library/user-event': 14.6.1
   '@types/babel__standalone': 7.1.9
   '@types/json-schema': 7.0.15
-  '@types/node': 20.19.41
+  '@types/node': 26.6.12
   '@types/react': 19.2.17
   '@types/react-dom': 19.2.3
   '@vitest/browser': 4.1.12
