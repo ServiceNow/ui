@@ -20,7 +20,7 @@ vi.mock("../components/unstyled/Select", () => ({
 	}) => (
 		<div
 			data-testid="select"
-			data-value={value ?? ""}
+			data-value={value}
 			data-disabled={String(disabled)}
 			data-name={name}
 		>
@@ -151,7 +151,7 @@ describe("selectWidget", () => {
 			);
 		});
 
-		it("passes undefined as value (shows placeholder) for unmatched empty string", () => {
+		it("passes an empty string as value (shows placeholder) for unmatched empty string", () => {
 			render(
 				selectWidget(
 					makeCtx({
@@ -160,7 +160,6 @@ describe("selectWidget", () => {
 					}),
 				),
 			);
-			// "" not in ["open","closed"] → !matched && !currentValue → value=undefined → data-value=""
 			expect(screen.getByTestId("select")).toHaveAttribute("data-value", "");
 		});
 	});

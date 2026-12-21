@@ -1,3 +1,4 @@
+import { fireEvent, screen } from "@testing-library/react";
 import * as ContextMenuModule from "../../src/components/ContextMenu";
 import type { AnatomyFixture } from "./types";
 
@@ -20,7 +21,7 @@ const {
 export default {
 	module: ContextMenuModule,
 	render: () => (
-		<ContextMenu open>
+		<ContextMenu>
 			<ContextMenuTrigger data-anatomy="ContextMenuTrigger">
 				Right-click this row
 			</ContextMenuTrigger>
@@ -65,4 +66,5 @@ export default {
 			</ContextMenuContent>
 		</ContextMenu>
 	),
+	open: () => fireEvent.contextMenu(screen.getByText("Right-click this row")),
 } satisfies AnatomyFixture;

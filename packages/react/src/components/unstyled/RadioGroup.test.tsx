@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -68,7 +68,7 @@ describe("RadioGroup", () => {
 				</RadioGroup>
 			);
 			render(inForm ? <form>{group}</form> : group);
-			screen.getByRole("radio", { name: "500 GB" }).focus();
+			act(() => screen.getByRole("radio", { name: "500 GB" }).focus());
 			return onValueChange;
 		}
 
@@ -88,7 +88,7 @@ describe("RadioGroup", () => {
 					<RadioGroupItem value="500" label="500 GB" />
 				</RadioGroup>,
 			);
-			screen.getByRole("radio", { name: "500 GB" }).focus();
+			act(() => screen.getByRole("radio", { name: "500 GB" }).focus());
 			return onValueChange;
 		}
 
@@ -108,7 +108,7 @@ describe("RadioGroup", () => {
 			);
 			const first = screen.getByRole("radio", { name: "250 GB" });
 			const second = screen.getByRole("radio", { name: "500 GB" });
-			second.focus();
+			act(() => second.focus());
 
 			await user.keyboard("{ArrowUp}");
 

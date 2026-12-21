@@ -72,8 +72,9 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				// When the value matches an option (incl. the empty-string one),
 				// bind via the sentinel map so its label shows. An unmatched
 				// non-empty value binds directly (rendered as a fallback item
-				// below); an unmatched empty value leaves the placeholder showing.
-				value={matched ? toRadix(currentValue) : currentValue || undefined}
+				// below); an unmatched empty value is Radix's "no selection" and
+				// shows the placeholder.
+				value={matched ? toRadix(currentValue) : currentValue}
 				onValueChange={(v) => {
 					// Radix fires onValueChange("") on mount for a controlled value
 					// (its items aren't registered while the popover is closed, so it
