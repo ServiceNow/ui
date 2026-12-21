@@ -246,7 +246,7 @@ function getReferenceSelection(value: unknown, displayValue?: string): Reference
 
 ### `lookupReferences`
 
-Look up reference records matching the typed text. The `chars` value is passed through verbatim so ServiceNow's wildcard semantics are honored — a leading `*` (e.g. `*abel`) performs a "contains" search, otherwise it's "starts with". Returns the matched records mapped to `ReferenceOption`.
+Look up reference records matching the typed text. The `chars` value is passed through verbatim so ServiceNow's wildcard semantics are honored — a leading `*` (e.g. `*abel`) performs a "contains" search, otherwise it's "starts with". Returns the matched records mapped to `ReferenceOption`, with the user's recent selections that match merged in. Results stay in display-value order unless `params.orderByDisplayColumn` is `false`, in which case recent selections come first.
 
 ```ts
 function lookupReferences(options: LookupReferencesOptions): Promise<ReferenceOption[]>;
