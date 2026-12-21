@@ -9,6 +9,7 @@ import {
 	getReferenceTarget,
 	lookupReferences,
 	REFERENCE_KEYWORD,
+	type ReferenceQueryParams,
 	serializeReferenceChanges,
 	toReferenceOption,
 } from "./reference";
@@ -248,6 +249,91 @@ describe("lookupReferences", () => {
 			value: "abc",
 			label: "Test User",
 			fields: { email: "test@example.com" },
+		});
+	});
+
+	describe("recent selections", () => {
+		const record = (sysId: string, label: string) => ({
+			sysId,
+			referenceKeyValue: label,
+			referenceData: [],
+		});
+
+		const lookupWith = (
+			referenceRecentDataList: ReferenceDataRecord[],
+			referenceDataList: ReferenceDataRecord[],
+			params?: ReferenceQueryParams,
+		) =>
+			lookupReferences({
+				params,
+				table: "sys_user",
+				field: "company",
+				chars: "ACME Af",
+				instance: {
+					httpClient: {
+						request: async () => ({
+							data: {
+								data: {
+									GlideLayout_Query: {
+										referenceDataRetriever: {
+											totalCount:
+												referenceRecentDataList.length +
+												referenceDataList.length,
+											recentCount: referenceRecentDataList.length,
+											matchesCount: referenceDataList.length,
+											referenceRecentDataList,
+											referenceDataList,
+										},
+									},
+								},
+							},
+						}),
+					},
+				},
+			});
+
+		it("returns a matching record that is only in the recent list", async () => {
+			const results = await lookupWith([record("africa", "ACME Africa")], []);
+
+			expect(results.map((option) => option.label)).toEqual(["ACME Africa"]);
+		});
+
+		it("keeps display-value order when a recent selection is merged in", async () => {
+			const results = await lookupWith(
+				[record("south", "ACME South America")],
+				[record("africa", "ACME Africa"), record("americas", "ACME Americas")],
+			);
+
+			expect(results.map((option) => option.label)).toEqual([
+				"ACME Africa",
+				"ACME Americas",
+				"ACME South America",
+			]);
+		});
+
+		it("puts recent selections first when ordering by display value is off", async () => {
+			const results = await lookupWith(
+				[record("south", "ACME South America")],
+				[record("africa", "ACME Africa")],
+				{ orderByDisplayColumn: false },
+			);
+
+			expect(results.map((option) => option.label)).toEqual([
+				"ACME South America",
+				"ACME Africa",
+			]);
+		});
+
+		it("lists a record once when both lists contain it", async () => {
+			const results = await lookupWith(
+				[record("africa", "ACME Africa")],
+				[record("africa", "ACME Africa"), record("americas", "ACME Americas")],
+			);
+
+			expect(results.map((option) => option.value)).toEqual([
+				"africa",
+				"americas",
+			]);
 		});
 	});
 });

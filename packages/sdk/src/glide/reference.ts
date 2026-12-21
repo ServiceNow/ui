@@ -17,7 +17,7 @@
 import type { JSONSchema7 } from "json-schema";
 import { type FetchReferenceDataOptions, fetchReferenceData } from "./api";
 import type { RequestOptions } from "./config";
-import type { ReferenceDataRecord } from "./types";
+import type { ReferenceDataRecord, ReferenceDataRetriever } from "./types";
 
 /**
  * Extension keyword the transform writes onto reference-field schemas.
@@ -235,7 +235,10 @@ export type LookupReferencesOptions = {
  * Look up reference records matching the typed text. The `chars` value is
  * passed through verbatim so ServiceNow's wildcard semantics are honored —
  * a leading `*` (e.g. `*abel`) performs a "contains" search, otherwise it's
- * "starts with". Returns the matched records mapped to {@link ReferenceOption}.
+ * "starts with". Returns the matched records mapped to {@link ReferenceOption},
+ * with the user's recent selections that match merged in. Results stay in
+ * display-value order unless `params.orderByDisplayColumn` is `false`, in
+ * which case recent selections come first.
  *
  * @category Form API
  */
@@ -262,7 +265,31 @@ export async function lookupReferences(
 		...params,
 		instance,
 	});
-	return retriever.referenceDataList.map(toReferenceOption);
+	const sortByDisplayValue = params.orderByDisplayColumn !== false;
+	return mergeRecentSelections(retriever, sortByDisplayValue).map(
+		toReferenceOption,
+	);
+}
+
+function mergeRecentSelections(
+	retriever: ReferenceDataRetriever,
+	sortByDisplayValue: boolean,
+): ReferenceDataRecord[] {
+	const recent = retriever.referenceRecentDataList;
+	if (recent.length === 0) return retriever.referenceDataList;
+	const recentIds = new Set(recent.map((record) => record.sysId));
+	const merged = [
+		...recent,
+		...retriever.referenceDataList.filter(
+			(record) => !recentIds.has(record.sysId),
+		),
+	];
+	if (!sortByDisplayValue) return merged;
+	return merged.sort((a, b) =>
+		a.referenceKeyValue.localeCompare(b.referenceKeyValue, undefined, {
+			sensitivity: "base",
+		}),
+	);
 }
 
 /**
