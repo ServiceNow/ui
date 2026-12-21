@@ -518,7 +518,11 @@ describe("NowForm — schema mode", () => {
 								name: "purge",
 								label: "Purge",
 								variant: "negative",
-								confirm: { title: "Purge?", confirmVariant: "negative" },
+								confirm: {
+									title: "Purge?",
+									description: "This removes the record for good.",
+									confirmVariant: "negative",
+								},
 								onClick: vi.fn(),
 							},
 						],
@@ -2522,7 +2526,9 @@ describe("NowForm — table mode", () => {
 	async function confirmDelete() {
 		fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 		const dialog = await screen.findByRole("alertdialog");
-		fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		await act(async () => {
+			fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+		});
 	}
 
 	/** Delete runs as a form action, so its messages take a separate path. */

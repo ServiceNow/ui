@@ -2,7 +2,12 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Dialog, DialogContent, DialogTitle } from "./Dialog";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogTitle,
+} from "./Dialog";
 import { FieldA11yContext } from "./FieldWrapper";
 import { Typeahead } from "./Typeahead";
 
@@ -456,6 +461,7 @@ describe("Typeahead", () => {
 				<Dialog open onOpenChange={onOpenChange}>
 					<DialogContent>
 						<DialogTitle>Edit</DialogTitle>
+						<DialogDescription>Pick who the request is for.</DialogDescription>
 						<Typeahead
 							aria-label="Requested for"
 							options={OPTIONS}

@@ -193,6 +193,7 @@ describe("useGlideList", () => {
 			const first = result.current.reload;
 			rerender({ offset: 20 });
 			expect(result.current.reload).toBe(first);
+			await waitFor(() => expect(result.current.loading).toBe(false));
 		});
 
 		it("fetches the current page when called from an earlier render", async () => {
