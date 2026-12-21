@@ -49,6 +49,7 @@ describe.each(
 	/** Renders the fixture and waits for every part, since some appear after mount. */
 	async function mount() {
 		render(fixture.render());
+		fixture.open?.();
 		await waitFor(() => {
 			for (const part of rendering)
 				expect(nodeOf(part), `${part.name} not found`).not.toBeNull();

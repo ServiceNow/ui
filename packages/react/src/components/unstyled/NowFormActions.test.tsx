@@ -187,5 +187,6 @@ describe("NowFormActions — actionOverrides", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Assign to me" }));
 		await screen.findByRole("button", { name: "Working…" });
 		resolve();
+		await screen.findByRole("button", { name: "Assign to me" });
 	});
 });

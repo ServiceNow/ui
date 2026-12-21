@@ -684,7 +684,10 @@ describe("useFormMessages", () => {
 		);
 		const publishEarly = result.current.add;
 		rerender({ onMessage: second });
-		act(() => publishEarly("session", [{ text: "a" }]));
+		act(() => {
+			result.current.register("toast");
+			publishEarly("session", [{ text: "a" }]);
+		});
 		expect(first).not.toHaveBeenCalled();
 		expect(second).toHaveBeenCalledOnce();
 	});

@@ -88,6 +88,7 @@ export type Anatomy = {
 export type AnatomyFixture = {
 	module: Record<string, unknown>;
 	render: () => React.ReactElement;
+	open?: () => void;
 };
 
 export function defineAnatomy(anatomy: Anatomy): Anatomy {
