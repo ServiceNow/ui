@@ -31,6 +31,7 @@ export {
 } from "@servicenow/ui-sdk";
 export * from "./components/unstyled/Accordion";
 export * from "./components/unstyled/AlertDialog";
+export * from "./components/unstyled/AppShell";
 export * from "./components/unstyled/Avatar";
 export * from "./components/unstyled/Badge";
 export * from "./components/unstyled/Button";
