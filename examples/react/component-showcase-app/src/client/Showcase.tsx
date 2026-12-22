@@ -17,6 +17,7 @@ import ButtonExample from "../../../../../packages/react/examples/Button.example
 import CardExample from "../../../../../packages/react/examples/Card.example";
 import CheckboxExample from "../../../../../packages/react/examples/Checkbox.example";
 import ContextMenuExample from "../../../../../packages/react/examples/ContextMenu.example";
+import DateStepperExample from "../../../../../packages/react/examples/DateStepper.example";
 import DialogExample from "../../../../../packages/react/examples/Dialog.example";
 import DropdownMenuExample from "../../../../../packages/react/examples/DropdownMenu.example";
 import HeadingExample from "../../../../../packages/react/examples/Heading.example";
@@ -96,6 +97,12 @@ const SECTIONS: ShowcaseSection[] = [
 		description:
 			"Right-click (or long-press) the row below, or use its actions button for the same commands.",
 		Example: ContextMenuExample,
+	},
+	{
+		id: "date-stepper",
+		title: "DateStepper",
+		description: "Previous and next day around a date, plus Today.",
+		Example: DateStepperExample,
 	},
 	{
 		id: "dialog",

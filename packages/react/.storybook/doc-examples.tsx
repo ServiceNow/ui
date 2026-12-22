@@ -36,6 +36,7 @@ import ButtonExample from "../examples/Button.example";
 import CardExample from "../examples/Card.example";
 import CheckboxExample from "../examples/Checkbox.example";
 import ContextMenuExample from "../examples/ContextMenu.example";
+import DateStepperExample from "../examples/DateStepper.example";
 import DialogExample from "../examples/Dialog.example";
 import DropdownMenuExample from "../examples/DropdownMenu.example";
 import HoverCardExample from "../examples/HoverCard.example";
@@ -93,6 +94,7 @@ const RENDERED = {
 	Card: CardExample,
 	Checkbox: CheckboxExample,
 	ContextMenu: ContextMenuExample,
+	DateStepper: DateStepperExample,
 	Dialog: DialogExample,
 	DropdownMenu: DropdownMenuExample,
 	HoverCard: HoverCardExample,

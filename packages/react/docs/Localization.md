@@ -24,6 +24,8 @@ Any text you pass in is yours to translate:
   [NowField](./NowField.md).
 - **Everything in base components.** Button text, dialog titles, menu items, and
   tooltips are your `children` and props.
+- **DateStepper.** Its `labels` prop replaces the button text, and `locale` sets
+  the language of the date. See [DateStepper](./DateStepper.md).
 
 ```tsx
 <NowForm
@@ -56,4 +58,5 @@ English too, unless you set `label` as shown above.
 
 - **Right-to-left layouts.** Some components use direction-aware CSS, but none
   have been tested in an RTL page.
-- **Dates and numbers.** The library doesn't format them itself.
+- **Dates and numbers.** The library doesn't format them itself. The one exception is
+  [DateStepper](./DateStepper.md), which formats its date with `Intl.DateTimeFormat`.

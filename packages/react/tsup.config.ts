@@ -83,6 +83,7 @@ const components = [
 	"Card",
 	"Checkbox",
 	"ContextMenu",
+	"DateStepper",
 	"Dialog",
 	"DropdownMenu",
 	"Heading",

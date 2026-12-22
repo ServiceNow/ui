@@ -51,6 +51,7 @@ form or list, and save changes back.
 
 - [Accordion](./Accordion.md): stacked collapsible sections.
 - [Card](./Card.md): a bordered container with header, body, and footer slots.
+- [DateStepper](./DateStepper.md): previous and next day buttons around a date, plus Today.
 - [Heading](./Heading.md): a page or section title, rendered as the correct `<h1>` to `<h6>` tag.
 - [NavigationMenu](./NavigationMenu.md): a top-level nav bar with panels.
 - [ScrollArea](./ScrollArea.md): a bounded region with styled scrollbars.
