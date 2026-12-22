@@ -6,6 +6,7 @@ const {
 	PopoverAnchor,
 	PopoverClose,
 	PopoverContent,
+	PopoverFooter,
 	PopoverHeader,
 	PopoverTrigger,
 } = PopoverModule;
@@ -23,6 +24,7 @@ export default {
 					<PopoverClose data-anatomy="PopoverClose">Close</PopoverClose>
 				</PopoverHeader>
 				Assignment group
+				<PopoverFooter data-anatomy="PopoverFooter">Apply</PopoverFooter>
 			</PopoverContent>
 		</Popover>
 	),

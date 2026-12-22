@@ -157,3 +157,46 @@ export default function Story() {
 }
 `.trim(),
 });
+
+export const FullWidth: Story = {
+	render: () => (
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				gap: 8,
+				width: 240,
+			}}
+		>
+			<Button fullWidth>Book desk</Button>
+			<Button variant="secondary" fullWidth>
+				Check in
+			</Button>
+			<Button variant="tertiary" fullWidth>
+				Edit desk
+			</Button>
+		</div>
+	),
+};
+
+makeLiveEditStory(FullWidth, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button } from "@servicenow/ui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 240 }}>
+      <Button fullWidth>Book desk</Button>
+      <Button variant="secondary" fullWidth>
+        Check in
+      </Button>
+      <Button variant="tertiary" fullWidth>
+        Edit desk
+      </Button>
+    </div>
+  );
+}
+`.trim(),
+});

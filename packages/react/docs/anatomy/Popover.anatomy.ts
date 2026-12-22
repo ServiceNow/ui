@@ -16,6 +16,7 @@ const arrow = { x: 471, y: 103, w: 18, h: 9 };
 const panel = { x: 264, y: 112, w: 320, h: 252 };
 const header = { x: 264, y: 112, w: 320, h: 48 };
 const close = { x: 544, y: 122, w: 28, h: 28 };
+const footer = { x: 274, y: 308, w: 300, h: 48 };
 
 export default defineAnatomy({
 	component: "Popover",
@@ -34,6 +35,7 @@ export default defineAnatomy({
 		{ kind: "button", box: { x: 280, y: 202, w: 288, h: 34 } },
 		{ kind: "bar", box: { x: 280, y: 256, w: 240, h: 10 } },
 		{ kind: "bar", box: { x: 280, y: 274, w: 196, h: 10 } },
+		{ kind: "frame", box: footer },
 		{ kind: "button", box: { x: 400, y: 316, w: 76, h: 32 } },
 		{ kind: "button", box: { x: 488, y: 316, w: 80, h: 32 }, tone: "strong" },
 		{ kind: "arrow", facing: "up", box: arrow },
@@ -108,6 +110,17 @@ export default defineAnatomy({
 			note: "Closes the popover. Wrap your button with `asChild`. It works anywhere in `PopoverContent`; put it in `PopoverHeader` for a corner close button.",
 			box: close,
 			label: "right",
+		},
+		{
+			name: "PopoverFooter",
+			kind: "export",
+			parent: "PopoverContent",
+			optional: true,
+			element: "div",
+			className: "ds-popover-footer",
+			note: "Row of actions across the bottom, right-aligned and wrapping, like `DialogFooter` and `CardFooter`. Put the primary action last.",
+			box: footer,
+			label: "left",
 		},
 	],
 	references: [

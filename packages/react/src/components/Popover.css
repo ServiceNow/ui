@@ -42,3 +42,11 @@
 	font-weight: var(--ds-font-weight-regular);
 	color: var(--ds-text-primary);
 }
+
+.ds-popover-footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: var(--ds-space-2);
+	margin-top: var(--ds-space-4);
+}
