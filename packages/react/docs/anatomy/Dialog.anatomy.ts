@@ -112,7 +112,7 @@ export default defineAnatomy({
 			parent: "DialogHeader",
 			element: "p",
 			className: "ds-dialog-description",
-			note: "Supporting line. Omit it only with `aria-describedby={undefined}` on `DialogContent`. It can also sit directly in `DialogContent`.",
+			note: "Supporting line. Optional. It can also sit directly in `DialogContent`.",
 			box: description,
 			label: "left",
 		},

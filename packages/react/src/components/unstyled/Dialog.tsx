@@ -34,6 +34,10 @@ export interface DialogContentProps
 	placement?: DialogPlacement;
 }
 
+const DescriptionPresenceContext = React.createContext<
+	((present: boolean) => void) | null
+>(null);
+
 export const DialogContent = React.forwardRef<
 	HTMLDivElement,
 	DialogContentProps
@@ -48,6 +52,8 @@ export const DialogContent = React.forwardRef<
 	},
 	ref,
 ) {
+	const [hasDescription, setHasDescription] = React.useState(false);
+	const describedBy = hasDescription ? {} : { "aria-describedby": undefined };
 	return (
 		<RadixDialog.Portal>
 			<RadixDialog.Overlay className="ds-overlay" />
@@ -60,9 +66,12 @@ export const DialogContent = React.forwardRef<
 					placement === "end" && "ds-dialog-content--end",
 					className,
 				)}
+				{...describedBy}
 				{...rest}
 			>
-				{children}
+				<DescriptionPresenceContext.Provider value={setHasDescription}>
+					{children}
+				</DescriptionPresenceContext.Provider>
 				{!hideCloseButton ? (
 					<RadixDialog.Close className="ds-dialog-close" aria-label="Close">
 						<Cross2Icon />
@@ -86,10 +95,27 @@ export const DialogTitle = React.forwardRef<
 	);
 });
 
+function assignRef<T>(ref: React.ForwardedRef<T>, value: T | null) {
+	if (typeof ref === "function") ref(value);
+	else if (ref) ref.current = value;
+}
+
 export const DialogDescription = React.forwardRef<
 	HTMLParagraphElement,
 	React.ComponentPropsWithoutRef<typeof RadixDialog.Description>
->(function DialogDescription({ className, ...rest }, ref) {
+>(function DialogDescription({ className, ...rest }, forwardedRef) {
+	const setHasDescription = React.useContext(DescriptionPresenceContext);
+	const ref = React.useCallback(
+		(node: HTMLParagraphElement | null) => {
+			setHasDescription?.(true);
+			assignRef(forwardedRef, node);
+			return () => {
+				setHasDescription?.(false);
+				assignRef(forwardedRef, null);
+			};
+		},
+		[setHasDescription, forwardedRef],
+	);
 	return (
 		<RadixDialog.Description
 			ref={ref}
