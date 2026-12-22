@@ -105,7 +105,7 @@ import {
 	type FormActionsValue,
 	useFormActionsRegistry,
 } from "./FormActionsContext";
-import { FormContext } from "./FormContext";
+import { FormContext, useFormContext } from "./FormContext";
 import {
 	FormDirtyContext,
 	type FormDirtyValue,
@@ -131,6 +131,7 @@ import { useInstanceOptions } from "./NowInstanceProvider";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Skeleton } from "./Skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
+import { useFieldDisplayValue } from "./useFieldDisplayValue";
 
 export type {
 	BucketOptions,
@@ -2086,6 +2087,11 @@ function FieldRenderer({
 	// caveat on `useId()` is that ids from *different* roots can collide unless
 	// each root sets its own `identifierPrefix`, which is on the app to do.
 	const fieldId = useId();
+	const form = useFormContext();
+	const [shownDisplayValue, rememberLabel] = useFieldDisplayValue(
+		value,
+		displayValue,
+	);
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
@@ -2095,10 +2101,16 @@ function FieldRenderer({
 			formDisplayMode,
 		),
 		value,
-		setValue: (next: unknown) => setValue(field.name, next),
-		displayValue,
+		setValue: (next: unknown, nextDisplayValue?: string) => {
+			rememberLabel(next, nextDisplayValue);
+			setValue(field.name, next);
+		},
+		displayValue: shownDisplayValue,
 		required: field.required,
 		errors: hasErrors ? errors : undefined,
+		table: form.table,
+		sysId: form.sysId,
+		formData: form.data,
 	};
 
 	let content: ReactNode;

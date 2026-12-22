@@ -202,8 +202,9 @@ Editing a field clears that field's errors. Nothing re-runs `validate` until the
 | --- | --- |
 | `name`, `schema`, `required` | The field's JSON Schema property and whether it is required. |
 | `ui` | The merged UI options from [Precedence](#precedence), including `ui:readonly` and `ui:displaymode` from the form's `mode`. |
-| `value`, `displayValue` | The current value. `displayValue` is the server's display string, for example a reference field's record name. |
-| `setValue(next)` | Updates the form value and clears this field's errors. |
+| `value`, `displayValue` | The current value and its label. `displayValue` is the label from the last `setValue`, else the server's display string, for example a reference field's record name. |
+| `setValue(next, displayValue?)` | Updates the form value and clears this field's errors. Pass `displayValue` to set the new value's label. |
+| `table`, `sysId`, `formData` | The form's Glide table and record `sys_id` (table mode only), and its current values. |
 | `errors` | Messages from the last submit, or `undefined`. |
 
 `render` wins over display mode, so `mode="display"` still calls it. Check `ctx.ui?.["ui:displaymode"] === "display"` to render a read-only view yourself. While any action is running, `ctx.ui["ui:readonly"]` is `true` unless the marker or UI Schema already set it.

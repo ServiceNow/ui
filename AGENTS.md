@@ -144,9 +144,13 @@ type WidgetContext = {
     schema: JSONSchema7
     ui?: UIOptions
     value: unknown
-    setValue: (value: unknown) => void
+    setValue: (value: unknown, displayValue?: string) => void
     displayValue?: string
     required?: boolean
+    errors?: string[]
+    table?: string
+    sysId?: string
+    formData?: Record<string, unknown>
 }
 ```
 

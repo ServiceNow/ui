@@ -100,7 +100,7 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				onSearch={setSearch}
 				onSelect={(opt) => {
 					setDisplay({ value: opt.value, label: opt.label });
-					ctx.setValue(opt.value);
+					ctx.setValue(opt.value, opt.label);
 				}}
 				onClear={() => {
 					setDisplay({ value: "", label: "" });
