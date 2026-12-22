@@ -4,7 +4,11 @@ import { expect, screen, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
-import { NotificationMessage, NotificationStack } from "./NotificationMessage";
+import {
+	NotificationMessage,
+	NotificationStack,
+	type NotificationToastPosition,
+} from "./NotificationMessage";
 
 const meta = {
 	title: "Components/Base/NotificationMessage",
@@ -93,6 +97,62 @@ export const ToastStack: Story = {
 							{note.text}
 						</NotificationMessage>
 					))}
+				</NotificationStack>
+			</>
+		);
+	},
+};
+
+const toastPositions: NotificationToastPosition[] = [
+	"top-start",
+	"top",
+	"top-end",
+	"bottom-start",
+	"bottom",
+	"bottom-end",
+];
+
+/** `position` picks the edge and side a toast stack floats at. */
+export const ToastPositions: Story = {
+	render: () => (
+		<>
+			{toastPositions.map((position) => (
+				<NotificationStack key={position} placement="toast" position={position}>
+					<NotificationMessage>position="{position}"</NotificationMessage>
+				</NotificationStack>
+			))}
+		</>
+	),
+};
+
+/** `action` puts a control, such as Undo, next to the close button. */
+export const ToastWithUndo: Story = {
+	render: () => {
+		const [booked, setBooked] = useState(true);
+		const [shown, setShown] = useState(true);
+		return (
+			<>
+				<p>Desk 2-14 is {booked ? "booked" : "free"}.</p>
+				<NotificationStack placement="toast" position="bottom">
+					{shown && (
+						<NotificationMessage
+							action={
+								<Button
+									size="sm"
+									variant="secondary"
+									onClick={() => {
+										setBooked(false);
+										setShown(false);
+									}}
+								>
+									Undo
+								</Button>
+							}
+							onDismiss={() => setShown(false)}
+						>
+							Desk 2-14 booked for Tue 18 Nov.
+						</NotificationMessage>
+					)}
 				</NotificationStack>
 			</>
 		);

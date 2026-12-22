@@ -88,6 +88,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 | `dismissLabel` | `string` | No | `"Dismiss message"` | Accessible name for the close button. |
 | `detail` | `string` | No | - | Diagnostic text for the same notification, rendered as a quieter second line inside the card. Kept in here rather than as a message of its own so it can never be separated from what it explains. |
 | `autoDismiss` | `number` | No | - | Milliseconds before `onDismiss` is called on its own, shown as a bar shrinking along the bottom edge. The countdown pauses while the pointer is over the message or focus is inside it. Ignored without `onDismiss`. |
+| `action` | `React.ReactNode` | No | - | A control rendered next to the close button, such as an Undo button. |
 
 ### `NotificationStack`
 
@@ -95,7 +96,8 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `placement` | `NotificationPlacement` | No | `"inline"` | `'inline'` stacks the notifications in flow. `'toast'` floats them at the top center of the viewport, portaled to `<body>` so nothing in the calling tree's overflow or transforms can clip them, and overlaps them so the ones behind show as a sliver beneath the front card. Either way, order the children oldest-first: a toast stack brings the last one to the front. |
+| `placement` | `NotificationPlacement` | No | `"inline"` | `'inline'` stacks the notifications in flow. `'toast'` floats them at the edge of the viewport that `position` picks, portaled to `<body>` so nothing in the calling tree's overflow or transforms can clip them, and overlaps them so the ones behind show as a sliver beneath the front card. Either way, order the children oldest-first: a toast stack brings the last one to the front. |
+| `position` | `NotificationToastPosition` | No | `"top"` | Where a `'toast'` stack floats in the viewport. Ignored when inline. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 Notes on props:
@@ -112,6 +114,7 @@ Notes on props:
 | --- | --- | --- |
 | `NotificationLevel` | `'neutral' \| 'caution' \| 'negative'` | How severe a notification is. Drives its color and how it's announced. |
 | `NotificationPlacement` | `'inline' \| 'toast'` | Where a stack of notifications sits. |
+| `NotificationToastPosition` | `'top-start' \| 'top' \| 'top-end' \| 'bottom-start' \| 'bottom' \| 'bottom-end'` | Which edge and side of the viewport a toast stack floats at. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## Levels
@@ -131,7 +134,22 @@ The root element also gets `ds-notification--{level}`. The icon is decorative (`
 - `children` is the message body.
 - `heading` renders a title line above it.
 - `detail` renders a quieter second line below it, as a string. Use it for diagnostics that belong to the same message, so they can't separate from it.
-- There is no actions prop. To add a button or link, put it in `children`.
+- `action` renders a control between the message and the close button. Use it for one short action on the message, such as Undo.
+
+```tsx
+<NotificationMessage
+	action={
+		<Button size="sm" variant="secondary" onClick={undo}>
+			Undo
+		</Button>
+	}
+	onDismiss={() => close(id)}
+>
+	Desk 2-14 booked for Tue 18 Nov.
+</NotificationMessage>
+```
+
+The action does not dismiss the message. To close it after the action, remove it in the action's handler.
 
 ## Placement
 
@@ -140,11 +158,19 @@ The root element also gets `ds-notification--{level}`. The icon is decorative (`
 | `placement` | Renders | Use for |
 | --- | --- | --- |
 | `"inline"` | A column in normal flow. Messages take space and push content down. | A form's validation summary, a panel's status (a banner). |
-| `"toast"` | A `position: fixed` group at the top center of the viewport, portaled to `<body>`. | Transient notices that shouldn't move the page. |
+| `"toast"` | A `position: fixed` group at one edge of the viewport, portaled to `<body>`. | Transient notices that shouldn't move the page. |
+
+`position` sets the edge and the side of a toast stack. It is `"top"` (top center) by default. The values are `"top-start"`, `"top"`, `"top-end"`, `"bottom-start"`, `"bottom"` and `"bottom-end"`. `start` and `end` follow the text direction. An inline stack ignores `position`.
+
+```tsx
+<NotificationStack placement="toast" position="bottom">
+	{toasts}
+</NotificationStack>
+```
 
 A toast stack is at most `32rem` wide (less on narrow viewports). Its cards overlap in one grid cell.
 
-CSS puts the last child in front, offsets the second to last and scales it down, and gives every earlier child the third offset. When you remove the front card, the next one comes forward.
+CSS puts the last child in front, offsets the second to last and scales it down, and gives every earlier child the third offset. At the top the cards behind show below the front card. At the bottom they show above it. When you remove the front card, the next one comes forward.
 
 **Order the children oldest-first.** CSS computes depth from the end of the list. The last child is the front card.
 
