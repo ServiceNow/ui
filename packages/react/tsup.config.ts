@@ -77,6 +77,7 @@ const rewriteToStyled: Plugin = {
 const components = [
 	"Accordion",
 	"AlertDialog",
+	"AppShell",
 	"Avatar",
 	"Badge",
 	"Button",

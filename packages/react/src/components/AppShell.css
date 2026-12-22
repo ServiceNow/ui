@@ -1,0 +1,172 @@
+.ds-app-shell {
+	container: ds-app-shell / inline-size;
+	block-size: 100%;
+	background: var(--ds-bg-page);
+	color: var(--ds-text-primary);
+}
+
+.ds-app-shell__frame {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--ds-app-shell-sidebar-width, 15rem) minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-areas:
+		"sidebar top-bar"
+		"sidebar content";
+	block-size: 100%;
+}
+
+.ds-app-shell__sidebar {
+	grid-area: sidebar;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-4);
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--ds-space-4) var(--ds-space-3);
+	background: var(--ds-bg-surface);
+	border-inline-end: var(--ds-border-width) solid var(--ds-border-subtle);
+}
+
+.ds-app-shell__sidebar:focus {
+	outline: none;
+}
+
+.ds-app-shell__title {
+	padding-inline: var(--ds-space-3);
+	font-family: var(--ds-font-family-heading);
+	font-size: var(--ds-font-size-lg);
+	font-weight: var(--ds-font-weight-semibold);
+	line-height: 1.5rem;
+}
+
+.ds-app-shell__nav-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ds-space-1);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ds-app-shell__nav-link {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-3);
+	min-block-size: 36px;
+	padding-inline: var(--ds-space-3);
+	border-radius: var(--ds-radius-md);
+	color: var(--ds-text-primary);
+	font-size: var(--ds-font-size-md);
+	text-decoration: none;
+}
+
+.ds-app-shell__nav-link:hover {
+	background: var(--ds-bg-hover);
+}
+
+.ds-app-shell__nav-link:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+.ds-app-shell__nav-link[aria-current="page"] {
+	background: var(--ds-bg-selected);
+	font-weight: var(--ds-font-weight-semibold);
+}
+
+.ds-app-shell__nav-icon {
+	display: inline-flex;
+	flex: none;
+	color: var(--ds-text-secondary);
+}
+
+.ds-app-shell__top-bar {
+	grid-area: top-bar;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-3);
+	min-block-size: 56px;
+	padding-inline: var(--ds-space-6);
+	background: var(--ds-bg-surface);
+	border-block-end: var(--ds-border-width) solid var(--ds-border-subtle);
+}
+
+.ds-app-shell__menu-button {
+	display: none;
+	flex: none;
+	inline-size: 36px;
+	block-size: 36px;
+	align-items: center;
+	justify-content: center;
+	margin-inline-start: calc(-1 * var(--ds-space-2));
+	background: transparent;
+	border: 0;
+	border-radius: var(--ds-radius-full);
+	color: var(--ds-text-primary);
+	cursor: pointer;
+}
+
+.ds-app-shell__menu-button:hover {
+	background: var(--ds-bg-hover);
+}
+
+.ds-app-shell__menu-button:active {
+	background: var(--ds-bg-active);
+}
+
+.ds-app-shell__menu-button:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+.ds-app-shell__content {
+	grid-area: content;
+	min-block-size: 0;
+	overflow: auto;
+	padding: var(--ds-space-6);
+}
+
+.ds-app-shell__scrim {
+	display: none;
+}
+
+@container ds-app-shell (width < 48rem) {
+	.ds-app-shell__frame {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas:
+			"top-bar"
+			"content";
+	}
+
+	.ds-app-shell__menu-button {
+		display: inline-flex;
+	}
+
+	.ds-app-shell__content {
+		padding: var(--ds-space-4);
+	}
+
+	.ds-app-shell__sidebar {
+		display: none;
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		z-index: 2;
+		inline-size: min(var(--ds-app-shell-sidebar-width, 15rem), 85%);
+		box-shadow: var(--ds-shadow-lg);
+	}
+
+	.ds-app-shell__frame[data-sidebar-open] > .ds-app-shell__sidebar {
+		display: flex;
+	}
+
+	.ds-app-shell__frame[data-sidebar-open] > .ds-app-shell__scrim {
+		display: block;
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		background: var(--ds-bg-overlay);
+	}
+}
