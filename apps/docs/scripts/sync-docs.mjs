@@ -63,7 +63,7 @@ const FRAMEWORKS = {
 			{ page: "NowInstanceProvider", hooks: ["useInstanceOptions"] },
 		],
 		utilities: ["cx"],
-		guides: ["ImportPaths", "Styling", "Accessibility"],
+		guides: ["QuickStart", "ImportPaths", "Styling", "Accessibility"],
 		hidden: ["Localization"],
 		standIns: {
 			NowForm: {
