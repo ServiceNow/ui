@@ -215,6 +215,65 @@ By default, `PopoverContent` positions itself against `PopoverTrigger`. `Popover
 </Popover>
 ```
 
+### Anchoring to a point that isn't an element
+
+A map marker, a point on a canvas, or a chart datum has no DOM element to wrap. Give
+`PopoverAnchor` a `virtualRef` instead. It takes a ref to any object with a
+`getBoundingClientRect()` method that returns viewport coordinates. With
+`virtualRef`, `PopoverAnchor` renders no element.
+
+```tsx
+import {
+	Popover,
+	PopoverAnchor,
+	PopoverContent,
+} from "@servicenow/ui-react/Popover";
+import { type ReactNode, useMemo } from "react";
+
+type ViewportPoint = { x: number; y: number };
+
+function PointPopover({
+	getPoint,
+	open,
+	onOpenChange,
+	children,
+}: {
+	getPoint: () => ViewportPoint;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	children: ReactNode;
+}) {
+	const anchor = useMemo(
+		() => ({
+			current: {
+				getBoundingClientRect: () => {
+					const { x, y } = getPoint();
+					return DOMRect.fromRect({ x, y, width: 0, height: 0 });
+				},
+			},
+		}),
+		[getPoint],
+	);
+
+	return (
+		<Popover open={open} onOpenChange={onOpenChange}>
+			<PopoverAnchor virtualRef={anchor} />
+			<PopoverContent updatePositionStrategy="always">{children}</PopoverContent>
+		</Popover>
+	);
+}
+```
+
+- The popover reads `getBoundingClientRect()` each time it positions itself. Return
+  the point's current position, not a copy that you saved earlier.
+- The panel moves again on page scroll and resize. It does not know when a map pans
+  or zooms. `updatePositionStrategy="always"` makes it measure the anchor on every
+  animation frame, so it follows the point.
+- Without a `PopoverTrigger`, nothing opens the popover for you. Control it with
+  `open` and `onOpenChange`, for example from the marker's click handler.
+
+For a map, see [Third-party libraries](./ThirdPartyLibraries.md).
+
 ## Accessibility
 
 - On open, focus moves to the first tabbable element in the panel that is not a link. If there is none, the panel itself takes focus. Radix skips links for initial focus.

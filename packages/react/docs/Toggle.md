@@ -135,7 +135,7 @@ _`Toggle` exports no additional types._
 | --- | --- | --- |
 | `Toggle` | `<button type="button" class="ds-toggle" aria-pressed>` | The button. |
 | `ToggleGroup` | `<div role="group" class="ds-toggle-group">` | The div. |
-| `ToggleGroupItem` | `<button class="ds-toggle">` | The button. |
+| `ToggleGroupItem` | `<button class="ds-toggle">`: `role="radio"` and `aria-checked` with `type="single"`, `aria-pressed` with `type="multiple"` | The button. |
 
 All other props pass to the matching Radix part.
 
@@ -173,6 +173,7 @@ If you pass a controlled `value`, the group stays on the value you hold.
 
 - `Toggle` and `type="multiple"` items render `aria-pressed="true"` or `"false"`.
 - `type="single"` items render `role="radio"` with `aria-checked`, and no `aria-pressed`. The group then reads like a radio group.
+- In tests, query the items by the role they have. `getByRole("button", { name })` does not find a `type="single"` item. Use `getByRole("radio", { name })` and check `aria-checked`. For `Toggle` and `type="multiple"` items, use `getByRole("button", { name })` and check `aria-pressed`. In both types, the group itself has `role="group"`.
 - An icon-only item needs `aria-label`. Without it, the button has no name.
 - `ToggleGroup` has no name of its own. Give it `aria-label` so its purpose is announced before the segments:
 
