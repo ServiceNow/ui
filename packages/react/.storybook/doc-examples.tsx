@@ -52,6 +52,7 @@ import ReadOnlyValueExample from "../examples/ReadOnlyValue.example";
 import ScrollAreaExample from "../examples/ScrollArea.example";
 import SelectExample from "../examples/Select.example";
 import SeparatorExample from "../examples/Separator.example";
+import SidePanelExample from "../examples/SidePanel.example";
 import SliderExample from "../examples/Slider.example";
 import SwitchExample from "../examples/Switch.example";
 import TabsExample from "../examples/Tabs.example";
@@ -109,6 +110,7 @@ const RENDERED = {
 	ScrollArea: ScrollAreaExample,
 	Select: SelectExample,
 	Separator: SeparatorExample,
+	SidePanel: SidePanelExample,
 	Slider: SliderExample,
 	Switch: SwitchExample,
 	Tabs: TabsExample,

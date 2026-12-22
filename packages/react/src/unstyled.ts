@@ -119,6 +119,7 @@ export * from "./components/unstyled/ReadOnlyValue";
 export * from "./components/unstyled/ScrollArea";
 export * from "./components/unstyled/Select";
 export * from "./components/unstyled/Separator";
+export * from "./components/unstyled/SidePanel";
 export * from "./components/unstyled/Slider";
 export * from "./components/unstyled/Switch";
 export * from "./components/unstyled/Tabs";

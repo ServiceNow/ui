@@ -97,6 +97,7 @@ const components = [
 	"ScrollArea",
 	"Select",
 	"Separator",
+	"SidePanel",
 	"Slider",
 	"Switch",
 	"Tabs",
