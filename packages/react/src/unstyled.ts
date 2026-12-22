@@ -37,6 +37,7 @@ export * from "./components/unstyled/Button";
 export * from "./components/unstyled/Card";
 export * from "./components/unstyled/Checkbox";
 export * from "./components/unstyled/ContextMenu";
+export * from "./components/unstyled/DatePicker";
 export * from "./components/unstyled/Dialog";
 export * from "./components/unstyled/DropdownMenu";
 export {

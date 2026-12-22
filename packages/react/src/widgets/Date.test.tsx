@@ -14,13 +14,18 @@ function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
 }
 
 function getInput(container: HTMLElement) {
-	return container.querySelector('input[type="date"]') as HTMLInputElement;
+	const input = container.querySelector<HTMLInputElement>("input[name]");
+	expect(input).not.toBeNull();
+	return input as HTMLInputElement;
 }
 
 describe("dateWidget", () => {
-	it("renders a date input", () => {
+	it("renders a date picker text field", () => {
 		const { container } = render(dateWidget(makeCtx()));
-		expect(getInput(container)).toBeInTheDocument();
+		expect(getInput(container)).toHaveAttribute("type", "text");
+		expect(
+			container.querySelector('button[aria-label="Choose date"]'),
+		).not.toBeNull();
 	});
 
 	it("binds value from ctx.value", () => {

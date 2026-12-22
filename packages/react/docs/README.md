@@ -27,6 +27,7 @@ form or list, and save changes back.
 ## Form controls
 
 - [Checkbox](./Checkbox.md): an independent on/off choice, with an indeterminate state.
+- [DatePicker](./DatePicker.md): a date, or a date and time, typed or picked from a calendar.
 - [Input](./Input.md): a single-line field, plus the `Field` label/hint/error wrapper.
 - [RadioGroup](./RadioGroup.md): a few mutually exclusive options, all visible.
 - [ReadOnlyValue](./ReadOnlyValue.md): a resolved value shown in an input's shape.

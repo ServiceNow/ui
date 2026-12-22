@@ -14,30 +14,41 @@ function makeCtx(overrides: Partial<WidgetContext> = {}): WidgetContext {
 }
 
 function getInput(container: HTMLElement) {
-	return container.querySelector(
-		'input[type="datetime-local"]',
-	) as HTMLInputElement;
+	const input = container.querySelector<HTMLInputElement>("input[name]");
+	expect(input).not.toBeNull();
+	return input as HTMLInputElement;
 }
 
 describe("datetimeWidget", () => {
-	it("renders a datetime-local input", () => {
+	it("renders a date-time picker text field", () => {
 		const { container } = render(datetimeWidget(makeCtx()));
-		expect(getInput(container)).toBeInTheDocument();
+		expect(getInput(container)).toHaveAttribute(
+			"placeholder",
+			"YYYY-MM-DD hh:mm",
+		);
 	});
 
-	it("passes through ISO datetime value unchanged", () => {
+	it("shows an ISO date-time with a space between date and time", () => {
 		const { container } = render(
 			datetimeWidget(makeCtx({ value: "2024-06-15T10:30" })),
 		);
-		expect(getInput(container)).toHaveValue("2024-06-15T10:30");
+		expect(getInput(container)).toHaveValue("2024-06-15 10:30");
 	});
 
-	it("normalizes Glide-format space to T separator", () => {
+	it("shows a Glide-format date-time as it is", () => {
 		const { container } = render(
-			datetimeWidget(makeCtx({ value: "2024-06-15 10:30" })),
+			datetimeWidget(makeCtx({ value: "2024-06-15 10:30:00" })),
 		);
-		// "2024-06-15 10:30" → "2024-06-15T10:30" (String.replace replaces first space)
-		expect(getInput(container)).toHaveValue("2024-06-15T10:30");
+		expect(getInput(container)).toHaveValue("2024-06-15 10:30:00");
+	});
+
+	it("saves a typed Glide-format date-time with the T separator", () => {
+		const setValue = vi.fn();
+		const { container } = render(datetimeWidget(makeCtx({ setValue })));
+		fireEvent.change(getInput(container), {
+			target: { value: "2024-12-31 23:59" },
+		});
+		expect(setValue).toHaveBeenCalledWith("2024-12-31T23:59");
 	});
 
 	it("shows empty string when ctx.value is undefined", () => {
