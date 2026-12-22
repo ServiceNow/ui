@@ -102,6 +102,7 @@ export {
 	type NowListColumnsChangeEvent,
 	type NowListCommonProps,
 	type NowListDataProps,
+	type NowListHandle,
 	type NowListProps,
 	type NowListSort,
 	type NowListTableProps,
