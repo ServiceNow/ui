@@ -47,3 +47,14 @@ export function PopoverHeader({
 }: React.HTMLAttributes<HTMLDivElement>) {
 	return <div className={cx("ds-popover-header", className)} {...rest} />;
 }
+
+/**
+ * Optional row of actions across the bottom of a popover, right-aligned and
+ * wrapping, like `DialogFooter` and `CardFooter`.
+ */
+export function PopoverFooter({
+	className,
+	...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
+	return <div className={cx("ds-popover-footer", className)} {...rest} />;
+}

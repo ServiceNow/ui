@@ -30,6 +30,20 @@ describe("Button", () => {
 		});
 	});
 
+	describe("fullWidth", () => {
+		it("is off by default", () => {
+			render(<Button>Click me</Button>);
+			expect(screen.getByRole("button")).not.toHaveClass(
+				"ds-button--full-width",
+			);
+		});
+
+		it("applies ds-button--full-width when set", () => {
+			render(<Button fullWidth>Click me</Button>);
+			expect(screen.getByRole("button")).toHaveClass("ds-button--full-width");
+		});
+	});
+
 	describe("size", () => {
 		it("defaults to md", () => {
 			render(<Button>Click me</Button>);

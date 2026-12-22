@@ -6,6 +6,7 @@ import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
+	PopoverFooter,
 	PopoverHeader,
 	PopoverTrigger,
 } from "./Popover";
@@ -132,6 +133,22 @@ describe("PopoverHeader", () => {
 		);
 		expect(screen.getByTestId("header")).toHaveClass(
 			"ds-popover-header",
+			"extra",
+		);
+	});
+});
+
+describe("PopoverFooter", () => {
+	it("applies ds-popover-footer and merges className", () => {
+		render(
+			<OpenPopover>
+				<PopoverFooter data-testid="footer" className="extra">
+					<button type="button">Apply</button>
+				</PopoverFooter>
+			</OpenPopover>,
+		);
+		expect(screen.getByTestId("footer")).toHaveClass(
+			"ds-popover-footer",
 			"extra",
 		);
 	});
