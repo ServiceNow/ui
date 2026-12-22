@@ -105,6 +105,7 @@ import "../src/components/Select.css";
 import "../src/components/Separator.css";
 import "../src/components/Skeleton.css";
 import "../src/components/Slider.css";
+import "../src/components/Stat.css";
 import "../src/components/Switch.css";
 import "../src/components/Tabs.css";
 import "../src/components/Toggle.css";

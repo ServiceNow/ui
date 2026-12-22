@@ -1,0 +1,39 @@
+.ds-stat {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--ds-space-1);
+	padding: var(--ds-space-1) var(--ds-space-3);
+	border-radius: var(--ds-radius-full);
+	font-family: var(--ds-font-family-body);
+	font-size: var(--ds-font-size-md);
+	line-height: 1.25;
+	white-space: nowrap;
+	background: var(--ds-color-neutral-4);
+	color: var(--ds-color-neutral-8);
+}
+
+.ds-stat__value {
+	font-weight: var(--ds-font-weight-semibold);
+	font-variant-numeric: tabular-nums;
+}
+
+.ds-stat--accent {
+	background: var(--ds-color-accent-1);
+	color: var(--ds-color-accent-6);
+}
+
+.ds-stat--positive {
+	background: var(--ds-color-positive-2);
+	color: var(--ds-color-positive-8);
+}
+
+.ds-stat--negative {
+	background: var(--ds-color-negative-2);
+	color: var(--ds-color-negative-8);
+}
+
+.ds-stat--caution {
+	background: var(--ds-color-caution-2);
+	color: var(--ds-color-caution-8);
+}
