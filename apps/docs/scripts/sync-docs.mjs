@@ -62,7 +62,7 @@ const FRAMEWORKS = {
 			{ page: "NowList", hooks: ["useGlideList"] },
 			{ page: "NowInstanceProvider", hooks: ["useInstanceOptions"] },
 		],
-		utilities: ["cx"],
+		utilities: ["cx", "useSearchParamState"],
 		guides: ["ImportPaths", "Styling", "Accessibility"],
 		hidden: ["Localization"],
 		standIns: {

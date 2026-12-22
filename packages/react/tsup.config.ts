@@ -181,6 +181,7 @@ export default defineConfig([
 			"hooks/useGlideList": "src/hooks/useGlideList.ts",
 			"hooks/useGlideSubmit": "src/hooks/useGlideSubmit.ts",
 			"hooks/useReferenceLookup": "src/hooks/useReferenceLookup.ts",
+			"hooks/useSearchParamState": "src/hooks/useSearchParamState.ts",
 
 			// Utilities (cx is built separately, without "use client"; see below)
 			icons: "src/icons.ts",

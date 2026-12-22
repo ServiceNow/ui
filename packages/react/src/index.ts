@@ -177,5 +177,10 @@ export {
 	type UseReferenceLookupResult,
 	useReferenceLookup,
 } from "./hooks/useReferenceLookup";
+export {
+	type SearchParamSetter,
+	type UseSearchParamStateOptions,
+	useSearchParamState,
+} from "./hooks/useSearchParamState";
 export { type ClassValue, cx } from "./lib/cx";
 export type { ReactWidget } from "./widget-types";

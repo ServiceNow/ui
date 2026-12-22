@@ -85,6 +85,7 @@ the same requests.
 
 - [Widgets](./widgets.md): decide which component renders a schema field.
 - [cx](./cx.md): join class names.
+- [useSearchParamState](./useSearchParamState.md): keep view state in the query string.
 
 ## Regenerating
 
