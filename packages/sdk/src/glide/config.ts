@@ -167,18 +167,3 @@ export async function resolveAuthHeaders(
 	}
 	return { ...headers, ...(await from.getAuthHeaders?.(request)) };
 }
-
-/**
- * The CSRF token to build the default transport with: the configured hook's
- * value, else `window.g_ck`, else `""` (no `window`, e.g. Node).
- *
- * @category Glide Config
- */
-export async function resolveInitialUserToken(
-	from: Readonly<InstanceConfig>,
-): Promise<string> {
-	if (from.getUserToken) return (await from.getUserToken()) ?? "";
-	return typeof window !== "undefined"
-		? ((window as { g_ck?: string }).g_ck ?? "")
-		: "";
-}

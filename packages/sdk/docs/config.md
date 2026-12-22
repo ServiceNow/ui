@@ -35,7 +35,7 @@ _`config` exports no functions._
 
 ### `SnHttpResponse`
 
-What `request` resolves: the response, with the parsed body under `data` — the shape axios and `sn-http-request` already return. Don't resolve the bare body. A GraphQL body is itself `{ data, errors }`, so a bare body can't be told apart from a response, and reading it as one loses the data or the errors. A client that resolves the bare body makes the call reject with an error that says so.
+What `request` resolves: the response, with the parsed body under `data` — the shape axios and the default client already return. Don't resolve the bare body. A GraphQL body is itself `{ data, errors }`, so a bare body can't be told apart from a response, and reading it as one loses the data or the errors. A client that resolves the bare body makes the call reject with an error that says so.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -61,6 +61,7 @@ Per-request options handed to the client.
 | `data` | `unknown` | No | - |  |
 | `withCredentials` | `boolean` | No | - | Send cookies cross-origin — `fetch`'s `credentials: 'include'`. |
 | `responseType` | `'blob'` | No | - | A client must then resolve `data` as a `Blob`, such as `await res.blob()`. |
+| `signal` | `AbortSignal` | No | - | Cancels the request when it aborts. |
 
 ### `InstanceRequest`
 

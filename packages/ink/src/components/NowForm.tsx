@@ -5,7 +5,7 @@
  *
  *   1. Table mode (Glide-backed) — fetches schema + record, saves on submit.
  *        <NowForm table="sys_user" sysId={sysId} />
- *      (Needs a ServiceNow runtime for `sn-http-request`; on-platform only.)
+ *      (Off-platform, needs instance options with a base URL and auth.)
  *
  *   2. Schema mode (BYO) — consumer supplies schema + data.
  *        <NowForm schema={schema} ui={ui} data={data} onChange={setData} />

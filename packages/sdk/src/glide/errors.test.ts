@@ -4,6 +4,7 @@ import {
 	throwGlideWriteError,
 	toGlideWriteError,
 } from "./errors";
+import { InstanceHttpError } from "./fetch-client";
 
 /**
  * Bodies captured verbatim from a live instance. The abort text is the whole
@@ -36,25 +37,27 @@ const ABORT_SYS_USER = {
 };
 
 /**
- * How `sn-http-request` presents a failure: a generic `message`, with the parsed
- * body on `response.data` (SnHttpError.js `createRequestFailedError`).
+ * How the default client presents a failure: a generic `message`, with the
+ * parsed body on `response.data`.
  */
-function snHttpError(status: number, body: unknown): Error {
-	const err = new Error(`Request failed with status code ${status}`);
-	Object.assign(err, { name: "SnHttpError", response: { status, data: body } });
-	return err;
+function httpError(status: number, body: unknown): Error {
+	return new InstanceHttpError(
+		`Request failed with status code ${status}`,
+		status >= 500 ? "ERR_BAD_RESPONSE" : "ERR_BAD_REQUEST",
+		{ response: { status, statusText: "", headers: {}, data: body } },
+	);
 }
 
 describe("toGlideWriteError — business rule aborts", () => {
 	it("classifies an aborted update and names the rule", () => {
-		const result = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		const result = toGlideWriteError(httpError(403, ABORT_UPDATE));
 		expect(result.kind).toBe("business-rule-abort");
 		expect(result.businessRule).toBe("Incident Probe — block save");
 		expect(result.status).toBe(403);
 	});
 
 	it("does not leak the rule name or sys_id into the user-facing message", () => {
-		const { message } = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		const { message } = toGlideWriteError(httpError(403, ABORT_UPDATE));
 		expect(message).toBe("This change was blocked by a rule on the server.");
 		expect(message).not.toContain("Incident Probe");
 		expect(message).not.toContain("c81083e4");
@@ -62,25 +65,25 @@ describe("toGlideWriteError — business rule aborts", () => {
 	});
 
 	it("keeps the raw server detail for developer surfaces", () => {
-		const { detail } = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		const { detail } = toGlideWriteError(httpError(403, ABORT_UPDATE));
 		expect(detail).toBe(ABORT_UPDATE.error.detail);
 	});
 
 	it("handles an aborted delete the same way as an update", () => {
-		const result = toGlideWriteError(snHttpError(403, ABORT_DELETE));
+		const result = toGlideWriteError(httpError(403, ABORT_DELETE));
 		expect(result.kind).toBe("business-rule-abort");
 		expect(result.businessRule).toBe("Incident Probe — block delete");
 	});
 
 	it("stops the rule name at the sys_id separator", () => {
 		// `test user br - b4^62826bf0…` — the name must not swallow the sys_id.
-		const result = toGlideWriteError(snHttpError(403, ABORT_SYS_USER));
+		const result = toGlideWriteError(httpError(403, ABORT_SYS_USER));
 		expect(result.businessRule).toBe("test user br - b4");
 	});
 
 	it("still classifies an abort whose detail carries no sys_id", () => {
 		const result = toGlideWriteError(
-			snHttpError(403, {
+			httpError(403, {
 				error: { detail: "was aborted by Business Rule 'Plain Name'." },
 			}),
 		);
@@ -91,12 +94,12 @@ describe("toGlideWriteError — business rule aborts", () => {
 	it("prefers an abort classification over the 403-means-ACL fallback", () => {
 		// Both an abort and an ACL denial come back as 403, so only the detail
 		// distinguishes them.
-		expect(toGlideWriteError(snHttpError(403, ABORT_UPDATE)).kind).toBe(
+		expect(toGlideWriteError(httpError(403, ABORT_UPDATE)).kind).toBe(
 			"business-rule-abort",
 		);
 		expect(
 			toGlideWriteError(
-				snHttpError(403, {
+				httpError(403, {
 					error: { detail: "Insufficient rights to write to incident" },
 				}),
 			).kind,
@@ -116,14 +119,14 @@ const DATA_POLICY_MANDATORY = {
 
 describe("toGlideWriteError — data policy rejections", () => {
 	it("classifies a 403 data policy rejection as validation, not acl", () => {
-		expect(
-			toGlideWriteError(snHttpError(403, DATA_POLICY_MANDATORY)).kind,
-		).toBe("validation");
+		expect(toGlideWriteError(httpError(403, DATA_POLICY_MANDATORY)).kind).toBe(
+			"validation",
+		);
 	});
 
 	it("shows the policy's own sentence as the message", () => {
 		expect(
-			toGlideWriteError(snHttpError(403, DATA_POLICY_MANDATORY)).message,
+			toGlideWriteError(httpError(403, DATA_POLICY_MANDATORY)).message,
 		).toBe(
 			"The following fields are mandatory: Resolution code, Resolution notes",
 		);
@@ -131,13 +134,13 @@ describe("toGlideWriteError — data policy rejections", () => {
 
 	it("keeps the raw detail", () => {
 		expect(
-			toGlideWriteError(snHttpError(403, DATA_POLICY_MANDATORY)).detail,
+			toGlideWriteError(httpError(403, DATA_POLICY_MANDATORY)).detail,
 		).toBe(DATA_POLICY_MANDATORY.error.detail);
 	});
 
 	it("falls back to the generic validation message when the policy says nothing", () => {
 		const result = toGlideWriteError(
-			snHttpError(403, { error: { detail: "Data Policy Exception: " } }),
+			httpError(403, { error: { detail: "Data Policy Exception: " } }),
 		);
 		expect(result.kind).toBe("validation");
 		expect(result.message).toBe("The server rejected this change.");
@@ -146,7 +149,7 @@ describe("toGlideWriteError — data policy rejections", () => {
 
 describe("toGlideWriteError — other failures", () => {
 	it("classifies an ACL denial with no useful detail from the status", () => {
-		const result = toGlideWriteError(snHttpError(403, { error: {} }));
+		const result = toGlideWriteError(httpError(403, { error: {} }));
 		expect(result.kind).toBe("acl");
 		expect(result.message).toBe(
 			"You don't have permission to make this change.",
@@ -156,7 +159,7 @@ describe("toGlideWriteError — other failures", () => {
 	it("reads ACL wording in the detail, singular or plural", () => {
 		for (const detail of ["ACL validation failed", "Read ACLs prevent this"]) {
 			expect(
-				toGlideWriteError(snHttpError(400, { error: { detail } })).kind,
+				toGlideWriteError(httpError(400, { error: { detail } })).kind,
 			).toBe("acl");
 		}
 	});
@@ -172,7 +175,7 @@ describe("toGlideWriteError — other failures", () => {
 			"An obstacle prevented the write",
 		]) {
 			expect(
-				toGlideWriteError(snHttpError(400, { error: { detail } })).kind,
+				toGlideWriteError(httpError(400, { error: { detail } })).kind,
 			).toBe("validation");
 		}
 	});
@@ -180,7 +183,7 @@ describe("toGlideWriteError — other failures", () => {
 	it("classifies a missing record", () => {
 		expect(
 			toGlideWriteError(
-				snHttpError(404, { error: { detail: "No Record found" } }),
+				httpError(404, { error: { detail: "No Record found" } }),
 			).kind,
 		).toBe("not-found");
 	});
@@ -188,7 +191,7 @@ describe("toGlideWriteError — other failures", () => {
 	it("classifies a rejected payload", () => {
 		expect(
 			toGlideWriteError(
-				snHttpError(400, {
+				httpError(400, {
 					error: { detail: "Invalid value for field state" },
 				}),
 			).kind,
@@ -198,22 +201,17 @@ describe("toGlideWriteError — other failures", () => {
 	it("falls back to unknown for a status it has no rule for", () => {
 		// The exhaustiveness default: a status that isn't an auth, missing-record,
 		// bad-payload or server-fault code, and no server text to go on.
-		const result = toGlideWriteError(snHttpError(418, {}));
+		const result = toGlideWriteError(httpError(418, {}));
 		expect(result.kind).toBe("unknown");
 		expect(result.message).toBe("This change couldn't be saved.");
 	});
 
 	it("classifies a server fault as transport", () => {
-		expect(toGlideWriteError(snHttpError(500, {})).kind).toBe("transport");
+		expect(toGlideWriteError(httpError(500, {})).kind).toBe("transport");
 	});
 
 	it("classifies a request that never got a response as transport", () => {
-		// sn-http-request marks these with its own name/code, which is what lets us
-		// tell a dead connection apart from an error some other code threw.
-		const err = Object.assign(new Error("Network Error"), {
-			name: "SnHttpError",
-			code: "ERR_NETWORK",
-		});
+		const err = new InstanceHttpError("Network Error", "ERR_NETWORK");
 		const result = toGlideWriteError(err);
 		expect(result.kind).toBe("transport");
 		expect(result.message).toBe(
@@ -242,7 +240,7 @@ describe("toGlideWriteError — envelope shapes", () => {
 
 	it("accepts a string `error` instead of an object", () => {
 		const result = toGlideWriteError(
-			snHttpError(403, { error: "aborted by Business Rule 'Stringy'" }),
+			httpError(403, { error: "aborted by Business Rule 'Stringy'" }),
 		);
 		expect(result.kind).toBe("business-rule-abort");
 		expect(result.businessRule).toBe("Stringy");
@@ -250,13 +248,12 @@ describe("toGlideWriteError — envelope shapes", () => {
 
 	it("falls back to the envelope's generic message when there's no detail", () => {
 		const result = toGlideWriteError(
-			snHttpError(400, { error: { message: "Operation Failed" } }),
+			httpError(400, { error: { message: "Operation Failed" } }),
 		);
 		expect(result.detail).toBe("Operation Failed");
 	});
 
-	it("survives an SnHttpError whose body could not be parsed", () => {
-		// SnHttpError swallows parse failures, leaving `data` as the raw string.
+	it("survives an HTTP error whose body is not JSON", () => {
 		const err = Object.assign(
 			new Error("Request failed with status code 502"),
 			{
@@ -295,8 +292,7 @@ describe("toGlideWriteError — envelope shapes", () => {
 	});
 
 	it("still overrides the message once it recognizes a platform envelope", () => {
-		// The whole point: sn-http-request's own wording is useless, so a
-		// recognized failure gets ours even though the Error has a message.
+		// A custom client such as sn-http-request names its errors `SnHttpError`.
 		const result = toGlideWriteError(
 			Object.assign(new Error("Request failed with status code 403"), {
 				name: "SnHttpError",
@@ -309,12 +305,12 @@ describe("toGlideWriteError — envelope shapes", () => {
 	});
 
 	it("keeps the original thrown value on cause", () => {
-		const err = snHttpError(403, ABORT_UPDATE);
+		const err = httpError(403, ABORT_UPDATE);
 		expect(toGlideWriteError(err).cause).toBe(err);
 	});
 
 	it("is idempotent — re-normalizing keeps the classification", () => {
-		const once = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		const once = toGlideWriteError(httpError(403, ABORT_UPDATE));
 		const twice = toGlideWriteError(once);
 		expect(twice).toBe(once);
 	});
@@ -322,14 +318,14 @@ describe("toGlideWriteError — envelope shapes", () => {
 	it("unwraps a failure that arrives inside its Error wrapper", () => {
 		// Otherwise the wrapper looks like a bare Error — no envelope, no status —
 		// and a known abort would be reclassified as `unknown`.
-		const once = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		const once = toGlideWriteError(httpError(403, ABORT_UPDATE));
 		expect(toGlideWriteError(new GlideWriteFailure(once))).toBe(once);
 	});
 });
 
 describe("GlideWriteFailure", () => {
 	it("is an Error whose message is the user-safe text, not the axios string", () => {
-		const original = snHttpError(403, ABORT_UPDATE);
+		const original = httpError(403, ABORT_UPDATE);
 		let caught: unknown;
 		try {
 			throwGlideWriteError(original);
@@ -346,7 +342,7 @@ describe("GlideWriteFailure", () => {
 
 	it("rethrows an already-wrapped failure unchanged, preserving its stack", () => {
 		const original = new GlideWriteFailure(
-			toGlideWriteError(snHttpError(403, ABORT_UPDATE)),
+			toGlideWriteError(httpError(403, ABORT_UPDATE)),
 		);
 		let caught: unknown;
 		try {
@@ -358,7 +354,7 @@ describe("GlideWriteFailure", () => {
 	});
 
 	it("carries the structured error and the original cause", () => {
-		const original = snHttpError(403, ABORT_UPDATE);
+		const original = httpError(403, ABORT_UPDATE);
 		const failure = new GlideWriteFailure(toGlideWriteError(original));
 		expect(failure.glideError.kind).toBe("business-rule-abort");
 		expect(failure.glideError.businessRule).toBe("Incident Probe — block save");
@@ -368,7 +364,7 @@ describe("GlideWriteFailure", () => {
 
 describe("toGlideWriteError — from a caught value", () => {
 	it("unwraps a GlideWriteFailure without re-parsing", () => {
-		const normalized = toGlideWriteError(snHttpError(403, ABORT_UPDATE));
+		const normalized = toGlideWriteError(httpError(403, ABORT_UPDATE));
 		expect(toGlideWriteError(new GlideWriteFailure(normalized))).toBe(
 			normalized,
 		);

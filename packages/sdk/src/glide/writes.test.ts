@@ -16,6 +16,7 @@ import {
 	updateRecord,
 } from "./api";
 import { GlideWriteFailure } from "./errors";
+import { InstanceHttpError } from "./fetch-client";
 
 /** A client that resolves with `body`, axios-style (`{ data: body }`). */
 function okClient(body: unknown): {
@@ -32,16 +33,15 @@ function okClient(body: unknown): {
 	return { client, calls };
 }
 
-/** A client that rejects the way `sn-http-request` does on an HTTP error. */
+/** A client that rejects the way the default client does on an HTTP error. */
 function failingClient(status: number, body: unknown): SnHttpClient {
 	return {
 		request: async () => {
-			const err = new Error(`Request failed with status code ${status}`);
-			Object.assign(err, {
-				name: "SnHttpError",
-				response: { status, data: body },
-			});
-			throw err;
+			throw new InstanceHttpError(
+				`Request failed with status code ${status}`,
+				"ERR_BAD_REQUEST",
+				{ response: { status, statusText: "", headers: {}, data: body } },
+			);
 		},
 	};
 }
@@ -76,7 +76,7 @@ const ABORT_BODY = {
 
 describe("single-record writes — a business rule abort", () => {
 	/**
-	 * The reported bug: the abort reached the form as sn-http-request's generic
+	 * The reported bug: the abort reached the form as the HTTP client's generic
 	 * status string, so the user saw "Request failed with status code 403".
 	 */
 	it("no longer surfaces the raw status string as the message", async () => {

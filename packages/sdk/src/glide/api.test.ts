@@ -36,19 +36,10 @@ import {
 	SN_USER_LANGUAGE_OPERATION_NAME,
 } from "./queries";
 
-const snHttpFactory = vi.fn(() => ({
-	request: vi.fn(async () => ({
-		data: {
-			data: { GlideDataLookupQuery_Query: { dataLookup: { fields: [] } } },
-		},
-	})),
-}));
-vi.mock("sn-http-request", () => ({ snHttpFactory }));
-
 /* ─── helpers ─────────────────────────────────────────────────────────── */
 
 /**
- * sn-http-request follows axios conventions: the HTTP response body lives
+ * The HTTP client follows axios conventions: the HTTP response body lives
  * under `response.data`. All fake clients here simulate this by wrapping
  * whatever the server would return in `{ data: <body> }`.
  */
@@ -60,7 +51,6 @@ function fakeClient(body: unknown): {
 	const client: SnHttpClient = {
 		request: async (url, method, opts) => {
 			calls.push({ url, method, opts });
-			// Simulate sn-http-request: wraps the parsed response in { data: ... }
 			return { data: body };
 		},
 	};
@@ -1976,11 +1966,27 @@ describe("saveListColumns", () => {
 /* ─── default transport (no instance.httpClient) ─── */
 
 describe("default transport", () => {
-	it("creates the sn-http-request client once and reuses it across requests", async () => {
-		snHttpFactory.mockClear();
-		await fetchFormData({ table: "incident" }).catch(() => {});
-		await fetchFormData({ table: "incident" }).catch(() => {});
-		expect(snHttpFactory).toHaveBeenCalledTimes(1);
+	it("sends the request through fetch and returns the parsed body", async () => {
+		const fetchMock = vi.fn(
+			async () =>
+				new Response(JSON.stringify(FORM_GQL), {
+					status: 200,
+					headers: { "Content-Type": "application/json" },
+				}),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+		try {
+			const result = await fetchFormData({ table: "incident" });
+			expect(result.layout.sysId).toBe("abc123");
+			const [url, init] = fetchMock.mock.calls[0] as unknown as [
+				string,
+				RequestInit,
+			];
+			expect(url).toBe("/api/now/graphql");
+			expect(init.method).toBe("POST");
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
 });
 

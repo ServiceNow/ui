@@ -1,8 +1,8 @@
 /**
  * Isomorphism guard — Node environment.
  *
- * Verifies that importing any core module does NOT trigger a sn-http-request
- * load or reference `window` / `document` at import time. Everything must be
+ * Verifies that importing any core module does NOT send a request or
+ * reference `window` / `document` at import time. Everything must be
  * lazy or environment-gated so the package is safe to use in Node CLIs and
  * SSR pipelines.
  */
@@ -41,18 +41,19 @@ describe("core imports are safe in Node (no window/document required)", () => {
 		await expect(import("./glide/reference")).resolves.toBeDefined();
 	});
 
-	it("imports glide/api without throwing, and does not eagerly load sn-http-request", async () => {
-		const loaded = vi.fn();
-		vi.doMock("sn-http-request", () => {
-			loaded();
-			throw new Error("sn-http-request must not be imported eagerly");
-		});
+	it("imports glide/api without throwing, and does not send a request", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
 
 		const api = await import("./glide/api");
 		expect(api.fetchFormData).toBeTypeOf("function");
-		expect(loaded).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
 
-		vi.doUnmock("sn-http-request");
+		vi.unstubAllGlobals();
+	});
+
+	it("imports glide/fetch-client without throwing", async () => {
+		await expect(import("./glide/fetch-client")).resolves.toBeDefined();
 	});
 
 	it("imports glide/load without throwing", async () => {

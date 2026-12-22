@@ -409,8 +409,8 @@ passed instance options, so **a new endpoint gets both for free — call
 `instanceRequest`, never `http.request` directly.**
 
 Inside a ServiceNow UI page the defaults are already right: relative paths hit
-the page's own origin, and `sn-http-request` authenticates them with the session
-cookie and `window.g_ck`. Hosted anywhere else, pass instance options:
+the page's own origin, and the default `fetch` client authenticates them with the
+session cookie and `window.g_ck`. Hosted anywhere else, pass instance options:
 
 ```ts
 import { loadGlideForm } from '@servicenow/ui-sdk'
@@ -445,7 +445,7 @@ Three deliberate non-defaults, worth not "fixing":
 that needs its own (a Node cookie jar, an interceptor stack, a test double).
 Base path and auth still apply, so a custom client receives already-resolved
 URLs and the resolved headers. Its `request` must resolve `{ data: <parsed body> }`
-(an `SnHttpResponse`), as axios and `sn-http-request` do, never the bare body: a
+(an `SnHttpResponse`), as axios and the default client do, never the bare body: a
 client that resolves the body makes the call reject with an error that says so.
 Pass `{ instance: { httpClient } }` to API calls — see
 [`examples/ink/user-profile-cli`](./examples/ink/user-profile-cli/) for a minimal
