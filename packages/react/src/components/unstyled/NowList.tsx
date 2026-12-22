@@ -314,13 +314,14 @@ export type NowListCommonProps = {
  * server-side sorting, filtering, grouping, and pagination.
  */
 export type NowListTableProps = NowListCommonProps & {
-	/** Glide table name. The list fetches its own rows. */
+	/** Glide table name. The list fetches its own rows. Changing it resets the list. */
 	table: string;
 	/**
 	 * Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the
 	 * query sets the initial order. A header click replaces it. Without
 	 * `defaultGroupBy`, a `GROUPBY` in the query sets the group, also when
 	 * `query` changes, until the user picks a group from a column menu.
+	 * Changing it returns to page 1.
 	 */
 	query?: string;
 	/**
@@ -426,7 +427,7 @@ export type NowListProps = NowListTableProps | NowListDataProps;
 
 export function NowList(props: NowListProps) {
 	return "table" in props && typeof props.table === "string" ? (
-		<GlideBackedList {...(props as NowListTableProps)} />
+		<GlideBackedList key={props.table} {...(props as NowListTableProps)} />
 	) : (
 		<DataList {...(props as NowListDataProps)} />
 	);
@@ -526,6 +527,7 @@ function GlideBackedList(props: NowListTableProps) {
 	const [groupQuery, setGroupQuery] = React.useState(query);
 	if (query !== groupQuery) {
 		setGroupQuery(query);
+		setOffset(0);
 		const queryGroupBy = getQueryGroupBy(query);
 		if (!hasDefaultGroupBy && !groupPicked && queryGroupBy !== groupBy) {
 			applyGroupBy(queryGroupBy);

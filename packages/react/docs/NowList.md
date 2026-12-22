@@ -119,8 +119,8 @@ Also accepts every prop of `NowListCommonProps`.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. |
-| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the query sets the initial order. A header click replaces it. Without `defaultGroupBy`, a `GROUPBY` in the query sets the group, also when `query` changes, until the user picks a group from a column menu. |
+| `table` | `string` | Yes | - | Glide table name. The list fetches its own rows. Changing it resets the list. |
+| `query` | `string` | No | - | Encoded query (`sysparm_query`), e.g. `active=true`. An `ORDERBY` in the query sets the initial order. A header click replaces it. Without `defaultGroupBy`, a `GROUPBY` in the query sets the group, also when `query` changes, until the user picks a group from a column menu. Changing it returns to page 1. |
 | `defaultLimit` | `number` | No | `50` | Initial page size (rows per fetch). The "records per page" selector changes it thereafter. |
 | `fields` | `string[]` | No | - | Restrict fetched fields. Defaults to the `columns` fields, or to the user's saved "Edit columns" selection. When set, it also restricts that selection: a column the user adds outside `fields` renders empty. `record.sysId` is populated either way. |
 | `view` | `string` | No | - | List view whose layout (columns and labels) applies. Falls back to the platform default when omitted. |
@@ -490,8 +490,8 @@ const [columns, setColumns] = React.useState<NowListColumn[]>(initialColumns);
 />;
 ```
 
-A saved selection lasts for the life of the component. If `columns` is set, a
-remounted list renders `columns` again. If `columns` is omitted, the layout
+A saved selection lasts until the list remounts or `table` changes. If `columns`
+is set, the list then renders `columns` again. If `columns` is omitted, the layout
 request runs again, and whether it reflects the saved selection is server behavior
 the library doesn't control. To build your own picker, call
 `fetchAvailableColumns({ table: "incident" })`, which returns the dialog's
@@ -631,8 +631,11 @@ On a load failure NowList calls `onError` once per distinct error string. Call
 `onError`, NowList logs `[ui-react] NowList failed to load {table}: {error}`
 with `console.error`. The raw error never renders.
 
-The list recovers when a prop that feeds the request changes, such as `query`.
-NowList renders no retry control in the error state.
+NowList renders no retry control in the error state, and keeps the filters,
+sort and page that failed. To give the user a way to recover, call
+`event.preventDefault()` in `onError` and render your own message with an
+action. To start over from the defaults, remount the list with a new `key`. The
+list also recovers when a prop that feeds the request changes, such as `query`.
 
 ## Accessibility
 
@@ -672,12 +675,6 @@ NowList renders no retry control in the error state.
 
 ## Caveats
 
-- **Changing `query` keeps the current page.** The new result can start past its
-  end, which renders an empty page with the pager still available. To reset, pass
-  `key={query}`.
-- **The UI can't remove a failing filter.** The error state hides the
-  filter row, and NowList keeps the filter. To recover, remount the list with a
-  new `key`.
 - **A filter value that contains `^GROUPBY` can fail the request.** NowList
   escapes each `^` in a filter value, but the instance still reads `^GROUPBY`.
   With an unknown field after it, the list shows its error state. Every other
