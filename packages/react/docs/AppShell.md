@@ -9,8 +9,7 @@ shell is narrower than 768px, the sidebar collapses behind a menu button.
   sidebar, page-level controls in a top bar, and the current page beside them.
 
 For a horizontal bar of links with panels, use
-[NavigationMenu](./NavigationMenu.md). For a details pane beside the content,
-use [SidePanel](./SidePanel.md).
+[NavigationMenu](./NavigationMenu.md).
 
 ## Basic usage
 
