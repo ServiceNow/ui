@@ -75,6 +75,7 @@ export const InField: Story = {
 };
 
 export const Open: Story = {
+	tags: ["interaction"],
 	args: { defaultValue: "2026-08-18", locale: "en-US" },
 	play: async ({ canvasElement, args }) => {
 		const canvas = within(canvasElement);
