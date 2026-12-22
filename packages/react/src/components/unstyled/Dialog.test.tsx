@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	Dialog,
 	DialogBody,
@@ -273,5 +273,68 @@ describe("DialogClose", () => {
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Close me" }));
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+});
+
+function StateOpenedDialog({
+	onCloseAutoFocus,
+}: {
+	onCloseAutoFocus?: (event: Event) => void;
+}) {
+	const [open, setOpen] = React.useState(false);
+	return (
+		<>
+			<button type="button" onClick={() => setOpen(true)}>
+				Open
+			</button>
+			<Dialog open={open} onOpenChange={setOpen}>
+				<DialogContent
+					aria-describedby={undefined}
+					onCloseAutoFocus={onCloseAutoFocus}
+				>
+					<DialogTitle>Title</DialogTitle>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
+}
+
+describe("focus after close", () => {
+	it("returns focus to the trigger", async () => {
+		const user = userEvent.setup();
+		render(
+			<Dialog>
+				<DialogTrigger>Open</DialogTrigger>
+				<DialogContent aria-describedby={undefined}>
+					<DialogTitle>Title</DialogTitle>
+				</DialogContent>
+			</Dialog>,
+		);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await user.keyboard("{Escape}");
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Open" })).toHaveFocus(),
+		);
+	});
+
+	it("returns focus to the element that opened a dialog from state", async () => {
+		const user = userEvent.setup();
+		render(<StateOpenedDialog />);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+		await user.keyboard("{Escape}");
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Open" })).toHaveFocus(),
+		);
+	});
+
+	it("leaves focus to onCloseAutoFocus when it prevents the default", async () => {
+		const user = userEvent.setup();
+		const onCloseAutoFocus = vi.fn((event: Event) => event.preventDefault());
+		render(<StateOpenedDialog onCloseAutoFocus={onCloseAutoFocus} />);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await user.keyboard("{Escape}");
+		await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledOnce());
+		expect(screen.getByRole("button", { name: "Open" })).not.toHaveFocus();
 	});
 });
