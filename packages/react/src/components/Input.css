@@ -42,7 +42,7 @@
 	font-size: var(--ds-font-size-md);
 	line-height: var(--ds-line-height-normal);
 	padding: 0 var(--ds-space-3);
-	height: 40px;
+	height: var(--ds-control-height);
 	transition:
 		border-color var(--ds-duration-fast) var(--ds-easing-standard),
 		box-shadow var(--ds-duration-fast) var(--ds-easing-standard);

@@ -27,8 +27,9 @@ once for the page. The values are the Horizon 2.0 defaults.
 | Family | Tokens |
 | --- | --- |
 | Color scales | `--ds-color-accent-*`, `--ds-color-neutral-*`, `--ds-color-positive-*`, `--ds-color-negative-*`, `--ds-color-caution-*` |
+| Category colors | `--ds-color-category-1` to `--ds-color-category-8` |
 | Roles | `--ds-bg-*`, `--ds-text-*`, `--ds-border-*` |
-| Spacing and shape | `--ds-space-*`, `--ds-radius-*`, `--ds-shadow-*` |
+| Spacing and shape | `--ds-space-*`, `--ds-radius-*`, `--ds-shadow-*`, `--ds-control-height` |
 | Type | `--ds-font-family-*`, `--ds-font-size-*`, `--ds-font-weight-*`, `--ds-line-height-*` |
 | Motion | `--ds-duration-*`, `--ds-easing-*` |
 | Other | `--ds-z-*` (stacking), `--ds-ring-focus`, `--ds-opacity-disabled` |
@@ -36,6 +37,16 @@ once for the page. The values are the Horizon 2.0 defaults.
 The full list, with every token's light and dark value, is under
 [Token reference](#token-reference). A misspelled name such as `--ds-bg-default` fails
 silently: `var()` falls back to the inherited or initial value.
+
+Use the category colors to tell items apart, such as chart series, legend entries or
+tags. Use them in order, starting at `--ds-color-category-1`. In light mode, four of them
+have less than 3:1 contrast on the surface, so put a text label next to each color. Do
+not use the category colors for status. For status, use the `positive`, `caution` and
+`negative` scales.
+
+To make your own controls match the components, use `--ds-control-height` for the
+height of a field or a medium button. Use `--ds-radius-overlay` for the corners of a
+popover or a menu panel.
 
 `tokens.css` ignores the host page's theme variables (`--now-*`). To change a value,
 set the `--ds-*` property yourself:
@@ -202,6 +213,19 @@ keeps the light value. The spacing tokens change with `data-density` instead.
 | `--ds-color-caution-8` | `#735a00` | `#b89100` |
 | `--ds-color-caution-9` | `#5c4600` | `#d6ab00` |
 
+### Category
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--ds-color-category-1` | `#257de0` | `#338ced` |
+| `--ds-color-category-2` | `#f47230` | `#e76624` |
+| `--ds-color-category-3` | `#00b894` | `#00a888` |
+| `--ds-color-category-4` | `#f2a600` | `#d28e05` |
+| `--ds-color-category-5` | `#ee7fac` | `#e24d8b` |
+| `--ds-color-category-6` | `#008a17` | `#0aac23` |
+| `--ds-color-category-7` | `#6a4ce2` | `#9887ef` |
+| `--ds-color-category-8` | `#ec4647` | `#eb6263` |
+
 ### Surfaces
 
 | Token | Light | Dark |
@@ -288,6 +312,13 @@ keeps the light value. The spacing tokens change with `data-density` instead.
 | `--ds-radius-lg` | `1rem` | Same |
 | `--ds-radius-xl` | `1.3rem` | Same |
 | `--ds-radius-full` | `999px` | Same |
+| `--ds-radius-overlay` | `0.65rem` | Same |
+
+### Sizing
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--ds-control-height` | `40px` | Same |
 
 ### Shadow
 

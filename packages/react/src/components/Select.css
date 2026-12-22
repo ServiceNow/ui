@@ -6,7 +6,7 @@
 	gap: var(--ds-space-2);
 	box-sizing: border-box;
 	min-width: 160px;
-	height: 40px;
+	height: var(--ds-control-height);
 	padding: 0 var(--ds-space-3);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
@@ -73,7 +73,7 @@
 	overflow: hidden;
 	background: var(--ds-bg-surface);
 	border: var(--ds-border-width) solid var(--ds-border-subtle);
-	border-radius: 0.65rem; /* Horizon --radius-2xl (menu/select panels) */
+	border-radius: var(--ds-radius-overlay);
 	box-shadow: var(--ds-shadow-xl);
 	font-family: var(--ds-font-family-body);
 	z-index: var(--ds-z-popover);

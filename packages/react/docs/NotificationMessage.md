@@ -82,7 +82,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `level` | `NotificationLevel` | No | `"neutral"` | Severity. Sets the color, the icon, and the ARIA role (`negative` renders `role="alert"`; `caution` and `neutral` render `role="status"`). |
+| `level` | `NotificationLevel` | No | `"neutral"` | Severity. Sets the color, the icon, and the ARIA role (`negative` renders `role="alert"`; the other levels render `role="status"`). |
 | `heading` | `React.ReactNode` | No | - | A short title line above the message. |
 | `onDismiss` | `() => void` | No | - | Called when the user closes it. Passing this is what renders the close button; actually removing the message is the caller's job, since the caller owns the list it came from. |
 | `dismissLabel` | `string` | No | `"Dismiss message"` | Accessible name for the close button. |
@@ -110,7 +110,7 @@ Notes on props:
 <!-- The below content is automatically added from ./generated/NotificationMessage.types.generated.md -->
 | Type | Definition | Description |
 | --- | --- | --- |
-| `NotificationLevel` | `'neutral' \| 'caution' \| 'negative'` | How severe a notification is. Drives its color and how it's announced. |
+| `NotificationLevel` | `'neutral' \| 'positive' \| 'caution' \| 'negative'` | How severe a notification is. Drives its color and how it's announced. |
 | `NotificationPlacement` | `'inline' \| 'toast'` | Where a stack of notifications sits. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -120,7 +120,8 @@ Notes on props:
 
 | `level` | Icon | Role | Use for |
 | --- | --- | --- | --- |
-| `neutral` | info (circle) | `status` | Information, confirmations. |
+| `neutral` | info (circle) | `status` | Information. |
+| `positive` | check (circle) | `status` | A confirmation that an action succeeded. |
 | `caution` | warning (triangle) | `status` | Something succeeded with caveats. |
 | `negative` | cross (circle) | `alert` | A failure the user is waiting on. |
 
