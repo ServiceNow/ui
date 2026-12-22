@@ -174,7 +174,7 @@ If you pass a controlled `value`, the group stays on the value you hold.
 - `Toggle` and `type="multiple"` items render `aria-pressed="true"` or `"false"`.
 - `type="single"` items render `role="radio"` with `aria-checked`, and no `aria-pressed`. The group then reads like a radio group.
 - An icon-only item needs `aria-label`. Without it, the button has no name.
-- `ToggleGroup` has no name of its own. Give it `aria-label` so its purpose is announced before the segments:
+- `ToggleGroup` has no name of its own. Inside a [`Field`](./Input.md#field-and-input) or a `FieldWrapper`, it takes the field's label through `aria-labelledby`. Elsewhere, give it `aria-label` so its purpose is announced before the segments:
 
   ```tsx
   <ToggleGroup type="single" aria-label="Row density" /* … */>

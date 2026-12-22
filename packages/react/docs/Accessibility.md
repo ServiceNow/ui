@@ -28,7 +28,8 @@ What the components handle for keyboard and screen-reader users, and what your a
 - **Names.** Give every NowList a `caption`, every Dialog a title, and every
   icon-only button an `aria-label`.
 - **Your own controls inside a form.** A bare native element inside a NowForm
-  field needs `id={useFieldA11y()?.id}`, or it stays unlabelled. See
+  field needs `id={useFieldA11y()?.id}`, or it stays unlabelled. A composite
+  control needs `aria-labelledby={useFieldA11y()?.labelId}` on its group. See
   [FieldWrapper](./FieldWrapper.md#accessibility).
 - **Required information.** Hint tooltips and hover cards don't reach touch
   users. Anything a user must read belongs in the label, the page, or a

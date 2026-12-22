@@ -1,6 +1,7 @@
 import * as RadixRadio from "@radix-ui/react-radio-group";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { useGroupFieldA11y } from "./useGroupFieldA11y";
 
 /**
  * The group wrapper. Owns the selected `value` and the arrow-key roving
@@ -28,6 +29,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 		// because an `onFocus` that also calls `stopPropagation()` never reaches
 		// this group.
 		const focusCanceled = React.useRef<EventTarget | null>(null);
+		const groupAria = useGroupFieldA11y(rest);
 		return (
 			<FocusCanceledContext.Provider value={focusCanceled}>
 				<RadixRadio.Root
@@ -75,6 +77,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 						className,
 					)}
 					{...rest}
+					{...groupAria}
 				/>
 			</FocusCanceledContext.Provider>
 		);

@@ -2,6 +2,7 @@ import * as RadixToggle from "@radix-ui/react-toggle";
 import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { useGroupFieldA11y } from "./useGroupFieldA11y";
 
 /**
  * A standalone two-state button (bold, mute, …). Controlled via `pressed` /
@@ -37,11 +38,13 @@ export const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
 		const { className, ...rest } = props as ToggleGroupProps & {
 			className?: string;
 		};
+		const groupAria = useGroupFieldA11y(rest);
 		return (
 			<RadixToggleGroup.Root
 				ref={ref}
 				className={cx("ds-toggle-group", className)}
 				{...(rest as ToggleGroupProps)}
+				{...groupAria}
 			/>
 		);
 	},

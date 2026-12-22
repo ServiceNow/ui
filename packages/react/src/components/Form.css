@@ -107,7 +107,8 @@
 	gap: var(--ds-space-2);
 }
 
-.ds-form__field--radio {
+.ds-form__field--radio,
+fieldset.ds-form__field {
 	border: none;
 	padding: 0;
 	margin: 0;
