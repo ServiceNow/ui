@@ -90,6 +90,7 @@ import "../src/components/Checkbox.css";
 import "../src/components/Dialog.css";
 import "../src/components/Form.css";
 import "../src/components/Input.css";
+import "../src/components/Legend.css";
 import "../src/components/Menu.css";
 import "../src/components/NavigationMenu.css";
 import "../src/components/NotificationMessage.css";

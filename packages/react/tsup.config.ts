@@ -88,6 +88,7 @@ const components = [
 	"Heading",
 	"HoverCard",
 	"Input",
+	"Legend",
 	"NavigationMenu",
 	"NotificationMessage",
 	"Popover",

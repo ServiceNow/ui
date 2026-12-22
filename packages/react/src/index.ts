@@ -55,6 +55,7 @@ export {
 export * from "./components/Heading";
 export * from "./components/HoverCard";
 export * from "./components/Input";
+export * from "./components/Legend";
 export * from "./components/NavigationMenu";
 export * from "./components/NotificationMessage";
 export { NowField, type NowFieldProps } from "./components/NowField";

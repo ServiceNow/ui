@@ -22,6 +22,7 @@ import DropdownMenuExample from "../../../../../packages/react/examples/Dropdown
 import HeadingExample from "../../../../../packages/react/examples/Heading.example";
 import HoverCardExample from "../../../../../packages/react/examples/HoverCard.example";
 import InputExample from "../../../../../packages/react/examples/Input.example";
+import LegendExample from "../../../../../packages/react/examples/Legend.example";
 import NavigationMenuExample from "../../../../../packages/react/examples/NavigationMenu.example";
 import NotificationMessageExample from "../../../../../packages/react/examples/NotificationMessage.example";
 import PopoverExample from "../../../../../packages/react/examples/Popover.example";
@@ -126,6 +127,12 @@ const SECTIONS: ShowcaseSection[] = [
 		title: "Input",
 		description: "Labeled fields, icons, and validation.",
 		Example: InputExample,
+	},
+	{
+		id: "legend",
+		title: "Legend",
+		description: "Color swatches that explain a map, plan, or chart.",
+		Example: LegendExample,
 	},
 	{
 		id: "navigation-menu",
