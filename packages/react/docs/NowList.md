@@ -130,6 +130,7 @@ Also accepts every prop of `NowListCommonProps`.
 | `hidePagination` | `boolean` | No | - | Hide the pager footer and show only the first page of results. |
 | `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. The current page size is always offered too, even when it isn't listed. |
 | `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). NowList awaits this callback first. By default it then persists the selection (`saveListColumns`, a PATCH to `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself: `columns` then stays in control, so apply the new selection there if you want it to render. If the callback throws, the dialog stays open and shows the error. `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the same field list, for building a custom picker. |
+| `onTotalChange` | `(total: number) => void` | No | - | Called with the matching record count when a load returns a new count, such as after the user filters (table mode). |
 
 ### `NowListDataProps`
 
@@ -425,6 +426,31 @@ next and last buttons:
 - The size selector lists `pageSizeOptions` plus the current page size. A size
   change returns to the first page.
 - At zero results on the first page, only the "Showing 0-0" text remains.
+
+### Reading the total
+
+In table mode, `onTotalChange` receives the number of records that match the
+list's query and the filters the user applies in the list. Use it to show a
+count outside the list, such as in a page header or a tab label. NowList calls
+it after the first load and again each time a load returns a different count.
+When the grouping is on, the count is still records, not groups. When the
+platform returns no count, NowList does not call it.
+
+```tsx
+import { NowList } from "@servicenow/ui-react/NowList";
+import { useState } from "react";
+
+export default function Example() {
+	const [total, setTotal] = useState<number | null>(null);
+
+	return (
+		<>
+			<h2>{total === null ? "Loading records" : `${total} records`}</h2>
+			<NowList table="incident" caption="Incidents" onTotalChange={setTotal} />
+		</>
+	);
+}
+```
 
 ## Editing columns
 

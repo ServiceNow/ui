@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { hasStoredConnection } from "../stories/connect";
@@ -273,6 +274,49 @@ export default function Story() {
 }
 `.trim(),
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * TotalCount — a header that shows the list's record count
+ * ───────────────────────────────────────────────────────────────────────── */
+
+function TotalCountHeader() {
+	const [total, setTotal] = useState<number | null>(null);
+	return (
+		<>
+			<h2 style={{ fontSize: "var(--ds-font-size-lg)" }}>
+				{total === null ? "Loading records" : `${total} records`}
+			</h2>
+			<NowList
+				table="incident"
+				caption="Incidents"
+				defaultLimit={10}
+				onTotalChange={setTotal}
+			/>
+		</>
+	);
+}
+
+/**
+ * `onTotalChange` reports the matching record count in table mode. The
+ * header follows the filters the user applies in the list.
+ */
+export const TotalCount: Story = {
+	name: "Total count in a header",
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		caption: "Incidents",
+	},
+	render: (args) =>
+		useLive ? (
+			<TotalCountHeader />
+		) : (
+			<>
+				<p>Connect an instance to see the count in table mode.</p>
+				<NowList {...args} />
+			</>
+		),
+};
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Interaction tests — NOT wrapped with makeLiveEditStory.
