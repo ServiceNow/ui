@@ -87,6 +87,7 @@ import "../src/components/Badge.css";
 import "../src/components/Button.css";
 import "../src/components/Card.css";
 import "../src/components/Checkbox.css";
+import "../src/components/DescriptionList.css";
 import "../src/components/Dialog.css";
 import "../src/components/Form.css";
 import "../src/components/Input.css";
