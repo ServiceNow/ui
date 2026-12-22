@@ -10,6 +10,7 @@ a props table generated from the source's JSDoc, and notes on when to use someth
 - [Styling](./Styling.md): styled and unstyled entries, design tokens, dark mode and density, and overriding styles.
 - [Localization](./Localization.md): what comes in the user's language, what you can rename, and what's English-only.
 - [Accessibility](./Accessibility.md): what the components handle for keyboard and screen-reader users, and what your app owns.
+- [Third-party libraries](./ThirdPartyLibraries.md): map popups, third-party CSS, anchoring to a marker, and third-party popovers in a Dialog.
 
 ## Schema-driven components
 
