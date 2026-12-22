@@ -23,6 +23,11 @@ npm install @servicenow/ui-react
 
 The [documentation site](https://servicenow.github.io/ui/docs) has the getting started guide, an API reference for every component and hook, and live examples. The Markdown sources are in [`docs/`](./docs/README.md).
 
+New to the library? Start with the [quick start for apps](./docs/QuickStart.md). It
+covers the imports, the components that most pages need, and the checks to do before
+you finish. Coding agents can read [`AGENTS.md`](./AGENTS.md), which ships in the
+package with the docs.
+
 ## How this differs from Lux
 
 Lux and this library solve different parts of the build for different teams.
