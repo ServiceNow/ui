@@ -34,6 +34,20 @@ export interface DialogContentProps
 	placement?: DialogPlacement;
 }
 
+type SetHasDescription = (hasDescription: boolean) => void;
+
+// A global symbol, because each build entry bundles its own copy of this module.
+const PRESENCE_KEY = Symbol.for(
+	"@servicenow/ui-react/DialogDescriptionPresence",
+);
+const contexts = globalThis as Record<
+	symbol,
+	React.Context<SetHasDescription | null>
+>;
+if (!contexts[PRESENCE_KEY])
+	contexts[PRESENCE_KEY] = React.createContext<SetHasDescription | null>(null);
+const DescriptionPresenceContext = contexts[PRESENCE_KEY];
+
 export const DialogContent = React.forwardRef<
 	HTMLDivElement,
 	DialogContentProps
@@ -48,6 +62,8 @@ export const DialogContent = React.forwardRef<
 	},
 	ref,
 ) {
+	const [hasDescription, setHasDescription] = React.useState(false);
+	const describedBy = hasDescription ? {} : { "aria-describedby": undefined };
 	return (
 		<RadixDialog.Portal>
 			<RadixDialog.Overlay className="ds-overlay" />
@@ -60,9 +76,12 @@ export const DialogContent = React.forwardRef<
 					placement === "end" && "ds-dialog-content--end",
 					className,
 				)}
+				{...describedBy}
 				{...rest}
 			>
-				{children}
+				<DescriptionPresenceContext.Provider value={setHasDescription}>
+					{children}
+				</DescriptionPresenceContext.Provider>
 				{!hideCloseButton ? (
 					<RadixDialog.Close className="ds-dialog-close" aria-label="Close">
 						<Cross2Icon />
@@ -90,6 +109,11 @@ export const DialogDescription = React.forwardRef<
 	HTMLParagraphElement,
 	React.ComponentPropsWithoutRef<typeof RadixDialog.Description>
 >(function DialogDescription({ className, ...rest }, ref) {
+	const setHasDescription = React.useContext(DescriptionPresenceContext);
+	React.useLayoutEffect(() => {
+		setHasDescription?.(true);
+		return () => setHasDescription?.(false);
+	}, [setHasDescription]);
 	return (
 		<RadixDialog.Description
 			ref={ref}

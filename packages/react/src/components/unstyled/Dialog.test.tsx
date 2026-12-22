@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	Dialog,
 	DialogBody,
@@ -273,5 +273,111 @@ describe("DialogClose", () => {
 		expect(screen.getByRole("dialog")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Close me" }));
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+});
+
+describe("aria-describedby", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("is not set when there is no DialogDescription", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<p>This can't be undone.</p>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it("points at the DialogDescription when there is one", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription>This can't be undone.</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
+	it("follows a DialogDescription that mounts and unmounts", () => {
+		function ToggleDescription({ described }: { described: boolean }) {
+			return (
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Delete desk</DialogTitle>
+						{described ? (
+							<DialogDescription>This can't be undone.</DialogDescription>
+						) : null}
+					</DialogContent>
+				</Dialog>
+			);
+		}
+		const { rerender } = render(<ToggleDescription described={false} />);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+		rerender(<ToggleDescription described />);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+		rerender(<ToggleDescription described={false} />);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+	});
+
+	it("keeps an aria-describedby that the consumer passes", () => {
+		render(
+			<Dialog open>
+				<DialogContent aria-describedby="own-description">
+					<DialogTitle>Delete desk</DialogTitle>
+					<p id="own-description">This can't be undone.</p>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
+	it("points at a DialogDescription from another copy of the module", async () => {
+		vi.resetModules();
+		const otherCopy = await import("./Dialog");
+		expect(otherCopy.DialogDescription).not.toBe(DialogDescription);
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<otherCopy.DialogDescription>
+						This can't be undone.
+					</otherCopy.DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
+	it("runs the cleanup that a DialogDescription ref callback returns", () => {
+		const cleanup = vi.fn();
+		const ref = vi.fn(() => cleanup);
+		const { unmount } = render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription ref={ref}>This can't be undone.</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(ref).toHaveBeenCalledWith(expect.any(HTMLParagraphElement));
+		unmount();
+		expect(cleanup).toHaveBeenCalled();
 	});
 });
