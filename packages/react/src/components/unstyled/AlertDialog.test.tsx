@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, it } from "vitest";
@@ -203,5 +203,36 @@ describe("AlertDialogAction", () => {
 			</OpenAlertDialog>,
 		);
 		expect(screen.getByRole("button", { name: "Confirm" })).toBeInTheDocument();
+	});
+});
+
+describe("focus after close", () => {
+	it("returns focus to the element that opened an alert dialog from state", async () => {
+		const user = userEvent.setup();
+		function StateOpenedAlertDialog() {
+			const [open, setOpen] = React.useState(false);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Delete
+					</button>
+					<AlertDialog open={open} onOpenChange={setOpen}>
+						<AlertDialogContent>
+							<AlertDialogTitle>Delete desk?</AlertDialogTitle>
+							<AlertDialogDescription>
+								This cannot be undone.
+							</AlertDialogDescription>
+							<AlertDialogCancel>Cancel</AlertDialogCancel>
+						</AlertDialogContent>
+					</AlertDialog>
+				</>
+			);
+		}
+		render(<StateOpenedAlertDialog />);
+		await user.click(screen.getByRole("button", { name: "Delete" }));
+		await user.click(screen.getByRole("button", { name: "Cancel" }));
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus(),
+		);
 	});
 });

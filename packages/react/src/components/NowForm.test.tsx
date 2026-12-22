@@ -468,6 +468,30 @@ describe("NowForm — schema mode", () => {
 			expect(onDelete).not.toHaveBeenCalled();
 		});
 
+		it("returns focus to a custom action after its confirm is cancelled", async () => {
+			render(
+				<NowForm
+					schema={simpleSchema}
+					actions={{
+						custom: [
+							{
+								name: "archive",
+								label: "Archive",
+								confirm: "Archive this desk?",
+								onClick: vi.fn(),
+							},
+						],
+					}}
+				/>,
+			);
+			const archive = screen.getByRole("button", { name: "Archive" });
+			archive.focus();
+			fireEvent.click(archive);
+			const dialog = await screen.findByRole("alertdialog");
+			fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+			await waitFor(() => expect(archive).toHaveFocus());
+		});
+
 		it("titles a custom action's confirm with its label by default", async () => {
 			render(
 				<NowForm
