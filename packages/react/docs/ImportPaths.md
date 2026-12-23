@@ -27,8 +27,13 @@ Three groups of exports talk through context:
 
 If you mix entries within a group, the consumer doesn't see the provider. A
 `NowForm` from `@servicenow/ui-react/NowForm` ignores a `NowInstanceProvider`
-from `@servicenow/ui-react`. Import every member of a group from the root barrel,
-`@servicenow/ui-react`.
+from `@servicenow/ui-react`. Import every member of a group from one entry:
+
+- The root barrel, `@servicenow/ui-react`, exports every member of every group.
+- `@servicenow/ui-react/NowForm` exports the whole third group: `NowForm`,
+  `NowFormProvider`, `NowFormActions`, `FormMessages`, `useFormActions`, and
+  `useFormDirty`. It doesn't export `NowInstanceProvider` or the widget parts, so
+  an app that also uses either imports `NowForm` from the root barrel.
 
 `@servicenow/ui-react` is the complete barrel. `@servicenow/ui-react/unstyled`
 lacks `useGlideActions`, `useGlideDelete`, `UnknownFieldError`, `displayStringOf`,

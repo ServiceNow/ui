@@ -532,32 +532,58 @@ Editing a field clears that field's error. Once no field errors remain, the form
 
 Values that a table's data lookups recompute (for example, incident priority from impact and urgency) count as dirty too. In a date or date-time field, values compare as dates, so `2026-08-18 11:00:00` equals `2026-08-18T11:00`. In a time field, `01:30` equals `01:30:00`. Other fields compare exactly.
 
-To guard router navigation, read `useFormDirty()` under a `NowFormProvider`. It returns `{ isDirty, dirtyFields }` for the nearest form, or `null` when none is mounted:
+To guard in-app navigation, read `useFormDirty()` under a `NowFormProvider`. It returns `{ isDirty, dirtyFields }` for the nearest form, or `null` when no form under the provider has mounted and loaded. Treat `null` as clean.
+
+Put the provider above every component that reads `useFormDirty()`, including one that navigates away from the form, such as a header back button or the view switch that replaces the form with a list. A reader outside the provider always gets `null`, so its guard never runs, and nothing reports an error.
 
 ```tsx
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogTitle,
+} from "@servicenow/ui-react/AlertDialog";
+import { Button } from "@servicenow/ui-react/Button";
 import { NowForm, NowFormProvider, useFormDirty } from "@servicenow/ui-react/NowForm";
+import { useState } from "react";
 
-function BackButton() {
+function BackButton({ onBack }: { onBack: () => void }) {
 	const dirty = useFormDirty();
+	const [confirming, setConfirming] = useState(false);
+
 	return (
-		<button
-			type="button"
-			onClick={() => {
-				if (!dirty?.isDirty || confirm("Discard changes?")) navigate(-1);
-			}}
-		>
-			Back
-		</button>
+		<>
+			<Button variant="secondary" onClick={() => (dirty?.isDirty ? setConfirming(true) : onBack())}>
+				Back
+			</Button>
+			<AlertDialog open={confirming} onOpenChange={setConfirming}>
+				<AlertDialogContent>
+					<AlertDialogTitle>Discard your changes?</AlertDialogTitle>
+					<AlertDialogDescription>The changes to this record haven't been saved.</AlertDialogDescription>
+					<AlertDialogFooter>
+						<AlertDialogCancel asChild>
+							<Button variant="secondary">Keep editing</Button>
+						</AlertDialogCancel>
+						<AlertDialogAction asChild>
+							<Button onClick={onBack}>Discard</Button>
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+		</>
 	);
 }
 
 <NowFormProvider>
-	<BackButton />
+	<BackButton onBack={showList} />
 	<NowForm table="incident" sysId={sysId} />
 </NowFormProvider>;
 ```
 
-Import `useFormDirty` and `NowFormProvider` from `@servicenow/ui-react/NowForm`, the same entry as `NowForm`. The form and its readers share a React context only within one entry.
+Import `useFormDirty` and `NowFormProvider` from the same entry as `NowForm`: `@servicenow/ui-react/NowForm`, or `@servicenow/ui-react` when the app also uses `NowInstanceProvider` or custom widget parts such as `FieldWrapper`. The form and its readers share a React context only within one entry. See [Import paths](./ImportPaths.md).
 
 For forms built without `NowForm`, `@servicenow/ui-react` also exports the underlying hooks:
 
