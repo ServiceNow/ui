@@ -262,7 +262,7 @@ To let users clear the selection, set the controlled `value` back to `""` from y
 
 ## Native forms
 
-Inside a `<form>`, or with the `form` prop, Radix renders a hidden `<select aria-hidden>` that carries `name`, `required`, `disabled`, and the current value. The form submits `name=value` for the selected item. Without a `name`, the form submits nothing.
+Inside a `<form>`, or with the `form` prop, Radix renders a hidden `<select aria-hidden>` that carries `name`, `required`, `disabled`, and the current value. The form submits `name=value` for the selected item. Without a `name`, this select contributes no entry to the submitted form data.
 
 `required` sets `aria-required` on the trigger and `required` on the hidden `<select>`.
 

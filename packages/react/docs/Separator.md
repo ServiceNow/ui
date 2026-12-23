@@ -105,7 +105,7 @@ explicitly:
 | omitted or `false` | `separator` | A real boundary between sections. |
 | `true` | `none` | Visual filler, such as dots between inline metadata. |
 
-Without `decorative`, a screen reader announces a row of five dividers as five
+Without `decorative`, a screen reader announces a row of five decorative dividers as five
 separators. That is noise, so set `decorative` on them. `className`, `ref`, and other props go onto the `<div>`.
 A `role` you pass overrides the one `decorative` sets.
 

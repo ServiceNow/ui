@@ -13,7 +13,7 @@ import {
  * storybook-addon-code-editor's Monaco setup only registers types for
  * `react` (see reactTypesLoader.js) — imports of this repo's packages in the
  * live-editor demos get no autocompletion. This config serves each package's built
- * `dist/*.d.ts` as static assets (below) and list them here so preview.ts
+ * `dist/*.d.ts` as static assets (below) and lists them here so preview.ts
  * can register them with Monaco via `setupMonaco`. Listed dynamically
  * rather than hardcoded so it tracks whatever tsup currently emits
  * (including its content-hashed shared chunks, e.g. `NowForm-*.d.ts`).

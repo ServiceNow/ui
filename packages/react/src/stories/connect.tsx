@@ -24,7 +24,7 @@
  *       2. Copy that code from the new tab and paste it back into this
  *          banner.
  *       3. The banner exchanges it (code + PKCE verifier) for an access token by
- *          POSTing to the instance's `/oauth_token.do`, and store the
+ *          POSTing to the instance's `/oauth_token.do` and stores the
  *          result.
  *
  * Individual stories opt in via `useConnected()` — true once a real
