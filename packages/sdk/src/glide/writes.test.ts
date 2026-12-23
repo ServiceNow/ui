@@ -76,8 +76,8 @@ const ABORT_BODY = {
 
 describe("single-record writes — a business rule abort", () => {
 	/**
-	 * The reported bug: the abort reached the form as sn-http-request's generic
-	 * status string, so the user saw "Request failed with status code 403".
+	 * Without normalization, the abort reaches the form as sn-http-request's
+	 * generic status string, and the user sees "Request failed with status code 403".
 	 */
 	it("no longer surfaces the raw status string as the message", async () => {
 		const client = failingClient(403, ABORT_BODY);
@@ -480,8 +480,8 @@ describe("saveRecord", () => {
 	});
 
 	/**
-	 * The case the app got wrong: HTTP 200 while a before rule threw away what
-	 * the user typed. The echoed record is the only thing that reveals it.
+	 * HTTP 200 while a before rule threw away what the user typed. The echoed
+	 * record is the only thing that reveals it.
 	 */
 	it("reports partial when a rule replaced a submitted value", async () => {
 		const { client } = okClient({
@@ -747,7 +747,7 @@ describe("saveRecord", () => {
 	});
 
 	it("compares everything when no baseline is given", async () => {
-		// Callers without a loaded record keep the previous, stricter behaviour.
+		// Without a loaded record, every submitted field is compared.
 		const { client } = okClient({ result: { sys_id: "a", priority: "1" } });
 		expect(
 			(

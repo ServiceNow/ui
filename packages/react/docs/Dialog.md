@@ -227,7 +227,7 @@ To keep the title and footer visible while the content scrolls, use the sectione
 </DialogContent>
 ```
 
-With `placement="end"`, the panel is full height and `max-height` is removed.
+With `placement="end"`, the panel is full height and has no `max-height`.
 
 ## Controlled and uncontrolled
 
@@ -245,7 +245,7 @@ const [open, setOpen] = useState(false);
 
 ## Hiding the close button
 
-`hideCloseButton` (default `false`) removes the corner close button. The button has `aria-label="Close"`. Escape and the overlay click still close the dialog, so the prop only changes the visible affordance. If the footer already offers a clear way out, set it.
+`hideCloseButton` (default `false`) removes the corner close button. The button has `aria-label="Close"`. Escape and the overlay click still close the dialog, so the prop only changes the visible affordance. If the footer already offers a clear way out, set `hideCloseButton`.
 
 ```tsx
 <DialogContent hideCloseButton>{/* … */}</DialogContent>

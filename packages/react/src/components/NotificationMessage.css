@@ -1,5 +1,5 @@
 /* One notification card: a soft callout keyed to its level, so an advisory
-   note never borrows an error's colour. The border is the level colour at
+   note never borrows an error's color. The border is the level color at
    10% into the surface (Horizon `alert-soft`). */
 .ds-notification {
 	position: relative;
@@ -33,7 +33,7 @@
 	background: var(--ds-color-caution-1);
 }
 
-/* Level icon, centred on the first text line. */
+/* Level icon, centered on the first text line. */
 .ds-notification__icon {
 	flex: none;
 	width: 1rem;
@@ -73,7 +73,7 @@
 	font-weight: var(--ds-font-weight-regular);
 }
 
-/* Its own line and a quieter colour, so it reads as diagnostic detail rather
+/* Its own line and a quieter color, so it reads as diagnostic detail rather
    than running into the message above it. */
 .ds-notification__detail {
 	display: block;
@@ -90,7 +90,7 @@
 	justify-content: center;
 	width: 32px;
 	height: 32px;
-	/* Centred on the first text line without growing the card. */
+	/* Centered on the first text line without growing the card. */
 	margin: -6px -8px -6px 0;
 	padding: 0;
 	border: 0;
@@ -111,7 +111,7 @@
 	box-shadow: var(--ds-ring-focus);
 }
 
-/* Auto-dismiss countdown: a 3px bar in the level colour, shrinking linearly
+/* Auto-dismiss countdown: a 3px bar in the level color, shrinking linearly
    over --_duration and holding while the message is paused. */
 @keyframes ds-notification-timer {
 	from {
@@ -155,7 +155,7 @@
 	gap: var(--ds-space-2);
 }
 
-/* Toast: floating at the top centre of the viewport. Portaled to <body>, so it
+/* Toast: floating at the top center of the viewport. Portaled to <body>, so it
    inherits nothing from the calling tree and sets its own font. */
 .ds-notification-stack--toast {
 	position: fixed;
@@ -175,7 +175,7 @@
 	/* Lifted off the page, so a card needs a shadow; inline it has none. */
 	box-shadow: var(--ds-shadow-lg);
 	/* Scaled from the top edge, so a card behind is revealed below the one in
-	   front rather than centred under it. */
+	   front rather than centered under it. */
 	transform-origin: top center;
 	transition: transform var(--ds-duration-normal) var(--ds-easing-standard);
 }
@@ -222,7 +222,7 @@
 		animation: none;
 	}
 
-	/* Still dismisses on time; just no moving bar. */
+	/* Still dismisses on time, without the moving bar. */
 	.ds-notification__timer {
 		display: none;
 	}

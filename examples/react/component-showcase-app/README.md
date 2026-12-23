@@ -10,11 +10,11 @@ section shows, edit the example there. The section ids and descriptions match
 the docs Showcase page.
 
 This app is a smoke test of every component on a real instance, not a starter
-template. It imports the examples by relative path, so it only builds inside
+template. It imports the examples by relative path, so it builds only inside
 this monorepo.
 
-`Showcase.tsx` lists the sections and `app.tsx` renders it. The page chrome
-(`.showcase`, `.section`) is defined in `app.css` and reads the library's
+`Showcase.tsx` lists the sections and `app.tsx` renders it. `app.css` defines
+the page chrome (`.showcase`, `.section`). The chrome reads the library's
 `--ds-*` design tokens, so it re-themes together with the components.
 
 ## Run

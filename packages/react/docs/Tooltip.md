@@ -130,7 +130,7 @@ Notes:
 
 - `TooltipContent` renders the portal for you and defaults `sideOffset` to `6`.
 - `className` and `ref` on `TooltipContent` reach the bubble `<div>`, which carries `ds-panel` and `ds-tooltip-content`.
-- An arrow is drawn as `ds-tooltip-arrow` unless `hideArrow` is set. The other floating parts use `ds-popper-arrow`.
+- Unless you set `hideArrow`, `TooltipContent` draws an arrow with the class `ds-tooltip-arrow`. The other floating parts use `ds-popper-arrow`.
 
 ## Types
 

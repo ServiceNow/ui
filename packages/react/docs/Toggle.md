@@ -9,7 +9,7 @@ Wraps Radix `Toggle` and `ToggleGroup`. `Toggle` renders `<button aria-pressed>`
 - `Toggle` for a single pressed/unpressed control in a toolbar, such as bold, mute, or pin.
 - `ToggleGroup` for a compact set of segments, such as density, view mode, or a row of filter chips.
 
-For a labelled setting in a form or settings panel, use a [Switch](./Switch.md). Toggles are toolbar controls: compact, usually icon-only, and read as buttons rather than fields.
+For a labeled setting in a form or settings panel, use a [Switch](./Switch.md). Toggles are toolbar controls: compact, usually icon-only, and read as buttons rather than fields.
 
 A single-select `ToggleGroup` and a [RadioGroup](./RadioGroup.md) both pick one of several. Use the radio group in forms, where options need labels and the group needs a legend. Use the toggle group in tight chrome, where options are icons or one-word labels.
 
@@ -181,4 +181,4 @@ If you pass a controlled `value`, the group stays on the value you hold.
   ```
 
 - Keyboard in a group: `Tab` enters and leaves the group as one stop. Arrow keys move focus between items, and focus wraps at the ends (`loop` defaults to `true`). `Space` or `Enter` presses the focused item.
-- Don't rely on color alone for pressed state. In high-contrast views the difference can be subtle, so avoid icon-only groups that give no other cue for the active item.
+- Don't rely on color alone for pressed state. In high-contrast views, the difference can be subtle, so avoid icon-only groups that give no other cue for the active item.

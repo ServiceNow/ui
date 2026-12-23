@@ -75,8 +75,8 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-`widgetMap` is a `Record<string, ReactWidget>` scoped to the `<NowForm>` it's
-passed to. To use the same widgets on every form, define the map once at module
+`widgetMap` is a `Record<string, ReactWidget>` scoped to the `<NowForm>` that
+receives it. To use the same widgets on every form, define the map once at module
 scope and pass it to each `<NowForm>`.
 
 ## How a field picks its widget
@@ -152,9 +152,9 @@ error messages below the widget, so a widget doesn't render `ctx.errors` itself.
 If a widget needs hooks, return an element of your own component:
 `(ctx) => <RatingField ctx={ctx} />`. The built-in reference, select and radio
 widgets do this. NowForm calls a widget as a plain function inside its own field
-component, so hooks called in the widget body belong to that component. When the field switches path, for
-example when the form's `mode` becomes `"display"`, React throws
-`Rendered fewer hooks than expected`.
+component. Hooks in the widget body therefore belong to that component. When the
+field switches path, for example when the form's `mode` becomes `"display"`, React
+throws `Rendered fewer hooks than expected`.
 
 ```tsx
 const rating: ReactWidget = (ctx) => <RatingField ctx={ctx} />;
@@ -179,7 +179,7 @@ function RatingField({ ctx }: { ctx: WidgetContext }) {
 | `errors` | `string[] \| undefined` | Validation errors from the last submit; `undefined` when there are none. |
 
 `WidgetContext` doesn't carry the form's `table`, `sysId` or live data. If a
-custom widget needs them (for [useReferenceLookup](./useReferenceLookup.md), say),
+custom widget needs them (for example, for [useReferenceLookup](./useReferenceLookup.md)),
 close over your own state when you build `widgetMap`.
 
 ## Schema helpers
@@ -206,7 +206,8 @@ re-exports all of them except `isInvalid`.
 ## Caveats
 
 - In the published build, each subpath entry bundles its own copy of the field
-  context. A widget that imports `Input` or `FieldWrapper` from a subpath entry,
-  used in a `NowForm` from another entry, loses its label wiring and hint id.
+  context. If a widget imports `Input` or `FieldWrapper` from a subpath entry, and
+  a `NowForm` from another entry uses it, the widget loses its label wiring and
+  hint id.
   Import the form and its widgets' building blocks from one entry, such as
   `@servicenow/ui-react`.

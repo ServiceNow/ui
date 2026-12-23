@@ -9,7 +9,7 @@
 	align-items: center;
 }
 
-/* Reuses .ds-input; just makes room for the leading search icon and the
+/* Reuses .ds-input and makes room for the leading search icon and the
    trailing clear button. */
 .ds-input.ds-typeahead__input {
 	padding-left: var(--ds-space-10);

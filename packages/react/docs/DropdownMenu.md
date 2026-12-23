@@ -9,7 +9,7 @@ Wraps Radix `DropdownMenu`. The trigger gets `aria-haspopup="menu"` and the cont
 - For an overflow ("…") menu of record or row actions.
 - For view options: density, grouping, which columns show.
 
-A dropdown menu lists **actions**, not a form control. To pick a value that gets saved, use [Select](./Select.md). It is labelled as a field, takes part in validation, and announces itself as a combobox rather than a menu. To open a menu from a right-click, use [ContextMenu](./ContextMenu.md).
+A dropdown menu lists **actions**, not a form control. To pick a value that gets saved, use [Select](./Select.md). Select has a field label, takes part in validation, and announces itself as a combobox rather than a menu. To open a menu from a right-click, use [ContextMenu](./ContextMenu.md).
 
 ## Basic usage
 
@@ -377,6 +377,6 @@ Selecting an item closes the menu. To keep it open, call `preventDefault` in `on
 - The trigger opens on a left-button pointer press, or on Enter, Space or Arrow Down. Escape closes the menu.
 - Radix wires arrow-key navigation and type-ahead inside the menu.
 - On close, focus returns to the trigger. With `modal={false}`, an outside click leaves focus where the user clicked.
-- The menu is modal by default. Radix blocks pointer interaction outside it while it is open. Set `modal={false}` on `DropdownMenu` to allow it.
+- The menu is modal by default. Radix blocks pointer interaction outside it while it is open. To allow outside interaction, set `modal={false}` on `DropdownMenu`.
 - Items are `<div role="menuitem">`, so an item can't submit a form. Do the work in `onSelect`.
 - A `negative` item only changes the style. Irreversible actions still need a confirmation step. See [AlertDialog](./AlertDialog.md).

@@ -150,7 +150,7 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 </Field>
 ```
 
-`Field`'s `error` span cannot take an `id`, so a hand-built form that needs the message linked must render its own message element, as above. Inside a `<NowForm>`, `FieldWrapper` does this wiring for you.
+`Field`'s `error` span cannot take an `id`. If a hand-built form must link the message, render your own message element, as above. Inside a `<NowForm>`, `FieldWrapper` does this wiring for you.
 
 ## Icons
 

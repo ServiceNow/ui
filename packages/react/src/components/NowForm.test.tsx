@@ -693,7 +693,7 @@ describe("NowForm — schema mode", () => {
 
 	describe("selective mode — schema.properties and schema.required branches", () => {
 		it("uses {} when schema.properties is undefined in selective mode", () => {
-			// Covers `schema.properties ?? {}` right-side branch (line 277).
+			// Covers the `schema.properties ?? {}` fallback branch.
 			const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 			render(
 				<NowForm schema={{ type: "object" }} selective>
@@ -705,7 +705,7 @@ describe("NowForm — schema mode", () => {
 		});
 
 		it("respects schema.required when computing required fields in selective mode", () => {
-			// Covers `Array.isArray(schema.required)` TRUE branch (line 279).
+			// Covers the `Array.isArray(schema.required)` true branch.
 			const schema = {
 				type: "object" as const,
 				required: ["name"],
@@ -2000,8 +2000,8 @@ describe("NowForm — table mode", () => {
 	/* ─── business rules ─── */
 
 	/**
-	 * A rule that aborts the write used to reach the user as
-	 * "Request failed with status code 403" — the reported bug.
+	 * A rule that aborts the write must not reach the user as
+	 * "Request failed with status code 403".
 	 */
 	it("shows the friendly reason when a business rule blocks the save", async () => {
 		const submit = vi.fn().mockRejectedValue(
@@ -2121,7 +2121,7 @@ describe("NowForm — table mode", () => {
 		expect(
 			screen.getByText(/Saved, but the server replaced what you entered for/),
 		).toBeInTheDocument();
-		// The row WAS written, so the form re-reads to show what is actually
+		// The row was written, so the form re-reads to show what is
 		// stored (correctly typed, via the loader).
 		expect(reload).toHaveBeenCalled();
 		// A partial save is not a failure — no error banner.
@@ -2230,7 +2230,7 @@ describe("NowForm — table mode", () => {
 		).not.toBeInTheDocument();
 	});
 
-	// A refused write can now say why: the rule's reason shows alongside our
+	// A refused write says why: the rule's reason shows alongside the form's
 	// generic banner, not instead of it.
 	it("shows a message a rule pushed while blocking the save", async () => {
 		const blocked = new GlideWriteFailure({
@@ -2274,7 +2274,7 @@ describe("NowForm — table mode", () => {
 	});
 
 	/**
-	 * Server-reported field errors deliberately do NOT go through the validation
+	 * Server-reported field errors deliberately do not go through the validation
 	 * engine. `handleSubmit` blocks on `!validation.valid`, so routing them through
 	 * it would make a partial save poison every later attempt — the user could
 	 * never retry, even after changing something. They live in the same
@@ -2821,8 +2821,7 @@ describe("NowForm — table mode", () => {
 
 	/**
 	 * Messages the server attached to the form load — scope conflicts and the
-	 * record's `lastErrorMessage`. The loader always returned these; the form
-	 * used to drop them. Not business-rule output (the platform can't send BR
+	 * record's `lastErrorMessage`. Not business-rule output (the platform can't send BR
 	 * messages down this channel — see toFormMessages in core).
 	 */
 	describe("server form messages", () => {
@@ -2875,7 +2874,7 @@ describe("NowForm — table mode", () => {
 			);
 			const message = screen.getByText("Read failed: no access to this record");
 			expect(message).toBeInTheDocument();
-			// The level lands on the card, which is what carries the colour.
+			// The level lands on the card, which is what carries the color.
 			expect(message.closest(".ds-notification")).toHaveClass(
 				"ds-notification--negative",
 			);

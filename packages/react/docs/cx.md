@@ -12,7 +12,7 @@ function cx(...values: ClassValue[]): string;
 
 ## When to use
 
-- To build a `className` from conditions in a custom widget, or in a component that wraps one of ours.
+- To build a `className` from conditions in a custom widget, or in a component that wraps one from this package.
 - Instead of adding `clsx` to your app. The components use `cx` internally, so it is already installed.
 
 If you need object syntax or Tailwind conflict resolution, use `clsx` or `tailwind-merge`.
@@ -69,11 +69,11 @@ export default function Example({
 | Input | Result |
 | --- | --- |
 | `cx("a", "b")` | `"a b"` |
-| `cx("a", false && "b", null, undefined, 0, "c")` | `"a c"`. `false`, `null`, `undefined`, `0` and `""` are skipped. |
+| `cx("a", false && "b", null, undefined, 0, "c")` | `"a c"`. `cx` skips `false`, `null`, `undefined`, `0` and `""`. |
 | `cx(["a", ["b", "c"]])` | `"a b c"`. Arrays flatten to any depth. |
-| `cx("  a  b  ")` | `"a b"`. Each string is split on whitespace and rejoined. |
+| `cx("  a  b  ")` | `"a b"`. `cx` splits each string on whitespace and rejoins the parts. |
 | `cx("a", 42)` | `"a 42"`. Truthy numbers become tokens. |
-| `cx("a", "a")` | `"a a"`. Duplicates are kept. |
+| `cx("a", "a")` | `"a a"`. `cx` keeps duplicates. |
 | `cx()` | `""` |
 
 Put the caller's `className` last so a consumer can add to what the component set:

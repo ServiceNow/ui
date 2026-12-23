@@ -97,9 +97,9 @@ pnpm run docs:generate  # typedoc → tables → inject into docs/
 pnpm run docs:check     # fail if the checked-in pages are stale
 ```
 
-`docs/typedoc/` and `docs/generated/` are build intermediates. They are gitignored,
+`docs/typedoc/` and `docs/generated/` are build intermediates. Git ignores them,
 because their content ends up inside these pages. The `.md` files here are the
-artifact: they are committed, and they ship in the package.
+artifact: you commit them, and they ship in the package.
 
 Edit the prose here and the code in `examples/`. Never edit inside a marker block,
 because the next generate overwrites it. To change a props table, change the JSDoc

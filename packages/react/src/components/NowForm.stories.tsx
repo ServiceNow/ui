@@ -20,10 +20,10 @@ import {
 	DialogTrigger,
 } from "./unstyled/Dialog";
 
-// `onSubmit` here is a Storybook arg, not a real `NowForm` prop (that's
-// `actions.submit.onSubmit` now) — kept as its own synthetic arg so every
-// story's `fn()` spy plumbing stays untouched; each `render` wires it through
-// via `actions={{ submit: { onSubmit } }}`.
+// `onSubmit` here is a Storybook arg, not a `NowForm` prop (the prop is
+// `actions.submit.onSubmit`). It stays a synthetic arg so every story keeps its
+// `fn()` spy; each `render` passes it through as
+// `actions={{ submit: { onSubmit } }}`.
 type SchemaFormArgs = Extract<NowFormProps, { schema: JSONSchema7 }> & {
 	onSubmit?: (event: NowFormSubmitEvent) => void | Promise<void>;
 };
@@ -97,7 +97,7 @@ export const Default: Story = {
 	},
 };
 
-// One mode is live code, ready to fiddle with; the other is a complete,
+// One mode is live code, ready to edit; the other is a complete,
 // self-contained alternative tucked in a block comment below it — each
 // carries its own imports, so either can be lifted out wholesale.
 const liveSnippet = `
@@ -267,7 +267,7 @@ ${useLiveProxy ? selectiveSchemaSnippet : selectiveLiveSnippet}
  * placeholder/description/widget overrides, a field-level `validate`
  * function, an intercepted submit that reuses the validation engine for
  * checks the schema can't express, and messages routed to a toast instead of
- * the action bar. `selective` trims sys_user's ~20 fields down to just the
+ * the action bar. `selective` trims sys_user's ~20 fields down to the
  * ones carrying a feature (plus the two the intercept's cross-field check
  * needs). Same "swap schema/ui/data/onChange for table/sysId" rule applies
  * for the live version — none of the above are schema-source-specific.
@@ -419,8 +419,8 @@ export const Advanced: Story = {
 		// demonstrate.
 		//
 		// NowFormProvider + NowFormActions: the header's "Publish" button is
-		// the SAME submit action as the footer's "Save (intercepted)", just
-		// relabeled at this render site via actionOverrides — both share one
+		// the same submit action as the footer's "Save (intercepted)",
+		// relabeled at this render site through actionOverrides — both share one
 		// run state, so clicking either disables both and shows the same
 		// result.
 		//
@@ -789,8 +789,8 @@ export default function Story() {
  * Features shown above, and how to try each one:
  *
  * - Data source (the NowForm props above): table + sysId for live data, or schema + ui + data + onChange for BYO — swap one for the other and nothing else here needs to change.
- * - NowFormActions + NowFormProvider + hideActions: the header's "Publish" button is the form's real submit action, just relabeled at this render site via actionOverrides — the form's own footer is hidden (hideActions) since this is the only action bar now. Click Publish or Delete to see the result.
- * - Card: just a visual container — its own header row holds the title and the NowFormActions button side by side for free.
+ * - NowFormActions + NowFormProvider + hideActions: the header's "Publish" button is the form's real submit action, relabeled at this render site through actionOverrides. The form's own footer is hidden (hideActions), so this is the only action bar. Click Publish or Delete to see the result.
+ * - Card: a visual container. Its header row holds the title and the NowFormActions button side by side.
  * - The <style> above: NowForm has no layout prop for a multi-column grid in selective mode, so this targets its own .ds-form class names directly, scoped to this one story via the advanced-story class so it never leaks elsewhere.
  * - Custom render (renderField, shared across User ID, First name, and Email, and across both branches above): derives its label/id from the field itself, so one function works for any text field — and renders into the library's own ds-form__field/ds-form__label/ds-form__input classes instead of inventing its own look, so it blends in with Locked out/Active.
  * - UI override: a description on Locked out (renders as a tooltip).
@@ -1013,7 +1013,7 @@ export const InDialog: Story = {
 };
 
 /* ─────────────────────────────────────────────────────────────────────────
- * Interaction tests — NOT wrapped with makeLiveEditStory.
+ * Interaction tests — not wrapped with makeLiveEditStory.
  *
  * Each story below is a dedicated interaction-test variant of the demo story
  * above it. Keeping them separate lets the live-editor stories stay intact
@@ -1147,7 +1147,7 @@ export const SelectiveInteraction: Story = {
 		await expect(userNameInput).toBeInTheDocument();
 		await expect(userNameInput).toHaveAttribute("readonly");
 
-		// ── 2. Fields NOT in the selective list are absent from the DOM. ──────
+		// ── 2. Fields not in the selective list are absent from the DOM. ──────
 		// `active` is in the full sysUser schema but not listed as a child.
 		await expect(
 			canvasElement.querySelector("[data-field='active']"),

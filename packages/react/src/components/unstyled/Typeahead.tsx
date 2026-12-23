@@ -161,7 +161,7 @@ export function Typeahead<T extends TypeaheadOption = TypeaheadOption>({
 	const optionId = (i: number) => `${baseId}-opt-${i}`;
 
 	// The panel is portaled to <body> so it can't be clipped or stacked under
-	// form containers; we position it ourselves from measured geometry.
+	// form containers, and positioned here from measured geometry.
 	// Position is collision-aware: flips above when the panel's natural height
 	// doesn't fit below, clamps horizontally, and caps its height to the
 	// available space (the list then scrolls) so it never spills off-screen.

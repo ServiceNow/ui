@@ -3,19 +3,21 @@
 Source: `src/schema.ts`, `src/context.ts`, `src/widget-kind.ts`, `src/glide/reference.ts`
 (schema-reading half)
 
-Library-agnostic schema helpers. Pure functions over `WidgetContext` /
-schema — no DOM, no React, no network calls.
+These schema helpers do not depend on any UI library. They are pure
+functions over `WidgetContext` and the schema. They use no DOM, no React,
+and no network calls.
 
-Adapters (react/, future vue/, etc.) all use these to read label / hint /
-placeholder / readOnly / disabled / option-list info consistently — every
-function here takes the `WidgetContext`/`UIOptions` types (below, under
-Types) as its subject. `widgetKindOf` picks the built-in widget kind an
-adapter renders for a field.
+Adapters (`react/`, a future `vue/`, and others) use these helpers to read
+the label, hint, placeholder, readOnly, disabled, and option-list values
+the same way. Every function here takes a `WidgetContext` or `UIOptions` as
+its subject. The Types section below describes both. `widgetKindOf` picks
+the built-in widget kind that an adapter renders for a field.
 
-Also here: `getReferenceTarget`/`getReferenceExtension`/`getDependentField`
-read a field's `x-snc-reference`/`x-snc-dependent` schema extensions —
-pure lookups, unlike `lookupReferences` (the actual network search, on
-[Form API](./form-api.md)) which they scope.
+This page also covers `getReferenceTarget`, `getReferenceExtension`, and
+`getDependentField`. They read a field's `x-snc-reference` and
+`x-snc-dependent` schema extensions. They are pure lookups, and they set
+the scope for `lookupReferences`. `lookupReferences` runs the network
+search and is on [Form API](./form-api.md).
 
 ## Functions
 

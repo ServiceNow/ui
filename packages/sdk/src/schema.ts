@@ -2,7 +2,7 @@
  * Library-agnostic schema helpers. Pure functions over WidgetContext / schema —
  * no DOM, no React.
  *
- * Adapters (react/, future vue/, etc.) all use these to read label / hint /
+ * Adapters (react/, ink/) all use these to read label / hint /
  * placeholder / readOnly / disabled / option-list info consistently.
  */
 

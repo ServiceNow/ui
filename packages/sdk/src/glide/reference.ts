@@ -1,6 +1,6 @@
 /**
  * Reference-field logic — the three capabilities a ServiceNow reference
- * field needs, kept adapter-neutral so any UI (react/, future vue/) can
+ * field needs, kept adapter-neutral so any UI adapter (react/, ink/) can
  * wire them into a widget:
  *
  *   1. {@link getReferenceTarget} / {@link getReferenceSelection} — the

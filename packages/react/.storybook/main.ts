@@ -11,9 +11,9 @@ import {
 
 /**
  * storybook-addon-code-editor's Monaco setup only registers types for
- * `react` (see reactTypesLoader.js) — imports of our own packages in the
- * live-editor demos get no autocompletion. We serve each package's built
- * `dist/*.d.ts` as static assets (below) and list them here so preview.ts
+ * `react` (see reactTypesLoader.js) — imports of this repo's packages in the
+ * live-editor demos get no autocompletion. This config serves each package's built
+ * `dist/*.d.ts` as static assets (below) and lists them here so preview.ts
  * can register them with Monaco via `setupMonaco`. Listed dynamically
  * rather than hardcoded so it tracks whatever tsup currently emits
  * (including its content-hashed shared chunks, e.g. `NowForm-*.d.ts`).
@@ -40,7 +40,7 @@ function listDtsFiles(dir: string): string[] {
  * after loading it, so every file pays the full per-file browser overhead
  * regardless. On CI that overhead compounds into real cost and flakiness
  * (see vitest-dev/vitest#9437). Under Vitest, narrow `stories` up front to
- * just the files that actually declare an `"interaction"`-tagged story, by
+ * the files that declare an `"interaction"`-tagged story, by
  * scanning file contents — no manual list to keep in sync as tests are
  * added, renamed, or removed.
  */

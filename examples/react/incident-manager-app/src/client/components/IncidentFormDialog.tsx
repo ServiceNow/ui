@@ -11,9 +11,9 @@ import { saveRecord } from "@servicenow/ui-sdk";
 import { createIncident } from "../services/incidentApi";
 
 /**
- * Create / edit an incident in a modal, mirroring the original hand-rolled
- * form: the same four fields (short description, description, state, impact)
- * and the same create-vs-edit behavior — just rendered by <NowForm>.
+ * Create / edit an incident in a modal, rendered by <NowForm>: four fields
+ * (short description, description, state, impact) and separate create and
+ * edit behavior.
  *
  * `useGlideForm(table, sysId)` loads the table's schema + UI (and, when a
  * sys_id is given, the record's current values). `selective` plus the
@@ -62,7 +62,7 @@ export default function IncidentFormDialog({
 		setFieldErrors,
 		setFormMessages,
 	}: NowFormSubmitEvent) => {
-		// We own persistence here: this dialog is in schema mode, so there's no
+		// This handler owns persistence: this dialog is in schema mode, so there's no
 		// default save. Don't call preventDefault(), which would block the
 		// submit and leave the form dirty after a successful save.
 		// NowForm already ran built-in validation and blocked the submit
@@ -76,7 +76,7 @@ export default function IncidentFormDialog({
 
 		// Throws if a rule blocked the write, which leaves the dialog open.
 		//
-		// `baseline` is the record as loaded. We submit every field the form holds,
+		// `baseline` is the record as loaded. The dialog submits every field the form holds,
 		// so without it a value the server derives — `priority`, recalculated from
 		// impact + urgency — reads as input the user had discarded, which they never
 		// typed. (`ignoreFields` isn't needed here: these four fields are all plain,

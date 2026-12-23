@@ -18,7 +18,7 @@ declare const __TYPE_PACKAGE_FILES__: Record<string, string[]>;
 // the value from that version's bundled `typescript.d.ts`.
 const TS_MODULE_RESOLUTION_BUNDLER = 100;
 
-// Register our own packages' types with the live-editor's Monaco instance.
+// Register this repo's packages' types with the live-editor's Monaco instance.
 // storybook-addon-code-editor only wires up `react` types out of the box
 // (see reactTypesLoader.js), so imports of "@servicenow/ui-react" /
 // "@servicenow/ui-sdk" in the editable demos otherwise get no
@@ -29,7 +29,7 @@ setupMonaco({
 		// Editor.js (inside the addon) already called setCompilerOptions once
 		// with { jsx: Preserve } by the time this runs; setCompilerOptions
 		// replaces the options wholesale rather than merging, so jsx is
-		// re-applied here alongside the module resolution our packages' `.d.ts`
+		// re-applied here alongside the module resolution the packages' `.d.ts`
 		// output needs — their relative imports use an explicit `.js`
 		// extension (e.g. `./Accordion.js`, as tsup emits for ESM), which only
 		// Bundler/Node16/NodeNext resolution maps back to the sibling `.d.ts`.
@@ -77,7 +77,7 @@ setupMonaco({
 
 // Import all component CSS here so Vite bundles them into the initial eager
 // CSS chunk (iframe.css). Without this, Vite 8 fails to extract CSS from
-// lazy-loaded story chunks, resulting in completely unstyled forms in both
+// lazy-loaded story chunks, which leaves forms unstyled in both
 // the dev server and the static build.
 import "./preview.css";
 import "../src/tokens.css";
@@ -163,7 +163,7 @@ const preview: Preview = {
 	parameters: {
 		layout: "padded",
 		// Hide the Controls, Actions, and Interactions panels across every
-		// story — the sidebar is intentionally just the live-editor demos.
+		// story — the sidebar shows only the live-editor demos.
 		// This is UI-only: the (play) stories still run headlessly via
 		// @storybook/addon-vitest (`pnpm test:interaction` / CI).
 		controls: { disable: true },

@@ -2,7 +2,7 @@
  * Layout for the component showcase page. Component styling itself comes from
  * the library: each `@servicenow/ui-react/*` entry point imports its own
  * stylesheet and `tokens.css`, which defines the `--ds-*` design tokens.
- * Everything here is just page chrome, and it reads from the same `--ds-*`
+ * Everything here is page chrome, and it reads from the same `--ds-*`
  * tokens, so the chrome re-themes together with the components (off the host
  * `--now-*` vars inside ServiceNow, or the token fallbacks standalone).
  */

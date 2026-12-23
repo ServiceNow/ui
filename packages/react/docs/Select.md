@@ -262,7 +262,7 @@ To let users clear the selection, set the controlled `value` back to `""` from y
 
 ## Native forms
 
-Inside a `<form>`, or with the `form` prop, Radix renders a hidden `<select aria-hidden>` that carries `name`, `required`, `disabled`, and the current value. The form submits `name=value` for the selected item. With no `name`, nothing is submitted.
+Inside a `<form>`, or with the `form` prop, Radix renders a hidden `<select aria-hidden>` that carries `name`, `required`, `disabled`, and the current value. The form submits `name=value` for the selected item. Without a `name`, this select contributes no entry to the submitted form data.
 
 `required` sets `aria-required` on the trigger and `required` on the hidden `<select>`.
 
@@ -272,6 +272,6 @@ Inside a `<form>`, or with the `form` prop, Radix renders a hidden `<select aria
 - Inside a `<NowForm>` field, `SelectTrigger` takes `id`, `aria-describedby`, and `aria-invalid` from the `NowForm` field context. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint. An explicit prop wins.
 - Keyboard on the trigger: `Space`, `Enter`, `ArrowUp`, and `ArrowDown` open the list. Typing a character on the closed trigger selects the matching item and fires `onValueChange` without opening the list.
 - Keyboard in the list: `ArrowUp`, `ArrowDown`, `Home`, and `End` move focus. `Space` and `Enter` select. `Escape` closes.
-- A disabled `SelectItem` stays in the list with `aria-disabled`. Keep it when users expect the option to exist.
-- The portal keeps the list from being clipped by an `overflow: hidden` ancestor.
+- A disabled `SelectItem` stays in the list with `aria-disabled`. If users expect the option to exist, keep it in the list.
+- The portal keeps an `overflow: hidden` ancestor from clipping the list.
 - The viewport scrolls with a plain scrollbar. `SelectContent` renders no Radix scroll buttons.

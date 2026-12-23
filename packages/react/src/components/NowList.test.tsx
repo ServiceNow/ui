@@ -597,7 +597,7 @@ describe("NowList — table mode", () => {
 			makeUseGlideListResult({ records: null, error: "Network failure" }),
 		);
 		render(<NowList table="incident" />);
-		// Nothing renders it any more, so dropping it silently would lose it.
+		// Nothing renders the failure, so dropping it silently would lose it.
 		expect(log).toHaveBeenCalledWith(
 			expect.stringContaining("Network failure"),
 		);
@@ -873,9 +873,6 @@ describe("NowList — table mode", () => {
 							sortable: true,
 						},
 					],
-					// A default matching the first explicit toggle's direction
-					// (desc) previously caused the reset-to-default step to look
-					// like a no-op click; there's no such step to collide anymore.
 					appliedSort: { field: "number", dir: "desc" },
 				}),
 			);
@@ -2042,16 +2039,16 @@ describe("NowList — table mode filtering", () => {
 		);
 	}
 
-	// The filter row is visible by default, so just grab the input.
+	// The filter row is visible by default, so the input is already on screen.
 	function openFilterInput() {
 		return screen.getByRole("textbox", {
 			name: /filter value for short description/i,
 		});
 	}
 
-	// The query building now lives in core (see filters.test.ts /
-	// buildFilterQuery); the React layer just hands the loader the structured
-	// `filters` option (base query stays untouched).
+	// Core builds the query (see filters.test.ts / buildFilterQuery); the React
+	// layer hands the loader the structured `filters` option (base query stays
+	// untouched).
 	it("passes the applied filter to the loader as a structured option", () => {
 		renderList();
 		const input = openFilterInput();
@@ -3553,7 +3550,7 @@ describe("NowList — table mode edit columns", () => {
 			dialog.getByRole("option", { name: "Short description" }),
 		);
 		// user-event's click() doesn't accept a modifier-keys option; fireEvent
-		// lets us set ctrlKey directly on the simulated MouseEvent.
+		// sets ctrlKey directly on the simulated MouseEvent.
 		fireEvent.click(dialog.getByRole("option", { name: "State" }), {
 			ctrlKey: true,
 		});
@@ -3610,7 +3607,7 @@ describe("NowList — table mode edit columns", () => {
 			dialog.getByRole("option", { name: "Short description" }),
 		);
 		// user-event's click() doesn't accept a modifier-keys option; fireEvent
-		// lets us set shiftKey directly on the simulated MouseEvent.
+		// sets shiftKey directly on the simulated MouseEvent.
 		fireEvent.click(dialog.getByRole("option", { name: "State" }), {
 			shiftKey: true,
 		});
@@ -3658,7 +3655,7 @@ describe("NowList — table mode edit columns", () => {
 		expect(dialog.getByRole("option", { name: "Charlie" })).toBeInTheDocument();
 
 		// Shift-clicking "Bravo" now has no valid anchor to range from — it
-		// should fall back to selecting just "Bravo", not an empty slice.
+		// should fall back to selecting only "Bravo", not an empty slice.
 		fireEvent.click(dialog.getByRole("option", { name: "Bravo" }), {
 			shiftKey: true,
 		});
@@ -4247,7 +4244,7 @@ describe("NowList — table mode edit columns", () => {
 	it("doesn't redo metaByField's fallback pass on a render that doesn't change the picked fields or their labels", async () => {
 		// `metaByField` derives its fallback entries from a JSON.parse of a
 		// memoized [field, label] key — a spy on JSON.parse, filtered to that
-		// exact key, tells us whether the memo actually skipped recomputing,
+		// exact key, shows whether the memo skipped recomputing,
 		// which isn't otherwise observable from outside the component.
 		const parseSpy = vi.spyOn(JSON, "parse");
 		try {
@@ -4261,7 +4258,7 @@ describe("NowList — table mode edit columns", () => {
 			const callsForKey = () =>
 				parseSpy.mock.calls.filter((call) => call[0] === expectedKey).length;
 			const before = callsForKey();
-			// Sanity check: the memo actually ran (via this key) at least once
+			// Sanity check: the memo ran (via this key) at least once
 			// while opening the dialog — otherwise the assertion below would
 			// pass vacuously.
 			expect(before).toBeGreaterThan(0);
@@ -4439,7 +4436,7 @@ describe("NowList — table mode edit columns", () => {
 // A choice field's stored value (e.g. incident `priority` stores `1`) differs
 // from its display label ("1 - Critical"). A free-text filter sent straight
 // into the server-side query compares against the label and never matches,
-// silently returning zero rows — see `useChoiceFilterOptions`. These columns
+// silently returning zero rows — see `useChoiceFilterOptionsBatch`. These columns
 // get a dropdown of the field's real values instead.
 
 describe("NowList — table mode filtering (choice columns)", () => {
@@ -4614,7 +4611,7 @@ describe("NowList — table mode filtering (choice columns)", () => {
 	});
 
 	it("skips the choice lookup for a non-reference column the layout marks as not choice-backed", async () => {
-		// e.g. a free-text or date column — `internalType` alone can't tell us
+		// e.g. a free-text or date column — `internalType` alone can't show
 		// this (a genuine choice field like incident's `priority` also reports a
 		// plain `integer` internalType), so the gate is `isChoice`, not a
 		// `!== "reference"` guess.

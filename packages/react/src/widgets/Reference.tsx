@@ -7,7 +7,7 @@
  * the record sys_id and shows its display value. In schema mode (no Glide
  * backing) or when read-only, it degrades to a static display of the value.
  *
- * The interaction lives in the shared <Typeahead> primitive; this widget just
+ * The interaction lives in the shared <Typeahead> primitive; this widget
  * wires it to the reference lookup and the field's value.
  */
 
@@ -37,8 +37,8 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	// The chosen record's value + display label, tracked locally so picking a
 	// new record updates the shown text immediately. `ctx.displayValue` only
 	// carries the server's initial labels and isn't refreshed on selection, so
-	// we sync from it only on an *external* value change (or to adopt a
-	// late-arriving server label for the value we already hold).
+	// the widget syncs from it only on an *external* value change (or to adopt
+	// a late-arriving server label for the value it already holds).
 	const [display, setDisplay] = useState<{ value: string; label: string }>(
 		initial ?? { value: "", label: "" },
 	);
@@ -47,7 +47,7 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		setDisplay((prev) => {
 			if (value !== prev.value)
 				return { value, label: ctx.displayValue || value };
-			// Same value: adopt a server label if we only had the raw sys_id.
+			// Same value: adopt a server label if only the raw sys_id is known.
 			// Not when cleared: `ctx.displayValue` still holds the old record's label.
 			if (
 				value !== "" &&

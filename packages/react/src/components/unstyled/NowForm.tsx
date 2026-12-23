@@ -142,7 +142,7 @@ export type {
 	MessagePlacement,
 } from "../../hooks/useFormMessages";
 export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
-// Same-entry rule as the action bar above: <FormMessages> reads a React context
+// Same-entry rule as the action bar below: <FormMessages> reads a React context
 // this entry creates, so it has to ship from here to be the same context.
 export {
 	FormMessages,
@@ -163,14 +163,14 @@ export { NowFormProvider } from "./NowFormProvider";
 
 /**
  * Platform save/update/insert/delete verbs — including the workspace `ws_`
- * variants (`sysverb_ws_save`, `sysverb_ws_delete`). The form owns these via
- * its built-in Save and Delete actions, so they're filtered out of the fetched
+ * variants (`sysverb_ws_save`, `sysverb_ws_delete`). The form owns these through
+ * its built-in Save and Delete actions, so it drops them from the fetched
  * platform actions to avoid duplicate buttons.
  */
 const SAVE_DELETE_VERB = /^sysverb_(ws_)?(update|insert|save|delete)/;
 
 /**
- * Map a platform UI Action's style hint ({@link FormActionRecord.formStyle},
+ * Maps a platform UI Action's style hint ({@link FormActionRecord.formStyle},
  * server-shaped: `"primary" | "destructive" | null`) to a {@link ButtonVariant}.
  * Exported so consumers rendering their own action buttons (e.g. from
  * {@link useGlideActions}) don't each write this ternary by hand.
@@ -268,8 +268,8 @@ export type NowFormSubmitAction = {
 	/**
 	 * Submit intercept. Receives `{ data, preventDefault, validateField,
 	 * validateForm, setFieldErrors, setFormMessages }`. The auto-wired
-	 * default save (Glide, table mode) runs after this resolves UNLESS the
-	 * consumer calls `preventDefault()`. Omit this to run the default with no
+	 * default save (Glide, table mode) runs after this resolves, unless you
+	 * call `preventDefault()`. Omit this to run the default with no
 	 * intercept.
 	 */
 	onSubmit?: (event: NowFormSubmitEvent) => void | Promise<void>;
@@ -278,8 +278,8 @@ export type NowFormSubmitAction = {
 /**
  * Argument passed to a consumer's `actions.submit.onSubmit`. The built-in
  * validation (mandatory + JSON-Schema + data-type) has already passed by the
- * time this runs; the form's default save runs AFTER your handler resolves,
- * UNLESS you call `preventDefault()`. Async handlers are awaited first, so
+ * time this runs; the form's default save runs after your handler resolves,
+ * unless you call `preventDefault()`. Async handlers are awaited first, so
  * the default never races your code.
  *
  * For custom form-wide validation, do it here: run your checks (optionally
@@ -310,29 +310,29 @@ export type NowFormSubmitEvent = {
 	/** Current form values at the moment the user clicked Save. */
 	data: Record<string, unknown>;
 	/**
-	 * Block the submit, for example because your own validation failed. The
+	 * Blocks the submit, for example because your own validation failed. The
 	 * default save (Glide save + reload in table mode) is skipped,
 	 * `onSuccess` and `onError` don't fire, and the form keeps its unsaved
 	 * changes.
 	 */
 	preventDefault: () => void;
 	/**
-	 * Run the validation engine on one field; returns its error messages.
+	 * Runs the validation engine on one field and returns its error messages.
 	 * Throws {@link UnknownFieldError} for a name not in this form — a
 	 * programmer error, not a submit failure.
 	 */
 	validateField: (name: string) => Promise<string[]>;
-	/** Run the validation engine on the whole form. */
+	/** Runs the validation engine on the whole form. */
 	validateForm: () => Promise<ValidationResult>;
 	/**
-	 * Merge field errors into the form's inline error UI — keys not present in
-	 * `errors` are left untouched, so independent checks can each report their
+	 * Merges field errors into the form's inline error UI. Keys not in
+	 * `errors` keep their errors, so independent checks can each report their
 	 * own field without clobbering one another.
 	 */
 	setFieldErrors: (errors: Record<string, string[]>) => void;
 	/**
-	 * Append summary messages to the form's error UI (does not replace
-	 * existing messages from this or an earlier `setFormMessages` call).
+	 * Appends summary messages to the form's error UI and keeps the messages
+	 * from this or an earlier `setFormMessages` call.
 	 */
 	setFormMessages: (messages: ValidationFormMessage[]) => void;
 };
@@ -355,12 +355,12 @@ export type NowFormDeleteAction = {
 	/** @default "negative" */
 	variant?: ButtonVariant;
 	/**
-	 * Explicit override for whether this action renders.
-	 *   - Omit (`undefined`) to keep the default: shown when a delete is
-	 *     wired (`onDelete` and/or the auto-wired default delete in table
-	 *     mode), automatically hidden in create mode (there's no record yet).
-	 *   - `false` forces it to show even in create mode.
-	 *   - `true` always suppresses it, unconditionally.
+	 * Sets whether this action renders.
+	 *   - Omit (`undefined`) to keep the default: Delete shows when a delete is
+	 *     wired (`onDelete` or the auto-wired default delete in table mode, or
+	 *     both) and hides in create mode, which has no record yet.
+	 *   - `false` shows it, also in create mode.
+	 *   - `true` always hides it.
 	 */
 	hideAction?: boolean;
 	/**
@@ -377,7 +377,7 @@ export type NowFormDeleteAction = {
 /**
  * Argument passed to a consumer's `actions.delete.onDelete`. Mirrors
  * {@link NowFormSubmitEvent}: the form's default delete (Glide delete in
- * table mode) runs AFTER your handler resolves, UNLESS you call
+ * table mode) runs after your handler resolves, unless you call
  * `preventDefault()`. Your handler runs only after the user confirms the
  * built-in "Delete this record" dialog, so don't open a confirmation of your
  * own here (that would confirm twice). Use the intercept to run a soft
@@ -386,7 +386,7 @@ export type NowFormDeleteAction = {
 export type DeleteEvent = {
 	/** Current form values at the moment the user clicked Delete. */
 	data: Record<string, unknown>;
-	/** Skip the auto-wired default delete. No-op in schema mode. */
+	/** Skips the auto-wired default delete. Does nothing in schema mode. */
 	preventDefault: () => void;
 };
 
@@ -412,7 +412,7 @@ export type FormOperation = "submit" | "delete";
 export type FormResultEvent = {
 	/** `"submit"` or `"delete"`. */
 	operation: FormOperation;
-	/** Skip the form's own default follow-up messaging for this success. */
+	/** Skips the form's default follow-up messages for this success. */
 	preventDefault: () => void;
 };
 
@@ -422,7 +422,7 @@ export type FormErrorEvent = {
 	operation: FormOperation;
 	/** The normalized failure. */
 	error: GlideWriteError;
-	/** Skip the form's own default negative banner for this failure. */
+	/** Skips the form's default negative banner for this failure. */
 	preventDefault: () => void;
 };
 
@@ -497,7 +497,7 @@ export type NowFormCommonProps = {
  * `table` / `sysId` and saves via the Glide record API.
  */
 export type NowFormTableProps = NowFormCommonProps & {
-	/** Glide table name. Form fetches schema, UI, and record automatically. */
+	/** Glide table name. The form fetches the schema, UI, and record for it. */
 	table: string;
 	/**
 	 * The sys_id of the record to load. For a new-record form, omit `sysId` or
@@ -520,16 +520,16 @@ export type NowFormTableProps = NowFormCommonProps & {
 	 */
 	onCreated?: (sysId: string) => void;
 	/**
-	 * Form view (e.g. `"default"`, `"mobile"`, `"esc"`). Wires through to
-	 * the GraphQL `view` variable on `nowUiForm`. Falls back to the
-	 * platform default when omitted.
+	 * Form view (for example `"default"`, `"mobile"`, `"esc"`). The form passes
+	 * it as the GraphQL `view` variable on `nowUiForm`. If you omit it, the
+	 * platform default applies.
 	 */
 	view?: string;
 	/**
 	 * Skip the record's platform UI Actions (Resolve, etc.) and show only the
-	 * built-in Save/Delete/Cancel. By default they are fetched —
-	 * condition/ACL-filtered server-side — and rendered alongside the built-in
-	 * actions; set this to avoid the extra round-trip.
+	 * built-in Save/Delete/Cancel. By default the form fetches them (the server
+	 * filters them by condition and ACL) and renders them next to the built-in
+	 * actions. Set this to skip the extra round-trip.
 	 */
 	hidePlatformActions?: boolean;
 	schema?: never;
@@ -593,7 +593,7 @@ function toSaveOutcome(result: SubmitResult): DefaultSaveOutcome | undefined {
 		return undefined;
 	return {
 		fieldErrors: result.fieldErrors,
-		// Every reported field is one we submitted and the server stored
+		// Every reported field is one the form submitted and the server stored
 		// differently — the case the user has no other way to notice.
 		replacedFields: result.fieldWriteErrors.map((fe) => fe.field),
 		serverMessages: result.serverMessages,
@@ -781,7 +781,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 	// Save, then re-fetch so the form reflects whatever the server changed
 	// (derived/recalculated fields, normalized values). A rejected save throws
 	// before reaching the reload, so the user's edits survive it. A
-	// consumer-supplied onSubmit owns its own refresh, so we don't reload after it.
+	// consumer-supplied onSubmit owns its own refresh, so the form does not reload after it.
 	const saveAndRefresh = useCallback(
 		async (
 			next: Record<string, unknown>,
@@ -808,7 +808,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 				if (result.sysId) onCreated?.(result.sysId);
 				return outcome;
 			}
-			// Reload even on a partial save: the row WAS written, so the server is
+			// Reload even on a partial save: the row was written, so the server is
 			// now authoritative, and re-reading is how the form picks up correctly
 			// typed values for whatever a business rule replaced. (The raw
 			// `serverValues` are strings; the loader coerces them per field type.)
@@ -954,7 +954,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 type DefaultSaveOutcome = {
 	/** Per-field reasons, ready to merge into the inline errors. */
 	fieldErrors: Record<string, string[]>;
-	/** Fields the server stored with a different value than we submitted. */
+	/** Fields the server stored with a different value than the form submitted. */
 	replacedFields: string[];
 	/** What the rules that ran said, in their own words. */
 	serverMessages: ValidationFormMessage[];
@@ -983,7 +983,7 @@ type SchemaDrivenFormProps = NowFormSchemaProps & {
 	reload?: () => Promise<void>;
 	platformExtraActions?: FormAction[];
 	/**
-	 * Messages the server sent with the form load, already normalised by
+	 * Messages the server sent with the form load, already normalized by
 	 * `toFormMessages`. Rendered separately from validation output: they describe
 	 * the record's server-side state, so an edit doesn't clear them — only a
 	 * reload does.
@@ -1202,7 +1202,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
-			// Controlled without onChange can't actually apply the update — treat
+			// Controlled without onChange can't apply the update — treat
 			// it as read-only rather than clearing validation state for a value
 			// that hasn't (and can't) change.
 			if (isControlled && !onChange) return;
@@ -1722,7 +1722,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 	const [busyAction, setBusyAction] = useState<string | null>(null);
 	const busy = submitting || busyAction !== null;
 
-	// Actually run an action's handler, tracking busy state + surfacing errors.
+	// Run an action's handler, track its busy state, and show its errors.
 	const executeAction = useCallback(
 		async (action: FormAction) => {
 			if (!action.onClick) return;
@@ -2183,7 +2183,6 @@ function isWriteOnlyInternalType(internalType: string | undefined): boolean {
  * Same precedence the validation engine's summaries use: `ui:title`, then the
  * schema title, then the raw field name as a last resort.
  */
-
 function labelForField(fields: FieldSpec[], name: string): string {
 	const field = fields.find((f) => f.name === name);
 	if (!field) return name;

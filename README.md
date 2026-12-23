@@ -75,7 +75,7 @@ stream are not included yet.
 Follow the
 [React getting started guide](https://servicenow.github.io/ui/docs/react/getting-started)
 on the documentation site. It covers installation, setup, and your first
-form. Guides for other frameworks will be added as their adapters ship.
+form. Guides for other frameworks come with their adapters when they ship.
 
 ## Architecture
 

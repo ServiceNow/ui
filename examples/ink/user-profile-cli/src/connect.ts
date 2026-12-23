@@ -14,7 +14,7 @@
  *     caches and refreshes the session as it expires.
  *
  * `credentialProvider` lives at a deep, unpublished path — there's no public
- * export for it yet — so the import is intentionally quarantined to this file.
+ * export for it yet — so only this file imports it.
  */
 
 import * as sdkCliAuth from "@servicenow/sdk-cli/dist/auth/index.js";
@@ -32,8 +32,8 @@ export type Connection = {
 };
 
 // The deep CLI auth API isn't part of the package's public surface, so pin it
-// to the small slice we use rather than coupling to its internal types (or
-// adding a dependency on `@servicenow/sdk-api` just for `LazyCredential`).
+// to the small slice this file uses rather than coupling to its internal types
+// (or adding a dependency on `@servicenow/sdk-api` only for `LazyCredential`).
 type LazyCredential = {
 	getUrl(): URL;
 	resolveAuth(): Promise<{ type: string }>;

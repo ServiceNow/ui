@@ -101,20 +101,16 @@
 }
 
 /*
- * The dialog is centered via `transform: translate(-50%, -50%)` on the
- * base rule. The shared ds-popper-in / ds-popper-out keyframes only
- * animate `transform: scale(...)`, which during the animation REPLACES
- * the centering translate — making the dialog visibly snap into place
- * when the animation ends and the base transform takes over.
+ * The base rule centers the dialog with `transform: translate(-50%, -50%)`.
+ * The shared ds-popper-in / ds-popper-out keyframes animate only
+ * `transform: scale(...)`, which replaces that translate while they run, so
+ * the dialog snaps into place at the end. These keyframes keep the translate
+ * with the scale.
  *
- * Use dialog-specific keyframes that preserve the translate alongside
- * the scale, so the centering is maintained throughout the animation.
- * The content element carries both `ds-panel` and `ds-dialog-content`
- * (see Dialog.tsx), so we qualify the selector with BOTH classes: that
- * out-specifies the shared `.ds-panel[data-state]` rule and wins no
- * matter how the component CSS files are concatenated. (The proto-css
- * bundle orders them alphabetically, so Overlay's `.ds-panel` rule
- * actually lands AFTER this file — source order alone would lose.)
+ * The selector names both `ds-panel` and `ds-dialog-content` (see
+ * Dialog.tsx) to beat the shared `.ds-panel[data-state]` rule in any file
+ * order. The proto-css bundle orders files alphabetically, so Overlay's rule
+ * comes after this file.
  */
 @keyframes ds-dialog-in {
 	from {

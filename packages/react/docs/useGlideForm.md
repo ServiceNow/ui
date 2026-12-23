@@ -160,7 +160,7 @@ tells you which case you have.
 ## Reloading
 
 `reload()` re-fetches with the current arguments and replaces `form` in place. The current
-`form` stays visible while it refreshes. Call `reload()` after a save so server-recalculated
+`form` stays visible during the refresh. Call `reload()` after a save so server-recalculated
 fields appear. NowForm reads `defaultData` only on mount, so key it on `form.meta.modCount` to
 show the reloaded values.
 
@@ -173,10 +173,10 @@ await reload();
 
 ## Concurrency and unmount
 
-- Only the latest load or `reload()` applies its result. One that `table`, `sysId`, an option
-  change, a later `reload()` or an unmount overtakes is discarded, so a slow response for an
-  earlier `sysId` never replaces a newer one, and the React StrictMode remount leaves no stale
-  state.
+- Only the latest load or `reload()` applies its result. The hook discards a load when a change
+  to `table`, `sysId` or an option, a later `reload()` or an unmount overtakes it. A slow response
+  for an earlier `sysId` never replaces a newer one, and the React StrictMode remount leaves no
+  stale state.
 
 ## Requests
 

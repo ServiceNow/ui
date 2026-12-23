@@ -161,7 +161,7 @@ describe("Typeahead", () => {
 			const { input } = setup();
 			await userEvent.click(input);
 			await userEvent.keyboard("{ArrowDown}{ArrowUp}");
-			// After Down then Up we should be at index 0
+			// After Down then Up, the highlight is at index 0.
 			expect(screen.getAllByRole("option")[0]).toHaveAttribute(
 				"aria-selected",
 				"true",

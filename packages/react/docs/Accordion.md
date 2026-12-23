@@ -9,7 +9,7 @@ Wraps the Radix `Accordion` primitive. The root renders a `<div class="ds-accord
 - To split a long form or record view into sections the user opens as needed.
 - To hide secondary detail (related records, history) behind a heading.
 
-If the sections are alternatives and only one should ever be visible, use
+If the sections are alternatives and only one should be visible, use
 [Tabs](./Tabs.md). Use an accordion when several sections can be open at once
 or the content stacks naturally.
 
@@ -186,7 +186,7 @@ const [open, setOpen] = useState<string[]>(["details"]);
 </Accordion>;
 ```
 
-Every `AccordionItem` needs a unique `value`. The accordion tracks open items by it.
+Every `AccordionItem` needs a unique `value`. The accordion tracks open items by that value.
 
 ## Accessibility
 

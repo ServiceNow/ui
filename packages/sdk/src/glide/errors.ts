@@ -289,8 +289,8 @@ function isGlideWriteError(value: unknown): value is GlideWriteError {
  * `instanceof Error` checks all keep working) while the structured detail rides
  * along on `.glideError`.
  *
- * `message` is the user-safe text, not the axios string — that alone fixes the
- * reported symptom for any caller that only ever reads `err.message`.
+ * `message` is the user-safe text, not the axios string, so a caller that reads
+ * only `err.message` still shows the user a usable message.
  *
  * @category Form API
  */

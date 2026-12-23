@@ -4,7 +4,6 @@
  * Given a JSON Schema (object root), produces an ordered list of "field
  * specs" — one per leaf property. Adapters use this to drive their render
  * loop without each one re-implementing object-property traversal.
- *
  */
 
 import type { JSONSchema7 } from "json-schema";

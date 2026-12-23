@@ -99,8 +99,8 @@ function isLibType(t: ts.Type): boolean {
 
 /**
  * A Radix-owned alias that is only a list of values or built-in types
- * (`Direction` = `"ltr" | "rtl"`, `Boundary` = `Element | null`), spelled out. Those names aren't exported by us or
- * documented anywhere on our pages, so the name alone tells a reader nothing.
+ * (`Direction` = `"ltr" | "rtl"`, `Boundary` = `Element | null`), spelled out. Those names aren't exported by this package or
+ * documented anywhere on its pages, so the name alone tells a reader nothing.
  * Anything richer (event types, object shapes) keeps its name — expanding it
  * would bury the cell.
  */

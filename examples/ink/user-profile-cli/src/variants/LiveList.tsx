@@ -13,7 +13,7 @@ import type { Connection } from "../connect";
  * backend (through the fetch client `connect()` installed on core) and renders
  * them as a navigable, paged list. Picking a row hands its sys_id up to the
  * shell, which opens the record in a <NowForm>. If the startup
- * connection failed, we show why instead.
+ * connection failed, the list view shows why instead.
  */
 export default function LiveList({
 	table,

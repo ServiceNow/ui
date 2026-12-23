@@ -111,7 +111,7 @@ export default function Example({
 `error` has the same shape and `kind` values as in
 [useGlideSubmit](./useGlideSubmit.md#status-and-errors). A business rule (a server-side script
 that runs on record operations) that blocks the delete yields `kind: "business-rule-abort"`.
-Its own explanation, when it gave one, is on `error.serverMessages`. Prefer that over
+If the rule gave an explanation, `error.serverMessages` holds it. Prefer that over
 `error.message`, which is a fixed per-kind string.
 
 `remove` rejects after setting `error`. The rejection is a `GlideWriteFailure`: an `Error` with
@@ -136,7 +136,7 @@ platform: `"error"` to `"negative"`, `"warning"` to `"caution"`, anything else t
 
 ```ts
 const messages = await remove();
-// e.g. [{ level: "neutral", message: "Linked tasks were reassigned." }]
+// For example: [{ level: "neutral", message: "Linked tasks were reassigned." }]
 ```
 
 ## Requests

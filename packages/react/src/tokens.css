@@ -151,10 +151,10 @@
 	--ds-opacity-disabled: 0.35;
 
 	/* ===== Z-index scale =====
-     * Stay above ServiceNow chrome (modal layer is 4000) but layered
-     * among ourselves so tooltips beat toasts beat popovers beat dialogs
-     * beat the dimmer. We deliberately exceed --now-static-layer--modal so
-     * our dialogs sit above any platform notifications/toasts.
+     * Above ServiceNow chrome (modal layer is 4000), and ordered so tooltips
+     * beat toasts beat popovers beat dialogs beat the dimmer. The values
+     * exceed --now-static-layer--modal on purpose, so these dialogs sit above
+     * any platform notifications and toasts.
      */
 	--ds-z-sticky: 10;
 	--ds-z-overlay: 9000;

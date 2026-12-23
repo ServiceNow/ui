@@ -8,7 +8,7 @@ Ink front end for schema-driven ServiceNow forms. Browse a table with
 
 ```bash
 pnpm install                              # workspace deps
-pnpm build                                # core + ink, then this CLI
+pnpm build                                # every workspace package, this CLI included
 pnpm --filter user-profile-cli start      # launch
 
 # or install the bin globally:
@@ -16,10 +16,10 @@ pnpm --filter user-profile-cli link --global
 instance-cli
 ```
 
-On launch it connects to your instance via **now-sdk's stored credentials**
-(added with `now-sdk auth`), lists the table's records, and opens a row into
-the form — fetching schema + record over GraphQL and saving via the Glide
-record API.
+On launch, the CLI connects to your instance with **now-sdk's stored
+credentials** (added with `now-sdk auth`). It lists the table's records and
+opens a row in the form. The form fetches the schema and record over GraphQL
+and saves through the Glide record API.
 
 ### Flags
 
@@ -43,8 +43,8 @@ instance-cli --offline             # skip the instance (read-only sample)
 | `p` | Page-size mode — ← / → adjust, Enter applies, Esc cancels |
 | Esc / `q` | Quit |
 
-**Form** — *navigate* to highlight a field (`❯`), Enter to *edit* (`✎`), Esc
-to stop editing.
+**Form**: *navigate* to highlight a field (`❯`), press Enter to *edit* (`✎`),
+and press Esc to stop editing.
 
 | Key | Action |
 |---|---|
@@ -56,19 +56,20 @@ to stop editing.
 | (type) | Edit the active text field; on a reference, search the instance |
 | Esc | Stop editing — or, when not editing, back to the list |
 
-A status line at the top shows dirty / saving / saved state. After a save the
-form re-fetches, so server-recalculated fields show their new values.
+A status line at the top shows dirty / saving / saved state. After a save, the
+form fetches the record again, so server-recalculated fields show their new
+values.
 
-**Reference fields** are an interactive typeahead in table mode: Enter to open,
-type to search (a leading `*` means "contains"), ↑/↓ to choose, Enter to select.
-In `--offline` mode they render read-only.
+**Reference fields** are an interactive typeahead in table mode. Press Enter to
+open, type to search (a leading `*` means "contains"), use ↑/↓ to choose, and
+press Enter to select. In `--offline` mode, reference fields render read-only.
 
 ## Connection
 
-The browser gets auth for free (session cookie + `window.g_ck`); a Node CLI
-doesn't, so [`src/connect.ts`](./src/connect.ts) reads now-sdk's stored
-credentials, logs in for a cookie jar + `X-UserToken`, and returns instance
-options — a base URL, auth headers, and a `fetch` client — for
-`<InstanceProvider instance={...}>`. From there `<NowForm table sysId>`
-works exactly as in the browser. `--offline` feeds a bundled sample instead
-(see [`src/sample.ts`](./src/sample.ts)).
+The browser gets auth with no setup (session cookie + `window.g_ck`). A Node
+CLI does not, so [`src/connect.ts`](./src/connect.ts) reads now-sdk's stored
+credentials and logs in for a cookie jar + `X-UserToken`. It returns instance
+options (a base URL, auth headers, and a `fetch` client) for
+`<InstanceProvider instance={...}>`. From there, `<NowForm table sysId>`
+works the same way as in the browser. `--offline` feeds a bundled sample
+instead (see [`src/sample.ts`](./src/sample.ts)).

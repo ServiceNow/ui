@@ -126,7 +126,9 @@ Also accepts every field of `Dependent`.
 
 A field is dependent when its schema has an `x-snc-dependent: { field }`
 extension that names the controlling field, and the schema has a choice list.
-The list can be empty. `loadGlideForm` gives a dependent choice field an empty
+The list can be empty.
+
+`loadGlideForm` gives a dependent choice field an empty
 `oneOf` when the field has no choices for the loaded controlling value. The
 loaded schema has the choices for the controlling value in `form.data`. For each
 dependent field, the hook compares the controlling value in `data` with the value
@@ -170,9 +172,9 @@ value, the hook reads the latest `data` and `onClear`.
 
 The returned schema has the current choices, so a form that renders it validates
 each dependent field against those choices. A choice field with no choices
-accepts only an empty value. While a field is in `pending`, the field is
-disabled. Validation skips a disabled field.
+accepts only an empty value. While a field is in `pending`, the hook
+disables the field. Validation skips a disabled field.
 
 Save only when `pending` is empty. NowForm in table mode blocks Save while
-`pending` has a field, also when the field is not on the screen. The form shows a
+`pending` has a field, even when the field is not on the screen. The form shows a
 message for each field. A field whose choices did not load also shows an error.

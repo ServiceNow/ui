@@ -87,7 +87,7 @@ const myIncidents: MiniIncident[] = [
 	},
 ];
 
-// A small, purpose-built schema for the incident popup — just the fields
+// A small, purpose-built schema for the incident popup: only the fields
 // worth quick-editing from a dashboard card, not the full incident form.
 const incidentSchema = {
 	type: "object",
@@ -203,7 +203,7 @@ export default function DashboardExample() {
 
 	// Dialog/DropdownMenu content renders through a Radix Portal straight
 	// into `document.body` — outside this component's own DOM subtree — so
-	// `data-theme` on our wrapper div alone never reaches it (CSS variable
+	// `data-theme` on the wrapper div alone never reaches it (CSS variable
 	// inheritance follows the real DOM, not the React tree). Mirroring the
 	// attribute onto <body> covers portaled content too.
 	useEffect(() => {

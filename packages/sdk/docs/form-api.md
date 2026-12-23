@@ -4,17 +4,24 @@ Source: `src/glide/api.ts` (form-record functions), `src/glide/load.ts`,
 `src/glide/errors.ts`, `src/glide/messages.ts`, `src/glide/reference.ts`
 (network half)
 
-Everything for reading and writing one record: fetching a form's schema +
-layout + data, saving/inserting/updating/deleting, running data lookups,
-fetching/executing UI actions, and resolving reference fields — plus what
-comes back either way: a write failure (`GlideWriteFailure`) or a business
-rule's own message (`readSessionMessages`).
+The Form API reads and writes one record. It covers these tasks:
 
-By default requests use `sn-http-request`, whose factory auto-injects
-`X-UserToken` from `window.g_ck` against same-origin relative URLs — the
-right thing inside a ServiceNow UI page. Off-platform, target a different
-instance per call via `RequestOptions.instance`, or app-wide via
-`<NowInstanceProvider>` (React) — see [Glide Config](./config.md).
+- Fetch a form's schema, layout, and data.
+- Save, insert, update, and delete records.
+- Run data lookups.
+- Fetch and execute UI actions.
+- Resolve reference fields.
+
+It also covers what comes back either way: a write failure
+(`GlideWriteFailure`) or a business rule's own message
+(`readSessionMessages`).
+
+By default, requests use `sn-http-request`. Its factory adds `X-UserToken`
+from `window.g_ck` to requests for same-origin relative URLs. Inside a
+ServiceNow UI page, that is the correct behavior. Off-platform, target a
+different instance for one call with `RequestOptions.instance`, or for the
+whole app with `<NowInstanceProvider>` (React). See
+[Glide Config](./config.md).
 
 ```ts
 const result = await loadGlideForm({ table: 'sys_user', sysId })
@@ -26,8 +33,8 @@ const result = await loadGlideForm({ table: 'sys_user', sysId })
 // result.formMessages / result.fieldMessages — server-pushed UI state
 ```
 
-`toFormMessages(result)` normalizes the server's own load-time messages
-into the shape client validation produces.
+`toFormMessages(result)` converts the server's own load-time messages into
+the same shape that client validation produces.
 
 ## Functions
 
@@ -284,7 +291,7 @@ function isNewRecord(sysId: string \| null \| undefined): boolean;
 
 ### `GlideWriteFailure`
 
-An `Error` carrying a normalized `GlideWriteError`, so the write helpers can keep throwing `Error` subclasses (callers, React error boundaries and `instanceof Error` checks all keep working) while the structured detail rides along on `.glideError`. `message` is the user-safe text, not the axios string — that alone fixes the reported symptom for any caller that only ever reads `err.message`.
+An `Error` carrying a normalized `GlideWriteError`, so the write helpers can keep throwing `Error` subclasses (callers, React error boundaries and `instanceof Error` checks all keep working) while the structured detail rides along on `.glideError`. `message` is the user-safe text, not the axios string, so a caller that reads only `err.message` still shows the user a usable message.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |

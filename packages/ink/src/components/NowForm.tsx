@@ -97,7 +97,7 @@ type CommonProps = {
 	onSubmit?: SubmitHandler;
 	/**
 	 * Called when the user presses Esc while not editing a field — e.g. to
-	 * leave the form and return to a list. (While editing, Esc just exits edit
+	 * leave the form and return to a list. (While editing, Esc exits edit
 	 * mode.) When omitted, Esc in navigation mode does nothing.
 	 */
 	onExit?: () => void;
@@ -265,7 +265,7 @@ function GlideBackedForm(props: TableModeProps) {
 	// Save, then re-fetch so the form reflects whatever the server changed
 	// (derived/recalculated fields, normalized values). Reload only on success,
 	// so a failed save keeps the user's edits intact. A consumer-supplied
-	// onSubmit owns its own refresh, so we don't reload after it.
+	// onSubmit owns its own refresh, so the form doesn't reload after it.
 	const saveAndRefresh = useCallback(
 		async (next: Record<string, unknown>) => {
 			await submit(form ? dataToWriteValues(next, form.schema) : next);
@@ -459,7 +459,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return out;
 	}, [schema, ui, orderedNames, overrides, glideTable, glideSysId]);
 
-	// Submit flow.
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [saved, setSaved] = useState(false);

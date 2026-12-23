@@ -567,8 +567,8 @@
 		padding: 1.5rem;
 	}
 
-	/* The request form sits under the catalog, so the catalog no longer
-	   stretches to the height of the two widgets beside it. */
+	/* The request form sits under the catalog, so the catalog doesn't
+	   stretch to the height of the two widgets beside it. */
 	.ds-docs-collage {
 		grid-template-columns: repeat(6, minmax(0, 1fr));
 		grid-template-areas:

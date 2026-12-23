@@ -58,7 +58,7 @@
 /* ----- Toggle group: segmented pill -----
    Items keep the standalone toggle's look (white when off, accent fill when
    on, same hover/pressed), joined into one pill: only the outer ends are
-   rounded, and neighbouring borders overlap so each divider is one border wide. */
+   rounded, and neighboring borders overlap so each divider is one border wide. */
 .ds-toggle-group {
 	display: inline-flex;
 }
@@ -81,7 +81,7 @@
 	border-end-end-radius: var(--ds-radius-full);
 }
 
-/* Lift the focused item so its ring isn't covered by its neighbour. */
+/* Lift the focused item so its ring isn't covered by its neighbor. */
 .ds-toggle-group .ds-toggle:focus-visible {
 	position: relative;
 	z-index: 1;

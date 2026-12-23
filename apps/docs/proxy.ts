@@ -11,7 +11,7 @@ export default function proxy(request: NextRequest) {
 	// `trailingSlash` makes the canonical URL end in "/", which the pattern below
 	// would turn into a wrong target.
 	const pathname = request.nextUrl.pathname.replace(/(.)\/+$/, "$1");
-	// files like `/docs/page.md` are served by the rewrites of the Next.js config
+	// The rewrites in the Next.js config serve files like `/docs/page.md`.
 	const result =
 		isMarkdownPreferred(request) &&
 		!/\.(md|txt)$/.test(pathname) &&
@@ -19,7 +19,7 @@ export default function proxy(request: NextRequest) {
 
 	if (result) {
 		return NextResponse.rewrite(new URL(result, request.nextUrl), {
-			// this URL has two representations, selected by `Accept`
+			// This URL has two representations, selected by `Accept`.
 			headers: { Vary: "Accept" },
 		});
 	}

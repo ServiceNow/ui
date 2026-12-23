@@ -1,6 +1,6 @@
 # NowField
 
-A marker that configures one field of its parent [NowForm](./NowForm.md). It renders nothing; the form reads its props.
+`NowField` is a marker that configures one field of its parent [NowForm](./NowForm.md). It renders nothing; the form reads its props.
 
 `NowField` returns `null`.
 
@@ -140,7 +140,7 @@ A `selective` form with no markers renders no fields and logs a `console.warn`.
 
 ## Precedence
 
-For one field, highest wins:
+For one field, the highest entry wins:
 
 1. `render`: replaces the widget. See [Custom rendering](#custom-rendering) for what still applies.
 2. Typed props on the marker (`widget`, `label`, `description`, `placeholder`, `readOnly`, `disabled`, `rows`).
@@ -170,8 +170,8 @@ A `label` prop therefore beats a `ui:title` inside `uiOptions`. A nested `ui:opt
 | Validator result | Field outcome |
 | --- | --- |
 | `null`, `undefined`, `""`, or `[]` | No extra errors. Built-in errors stay. |
-| A string, or an array of strings | Those messages are added after the built-in errors. Empty strings in an array are dropped. |
-| `preventDefault()` called, plus messages | Only this validator's messages remain. Built-in errors are discarded. |
+| A string, or an array of strings | The form adds those messages after the built-in errors. It drops empty strings in an array. |
+| `preventDefault()` called, plus messages | Only this validator's messages remain. The form discards the built-in errors. |
 | `preventDefault()` called, no messages | The field is valid, even if a built-in rule failed. |
 | Returned promise rejects | The submit stops. The form shows its save-failure banner and calls `actions.onError`. |
 
@@ -196,7 +196,7 @@ Editing a field clears that field's errors. Nothing re-runs `validate` until the
 
 ## Custom rendering
 
-`render` receives the field's `WidgetContext` and its return value replaces the widget:
+`render` receives the field's `WidgetContext`, and its return value replaces the widget:
 
 | `ctx` field | Contents |
 | --- | --- |

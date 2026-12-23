@@ -16,8 +16,8 @@ function useDataLookup(options: UseDataLookupOptions): UseDataLookupResult;
   fields update as the user edits. The standard case is incident `priority`,
   computed from `impact` and `urgency`.
 
-Without this hook, a hand-built form shows a stale derived value until the record
-is saved. [NowForm](./NowForm.md) in table mode already calls `useDataLookup`, so
+Without this hook, a hand-built form shows a stale derived value until you save
+the record. [NowForm](./NowForm.md) in table mode already calls `useDataLookup`, so
 use the hook only when you manage form state yourself.
 
 ## Basic usage
@@ -168,6 +168,6 @@ If `table` is absent (schema mode, a form with no Glide table behind it),
   can overwrite the newer one. If that matters, number each call for a field in
   `fields` and apply only the latest result. Don't number edits to other fields:
   their `null` result would supersede a valid one.
-- A failed definition request is skipped silently. The derived field keeps its
+- `recompute` skips a failed definition request. The derived field keeps its
   previous value, and nothing reports the failure. If you need to surface it,
   call `runDataLookup` from `@servicenow/ui-sdk` yourself.

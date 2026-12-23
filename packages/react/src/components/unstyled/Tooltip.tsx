@@ -44,9 +44,7 @@ export const TooltipTrigger = RadixTooltip.Trigger;
 
 export interface TooltipContentProps
 	extends React.ComponentPropsWithoutRef<typeof RadixTooltip.Content> {
-	/**
-	 * Hide the arrow pointing back at the trigger.
-	 */
+	/** Hide the arrow pointing back at the trigger. */
 	hideArrow?: boolean;
 }
 

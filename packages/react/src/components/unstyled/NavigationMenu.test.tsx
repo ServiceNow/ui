@@ -186,7 +186,7 @@ describe("NavigationMenuLink", () => {
 describe("NavigationMenuViewport", () => {
 	// Radix renders the viewport inside its own managed DOM layer — its element
 	// is present in the document only after active content causes it to show.
-	// We verify the component mounts without error rather than querying by class.
+	// So this test checks that the component mounts, not a class query.
 	it("mounts without error inside a NavigationMenu", () => {
 		expect(() => render(<BasicNav />)).not.toThrow();
 	});

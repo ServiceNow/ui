@@ -44,7 +44,7 @@ export default function App({
 	useInput(
 		(input, key) => {
 			// On the list, Esc / q quit — unless the list is in a sub-mode,
-			// where Esc just closes it. (In the record form, Esc is owned by
+			// where Esc only closes it. (In the record form, Esc is owned by
 			// the form — it leaves edit mode, then exits back to the list via
 			// onExit; the app must not also act on it.) Ctrl+C always quits.
 			if (!recordSysId && !listBusy && (key.escape || input === "q")) exit();

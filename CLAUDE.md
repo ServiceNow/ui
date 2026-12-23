@@ -32,30 +32,30 @@ plugins. Claude Code asks you to install them when you trust this folder.
 
 # Code review rules
 
-These rules are distilled from review comments that were actually accepted and acted on
-in past PRs (human reviewers and the Copilot PR reviewer bot). Apply them when reviewing
-or writing code in this repo.
+These rules come from review comments in past PRs that the authors accepted and acted
+on. The comments came from human reviewers and the Copilot PR reviewer bot. Apply the
+rules when you review or write code in this repo.
 
 ## CI / scripts
 
-- Root/package `pnpm` scripts that fan out with `-r` (e.g. `pnpm -r test`) must use
+- Root/package `pnpm` scripts that fan out with `-r` (for example, `pnpm -r test`) must use
   `--if-present` unless every workspace package is guaranteed to implement that script.
   A missing script in any one package fails the whole run. (PR #47)
-- A "full gate" script (e.g. `nuke`, `ci`) must still run the complete build + typecheck +
-  lint + test pipeline. If CI is split into separate jobs/scripts (e.g. build/typecheck/lint
+- A "full gate" script (for example, `nuke`, `ci`) must still run the complete build + typecheck +
+  lint + test pipeline. If CI is split into separate jobs/scripts (for example, build/typecheck/lint
   vs. test), update every script that claims to be the full gate so it still chains all of
   them — don't silently drop a step. (PR #20, PR #70)
-- Don't hardcode values in workflows that are already available dynamically (e.g. repo name,
+- Don't hardcode values in workflows that are already available dynamically (for example, repo name,
   base paths) if a templated/context value exists and won't drift. (PR #70/#71 — judge
   case-by-case, since an absolute vs. relative path fix here was PR-specific)
 
 ## Comments and docs
 
-- Code comments that name a specific script, command, or config value (e.g.
+- Code comments that name a specific script, command, or config value (for example,
   `pnpm test:storybook`) must match the actual script name in `package.json` exactly. When
   renaming a script, grep for and update every comment/doc that references the old name.
   (PR #70 — this exact mismatch was flagged 5 separate times in one PR)
-- A comment describing current behavior (e.g. "this still logs to the Actions panel") must
+- A comment describing current behavior (for example, "this still logs to the Actions panel") must
   reflect the actual current configuration, not stale prior behavior. Update or remove
   comments that no longer match the config next to them. (PR #70)
 - Don't leave outdated limitation/TODO notes in place after the limitation is resolved.
@@ -64,7 +64,7 @@ or writing code in this repo.
 ## Test/story code hygiene
 
 - Remove unused imports before merging — no dead imports even in test files. (PR #47)
-- When demo/fixture data changes (e.g. a sample user's name), update every inline
+- When demo/fixture data changes (for example, a sample user's name), update every inline
   code snippet or copy-paste example that still references the old value, not just the
   primary fixture source. (PR #74)
 - Don't cast a DOM query result (`querySelector(...) as HTMLInputElement`) without asserting
@@ -77,21 +77,21 @@ or writing code in this repo.
 
 ## Config duplication
 
-- Before adding a new root-level config (e.g. a root `vitest.config.ts`) that overlaps with
+- Before adding a new root-level config (for example, a root `vitest.config.ts`) that overlaps with
   existing package-level configs, check whether the duplication can be reduced (import/extend
   rather than copy). If the tool can't share config across levels, say so explicitly in review
   rather than leaving duplicated blocks unaddressed. (PR #62)
-- When removing a dependency/catalog entry from one place (e.g. a lockfile), check for and
-  remove matching entries elsewhere (e.g. `pnpm-workspace.yaml` catalog) so they don't
+- When removing a dependency/catalog entry from one place (for example, a lockfile), check for and
+  remove matching entries elsewhere (for example, `pnpm-workspace.yaml` catalog) so they don't
   reappear or cause churn on the next install. (PR #74)
 
 ## Component anatomy
 
 Multi-part component pages have an `## Anatomy` section, between `## Basic usage` and
 `## Props`, built from `packages/react/docs/anatomy/<Component>.anatomy.ts`. The SVG in
-`docs/anatomy/` and the part tree are build output. So is the line each exported part
-opens its `### ` heading with in Props (what it renders, its class and its note). Never
-edit them by hand.
+`docs/anatomy/` and the part tree are build output. So is the first line under each
+exported part's `### ` heading in Props: what the part renders, its class, and its note.
+Never edit them by hand.
 
 - When a change touches a component that has a definition (its parts, classes,
   nesting, props, references, or layout), update the definition in the same change.

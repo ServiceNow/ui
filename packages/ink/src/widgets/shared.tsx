@@ -3,7 +3,7 @@
  *
  * Text-like widgets delegate their editing to <TextInput> from
  * `ink-text-input` (real cursor, paste, mid-line edits) rather than a
- * hand-rolled key handler — they just gate it on `focus`. Choice / boolean
+ * hand-rolled key handler, and gate it on `focus`. Choice / boolean
  * widgets, which need left/right semantics the form routes to them, define
  * `handleInput` instead.
  */

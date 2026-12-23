@@ -227,7 +227,7 @@ describe("useGlideList", () => {
 			const { result, unmount } = renderHook(() => useGlideList("incident"));
 			unmount();
 			resolve(mockResult);
-			// records should remain null because update was cancelled
+			// `records` stays null because the update was canceled.
 			expect(result.current.records).toBeNull();
 		});
 
@@ -242,7 +242,7 @@ describe("useGlideList", () => {
 			const { result, unmount } = renderHook(() => useGlideList("incident"));
 			unmount();
 			reject(new Error("Late error"));
-			// error should remain null because update was cancelled
+			// `error` stays null because the update was canceled.
 			expect(result.current.error).toBeNull();
 		});
 	});

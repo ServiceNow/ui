@@ -197,7 +197,7 @@ const [open, setOpen] = useState(false);
 
 ## Anchoring elsewhere
 
-By default, `PopoverContent` positions itself against `PopoverTrigger`. `PopoverAnchor` decouples the two. If a button should open a panel aligned to the whole row it sits in, use it:
+By default, `PopoverContent` positions itself against `PopoverTrigger`. `PopoverAnchor` decouples the two. If a button should open a panel aligned to the whole row it sits in, use `PopoverAnchor`:
 
 ```tsx
 <Popover>

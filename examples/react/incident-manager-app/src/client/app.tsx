@@ -17,8 +17,8 @@ import "./app.css";
  *
  * The list is driven by <NowList> (table mode — it fetches its own `incident`
  * rows). Clicking a row opens an edit modal; the header button opens a create
- * modal. Both modals render a <NowForm> restricted to the same handful
- * of fields the original hand-rolled form showed. On save the modal closes and
+ * modal. Both modals render a <NowForm> restricted to a handful
+ * of fields. On save the modal closes and
  * the list re-mounts (via `refreshKey`) to pick up the change.
  *
  * Everything themes off the library's `--ds-*` design tokens, so the chrome
@@ -27,7 +27,7 @@ import "./app.css";
 
 const TABLE = "incident";
 
-/** Color the state / impact badges the way the original list did. */
+/** Badge tones for the state and impact values. */
 const STATE_TONES: Record<string, BadgeTone> = {
 	New: "accent",
 	"In Progress": "positive",
@@ -41,7 +41,7 @@ const IMPACT_TONES: Record<string, BadgeTone> = {
 	"3 - Low": "positive",
 };
 
-/** A column whose value renders as a tone-coded <Badge> (like the old list). */
+/** A column whose value renders as a tone-coded <Badge>. */
 const badgeColumn = (
 	field: string,
 	label: string,
@@ -57,7 +57,7 @@ const badgeColumn = (
 	},
 });
 
-/** Columns matching the original IncidentList (display values, in order). */
+/** The list's columns (display values, in order). */
 const COLUMNS: NowListColumn[] = [
 	{ field: "number", label: "Number" },
 	{ field: "short_description", label: "Description" },

@@ -12,7 +12,7 @@ A message the user did not ask for: what the server said, what a rule decided, w
 
 If the message is a verdict on one input, use the per-field errors on [NowField](./NowField.md). If the user must answer before anything else can happen, use [AlertDialog](./AlertDialog.md). A notification never blocks.
 
-`<NowForm>` already renders its own messages through these components. Its [`messageOptions`](./FormMessages.md) pick one `display` placement per bucket (`load`, `action`, `session`). Use them directly only for surfaces outside a form.
+`<NowForm>` already renders its own messages through these components. Its [`messageOptions`](./FormMessages.md) pick one `display` placement per bucket (`load`, `action`, `session`). Use `NotificationMessage` and `NotificationStack` directly only for surfaces outside a form.
 
 ## Basic usage
 
@@ -84,7 +84,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 | --- | --- | --- | --- | --- |
 | `level` | `NotificationLevel` | No | `"neutral"` | Severity. Sets the color, the icon, and the ARIA role (`negative` renders `role="alert"`; `caution` and `neutral` render `role="status"`). |
 | `heading` | `React.ReactNode` | No | - | A short title line above the message. |
-| `onDismiss` | `() => void` | No | - | Called when the user closes it. Passing this is what renders the close button; actually removing the message is the caller's job, since the caller owns the list it came from. |
+| `onDismiss` | `() => void` | No | - | Called when the user closes the message. Passing it renders the close button; the caller removes the message, since the caller owns the list. |
 | `dismissLabel` | `string` | No | `"Dismiss message"` | Accessible name for the close button. |
 | `detail` | `string` | No | - | Diagnostic text for the same notification, rendered as a quieter second line inside the card. Kept in here rather than as a message of its own so it can never be separated from what it explains. |
 | `autoDismiss` | `number` | No | - | Milliseconds before `onDismiss` is called on its own, shown as a bar shrinking along the bottom edge. The countdown pauses while the pointer is over the message or focus is inside it. Ignored without `onDismiss`. |
@@ -148,7 +148,7 @@ CSS puts the last child in front, offsets the second to last and scales it down,
 
 **Order the children oldest-first.** CSS computes depth from the end of the list. The last child is the front card.
 
-A stack of many simultaneous messages reads better inline than as a toast, because the cards behind the front one show only a sliver. During server-side rendering a `"toast"` stack renders in place, because there is no `<body>` to portal into.
+A stack of many simultaneous messages reads better inline than as a toast, because the cards behind the front one show only a sliver. During server-side rendering, a `"toast"` stack renders in place, because there is no `<body>` to portal into.
 
 ## Dismissal
 
@@ -186,11 +186,13 @@ The role comes from `level`:
 - `negative` renders `role="alert"`, which interrupts the screen reader.
 - `caution` and `neutral` render `role="status"`, which waits for a gap in speech.
 
-The component sets no `aria-live`, `aria-atomic` or focus handling beyond those roles. It never moves focus. A card with `role="alert"` or `role="status"` is a live region. Mount each notification once. A new `key` with the same text creates a new element, and the live region can announce it again.
+The component sets no `aria-live`, `aria-atomic` or focus handling beyond those roles. It never moves focus.
+
+A card with `role="alert"` or `role="status"` is a live region. Mount each notification once. A new `key` with the same text creates a new element, and the live region can announce it again.
 
 The close button is a real `<button type="button">` with `aria-label="Dismiss message"`. Set `dismissLabel` when several stacks share a page and the label must say which one it closes. The timer bar is `aria-hidden`.
 
 ## Caveats
 
 - **`role` can be overridden.** A `role` prop replaces the level-derived role. The color and icon still follow `level`.
-- **Changing `autoDismiss` mid-countdown only restarts the bar.** The bar restarts. The pending timeout keeps its original deadline. The new duration applies after the next pause and resume, or on a new mount. Give the message a new `key` to restart both.
+- **Changing `autoDismiss` mid-countdown only restarts the bar.** The pending timeout keeps its original deadline. The new duration applies after the next pause and resume, or on a new mount. Give the message a new `key` to restart both.

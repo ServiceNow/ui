@@ -1,7 +1,7 @@
 /**
- * Read-only context exposing the form's current state to descendants. v1
- * doesn't expose this publicly (NowForm + NowField are the API);
- * it exists to keep the internal wiring tidy.
+ * Read-only context exposing the form's current state to descendants. The
+ * package doesn't export it (NowForm and NowField are the API); it keeps
+ * the internal wiring tidy.
  */
 
 import type { UISchema } from "@servicenow/ui-sdk";

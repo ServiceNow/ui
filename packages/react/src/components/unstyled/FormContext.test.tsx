@@ -38,7 +38,7 @@ describe("useFormContext", () => {
 describe("FormContext", () => {
 	it("defaults to null when no provider is present", () => {
 		// Verify the raw context default is null (the throw happens inside useFormContext,
-		// not in raw useContext — this test just documents the shape).
+		// not in raw useContext — this test documents the shape).
 		function RawConsumer() {
 			const ctx = React.useContext(FormContext);
 			return <div data-testid="raw">{ctx === null ? "null" : "set"}</div>;

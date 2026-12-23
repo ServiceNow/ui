@@ -38,7 +38,7 @@ import {
 export type FieldA11y = {
 	/** Target of the field's `<label htmlFor>`, and the control's own `id`. */
 	id: string;
-	/** `id` of the field's hint text, when it has one — always in the DOM (not just while the tooltip is open) so it stays describable. */
+	/** `id` of the field's hint text, when it has one. The hint stays in the DOM so `aria-describedby` can reference it. */
 	hintId: string | undefined;
 	/** Space-separated ids of the hint/error text describing this field. Feed straight to `aria-describedby`. */
 	describedBy: string | undefined;
@@ -82,9 +82,7 @@ export type FieldWrapperProps = {
 	ctx: WidgetContext;
 	/** Adds the class `ds-form__field--{modifier}`. */
 	modifier?: string;
-	/**
-	 * Omit the label. Pass this when the widget renders its own label.
-	 */
+	/** Omit the label. Pass this when the widget renders its own label. */
 	hideLabel?: boolean;
 	/**
 	 * `"legend"` renders a `<legend>` with no `htmlFor`.
@@ -164,10 +162,7 @@ export function FieldWrapper({
 					)}
 				</LabelTag>
 			)}
-			{/* Kept in the DOM (not just while the tooltip below is open) so
-			    `aria-describedby` on the control can reliably describe it. Inline,
-			    not a CSS class — this file has no stylesheet of its own, and the
-			    `/unstyled` entry point must render correctly with zero CSS loaded. */}
+			{/* Stays in the DOM, not only while the tooltip is open, so the control's `aria-describedby` can reference it. */}
 			{hint && a11y?.hintId && (
 				<span id={a11y.hintId} style={VISUALLY_HIDDEN}>
 					{hint}

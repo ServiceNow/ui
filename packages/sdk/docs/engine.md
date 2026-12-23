@@ -3,24 +3,26 @@
 Source: `src/validation/engine.ts`, `src/validation/validate.ts`,
 `src/validation/dataTypeRules.ts`, `src/walk.ts`
 
-`ValidationEngine` — the single place that owns form/field validation.
+`ValidationEngine` is the one place that owns form and field validation.
 
-An engine holds an ordered list of `FieldRule`s. A fresh engine seeds the
-defaults (mandatory + JSON-Schema constraints); callers insert more via
-`use()` — data-type validators, per-field custom rules, etc. The engine runs
-them per field, honors rule precedence, and aggregates into a
-`ValidationResult`.
+An engine holds an ordered list of `FieldRule`s. A new engine starts with
+the default rules: mandatory, JSON-Schema constraints, and data-type
+validators. To add more rules, such as per-field custom rules, call
+`use()`. The engine runs the rules for each field, honors rule precedence,
+and combines the results into a `ValidationResult`.
 
-This is the swap point: replace the whole engine (implement
-`ValidationEngine`) or just individual rules, without touching callers.
+To change validation without changing its callers, replace the whole
+engine (implement `ValidationEngine`) or replace individual rules.
 
-Also on this page: `validateFieldValue` (the JSON-Schema constraint check
-a custom rule can call directly), `DATA_TYPE_VALIDATORS` (the built-in
-per-internal-type validator registry — extend it for a new dictionary
-type), and `FieldSpec`/`UISchema` (the field-spec and UI-schema shapes a
-`FieldRule` and schema-mode `NowForm` both work with) — small, single-file
-exports in the same validation subsystem, gathered here rather than split
-across four thin pages.
+This page also covers small, single-file exports from the same validation
+subsystem. They are collected here instead of on four small pages:
+
+- `validateFieldValue`: the JSON-Schema constraint check. A custom rule can
+  call it directly.
+- `DATA_TYPE_VALIDATORS`: the registry of built-in validators for each
+  internal type. To support a new dictionary type, extend it.
+- `FieldSpec` and `UISchema`: the field-spec and UI-schema shapes that both
+  a `FieldRule` and schema-mode `NowForm` use.
 
 ## Functions
 

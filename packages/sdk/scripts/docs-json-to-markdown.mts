@@ -9,9 +9,9 @@
  * Unlike `packages/react`, core has no components/Props convention — its
  * surface is plain functions, interfaces, type aliases and the occasional
  * class. Function *signatures* are generated here (name, params, return
- * type) rather than hand-typed into the page, which is the exact gap the
- * PR #100 review flagged: a hand-transcribed signature silently drops
- * defaults, nullability and union members as source changes.
+ * type) rather than hand-typed into the page: a hand-transcribed signature
+ * silently drops defaults, nullability and union members as the source
+ * changes.
  *
  * The generic type-formatting/markdown-emitting helpers live in the shared
  * `scripts/docs-markdown-lib.mts` and are reused as-is; this file only adds

@@ -1,16 +1,17 @@
 # `@servicenow/ui-sdk` docs
 
-One page per topic. Function signatures and type tables are generated from
-source via TypeDoc — see `../scripts/docs-json-to-markdown.mts` — so they
-can't drift the way a hand-transcribed reference can.
+Each page covers one topic. TypeDoc generates the function signatures and
+type tables from source (see `../scripts/docs-json-to-markdown.mts`), so
+they cannot drift from the code the way a hand-copied reference can.
 
-This is the surface meant for a `@servicenow/ui-react` app that
-also imports `@servicenow/ui-sdk` directly — to customize
-`NowForm`'s field widgets, add validation rules, or build a custom list
-filter row. Lower-level plumbing (wire-format helpers, transport internals,
-duplicate/legacy exports) is intentionally left out of this reference; it
-still exists for adapter authors building a new framework binding, who can
-read it from source.
+This reference is for a `@servicenow/ui-react` app that also imports
+`@servicenow/ui-sdk` directly. Use it to customize `NowForm`'s field
+widgets, add validation rules, or build a custom list filter row.
+
+This reference leaves out lower-level plumbing: wire-format helpers,
+transport internals, and duplicate or legacy exports. That code still
+exists for adapter authors who build a new framework binding. They can read
+it from source.
 
 ## Instance requests (ServiceNow-specific)
 
