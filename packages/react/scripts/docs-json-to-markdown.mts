@@ -16,7 +16,7 @@
  * Props tables list *own* members only. Whatever a props type extends (a React
  * attribute set, a Radix primitive's props) is reported as a one-line
  * "Extends …" note above the table, because those tables belong to React and
- * Radix, not to us.
+ * Radix, not to this package.
  *
  * The generic type-formatting/markdown-emitting helpers (`formatType`,
  * `summaryOf`, the types-table renderer, …) live in the shared
@@ -320,7 +320,7 @@ function describeProps(
 	if (bases.length > 0) blocks.push(basesNote(bases, members.length > 0));
 
 	// The note above only names the Radix primitive; spell out what it brings,
-	// in the same table as our own props (ours first).
+	// in the same table as the component's own props (own props first).
 	const radix =
 		component &&
 		moduleName &&

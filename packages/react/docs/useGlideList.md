@@ -124,7 +124,7 @@ Also accepts every field of `LoadGlideListOptions` except 'table'.
 | `fields` | `string[]` | the list layout's columns | Columns to fetch, in order. |
 | `query` | `string` | `""` | Encoded query, such as `active=true`. |
 | `fixedQuery` | `string` | `""` | Encoded query the user can't remove. |
-| `filters` | `ListFilters` | none | Per-column filters keyed by field. Blank values are ignored. |
+| `filters` | `ListFilters` | none | Per-column filters keyed by field. The loader ignores blank values. |
 | `orderBy` | `string` | the table's default order | Sort field. |
 | `orderDir` | `"asc" \| "desc"` | `"asc"` | Direction for `orderBy`. |
 | `groupBy` | `string` | none | Group field. See [Grouping](#grouping). |

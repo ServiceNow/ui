@@ -43,7 +43,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 						// on keydown, cleared on keyup), but RovingFocus moves focus in a setTimeout.
 						// A quick press clears the flag first, so the item gets focus without being
 						// checked (same in Radix 1.4.0 and 1.5.4). This timer runs after Radix's: if
-						// focus moved and no click landed on the new radio during this press, we click it.
+						// focus moved and no click landed on the new radio during this press, it clicks the radio.
 						const from = e.target;
 						const group = e.currentTarget;
 						const clicked = new Set<EventTarget | null>();

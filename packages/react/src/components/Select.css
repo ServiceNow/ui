@@ -158,8 +158,9 @@
 /* ── Scrollbar override ──
    Radix injects a rule hiding the viewport scrollbar
    (`[data-radix-select-viewport]{scrollbar-width:none}` +
-   `::-webkit-scrollbar{display:none}`) because it expects scroll buttons. We
-   dropped the buttons for a plain scrollbar, so we must override that.
+   `::-webkit-scrollbar{display:none}`) because it expects scroll buttons. This
+   select has no scroll buttons and shows a plain scrollbar, so it overrides
+   that rule.
    Higher specificity (class + attribute) wins over Radix's selector. */
 .ds-select-viewport[data-radix-select-viewport] {
 	scrollbar-width: thin;

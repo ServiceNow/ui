@@ -18,8 +18,8 @@ import type { ReactWidget } from "../widget-types";
 
 // Radix Select reserves value="" for "no selection" and throws on an item with
 // an empty value. ServiceNow choice lists routinely use the empty string for a
-// real, displayable option ("-- None --", "System default", …), so we map it
-// to/from this sentinel for Radix and translate back on change.
+// real, displayable option ("-- None --", "System default", …), so the widget
+// maps it to this sentinel for Radix and back on change.
 const EMPTY_VALUE = " ";
 const toRadix = (v: string) => (v === "" ? EMPTY_VALUE : v);
 const fromRadix = (v: string) => (v === EMPTY_VALUE ? "" : v);
@@ -78,7 +78,7 @@ function SelectField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 				onValueChange={(v) => {
 					// Radix fires onValueChange("") on mount for a controlled value
 					// (its items aren't registered while the popover is closed, so it
-					// "resets"). Our items never use an empty Radix value — the empty
+					// "resets"). This widget's items never use an empty Radix value — the empty
 					// choice maps to EMPTY_VALUE — so a raw "" is always that spurious
 					// reset and must be ignored, or it would wipe the field's value.
 					if (v === "") return;

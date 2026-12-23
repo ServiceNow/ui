@@ -3,9 +3,9 @@
 Source: `src/glide/api.ts` (list/choice functions), `src/glide/list.ts`,
 `src/glide/filters.ts`
 
-Everything for reading a record list: paging, sorting, grouping, per-column
-filtering, choice options for filter dropdowns, and the table's available
-columns.
+The List API reads a record list. It covers paging, sorting, grouping,
+per-column filtering, choice options for filter dropdowns, and the table's
+available columns.
 
 ```ts
 const { records, total, columns } = await loadGlideList({ table: 'incident', fields: ['number', 'short_description', 'priority', 'state'],
@@ -17,12 +17,14 @@ const { records, total, columns } = await loadGlideList({ table: 'incident', fie
 // columns[0]                  — { name, label, internalType, … }
 ```
 
-`ListFilters` (built from `ListFilterOperator`/`getListFilterOperator`) is
-what `loadGlideList`'s own `filters` option accepts for server-side
-filtering; `recordMatchesFilters` is the client-side equivalent for rows
-already held in memory. Off-platform, target a different instance the same
-way as [Form API](./form-api.md) — via `RequestOptions.instance` or
-`<NowInstanceProvider>` — see [Glide Config](./config.md).
+For server-side filtering, pass `ListFilters` to the `filters` option of
+`loadGlideList`. You build `ListFilters` from `ListFilterOperator` and
+`getListFilterOperator`. To filter rows that are already in memory, use
+`recordMatchesFilters`, the client-side equivalent.
+
+Off-platform, target a different instance the same way as in the
+[Form API](./form-api.md): use `RequestOptions.instance` or
+`<NowInstanceProvider>`. See [Glide Config](./config.md).
 
 ## Functions
 

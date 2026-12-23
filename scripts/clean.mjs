@@ -2,7 +2,7 @@
  * Remove every untracked and ignored file, like `git clean -fxd`, but keep
  * the local-only paths listed in `.git/info/exclude`.
  *
- * On macOS, `git clean` can fail on a very large `node_modules` with
+ * On macOS, `git clean` can fail on a large `node_modules` with
  * "Directory not empty", so Node deletes each `node_modules` first.
  */
 

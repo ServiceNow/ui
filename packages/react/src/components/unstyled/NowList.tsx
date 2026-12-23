@@ -30,7 +30,7 @@
  *        <NowList records={records} columns={columns} />
  *
  * A `query` business rule on the table filters rows server-side with nothing in
- * the response to say so — the page and the total just come back smaller. Treat
+ * the response to say so — the page and the total come back smaller. Treat
  * both as "what this user may see" rather than what the table holds. A row the
  * list never showed can still be read by sys_id.
  *
@@ -145,7 +145,7 @@ export type NowListColumn = {
 	label?: React.ReactNode;
 	/** Show the raw stored value instead of the display value. */
 	raw?: boolean;
-	/** Fully custom cell renderer; receives the whole row and the list's context. */
+	/** Custom cell renderer that receives the whole row and the list's context. */
 	render?: (record: ListRecord, list: NowListCellContext) => React.ReactNode;
 	/** Fixed column width (e.g. `120` or `'20%'`). */
 	width?: number | string;
@@ -229,7 +229,7 @@ function activeFilterCount(filters: ListFilters | undefined): number {
  */
 export type NowListCommonProps = {
 	/**
-	 * Columns to render, in order. When omitted, they're inferred — from the
+	 * Columns to render, in order. When omitted, the list infers them: from the
 	 * list layout in table mode, from the first row's fields in data mode.
 	 *
 	 * In table mode this is the default layout: a selection the user saves in
@@ -355,8 +355,8 @@ export type NowListTableProps = NowListCommonProps & {
 	 * Called once per distinct load failure, with the raw failure for logging
 	 * or your own messaging. The list shows its own banner for this; call
 	 * `event.preventDefault()` to suppress it if you're presenting the error
-	 * yourself. With no handler attached, the failure is logged to the console
-	 * so it isn't lost.
+	 * yourself. With no handler attached, the list logs the failure to the
+	 * console.
 	 */
 	onError?: (event: ListErrorEvent) => void;
 	/**
@@ -471,8 +471,8 @@ function GlideBackedList(props: NowListTableProps) {
 		hidePagination = false,
 		pageSizeOptions = DEFAULT_PAGE_SIZES,
 		columns,
-		// Renamed out of `...rest` so the raw prop can't reach ListView — the live
-		// state is passed to it explicitly below.
+		// Kept out of `...rest` so the raw prop can't reach ListView, which gets
+		// the live state instead.
 		defaultGroupBy: initialGroupBy,
 		onColumnsChange,
 		// Error handling belongs to this component, not the view below — and
@@ -504,8 +504,8 @@ function GlideBackedList(props: NowListTableProps) {
 	const [offset, setOffset] = React.useState(0);
 	// The platform pages grouped results by a fixed server-side window (≈ its
 	// default list page size), independent of the request `limit` (which caps
-	// rows *within* each group). It isn't reported directly, so we learn it from
-	// the first page that has more groups to come — see below. `null` until then.
+	// rows *within* each group). The platform doesn't report it, so the list learns it
+	// from the first page that has more groups to come. `null` until then.
 	const [groupWindow, setGroupWindow] = React.useState<number | null>(null);
 
 	// Changing the grouping re-buckets server-side, so reset to the first page
@@ -579,8 +579,8 @@ function GlideBackedList(props: NowListTableProps) {
 
 	// Report a load failure once per distinct error, not per render. `onError`
 	// may suppress the default banner, so that verdict is state the render
-	// below reads. With no handler attached the failure would otherwise vanish
-	// — it is no longer rendered — so log it instead of dropping it.
+	// below reads. The list doesn't render the failure, so with no handler
+	// attached, log it.
 	const [errorSuppressed, setErrorSuppressed] = React.useState(false);
 	const reportedError = React.useRef<string | null>(null);
 	React.useEffect(() => {
@@ -606,8 +606,8 @@ function GlideBackedList(props: NowListTableProps) {
 		setErrorSuppressed(suppressed);
 	}, [error, onError, table]);
 
-	// Learn the server's groups-per-page window the first time we see a page
-	// that doesn't include the last group (a full window). It's a fixed server
+	// Learn the server's groups-per-page window from the first page that
+	// doesn't include the last group (a full window). It's a fixed server
 	// default — once known it stays put, so the pager can step by groups rather
 	// than by `pageSize` (which is rows per group while grouped).
 	React.useEffect(() => {
@@ -629,7 +629,7 @@ function GlideBackedList(props: NowListTableProps) {
 	// Headers come from the layout's column metadata (the `label` in the gql
 	// response). When the consumer supplied `columns`, keep their order and any
 	// explicit overrides but fill the label/sortability from the layout so an
-	// unlabelled column shows the gql label rather than the bare field name.
+	// unlabeled column shows the gql label rather than the bare field name.
 	// With no `columns` prop, derive the column set entirely from the layout.
 	const layoutByField = React.useMemo(
 		() => new Map(layoutColumns.map((c) => [c.name, c])),
@@ -677,7 +677,7 @@ function GlideBackedList(props: NowListTableProps) {
 			: undefined;
 
 	// The table's default order applies until the user sorts explicitly.
-	// Clicking a header then just toggles that field's direction — clicking a
+	// Clicking a header then toggles that field's direction — clicking a
 	// different field switches to it ascending — and resets to page 1.
 	function handleSort(field: string) {
 		setOffset(0);
@@ -1122,12 +1122,12 @@ function CellActionsMenu({
  * whatever table originally declared the field — a subtable can override an
  * inherited field's choices entirely (incident/problem/change_request each
  * define their own `state` workflow), and getting that wrong would show
- * options that don't match what the list actually displays.
+ * options that don't match what the list displays.
  *
  * Fetches all `fields` in three requests (the `sys_choice` rows, the user's
  * language, and the declaring-table fallback) rather than one per column —
  * a list with a dozen filterable columns would otherwise fire a dozen-plus
- * requests just to populate filter dropdowns. Returns `{}` while loading or in
+ * requests to populate filter dropdowns. Returns `{}` while loading or in
  * data mode (no `table` to query); a field missing from the map, or mapped to
  * `null`, means "no real choice list" (e.g. free text) — callers fall back to
  * a plain text input in either case. Fetched fresh per mount rather than
@@ -1176,8 +1176,8 @@ function useChoiceFilterOptionsBatch(
 /**
  * Multi-select value control for a choice-backed filter column (see
  * `useChoiceFilterOptionsBatch`). Comparing a choice field against one value with
- * an operator ("is", "contains", …) doesn't map to how people actually want
- * to filter it — they want a set of the values they care about. This renders
+ * an operator ("is", "contains", …) doesn't map to how people filter it —
+ * they want a set of the values they care about. This renders
  * that set as a checklist (+ select all / select none) instead of an operator
  * and text box; the filter always applies as "value is one of the checked
  * options" (the `in` operator — see `ColumnFilter`).
@@ -1781,8 +1781,8 @@ function ListView({
 	const canEditColumns = !!onEditColumns;
 	const actionsEnabled = filtersEnabled || canRefresh || canEditColumns;
 
-	// Choice options are only worth fetching for columns the layout has already
-	// told us are choice-backed (`isChoice`, from the same list-layout response
+	// Fetch choice options only for columns the layout already reports as
+	// choice-backed (`isChoice`, from the same list-layout response
 	// that supplied `records`/`columns` — no extra request to learn it). That
 	// skips the lookup entirely for columns that could never resolve one (free
 	// text, dates, references, …) instead of firing a request and finding out
@@ -1915,7 +1915,7 @@ function ListView({
 						key={col.field || i}
 						className="ds-list__cell"
 						data-align={col.align}
-						// Reference fields carry a link; render them link-coloured.
+						// Reference fields carry a link; render them link-colored.
 						data-reference={!customRendered && fv?.link ? true : undefined}
 						style={col.width != null ? { width: col.width } : undefined}
 					>
@@ -2271,7 +2271,7 @@ const ColumnListbox = React.forwardRef<ColumnListboxHandle, ColumnListboxProps>(
 		const baseId = React.useId();
 		const boxRef = React.useRef<HTMLDivElement>(null);
 		const [anchor, setAnchor] = React.useState<string | null>(null);
-		// `null` until the user actually interacts with this listbox — starting
+		// `null` until the user interacts with this listbox — starting
 		// on item 0 would show its focus ring even while, say, the search input
 		// holds real keyboard focus.
 		const [focused, setFocused] = React.useState<string | null>(null);
@@ -2461,7 +2461,7 @@ type EditColumnsDialogProps = {
 	instance?: InstanceOptions;
 	/**
 	 * The picked fields, top-to-bottom as arranged in the dialog. `realFields`
-	 * is the set of fields `fetchAvailableColumns` actually reported for the
+	 * is the set of fields `fetchAvailableColumns` reported for the
 	 * table — `null` if that fetch hasn't resolved — for telling a real column
 	 * apart from a render-only one (e.g. an "actions" column) that has no
 	 * server-known field to persist.
@@ -2506,7 +2506,7 @@ function EditColumnsDialog({
 
 	// `currentColumns` is a fresh array every render — key on its field list's
 	// content instead of the array itself, so the reseed below only reruns
-	// when the fields actually change (dialog open, or the consumer's columns
+	// when the fields change (dialog open, or the consumer's columns
 	// changing under it) rather than on every keystroke.
 	const currentFieldsKey = React.useMemo(
 		() => JSON.stringify(currentColumns.map((col) => col.field)),
@@ -2543,7 +2543,7 @@ function EditColumnsDialog({
 	// so this (and `metaByField`) don't rebuild every time `GlideBackedList`
 	// re-renders for an unrelated reason (sort, filter, paging, …), since
 	// `currentColumns` is a fresh array on every one of those renders even
-	// when its actual fields and labels haven't changed.
+	// when its fields and labels haven't changed.
 	const currentColumnsLabelKey = React.useMemo(
 		() =>
 			JSON.stringify(
@@ -2570,7 +2570,7 @@ function EditColumnsDialog({
 	}, [available, currentColumnsLabelKey]);
 	const labelOf = (field: string) => metaByField.get(field)?.label ?? field;
 	// Unlike `metaByField`, this doesn't carry the synthetic fallback entries
-	// above — it's specifically the fields the table actually has, for telling
+	// above — it's the fields the table has, for telling
 	// a real column apart from a render-only one when saving.
 	const realFields = React.useMemo(
 		() => (available ? new Set(available.map((col) => col.field)) : null),
@@ -2594,8 +2594,8 @@ function EditColumnsDialog({
 	// `availablePicked`/`selectedPicked` can otherwise hold a field the search
 	// box (or a transfer) has since hidden from the corresponding list — drop
 	// it as soon as that happens, so the transfer buttons' enabled state
-	// always matches what a click would actually move, instead of silently
-	// moving nothing.
+	// always matches what a click would move, instead of silently moving
+	// nothing.
 	const availableFields = React.useMemo(
 		() => new Set(availableItems.map((item) => item.field)),
 		[availableItems],
@@ -2862,8 +2862,8 @@ function Pager({
 	const from = count === 0 ? 0 : offset + 1;
 	const to = offset + count;
 	const canPrev = current > 0;
-	// When total is unknown, use the heuristic: a full page suggests there may be
-	// more. `count >= step` (not ===) to be safe if count ever exceeds the window.
+	// When total is unknown, treat a full page as a sign of more pages.
+	// `count >= step` (not `===`) also covers a count above the window.
 	const canNext =
 		totalPages != null ? current < totalPages - 1 : count > 0 && count >= step;
 	// Always offer the current size, even if it isn't one of the presets.
@@ -2987,7 +2987,7 @@ function Pager({
 
 /**
  * Page-number items with ellipsis gaps: all pages when ≤ 7, otherwise
- * first, last, the current page and its neighbours, with `gap` markers.
+ * first, last, the current page and its neighbors, with `gap` markers.
  * Indices are 0-based.
  *
  * Built with a plain loop rather than `Array.from({ length }, …)`: ServiceNow

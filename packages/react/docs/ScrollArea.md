@@ -116,7 +116,7 @@ content overflows. Set `dir="rtl"` on the root for right-to-left layouts.
 ## Accessibility
 
 - `aria-label` and other extra props land on the root, not the scrolling
-  viewport. To name a meaningful region, wrap it in a labelled element:
+  viewport. To name a meaningful region, wrap it in a labeled element:
   `<section aria-label="Work notes"><ScrollArea>…</ScrollArea></section>`.
 - The viewport has no `tabIndex`, and `ScrollArea` gives you no way to set one on
   it. Keyboard focus reaches the content only through focusable elements inside

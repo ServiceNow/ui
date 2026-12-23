@@ -21,10 +21,10 @@
  *    makes that a `tsc` error instead: a prop-taking example is not
  *    assignable to `ComponentType<Record<string, never>>`.
  *
- * The cost is that a new example has to be added here to get a live preview —
- * it is no longer picked up automatically.
+ * The cost is that a new example has to be added here to get a live preview;
+ * nothing picks it up automatically.
  *
- * A third kind — the examples that need a live instance — is listed normally
+ * Another kind — the examples that need a live instance — is listed normally
  * and swapped out per build rather than excluded; see {@link NEEDS_INSTANCE}.
  */
 import type { ComponentType } from "react";
@@ -81,7 +81,7 @@ type RenderableExample = ComponentType<Record<string, never>>;
  * `docs/<Name>.md` filename.
  *
  * Entries without a story today (NowField, NowFormActions, useGlideList,
- * useGlideSubmit) are simply never looked up; they are listed so they start
+ * useGlideSubmit) are never looked up; they are listed so they start
  * working the moment one is added.
  */
 const RENDERED = {
@@ -124,8 +124,8 @@ const RENDERED = {
  * The examples that fetch from an instance on mount, so they can only render
  * where `/api/now/...` resolves — under `storybook dev`, via the dev-server
  * proxy in instance-proxy.ts. Anywhere else (the deployed static Storybook)
- * they mount straight into their error state, which is worse than useless on a
- * page whose job is to show the component working.
+ * they mount straight into their error state, which defeats a page whose job
+ * is to show the component working.
  *
  * The value is what to show instead: a fixture-backed stand-in from
  * static-examples.tsx where one exists, or `null` for "no preview" — those

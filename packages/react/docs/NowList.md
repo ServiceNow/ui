@@ -101,7 +101,7 @@ Props accepted in both modes.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, they're inferred — from the list layout in table mode, from the first row's fields in data mode. In table mode this is the default layout: a selection the user saves in the "Edit columns" dialog replaces it (see `onColumnsChange`). |
+| `columns` | `NowListColumn[]` | No | - | Columns to render, in order. When omitted, the list infers them: from the list layout in table mode, from the first row's fields in data mode. In table mode this is the default layout: a selection the user saves in the "Edit columns" dialog replaces it (see `onColumnsChange`). |
 | `className` | `string` | No | - | Extra class on the list root. |
 | `caption` | `React.ReactNode` | No | - | Accessible list title, shown above the table. |
 | `onRowClick` | `(record: ListRecord) => void` | No | - | Called when a row is clicked, or focused and activated with Enter or Space. Makes every row a tab stop. Clicks and keys on a control inside the row (a button, link or input in a custom cell), or in content a cell opens (a dialog or menu), don't trigger it. |
@@ -126,7 +126,7 @@ Also accepts every prop of `NowListCommonProps`.
 | `view` | `string` | No | - | List view whose layout (columns and labels) applies. Falls back to the platform default when omitted. |
 | `defaultSort` | `NowListSort` | No | - | Initial sort. Clicking a column header changes it (server-side). When omitted, the list follows the table's configured default order. |
 | `errorMessage` | `React.ReactNode` | No | - | Replaces the default "Couldn't load this list." when a load fails. The underlying failure is never rendered — it reaches you via `onError`. |
-| `onError` | `(event: ListErrorEvent) => void` | No | - | Called once per distinct load failure, with the raw failure for logging or your own messaging. The list shows its own banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. With no handler attached, the failure is logged to the console so it isn't lost. |
+| `onError` | `(event: ListErrorEvent) => void` | No | - | Called once per distinct load failure, with the raw failure for logging or your own messaging. The list shows its own banner for this; call `event.preventDefault()` to suppress it if you're presenting the error yourself. With no handler attached, the list logs the failure to the console. |
 | `hidePagination` | `boolean` | No | - | Hide the pager footer and show only the first page of results. |
 | `pageSizeOptions` | `number[]` | No | `[10, 20, 50, 100]` | Options for the "records per page" selector. The current page size is always offered too, even when it isn't listed. |
 | `onColumnsChange` | `(columns: NowListColumn[], event: NowListColumnsChangeEvent) => void \| Promise<void>` | No | - | Fired with the new column list when the user saves the "Edit columns" dialog (table mode). NowList awaits this callback first. By default it then persists the selection (`saveListColumns`, a PATCH to `/api/now/ui/personalize_columns/{table}`), refetches, and renders it in place of the `columns` prop, keeping each declared column's `render`, `width` and the rest. Call `event.preventDefault()` to take over persistence yourself: `columns` then stays in control, so apply the new selection there if you want it to render. If the callback throws, the dialog stays open and shows the error. `fetchAvailableColumns` from `@servicenow/ui-sdk` fetches the same field list, for building a custom picker. |
@@ -175,7 +175,7 @@ Passed to a column's `render` and to `typeRenderers`.
 | `field` | `string` | Yes | - | Field name on the record (key into `record.fields`). |
 | `label` | `React.ReactNode` | No | - | Header label. Defaults to the layout's label in table mode, and to the field name otherwise. |
 | `raw` | `boolean` | No | - | Show the raw stored value instead of the display value. |
-| `render` | `(record: ListRecord, list: NowListCellContext) => React.ReactNode` | No | - | Fully custom cell renderer; receives the whole row and the list's context. |
+| `render` | `(record: ListRecord, list: NowListCellContext) => React.ReactNode` | No | - | Custom cell renderer that receives the whole row and the list's context. |
 | `width` | `number \| string` | No | - | Fixed column width (e.g. `120` or `'20%'`). |
 | `align` | `'start' \| 'center' \| 'end'` | No | - | Cell text alignment. Defaults to `start`. |
 | `sortable` | `boolean` | No | - | Whether the column drives server-side sorting (table mode). Omitted, it inherits the list layout's `sortable`, which is `true` unless the platform marks the column unsortable. Set `false` to opt the column out, or `true` to override the layout. Data mode never sorts. |
@@ -255,8 +255,8 @@ Use `typeRenderers` to format every column of one `internalType` at once:
 />
 ```
 
-In data mode no layout supplies `internalType`. If you want `typeRenderers` to
-apply there, set `internalType` on each column yourself.
+In data mode no layout supplies `internalType`. For `typeRenderers` to apply
+there, set `internalType` on each column yourself.
 
 A reference field points to another record. Its cell value carries a `link`, so
 the cell gets `data-reference` and renders link-colored. A custom renderer turns
@@ -273,8 +273,9 @@ that off.
 
 In table mode NowList builds the query as `query`, then the filter clauses, then
 `GROUPBY`, then `ORDERBY`, joined with `^`. The instance uses only the first
-`GROUPBY`. A second `ORDERBY` breaks ties in the first. NowList always removes a
-`GROUPBY` from `query`. [Grouping](#grouping) describes how that field sets the
+`GROUPBY`. A second `ORDERBY` breaks ties in the first.
+
+NowList always removes a `GROUPBY` from `query`. [Grouping](#grouping) describes how that field sets the
 group. Once a sort is set, NowList also removes every `ORDERBY` from `query`, as
 the platform list does on a header click. A header click therefore drops a
 tie-breaker `ORDERBY` in `query`.
@@ -298,8 +299,9 @@ Until the user clicks, NowList applies `defaultSort`. Without `defaultSort`, it
 uses an `ORDERBY` in `query`. If `query` has none, it uses the table's configured
 default order. Either way, it marks that column's header as sorted. A header click
 replaces the `ORDERBY` in `query`.
-Set `sortable: false` to opt a column out. In table mode a column's
-`sortable` defaults to the layout's value.
+
+To turn off sorting for a column, set `sortable: false`. In table mode a
+column's `sortable` defaults to the layout's value.
 
 ### Filtering
 
@@ -317,7 +319,9 @@ it.
 Each filterable column gets an operator and a value. The column's
 `internalType` picks the operators, in the platform's order, from the ones
 below (see `getListFilterOperatorsForType`). A column starts on `contains` when
-its menu has it, else on the menu's first operator. A type that the platform
+its menu has it, else on the menu's first operator.
+
+A type that the platform
 doesn't list, such as `password`, gets `is` and `is not`, as on the platform.
 A column with no `internalType` gets the text operators. A menu that has only
 `is empty` and `is not empty`, such as an attachment's, starts on "Choose
@@ -343,6 +347,7 @@ operator that the menu doesn't have, the menu shows it at the end.
 The date operators are for date columns, such as `glide_date` and
 `glide_date_time`. They take a date from the browser's date picker, which
 shows it in the browser's format rather than the user's ServiceNow date format.
+
 They match whole days in the user's time zone: in table mode NowList sends
 each date through `gs.dateGenerate`, as the platform's own list filter does.
 `between` includes both days. NowList doesn't offer the platform's relative
@@ -351,6 +356,7 @@ dates, such as "Today" or "Last 7 days", or a time of day.
 NowList skips a filter with a blank value, or a date filter without a whole
 date. In table mode NowList applies typed text when you press Enter, as the
 platform's column search does. Typing and moving focus away do not send a query.
+
 A picked value, such as a date from the browser's date picker, true / false or
 a checked choice, applies at once. A typed date applies when you press Enter or
 move focus out of its date fields. Each filter change returns to the first page.
@@ -394,8 +400,7 @@ again. Each groupable column's "Column options" menu offers "Group by {label}".
 The grouped column's menu offers "Ungroup by {label}" instead. After the user
 picks a group from a menu, `query` no longer changes the group.
 
-Set `groupable: false` to drop a
-column's menu. In table mode `groupable` defaults to the layout's value.
+To drop a column's menu, set `groupable: false`. In table mode `groupable` defaults to the layout's value.
 
 Each group renders as its own `<tbody>`, headed by a toggle button with the
 group's display value and row count. NowList labels a blank value `(empty)`. Groups

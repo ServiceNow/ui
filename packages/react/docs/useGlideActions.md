@@ -19,7 +19,7 @@ function useGlideActions(
 
 [useGlideForm](./useGlideForm.md) already returns the action set as `form.actions`, from the
 same round-trip. [NowForm](./NowForm.md) in table mode uses `form.actions` and calls
-`useGlideActions` only when that is `null` (an instance without the `uiActions` backend). If you
+`useGlideActions` only when `form.actions` is `null` (an instance without the `uiActions` backend). If you
 load the record with `useGlideForm`, do the same: pass `enabled: form?.actions === null`.
 
 ## Basic usage
@@ -115,8 +115,8 @@ always `[]` from the `uiActions` backend and has entries only from the fallback 
 
 `reload()` re-fetches with the current arguments and resolves to `void`. It never rejects: a
 failure sets `error`. When `enabled` is `false`, `reload()` sets `actions` to `null` and sends no
-request. Only the latest fetch applies its result: one that an argument change, a later
-`reload()` or an unmount overtakes is discarded.
+request. Only the latest fetch applies its result. The hook discards a fetch that an argument change, a
+later `reload()` or an unmount overtakes.
 
 ## Conditions re-evaluate as `encodedRecord` changes
 
@@ -130,7 +130,8 @@ Pass `encodedRecord` (the serialized record state, from `form.meta.encodedRecord
 conditions against that state. Without it, the hook sends an empty `encoded_record`. The hook
 sends no field values, so conditions never see unsaved edits. They re-evaluate when a reload
 of the form brings a new `encodedRecord`.
-A new `encodedRecord` value refetches, and the previous `actions` stay visible meanwhile.
+
+A new `encodedRecord` value refetches. The previous `actions` stay visible meanwhile.
 
 ## Running an action
 
@@ -170,8 +171,9 @@ const extra = actions?.buttons.filter(
 
 ## Requests
 
-`useGlideActions` sends `POST /api/now/graphql`. It asks the `uiActions` backend first and, when
-that returns no data, the older `getFormActions` backend, so one fetch can send two requests.
+`useGlideActions` sends `POST /api/now/graphql`. It asks the `uiActions` backend first. If that
+backend returns no data, it asks the older `getFormActions` backend, so one fetch can send two
+requests.
 It sends an omitted or `""` `sysId` as `"-1"` (a new record), and `view` defaults to `"default"`.
 
 The fetch rejects on a transport error, or when neither backend returns data and the second

@@ -4,11 +4,11 @@ Renders an [Input](./Input.md) with `readOnly`, so a resolved field value keeps 
 
 ## When to use
 
-- To show a value the user may read but not change, while keeping the alignment of the surrounding form.
+- To show a value the user can read but not change, while keeping the alignment of the surrounding form.
 
-[NowForm](./NowForm.md) renders this for every field in `mode="display"`, and inside the read-only Select and Radio widgets. The read-only Reference widget renders a plain Input instead. Use it directly in hand-built forms that must match a schema-driven one, and in custom widgets that render their own read-only state.
+[NowForm](./NowForm.md) renders this for every field in `mode="display"`, and inside the read-only Select and Radio widgets. The read-only Reference widget renders a plain Input instead. Use `ReadOnlyValue` directly in hand-built forms that must match a schema-driven one, and in custom widgets that render their own read-only state.
 
-`mode="display"` on the form renders every field through `ReadOnlyValue`. The input chrome stays: each value shows in a read-only input styled by `.ds-input:read-only`, with a grey fill.
+`mode="display"` on the form renders every field through `ReadOnlyValue`. The input chrome stays: each value shows in a read-only input styled by `.ds-input:read-only`, with a gray fill.
 
 ## Basic usage
 

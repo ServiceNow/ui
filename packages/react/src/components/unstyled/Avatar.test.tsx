@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Avatar } from "./Avatar";
 
 // Radix AvatarImage only renders the <img> DOM element when its internal
-// imageLoadingStatus is "loaded". In jsdom images never actually load, so we
-// override window.Image with a factory that returns an object that looks
+// imageLoadingStatus is "loaded". In jsdom images never load, so this file
+// overrides window.Image with a factory that returns an object that looks
 // immediately loaded (complete=true, naturalWidth=100). Radix reads these two
 // properties to determine initial status.
 function withLoadedImageMock(suite: () => void) {

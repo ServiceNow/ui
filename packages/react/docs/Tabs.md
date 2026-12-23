@@ -241,8 +241,8 @@ Set `loop={false}` on `TabsList` to stop wrapping.
 ## Caveats
 
 - A horizontal `TabsList` scrolls sideways when its tabs don't fit, and tab
-  labels stay on one line. There are no scroll buttons or overflow menu. The
-  focus ring of a horizontal tab is drawn inside the tab, so the scrolling list
+  labels stay on one line. There are no scroll buttons or overflow menu. A
+  horizontal tab draws its focus ring inside the tab, so the scrolling list
   doesn't clip it.
 - If you wrap `Tabs` in your own element inside a grid or flex container, give
   that element `min-width: 0`, or it grows to fit every tab instead of letting

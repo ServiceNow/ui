@@ -1,11 +1,9 @@
 /**
  * HTTP client for the ServiceNow instance.
  *
- * Two operations:
- *   - `fetchFormLayout` — POST /api/now/graphql with the nowUiForm
- *     operation. Returns combined layout + metadata + record values.
- *   - `updateRecord`    — PUT /api/now/ui/glideRecord/{table}/{sys_id} for
- *     save (still REST; no GraphQL mutation in use yet).
+ * Most reads POST to `/api/now/graphql` (for example, `fetchFormLayout` with
+ * the nowUiForm operation). Record writes use the REST GlideRecord endpoint
+ * (for example, `updateRecord` with PUT /api/now/ui/glideRecord/{table}/{sys_id}).
  *
  * By default it uses `sn-http-request`, whose factory auto-injects
  * `X-UserToken` from `window.g_ck` against same-origin relative URLs — the
@@ -179,8 +177,8 @@ async function resolveHttpClient(
  * omitted, defaults apply. A header in `options` wins over the auth hooks.
  *
  * Throws when the transport resolves something other than an
- * {@link SnHttpResponse}: guessing whether a value is a response or a bare
- * body is what lost GraphQL data and errors before.
+ * {@link SnHttpResponse}: a guess whether a value is a response or a bare body
+ * can lose GraphQL data and errors.
  */
 async function instanceRequest(
 	path: string,

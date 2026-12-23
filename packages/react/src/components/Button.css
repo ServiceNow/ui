@@ -9,14 +9,9 @@
 	align-items: center;
 	justify-content: center;
 	gap: 0.375rem;
-	/* Size to content even when the button is a direct flex item of a
-     * container with `align-items: stretch` (the default). Without this,
-     * a button inside a `display: flex; flex-direction: column` parent
-     * stretches to fill the cross-axis — its visible text stays centered
-     * but the button's actual bounding box runs edge-to-edge, which
-     * throws off popper alignment for triggers (Radix aligns the popper
-     * to the trigger's real bounds, not its visual content). Setting an
-     * explicit cross-axis size suppresses the stretch. */
+	/* Size to content even in a flex parent with `align-items: stretch` (the
+     * default). A stretched button's box runs edge to edge, and Radix aligns
+     * a popper to the trigger's box, not its visible content. */
 	width: max-content;
 	border: var(--ds-border-width) solid var(--_border);
 	background: var(--_bg);

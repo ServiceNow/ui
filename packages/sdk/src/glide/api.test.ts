@@ -1986,9 +1986,9 @@ describe("default transport", () => {
 
 describe("httpClient contract", () => {
 	/**
-	 * A fetch-based client that resolves the parsed body itself used to lose the
-	 * GraphQL `data` (a GraphQL body is `{ data, errors }`, so `response.data`
-	 * read one level too deep). Such a client now gets told what to return.
+	 * A fetch-based client that resolves the parsed body itself loses the GraphQL
+	 * `data`: a GraphQL body is `{ data, errors }`, so `response.data` reads one
+	 * level too deep. The error tells such a client what to return.
 	 */
 	it("rejects a client that resolves the bare body", async () => {
 		const client: SnHttpClient = {

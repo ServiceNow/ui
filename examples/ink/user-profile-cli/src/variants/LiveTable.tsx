@@ -10,7 +10,7 @@ import type { Connection } from "../connect";
  * The form fetches schema + record over GraphQL and saves via the Glide
  * record API on submit — all through the fetch client `connect()` installed
  * on core from now-sdk's stored credentials. Esc returns to the list (via
- * `onExit`). If the startup connection failed, we show why instead.
+ * `onExit`). If the startup connection failed, the view shows why instead.
  */
 export default function LiveTable({
 	table,

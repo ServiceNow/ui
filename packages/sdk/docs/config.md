@@ -2,12 +2,14 @@
 
 Source: `src/glide/config.ts`
 
-Where instance requests go, and how they are authenticated.
+This page covers where instance requests go and how the SDK authenticates
+them.
 
-The calls in `glide/api.ts` use instance-relative paths (`/api/now/graphql`,
-…), which reach the instance as-is from a ServiceNow UI page. Anywhere else,
-supply the base URL and auth via `<NowInstanceProvider>` (React) or by
-passing `instance` options directly to core functions:
+The calls in `glide/api.ts` use instance-relative paths, such as
+`/api/now/graphql`. On a ServiceNow UI page, these paths reach the instance
+as they are. On any other page, supply the base URL and auth through
+`<NowInstanceProvider>` (React), or pass `instance` options directly to the
+core functions:
 
 ```ts
 loadGlideForm({ table: 'incident', sysId, instance: {

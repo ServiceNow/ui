@@ -236,7 +236,7 @@ const [target, setTarget] = useState<string | null>(null);
 
 - Always render `AlertDialogTitle`. Radix points `aria-labelledby` at it. If you omit it, Radix logs a `console.error`. The dialog then has no accessible name.
 - Always render `AlertDialogDescription`. Without it, Radix logs a `console.warn`. Passing `aria-describedby={undefined}` does not silence it.
-- When one is rendered, Radix focuses `AlertDialogCancel` on open. Enter then picks the safe answer. Keep initial focus off the destructive action.
+- If you render `AlertDialogCancel`, Radix focuses it on open. Enter then picks the safe answer. Keep initial focus off the destructive action.
 - Focus stays inside the panel while the dialog is open. Escape closes it.
 - On close, focus returns to the trigger. If you unmount the trigger (for example, the row that opened the dialog), focus falls to the document body.
 - Radix hides the rest of the page from assistive technology while the dialog is open.

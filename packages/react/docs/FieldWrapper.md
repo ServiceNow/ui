@@ -94,7 +94,7 @@ A field's id/describedby/invalid state, published by `<NowForm>` around each fie
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `id` | `string` | Yes | - | Target of the field's `<label htmlFor>`, and the control's own `id`. |
-| `hintId` | `string \| undefined` | Yes | - | `id` of the field's hint text, when it has one — always in the DOM (not just while the tooltip is open) so it stays describable. |
+| `hintId` | `string \| undefined` | Yes | - | `id` of the field's hint text, when it has one. The hint stays in the DOM so `aria-describedby` can reference it. |
 | `describedBy` | `string \| undefined` | Yes | - | Space-separated ids of the hint/error text describing this field. Feed straight to `aria-describedby`. |
 | `invalid` | `boolean` | Yes | - | Whether this field currently has validation errors. |
 <!-- MARKDOWN-AUTO-DOCS:END -->

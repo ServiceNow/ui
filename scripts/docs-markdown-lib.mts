@@ -549,7 +549,7 @@ export function runTypedocSplitByCategory(
 	// A category every export got `@internal`-suppressed out of still needs a
 	// (empty) page: the hand-written docs page's markdown-autodocs FILE
 	// marker points at a generated fragment for this slug regardless, and a
-	// missing file would break that transclusion rather than just say "empty".
+	// missing file would break that transclusion rather than render as empty.
 	for (const [categoryName, slug] of Object.entries(categoryToSlug)) {
 		if (written.has(slug)) continue;
 		written.set(slug, categoryName);

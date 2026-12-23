@@ -1,6 +1,6 @@
 /**
- * Full-blown examples — compose several components together (not just one
- * in isolation, like the per-component story files).
+ * Complete examples that compose several components (not one in isolation,
+ * like the per-component story files).
  *
  * Each demo's real UI lives in its own standalone .tsx file (e.g.
  * DashboardExample.tsx) rather than inline here, and that same file is —
@@ -15,7 +15,7 @@
  * imports components from "../index" (relative — real usage must reach live
  * `src`, not the published package's built `dist`), but the displayed code
  * rewrites that to the public "@servicenow/ui-react" specifier
- * purely so readers see code they could actually paste into their own app;
+ * so readers see code they could actually paste into their own app;
  * `availableImports` is keyed to match that rewritten specifier. See
  * live-edit-imports.ts for the shared `baseAvailableImports()` every demo
  * (here and in the per-component story files) builds on.

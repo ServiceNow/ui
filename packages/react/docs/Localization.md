@@ -39,7 +39,7 @@ Any text you pass in is yours to translate:
 
 ## What's English-only
 
-These strings are fixed in the components today. The table lists the main
+The components hard-code these strings today. The table lists the main
 ones, not every string:
 
 | Component | Visible text | Screen-reader text |

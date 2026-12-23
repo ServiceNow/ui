@@ -9,7 +9,7 @@ declare global {
  * Create a new incident via the Table API.
  *
  * The component library only ships a save (`updateRecord`) path, so create is
- * handled here — same as the app's original IncidentService: POST to the
+ * handled here: POST to the
  * incident table with the page's `X-UserToken`, defaulting `caller_id` (a
  * required reference the trimmed form doesn't collect).
  */
@@ -41,7 +41,7 @@ export async function createIncident(
 
 /**
  * Delete an incident by sys_id via the Table API — the library ships no
- * delete path, so this matches the app's original IncidentService.
+ * delete path.
  */
 export async function deleteIncident(sysId: string): Promise<void> {
 	const response = await fetch(

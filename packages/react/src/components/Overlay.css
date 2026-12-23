@@ -67,15 +67,15 @@
 	/* Menu-panel shape; popovers, tooltips and dialogs override it. */
 	border-radius: 0.65rem; /* Horizon --radius-2xl */
 	box-shadow: var(--ds-shadow-lg);
-	/* Portalled to document.body, so `inherit` resolves to the document
+	/* Portaled to document.body, so `inherit` resolves to the document
        font rather than the app's. */
 	font-family: var(--ds-font-family-body);
 	transform-origin: var(--radix-popper-transform-origin, center);
-	/* z-index is set per-surface so tooltips > popovers > dialogs > dimmer */
+	/* Each surface sets its own z-index: tooltips > popovers > dialogs > dimmer. */
 }
 
 /* Horizon appear/dismiss: scale on the enter/exit curves, opacity linear.
-   Limited to our overlay content classes: Radix also puts data-state on
+   Limited to this package's overlay content classes: Radix also puts data-state on
    triggers, so a trigger styled with ds-panel would otherwise animate (and
    flash) every time its menu opens or closes. :where() keeps specificity at
    .ds-panel[data-state] so the per-surface overrides still win. */

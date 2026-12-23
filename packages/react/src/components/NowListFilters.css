@@ -60,9 +60,9 @@
 
 /* Filter row: a second header row of per-column operator/value controls,
    quietly tinted to read as a band below the labels. Bottom-aligned so a
-   choice column, which drops the operator row (see `useChoiceFilterOptions`),
-   lines its value control up with its siblings' value controls rather than
-   their operator pickers. */
+   choice column, which drops the operator row (see
+   `useChoiceFilterOptionsBatch`), lines its value control up with its
+   siblings' value controls rather than their operator pickers. */
 .ds-list__filter-row .ds-list__filter-cell {
 	padding: var(--ds-space-2) var(--ds-space-3);
 	vertical-align: bottom;
@@ -380,7 +380,7 @@
 	font-size: var(--ds-font-size-md);
 }
 
-/* Error banner, inset from the list's edges and in normal flow — a centred
+/* Error banner, inset from the list's edges and in normal flow — a centered
    message floats oddly across the width of a table. */
 .ds-list__error {
 	padding: var(--ds-space-4);

@@ -103,7 +103,7 @@ _`RadioGroup` exports no additional types._
 
 Pass `value` and `onValueChange` to control the group, or `defaultValue` to leave it uncontrolled. `onValueChange` receives the selected item's `value` as a `string`.
 
-With neither `value` nor `defaultValue`, no option is selected. The group has no way to clear a selection afterward in uncontrolled mode.
+With neither `value` nor `defaultValue`, no option is selected. In uncontrolled mode, the group has no way to clear a selection afterward.
 
 ## Orientation
 
@@ -133,4 +133,4 @@ Inside a `<form>`, Radix renders a hidden `<input type="radio">` per item. Set `
 - Arrow keys move focus and select the focused item. Focus wraps from the last item to the first (`loop` defaults to `true`).
 - Arrow keys skip disabled items. `Space` selects the focused item. `Enter` does nothing, so it never submits the form.
 - An unselected group means the user has not answered. Don't preselect a default only to pass validation.
-- Disable individual options instead of hiding them when the reason is situational.
+- If the reason is situational, disable individual options instead of hiding them.

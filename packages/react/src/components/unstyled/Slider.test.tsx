@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Slider } from "./Slider";
 
 // Radix Slider uses @radix-ui/react-use-size which calls ResizeObserver.
-// jsdom doesn't implement it, so we provide a no-op stub.
+// jsdom doesn't implement it, so this file stubs it with a no-op.
 beforeAll(() => {
 	globalThis.ResizeObserver = class ResizeObserver {
 		observe() {}

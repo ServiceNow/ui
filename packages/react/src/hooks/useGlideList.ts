@@ -20,7 +20,7 @@
  * `reload`) the previous `records` are kept and `loading` flips true, so the
  * list doesn't blank out between pages. `records` is `null` only until the
  * first response arrives. Options are compared by value, so an inline object
- * won't re-fetch every render.
+ * doesn't re-fetch every render.
  */
 
 import {

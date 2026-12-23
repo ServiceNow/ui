@@ -80,7 +80,7 @@ export function baseAvailableImports(): ModuleMap {
 		// doesn't import a default `React` binding gets `import * as React
 		// from "react"` auto-prepended by the live editor — under a namespace
 		// import, `React` resolves to this object itself (not `.default`), so
-		// `.createElement` etc. need to exist at the top level, not just
+		// `.createElement` etc. need to exist at the top level, not only
 		// nested under `default`.
 		react: { ...React, __esModule: true, default: React, useState },
 		"@servicenow/ui-react": { ...ReactComponents },

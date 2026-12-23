@@ -7,7 +7,7 @@ What the components handle for keyboard and screen-reader users, and what your a
 
 ## What the components handle
 
-- **Keyboard and focus.** Overlays, menus, and most controls are built on Radix
+- **Keyboard and focus.** Overlays, menus, and most controls use Radix
   UI primitives: Accordion, AlertDialog, Checkbox, ContextMenu, Dialog,
   DropdownMenu, HoverCard, NavigationMenu, Popover, RadioGroup, Select,
   Slider, Switch, Tabs, Toggle, and Tooltip. They come with keyboard support,
@@ -18,8 +18,8 @@ What the components handle for keyboard and screen-reader users, and what your a
   own `id`, `aria-describedby`, and `aria-invalid`. A read-only field drops the
   required marker, since it can't be filled in.
 - **Lists.** [NowList](./NowList.md) renders a real `<table>`.
-  Clickable rows work from the keyboard, sort state is announced, and loading is
-  announced to screen readers.
+  Clickable rows work from the keyboard. The list announces sort state and
+  loading to screen readers.
 - **Motion.** Animations turn off when the user's system asks for reduced
   motion.
 
@@ -28,7 +28,7 @@ What the components handle for keyboard and screen-reader users, and what your a
 - **Names.** Give every NowList a `caption`, every Dialog a title, and every
   icon-only button an `aria-label`.
 - **Your own controls inside a form.** A bare native element inside a NowForm
-  field needs `id={useFieldA11y()?.id}`, or it stays unlabelled. See
+  field needs `id={useFieldA11y()?.id}`, or it stays unlabeled. See
   [FieldWrapper](./FieldWrapper.md#accessibility).
 - **Required information.** Hint tooltips and hover cards don't reach touch
   users. Anything a user must read belongs in the label, the page, or a

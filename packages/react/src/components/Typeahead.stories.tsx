@@ -32,7 +32,7 @@ const FRUITS = [
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Default — static option list, filtered client-side as the user types.
- * Typeahead has no internal notion of "the data"; it just surfaces
+ * Typeahead has no internal notion of "the data"; it surfaces
  * `options` and reports the query/selection back through callbacks, so a
  * meaningful demo needs a small controlled wrapper.
  * ───────────────────────────────────────────────────────────────────────── */

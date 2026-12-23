@@ -2,7 +2,7 @@
  * Form action model.
  *
  * A `<NowForm>` renders a footer of actions — Save/Update, Delete, Cancel by
- * default, configured together via the `actions` prop
+ * default, configured together through the `actions` prop
  * (`{ submit, delete, cancel, custom, onSuccess, onError, hideActions }`).
  * The three built-ins are mode-aware (Delete auto-hides in create mode; Save
  * and Delete both hide in readonly mode) and route through the form's
@@ -31,7 +31,7 @@ import type { ButtonVariant } from "./Button";
  *   tracking a per-action busy state and surfacing thrown errors.
  */
 export type FormAction = {
-	/** Stable identifier, e.g. `"save"`, `"delete"`, `"cancel"`. */
+	/** Stable identifier, for example `"save"`, `"delete"`, `"cancel"`. */
 	name: string;
 	/** Button label. */
 	label: string;
@@ -42,16 +42,16 @@ export type FormAction = {
 	/** Marks this as the form's submit action (see type docs). */
 	submit?: boolean;
 	/**
-	 * Require confirmation before the handler runs. The form shows an
-	 * `<AlertDialog>` (not `window.confirm`); the handler runs only if the user
-	 * confirms. A plain string is used as the dialog body; pass a
-	 * {@link FormActionConfirm} for a title + custom button labels. Used for
-	 * destructive actions like Delete.
+	 * Asks for confirmation before the handler runs. The form shows an
+	 * `<AlertDialog>` (not `window.confirm`), and the handler runs only if the
+	 * user confirms. A plain string becomes the dialog body. To set a title and
+	 * button labels, pass a {@link FormActionConfirm}. Use it for destructive
+	 * actions like Delete.
 	 */
 	confirm?: string | FormActionConfirm;
-	/** Hide the action for the current form context. */
+	/** Returns `true` to hide the action for the current form context. */
 	hidden?: (ctx: FormActionContext) => boolean;
-	/** Disable the action for the current form context. */
+	/** Returns `true` to disable the action for the current form context. */
 	disabled?: (ctx: FormActionContext) => boolean;
 	/** Handler, awaited by the form. Ignored for the submit action. */
 	onClick?: (ctx: FormActionContext) => void | Promise<void>;
@@ -87,10 +87,10 @@ export type FormActionContext = {
 	table?: string;
 	/** Record sys_id, in table mode only. */
 	sysId?: string;
-	/** Re-fetch the record (table mode). No-op in schema mode. */
+	/** Re-fetches the record in table mode. Does nothing in schema mode. */
 	reload: () => Promise<void>;
 	/**
-	 * Show one or more messages in the form's own message UI — the same
+	 * Shows one or more messages in the form's own message UI, with the same
 	 * placement/dismissal behavior as validation/save/delete messages
 	 * (default placement: the action bar). Use this to report your action's
 	 * own outcome (a confirmation, a warning, a custom error) instead of
@@ -139,8 +139,7 @@ export type DefaultActionOptions = {
 	/**
 	 * Explicit override — see `NowFormDeleteAction.hideAction`. `undefined`
 	 * keeps the default (shown when wired, auto-hidden in create mode);
-	 * `false` forces it to show even in create mode; `true` always suppresses
-	 * it.
+	 * `false` shows it in create mode too; `true` always hides it.
 	 */
 	hideDelete?: boolean;
 	/** Cancel handler, when one is provided. */
@@ -158,7 +157,7 @@ export type DefaultActionOptions = {
 };
 
 /**
- * Build the default action set for the current form — `<NowForm>`'s own
+ * Builds the default action set for the current form — `<NowForm>`'s own
  * implementation detail, not exported from `@servicenow/ui-react`.
  * Returns, in display order (forward action last):
  *
@@ -169,9 +168,10 @@ export type DefaultActionOptions = {
  *   - Cancel — secondary, only when an `onCancel` handler is provided.
  *   - Save  — primary submit action, only when a save is wired.
  *
- * Each built-in's `hideXxx` is an unconditional override when set — `true`
- * always excludes it, `false` always includes it (bypassing Delete's
- * create-mode auto-hide). `undefined` keeps the built-in's own default.
+ * Each built-in's `hideXxx` overrides its default when set: `true` always
+ * excludes it, and `false` also bypasses Delete's create-mode auto-hide. A
+ * built-in still needs its handler wired to show. `undefined` keeps the
+ * built-in's own default.
  *
  * The form filters out any action whose `hidden` predicate returns true before
  * rendering, so an empty result means no footer.

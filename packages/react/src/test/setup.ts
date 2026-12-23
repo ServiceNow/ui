@@ -9,7 +9,7 @@ globalThis.ResizeObserver = class ResizeObserver {
 } as unknown as typeof ResizeObserver;
 
 // scrollIntoView is called by Typeahead when navigating options.
-// jsdom doesn't implement layout, so we stub it out.
+// jsdom doesn't implement layout, so this file stubs it.
 Element.prototype.scrollIntoView = () => {};
 
 // hasPointerCapture is called by Radix UI Select's pointer event handler.

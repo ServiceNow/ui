@@ -45,9 +45,8 @@ export interface NotificationMessageProps
 	/** A short title line above the message. */
 	heading?: React.ReactNode;
 	/**
-	 * Called when the user closes it. Passing this is what renders the close
-	 * button; actually removing the message is the caller's job, since the caller
-	 * owns the list it came from.
+	 * Called when the user closes the message. Passing it renders the close
+	 * button; the caller removes the message, since the caller owns the list.
 	 */
 	onDismiss?: () => void;
 	/**

@@ -82,7 +82,7 @@ Per-action label/variant override. See `actionOverrides`.
 
 ## How the bar finds its form
 
-`NowFormActions` reads the nearest bound form's state through `useFormActions()`. It renders nothing, and doesn't throw, when that returns `null` or the form has no visible actions.
+`NowFormActions` reads the nearest bound form's state through `useFormActions()`. If `useFormActions()` returns `null` or the form has no visible actions, the bar renders nothing and doesn't throw.
 
 | Where the bar renders | Result |
 | --- | --- |
@@ -140,14 +140,14 @@ One footer action — the shape of each entry in `actions.custom` (`NowFormActio
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `name` | `string` | Yes | - | Stable identifier, e.g. `"save"`, `"delete"`, `"cancel"`. |
+| `name` | `string` | Yes | - | Stable identifier, for example `"save"`, `"delete"`, `"cancel"`. |
 | `label` | `string` | Yes | - | Button label. |
 | `title` | `string` | No | - | Tooltip text (the button's `title` attribute). Not rendered on the submit action. |
 | `variant` | `ButtonVariant` | No | - | Button variant. Defaults to `"secondary"`, or `"primary"` for the submit action. |
 | `submit` | `boolean` | No | - | Marks this as the form's submit action (see type docs). |
-| `confirm` | `string \| FormActionConfirm` | No | - | Require confirmation before the handler runs. The form shows an `<AlertDialog>` (not `window.confirm`); the handler runs only if the user confirms. A plain string is used as the dialog body; pass a `FormActionConfirm` for a title + custom button labels. Used for destructive actions like Delete. |
-| `hidden` | `(ctx: FormActionContext) => boolean` | No | - | Hide the action for the current form context. |
-| `disabled` | `(ctx: FormActionContext) => boolean` | No | - | Disable the action for the current form context. |
+| `confirm` | `string \| FormActionConfirm` | No | - | Asks for confirmation before the handler runs. The form shows an `<AlertDialog>` (not `window.confirm`), and the handler runs only if the user confirms. A plain string becomes the dialog body. To set a title and button labels, pass a `FormActionConfirm`. Use it for destructive actions like Delete. |
+| `hidden` | `(ctx: FormActionContext) => boolean` | No | - | Returns `true` to hide the action for the current form context. |
+| `disabled` | `(ctx: FormActionContext) => boolean` | No | - | Returns `true` to disable the action for the current form context. |
 | `onClick` | `(ctx: FormActionContext) => void \| Promise<void>` | No | - | Handler, awaited by the form. Ignored for the submit action. |
 
 ### `FormActionConfirm`
@@ -172,8 +172,8 @@ Live form state handed to every action predicate and handler — what a `custom`
 | `mode` | `FormMode` | Yes | - | See `FormMode`. |
 | `table` | `string` | No | - | Glide table, in table mode only. |
 | `sysId` | `string` | No | - | Record sys_id, in table mode only. |
-| `reload` | `() => Promise<void>` | Yes | - | Re-fetch the record (table mode). No-op in schema mode. |
-| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Show one or more messages in the form's own message UI — the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Any custom action, platform action or Cancel clears these messages. Any submit replaces them. If you report your own error here, don't also rethrow, or the automatic banner shows too. |
+| `reload` | `() => Promise<void>` | Yes | - | Re-fetches the record in table mode. Does nothing in schema mode. |
+| `addMessages` | `(messages: FormActionMessage[]) => void` | Yes | - | Shows one or more messages in the form's own message UI, with the same placement/dismissal behavior as validation/save/delete messages (default placement: the action bar). Use this to report your action's own outcome (a confirmation, a warning, a custom error) instead of building separate UI for it. Any custom action, platform action or Cancel clears these messages. Any submit replaces them. If you report your own error here, don't also rethrow, or the automatic banner shows too. |
 
 ### `FormActionMessage`
 
@@ -216,7 +216,7 @@ actions={{
 | Any submit attempt | Replaced, with the rest of the `action` bucket |
 | A field edit | Kept |
 
-If you call `ctx.addMessages` to report your own error, don't also rethrow. Both messages would show.
+If you call `ctx.addMessages` to report your own error, don't also rethrow. If you do, both messages show.
 
 ## Building your own bar
 

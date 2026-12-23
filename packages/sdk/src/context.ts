@@ -1,10 +1,8 @@
 /**
- * Library-agnostic. Shared by every adapter (react/, future vue/, angular/).
+ * Library-agnostic. Shared by every adapter (react/, ink/).
  *
- * Defines the contract between a widget and the form that owns it.
- * The actual widget render type is adapter-specific (React.ReactNode for
- * react/, VNode for vue/, etc.), so it's parameterized below in registry.ts
- * — this file stays React-free on purpose.
+ * Defines the contract between a widget and the form that owns it. The widget
+ * render type is adapter-specific, so this file has no React types.
  */
 
 import type { JSONSchema7 } from "json-schema";

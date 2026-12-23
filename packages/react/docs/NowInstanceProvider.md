@@ -13,7 +13,7 @@ children and adds no DOM.
 
 Without a provider, every request goes to the page's own origin through the
 default transport, which sends `window.g_ck` (the session's CSRF token) as
-`X-UserToken`. That is correct inside a ServiceNow UI page. To read the active
+`X-UserToken`. That default is correct inside a ServiceNow UI page. To read the active
 configuration in your own code, use [`useInstanceOptions`](./useInstanceOptions.md).
 
 ## Basic usage
@@ -24,7 +24,7 @@ configuration in your own code, use [`useInstanceOptions`](./useInstanceOptions.
 import { NowInstanceProvider, NowList } from "@servicenow/ui-react";
 
 export default function Example() {
-	// Example instance configuration for a different ServiceNow instance
+	// Example instance configuration for a different ServiceNow instance.
 	const instanceB = {
 		baseUrl: "https://dev12345.service-now.com",
 		getAuthHeaders: async () => ({
@@ -34,7 +34,7 @@ export default function Example() {
 
 	return (
 		<div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-			{/* Uses built-in defaults (same origin) */}
+			{/* Uses built-in defaults (same origin). */}
 			<section>
 				<h3>Production Instance</h3>
 				<NowList
@@ -47,7 +47,7 @@ export default function Example() {
 				/>
 			</section>
 
-			{/* Scoped to instanceB */}
+			{/* Scoped to instanceB. */}
 			<NowInstanceProvider instance={instanceB}>
 				<section>
 					<h3>Development Instance</h3>
@@ -65,7 +65,7 @@ export default function Example() {
 	);
 }
 
-// Mock token retrieval for demonstration
+// Mock token retrieval for demonstration.
 async function getToken() {
 	return "example-token-12345";
 }

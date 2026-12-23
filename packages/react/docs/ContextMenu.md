@@ -385,12 +385,14 @@ _`ContextMenu` exports no additional types._
 ## Opening
 
 - A `contextmenu` event on the trigger opens the menu at the pointer and suppresses the browser's menu.
-- On touch or pen, a press held for 700 ms opens it. Moving, lifting or cancelling the pointer before then cancels the open.
+- On touch or pen, a press held for 700 ms opens it. Moving, lifting or canceling the pointer before then cancels the open.
 - Selecting an item closes the menu. To keep it open, call `preventDefault` in `onSelect`.
 
 ## Controlled and uncontrolled
 
-Without `open`, a right-click or long press on `ContextMenuTrigger` drives the state. With `open`, you own the state and `onOpenChange` reports each open or close request. Don't set `open` to `true` before the user has interacted with the trigger. The menu has no pointer position yet, so Radix anchors it to the top-left corner of the viewport and logs a `console.warn`.
+Without `open`, a right-click or long press on `ContextMenuTrigger` drives the state. With `open`, you own the state and `onOpenChange` reports each open or close request.
+
+Don't set `open` to `true` before the user has interacted with the trigger. The menu has no pointer position yet, so Radix anchors it to the top-left corner of the viewport and logs a `console.warn`.
 
 ## Accessibility
 
@@ -399,4 +401,4 @@ Without `open`, a right-click or long press on `ContextMenuTrigger` drives the s
 - Escape closes the menu. Radix wires arrow-key navigation and type-ahead inside it.
 - The menu is modal by default. Radix blocks pointer interaction outside it while it is open.
 - Items are `<div role="menuitem">`, so an item can't submit a form. Do the work in `onSelect`.
-- `shortcut` is display text only. Binding the key is up to you.
+- `shortcut` is display text only. Bind the key yourself.

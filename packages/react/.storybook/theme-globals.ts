@@ -21,8 +21,8 @@ export function applyThemeGlobals(globals: Globals | undefined): void {
 
 /**
  * For a docs page component. Story decorators only run for the stories
- * embedded in a docs page, not the page itself — so a docs page opened
- * directly never got a `data-theme`, and one reached from a story kept that
+ * embedded in a docs page, not the page itself — so without this, a docs page opened
+ * directly gets no `data-theme`, and one reached from a story keeps that
  * story's (stale) theme. Applies the toolbar globals on mount and whenever
  * they change.
  */

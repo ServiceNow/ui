@@ -147,7 +147,7 @@ describe("useGlideSubmit", () => {
 
 	describe("create mode (new record)", () => {
 		it("returns the new sysId when the save inserted", async () => {
-			// `saveRecord` decides insert-vs-update from the sys_id; the hook just
+			// `saveRecord` decides insert-vs-update from the sys_id; the hook
 			// forwards whatever id comes back.
 			vi.mocked(saveRecord).mockResolvedValue({ ...SAVED, sysId: "new123" });
 			const { result } = renderHook(() => useGlideSubmit("incident", ""));
@@ -283,7 +283,7 @@ describe("useGlideSubmit", () => {
 				description: ["The server saved a different value."],
 			});
 			expect(res?.serverValues.description).toBe("rewritten by a rule");
-			// The detailed form keeps what we submitted, so a caller can explain it.
+			// The detailed form keeps the submitted value, so a caller can explain it.
 			expect(res?.fieldWriteErrors[0].submitted).toBe("typed by the user");
 			// A partial save is not a failure: status stays idle, no error banner.
 			expect(result.current.status).toBe("idle");
@@ -320,7 +320,7 @@ describe("useGlideSubmit", () => {
 		});
 
 		/**
-		 * The reported bug: this used to be the transport layer's
+		 * The reported bug: the error must not be the transport layer's
 		 * "Request failed with status code 403".
 		 */
 		it("exposes the structured failure, not a raw status string", async () => {
@@ -371,7 +371,7 @@ describe("useGlideSubmit", () => {
 		/**
 		 * Journal fields write successfully but read back empty, so comparing them
 		 * would report every entry as discarded. The form derives this list from
-		 * its schema; the hook just forwards it.
+		 * its schema; the hook forwards it.
 		 */
 		it("forwards the fields to leave out of the comparison", async () => {
 			const { result } = renderHook(() =>

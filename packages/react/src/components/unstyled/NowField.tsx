@@ -79,7 +79,7 @@ export type NowFieldProps = {
 	validate?: FieldValidateHandler;
 };
 
-/** This component never renders directly — its props are read by NowForm. */
+/** Renders nothing: NowForm reads its props. */
 export function NowField(_props: NowFieldProps): ReactNode {
 	return null;
 }

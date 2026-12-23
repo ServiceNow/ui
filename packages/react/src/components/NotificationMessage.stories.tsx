@@ -53,7 +53,7 @@ export const Dismissable: Story = {
 	},
 };
 
-/** Every level side by side, so the colours can be compared at a glance. */
+/** Every level side by side, so you can compare the colors at a glance. */
 export const AllLevels: Story = {
 	render: () => (
 		<NotificationStack>

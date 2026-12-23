@@ -184,7 +184,7 @@ in those controls' handlers, or their clicks also trigger the card's `onClick`.
 ## Accessibility
 
 - `CardTitle` always renders `<h3>`. If that breaks the page's heading order,
-  put your own correctly levelled [Heading](./Heading.md) inside `CardHeader`
+  put your own correctly leveled [Heading](./Heading.md) inside `CardHeader`
   instead.
 - A card is a `<div>` with no landmark or grouping semantics. For a set of
   cards, wrap them in a `<ul>`/`<li>` (or add `role="list"`) so the set has list

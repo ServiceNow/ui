@@ -26,7 +26,7 @@ export function ComponentPreview({
 	defaultTab?: "Preview" | "Code";
 	children: ReactNode;
 }) {
-	// Fumadocs' Tabs takes no change handler; tabs inside our panels don't count.
+	// Fumadocs' Tabs takes no change handler; tabs inside these panels don't count.
 	const onTabClick = (event: MouseEvent<HTMLElement>) => {
 		const tab = (event.target as Element).closest('[role="tab"]');
 		if (!tab || tab.getAttribute("aria-selected") === "true") return;

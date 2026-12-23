@@ -5,12 +5,13 @@
  *
  *     const { isDirty, dirtyFields } = useDirtyCheck(initialData, data)
  *
- * `<NowForm>` exposes the same result shape via `useFormDirty().
- * isDirty`/`dirtyFields` — most consumers read that instead of calling this
- * directly. Internally it tracks dirty fields incrementally at the point
- * each field changes (see `fieldValuesEqual` below) rather than diffing every
- * field on every render, so this whole-object comparison is really meant for
- * BYO (schema mode) forms driving data from outside `<NowForm>`, or a
+ * `<NowForm>` exposes the same result shape via
+ * `useFormDirty().isDirty`/`dirtyFields`, and most consumers read that
+ * instead of calling this directly. Internally it tracks dirty fields
+ * incrementally at the point each field changes (see `fieldValuesEqual`
+ * below) rather than diffing every field on every render, so this
+ * whole-object comparison is for BYO (schema mode) forms driving data from
+ * outside `<NowForm>`, or a
  * one-off check (e.g. "did anything change since load?") where there's no
  * single choke point per-field changes flow through.
  *

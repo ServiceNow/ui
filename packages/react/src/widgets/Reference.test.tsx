@@ -192,7 +192,7 @@ describe("referenceWidget", () => {
 			const combobox = screen.getByRole("combobox");
 			userEvent.click(combobox);
 			// The loading indicator is only visible when panel is open
-			// (not testing Typeahead internals here — just that it renders)
+			// (not testing Typeahead internals here, only that it renders)
 			expect(combobox).toBeInTheDocument();
 		});
 

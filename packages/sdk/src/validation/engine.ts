@@ -2,8 +2,8 @@
  * ValidationEngine — the single place that owns form/field validation.
  *
  * An engine holds an ordered list of {@link FieldRule}s. A fresh engine seeds
- * the defaults (mandatory + JSON-Schema constraints); callers insert more via
- * `use()` — data-type validators, per-field custom rules, etc. The engine runs
+ * the defaults (mandatory, JSON-Schema constraints, and data-type validators);
+ * callers insert more via `use()`, such as per-field custom rules. The engine runs
  * them per field, honors rule precedence, and aggregates into a
  * {@link ValidationResult}.
  *

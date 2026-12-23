@@ -228,7 +228,7 @@ renders inside its own `<li>`.
 | --- | --- |
 | Pointer enters a trigger | Opens the panel after `delayDuration` (default 200 ms). Moving between triggers within `skipDelayDuration` (default 300 ms) opens the next panel immediately. |
 | Click on a trigger | Toggles that item's panel. |
-| Click on a `NavigationMenuLink` | Closes the open panel, unless the event is `preventDefault`-ed in `onSelect` or `metaKey` is held. |
+| Click on a `NavigationMenuLink` | Closes the open panel, unless `onSelect` calls `preventDefault` or the user holds `metaKey`. |
 | Pointer leaves trigger and panel | Closes the panel after 150 ms. |
 | `Escape` or a click outside | Closes the panel. |
 

@@ -87,7 +87,7 @@ Inside a `<form>`, or with `form`, Radix renders a hidden `<input type="checkbox
 
 ## Async changes
 
-A switch implies the change is already done. If the action can fail, disable the switch while it is in flight and revert on failure:
+A switch implies the change is already done. If the action can fail, disable the switch while the action runs, and revert the switch if the action fails:
 
 ```tsx
 <Switch
@@ -111,4 +111,4 @@ A switch implies the change is already done. If the action can fail, disable the
 - The button sets `role="switch"` and `aria-checked="true"` or `"false"`. `required` sets `aria-required`.
 - `Space` and `Enter` both toggle the switch, because the control is a native `<button>`.
 - With `disabled`, the button is natively disabled and the label row gets `data-disabled`.
-- In a dense list, give each row a visible label. Knob position alone is hard to read at a glance and under zoom.
+- In a dense list, give each row a visible label. Thumb position alone is hard to read at a glance and under zoom.

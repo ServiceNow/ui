@@ -113,7 +113,7 @@ export function useGlideSubmit(
 	// not an oversight: a `submit` fired in the same commit as a fresh `baseline`
 	// would otherwise read the previous render's options and compare against a
 	// stale record. Nothing here depends on the assignment surviving a discarded
-	// render, so a re-run just writes the same value again.
+	// render, so a re-run writes the same value again.
 	const optionsRef = useRef(options);
 	optionsRef.current = options;
 

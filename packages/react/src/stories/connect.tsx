@@ -23,7 +23,7 @@
  *          here, since this isn't a server that can host a callback route.
  *       2. Copy that code from the new tab and paste it back into this
  *          banner.
- *       3. We exchange it (code + PKCE verifier) for an access token by
+ *       3. The banner exchanges it (code + PKCE verifier) for an access token by
  *          POSTing to the instance's `/oauth_token.do`, and store the
  *          result.
  *
@@ -105,7 +105,7 @@ export function useConnected(): boolean {
  * hook: it can't see a connection made later in the same page session
  * without a reload, the same way `import.meta.env.DEV` can't see anything
  * at runtime either — both are one-shot, module-load-time inputs to "which
- * sample do we start on", not live state.
+ * sample to start on", not live state.
  */
 export function hasStoredConnection(): boolean {
 	return loadStoredConnection() !== null;

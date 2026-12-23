@@ -153,18 +153,14 @@ function AnimatedProgressDemo() {
 		return () => clearInterval(id);
 	}, []);
 
-	// The indicator's CSS transition takes --ds-duration-normal (200ms) to
-	// visually catch up — holding at 100 for longer than that before
-	// resetting is what lets the bar actually reach full before it snaps
-	// back, instead of always reversing mid-transition.
+	// The indicator's transition takes --ds-duration-normal (200ms). Holding at
+	// 100 for longer lets the bar reach full before it snaps back.
 	React.useEffect(() => {
 		if (value !== 100) return;
 		const id = setTimeout(() => {
 			setValue(0);
-			// Bumping `key` remounts <Progress>, so the reset to 0 is the
-			// indicator's *initial* position (no prior value to transition
-			// from) instead of an animated transition target — it snaps
-			// instantly rather than sliding back down.
+			// Bumping `key` remounts <Progress>, so 0 is the indicator's initial
+			// position and it snaps back instead of sliding down.
 			setCycle((c) => c + 1);
 		}, 300);
 		return () => clearTimeout(id);

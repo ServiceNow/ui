@@ -2,11 +2,11 @@
 
 A minimal now-sdk app rendering `<NowForm>` against `sys_user`. Each
 file under [`src/client/variants/`](./src/client/variants) is a self-contained
-pattern you can read and copy. `app.tsx` is just a sys_id input + a radio
-picker to switch between variants; everything else is now-sdk scaffolding.
+pattern you can read and copy. `app.tsx` holds only a sys_id input + a radio
+picker to switch between variants. Everything else is now-sdk scaffolding.
 
-Consumes `@servicenow/ui-react` via `workspace:*` — library rebuilds
-reflect without a re-install.
+The app consumes `@servicenow/ui-react` through `workspace:*`, so library
+rebuilds show up without a reinstall.
 
 ## Run
 

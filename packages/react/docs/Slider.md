@@ -119,7 +119,7 @@ Inside a `<form>`, or with `form`, each thumb renders a hidden `<input>` (`displ
 
 ## Accessibility
 
-- Radix puts `role="slider"` on each thumb, so the thumb is what assistive tech announces. A thumb with no name gets the placeholder `aria-label` `Value 1`, `Value 2`, and so on.
+- Radix puts `role="slider"` on each thumb, so the thumb is what assistive technology announces. A thumb with no name gets the placeholder `aria-label` `Value 1`, `Value 2`, and so on.
 - `label` renders a visible label above the track. A single thumb takes its name from it. An explicit `aria-label` or `aria-labelledby` wins over `label`. For a thumb, `thumbLabels[i]` also wins over `label`.
 
   ```tsx

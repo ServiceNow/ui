@@ -130,7 +130,7 @@ const shared = {
 		>[0],
 	) {
 		// The package.json "sideEffects": ["*.css"] is for consumers.
-		// During our own build it causes esbuild to drop CSS side-effect
+		// During this package's build it causes esbuild to drop CSS side-effect
 		// imports from intermediate styled re-export modules. Ignoring
 		// annotations prevents that.
 		options.ignoreAnnotations = true;
@@ -182,7 +182,7 @@ export default defineConfig([
 			"hooks/useGlideSubmit": "src/hooks/useGlideSubmit.ts",
 			"hooks/useReferenceLookup": "src/hooks/useReferenceLookup.ts",
 
-			// Utilities (cx is built separately, without "use client"; see below)
+			// Utilities (cx is built separately, without "use client"; see below).
 			icons: "src/icons.ts",
 		},
 		clean: false,

@@ -106,7 +106,7 @@ const some = rows.some((r) => r.selected);
 />;
 ```
 
-The dash icon follows the `checked` prop only. With `defaultChecked="indeterminate"` the button reports `mixed`. The indicator shows a check icon. Control `checked` if you need the dash.
+The dash icon follows the `checked` prop only. With `defaultChecked="indeterminate"`, the button reports `mixed`, but the indicator shows a check icon. Control `checked` if you need the dash.
 
 ## Labels
 

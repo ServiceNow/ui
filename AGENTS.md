@@ -29,7 +29,7 @@ levels of escape hatch.
 
 ### `<NowForm>`
 
-Props split into two mutually-exclusive modes:
+Props split into two mutually exclusive modes:
 
 **Table mode** — form fetches schema + record and saves via Glide.
 
@@ -59,14 +59,14 @@ Props split into two mutually-exclusive modes:
 | `className` | `string` | no | Extra class on the root. |
 | `children` | `<NowField>` × N | no | Overrides or field list. |
 
-Mixing the two (e.g. `table` and `schema` both set) is a TS error.
+Mixing the two (for example, setting both `table` and `schema`) is a TS error.
 
 ### Intercepting submit
 
 The form's default save (Glide save + reload in table mode) runs
 **after** your `onSubmit` resolves, **unless** you call `preventDefault()`,
 which blocks the submit: no save, no `onSuccess`, and the form stays dirty.
-Async work in your handler is awaited first, so the default never
+The form awaits async work in your handler first, so the default never
 races your code.
 
 ```tsx
@@ -102,25 +102,25 @@ actions={{
 **Contract recap**
 
 - The handler runs first; the default save runs after, unless prevented.
-- Async handlers are awaited before the default fires.
+- The form awaits async handlers before the default fires.
 - `preventDefault()` is idempotent and safe to call any number of times.
 - If the handler throws, the default does **not** run and `submitError`
   shows on the form.
-- The default save can also report a *partial* outcome — the row was written,
-  but the server didn't keep every value it was sent. It surfaces that on the
-  form itself; a chained `submit` has to check `status` (see 4 above).
+- The default save can also report a *partial* outcome: the server wrote the
+  row but did not keep every value it received. The form shows that outcome
+  itself. A chained `submit` must check `status` (see 4 above).
 - `preventDefault()` blocks the submit in both modes: no save, no
   `onSuccess`, and the form keeps its unsaved changes.
 
-**To transform data before save** (e.g. normalize values, strip empty
-strings, inject audit fields), use a schema-mode form and call
-`useGlideSubmit`'s `submit` with the transformed data from `onSubmit`,
-without calling `preventDefault()`. The default path doesn't expose a way
-to mutate `data` in flight on purpose, to keep the contract above simple.
+**To transform data before save** (for example, to normalize values, strip
+empty strings, or inject audit fields), use a schema-mode form. From
+`onSubmit`, call `useGlideSubmit`'s `submit` with the transformed data, and do
+not call `preventDefault()`. The default path does not let you mutate `data`
+in flight. This is on purpose: it keeps the contract above simple.
 
 ### `<NowField>`
 
-Marker component — never renders itself. Read by `<NowForm>` for
+Marker component that never renders itself. `<NowForm>` reads it for
 selective mode or per-field overrides.
 
 | Prop | Type | Effect |
@@ -150,14 +150,14 @@ type WidgetContext = {
 }
 ```
 
-Editable widgets call `setValue` on user input — that propagates back into
-the form's data and out via `onChange`.
+Editable widgets call `setValue` on user input. The value propagates back
+into the form's data and out through `onChange`.
 
 ### `<NowList>`
 
 Renders a Glide record list as a table (sortable headers, per-column filter
 row, optional grouping + pagination). Like `<NowForm>`, props split into
-two mutually-exclusive modes.
+two mutually exclusive modes.
 
 **Table mode** — the list fetches its own rows from Glide.
 
@@ -265,7 +265,7 @@ type NowListColumn = {
 ```
 
 Need a non-table layout (cards, custom markup)? Skip `<NowList>` and call the
-`useGlideList(table, { query, columns, groupBy, … })` hook directly — it returns
+`useGlideList(table, { query, columns, groupBy, … })` hook directly. It returns
 `{ records, columns, total, loading, error, … }` and lets you render your own.
 
 ## Precedence (highest wins)
@@ -328,15 +328,14 @@ const ui = {
 <NowForm schema={schema} ui={ui} data={data} onChange={setData} />
 ```
 
-The Glide loader (`loadGlideForm` in table mode) populates this field
-automatically from the instance's form view. In schema mode, you can
-author it directly — useful for BYO schemas.
+The Glide loader (`loadGlideForm` in table mode) fills this field from the
+instance's form view. In schema mode, you can write it yourself, which helps
+with BYO schemas.
 
-Fields appear in the order they show up in the layout. Fields referenced
-in a section but missing from the schema log a warning and are skipped.
-Fields present in the schema but absent from any section are not
-rendered — the server's view rules already decided they shouldn't be
-visible.
+Fields appear in the order they show up in the layout. If a section
+references a field that the schema does not have, the form logs a warning
+and skips that field. The form does not render a schema field that no
+section lists: the server's view rules already decided to hide it.
 
 Selective mode (`selective` flag) **always** ignores layout — the markup
 order is the layout there.
@@ -352,8 +351,8 @@ Only the listed fields render, in the order given:
 </NowForm>
 ```
 
-The schema is still required — it tells the form each listed field's type so
-the right widget gets picked. `ui.layout` is ignored (the markup IS the layout).
+The schema is still required. It tells the form each listed field's type, so
+the form picks the right widget. `ui.layout` is ignored (the markup IS the layout).
 
 ### Custom render — bypass widgets entirely
 
@@ -370,8 +369,8 @@ the right widget gets picked. `ui.layout` is ignored (the markup IS the layout).
 
 ## Glide loaders + hooks
 
-In **table mode** the form does all of this for you. For more control, the
-two hooks are exported from the React package:
+In **table mode** the form does all of this for you. For more control, use
+the two hooks that the React package exports:
 
 ```tsx
 import { useGlideForm, useGlideSubmit } from '@servicenow/ui-react'
@@ -405,7 +404,7 @@ Lower-level primitives also exported from `@servicenow/ui-sdk`:
 Every endpoint in `sdk/src/glide/api.ts` is written as an instance-relative
 path and issued through one internal helper, `instanceRequest`. That helper
 resolves the path against the base URL and attaches auth headers from the
-passed instance options, so **a new endpoint gets both for free — call
+passed instance options. **A new endpoint gets both for free: call
 `instanceRequest`, never `http.request` directly.**
 
 Inside a ServiceNow UI page the defaults are already right: relative paths hit
@@ -425,20 +424,20 @@ const form = await loadGlideForm('sys_user', sysId, {
 })
 ```
 
-Both auth hooks run per request (and are awaited), which is what makes a
-rotating token work — nothing is captured at call time. `resolveInstanceUrl(path, instance)`
+Both auth hooks run on each request, and the request awaits them. Nothing is
+captured at call time, so a rotating token works. `resolveInstanceUrl(path, instance)`
 is exported for consumers that need to build a related URL (an attachment link,
 say) the same way.
 
-Three deliberate non-defaults, worth not "fixing":
+Do not "fix" these three deliberate non-defaults:
 
-- `withCredentials` is **not** implied by a cross-origin `baseUrl`. A
-  credentialed request is rejected outright by a server answering
-  `Access-Control-Allow-Origin: *`, so defaulting it on would break
-  token-authenticated setups that work today.
+- A cross-origin `baseUrl` does **not** imply `withCredentials`. A server that
+  answers `Access-Control-Allow-Origin: *` rejects a credentialed request
+  outright, so defaulting it on would break token-authenticated setups that
+  work today.
 - An unset `getUserToken` sends **no** `X-UserToken` header. The default
   transport reads `window.g_ck` itself and then refreshes-and-retries on a 401;
-  sending our own header every request would re-pin it to the page-load value.
+  sending the header on every request would re-pin it to the page-load value.
 - `getAuthHeaders` wins over `getUserToken` on a collision.
 
 `httpClient` is the layer below — it replaces the transport, for a consumer
@@ -464,18 +463,18 @@ fetch-based client.
 ```
 
 Every hook reads the nearest provider via `useInstanceOptions()` and forwards
-the result to core as the `instance` parameter. Two rules to preserve when
-touching this:
+the result to core as the `instance` parameter. When you change this code,
+keep these two rules:
 
 - **A provider replaces, it doesn't merge.** No inheriting an outer provider's
   `getAuthHeaders` for a different `baseUrl` — that's instance A's token on a
-  request to instance B. Same reason explicit options passed to a core function
-  fill their gaps from the built-in defaults, not from an outer provider.
+  request to instance B. For the same reason, explicit options passed to a core
+  function fill their gaps from the built-in defaults, not from an outer provider.
 - **The provider stabilizes its own value.** A consumer writing
   `instance={{ baseUrl, getAuthHeaders: () => … }}` inline hands over a new
   object with a new closure every render. The provider keys its context value
-  on the comparable options plus whether each hook is *present*, and routes the
-  hooks through a ref — so identity churn doesn't refetch, while a rotated token
+  on the comparable options plus whether each hook is *present*. It routes the
+  hooks through a ref, so identity churn doesn't refetch, while a rotated token
   still reaches the newest closure. Don't "simplify" that memo into passing
   `instance` straight through; it's a refetch loop.
 
@@ -486,9 +485,9 @@ terminal app that needs scoping calls the core loaders directly.
 
 ## Detecting unsaved changes (dirty check)
 
-`<NowForm>` tracks whether the current values differ from a baseline —
-the record as loaded (table mode) or as last successfully submitted (schema
-mode) — and publishes it via its own hook, separate from the action bar:
+`<NowForm>` tracks whether the current values differ from a baseline: the
+record as loaded (table mode) or as last successfully submitted (schema mode).
+It publishes the result through its own hook, separate from the action bar:
 
 ```tsx
 import { useFormDirty } from '@servicenow/ui-react'
@@ -499,16 +498,15 @@ function CancelButton() {
 }
 ```
 
-`useFormDirty()` must be called from inside `<NowForm>` (or under a
-`<NowFormProvider>` wrapping it — the same provider `<NowFormActions>` binds
-to for an external action bar; dirty state and the action bar are
-independent APIs, but share one wrapper) — it returns `null` otherwise.
-`isDirty` resets automatically after a successful save; it stays `true` if
-the submit handler throws.
+Call `useFormDirty()` from inside `<NowForm>`, or under a `<NowFormProvider>`
+that wraps it. Otherwise it returns `null`. `<NowFormActions>` binds to the
+same provider for an external action bar. Dirty state and the action bar are
+independent APIs, but they share one wrapper. `isDirty` resets after a
+successful save. It stays `true` if the submit handler throws.
 
-This library has no router dependency, so gating in-app navigation (e.g. a
-route change) is left to the consumer — combine `isDirty` with your router's
-own blocker:
+This library has no router dependency, so you gate in-app navigation (for
+example, a route change) yourself. Combine `isDirty` with your router's own
+blocker:
 
 ```tsx
 const { isDirty } = useFormDirty() ?? {}
@@ -519,10 +517,10 @@ const blocker = useBlocker(isDirty ?? false) // react-router
 user typed into: a field recomputed by a data lookup (incident `priority`,
 say) is reported dirty too, since it no longer matches the loaded record.
 
-Two standalone hooks are exported for BYO (schema mode) forms that manage
-their own data outside `<NowForm>` (internally, `<NowForm>` marks
-dirty fields incrementally as each change lands rather than by calling
-`useDirtyCheck`, to avoid a whole-form diff on every keystroke):
+The package exports two standalone hooks for BYO (schema mode) forms that
+manage their own data outside `<NowForm>`. `<NowForm>` itself does not call
+`useDirtyCheck`: it marks dirty fields as each change lands, to avoid a
+whole-form diff on every keystroke.
 
 - `useDirtyCheck(baseline, current)` — returns `{ isDirty, dirtyFields }` by
   comparing two data objects per field (JSON-compared, so array/object values
@@ -544,7 +542,7 @@ Reference fields come back tagged with the custom JSON Schema keyword:
 widget (see [Widgets](#widgets)). In table mode it is a typeahead that searches the
 referenced table and stores the picked record's sys_id. In schema mode, or when the
 field is read-only or disabled, it renders a read-only `Input` that shows the display
-label, and falls back to the value when there is no display label.
+label. If there is no display label, the `Input` shows the value.
 
 ## Widgets
 
@@ -593,9 +591,9 @@ const rating: ReactWidget = (ctx) => (
 />
 ```
 
-`FieldWrapper` generates the field's `id`/label association and its hint text, but a
+`FieldWrapper` generates the field's `id`/label association and its hint text. A
 bare `<input>` like the one above still needs `id`/`aria-describedby`/`aria-invalid`
-wired by hand — `useFieldA11y()` (also from `@servicenow/ui-react`) returns
+wired by hand. `useFieldA11y()` (also from `@servicenow/ui-react`) returns
 that field's `{ id, describedBy, invalid }`, or `null` outside a field. `Input`,
 `Textarea`, `Select`, and `Typeahead` already consume it themselves, so a custom
 widget built from one of those needs no extra wiring at all.
@@ -623,8 +621,9 @@ The repo is a pnpm workspace publishing three packages on lockstep versions.
 | `@servicenow/ui-sdk` | `widgetKindOf`, `walkSchema`, `labelOf`, Glide loaders (`loadGlideForm`, `fetchFormLayout`, transforms, coerce), … | Authors of new adapters (Vue, Angular, etc.) |
 | `@servicenow/ui-ink` | Ink (terminal) adapter — `<NowForm>`, `<NowField>` for CLI apps. Private for now: not published to npm. | Terminal/CLI consumers. |
 
-`core` is a transitive dependency of `react` and `glide` — you usually don't
-depend on it directly unless you're writing a new adapter.
+`@servicenow/ui-sdk` is a transitive dependency of `@servicenow/ui-react` and
+`@servicenow/ui-ink`. You usually don't depend on it directly unless you're
+writing a new adapter.
 
 Lockstep means one version, set in one place: `pnpm version:set <version>` from
 the repo root rewrites all three `package.json` files together. Bumping a single
@@ -658,7 +657,7 @@ packages/react/src/
 Styled wrappers are one-liners: import the CSS, re-export the unstyled
 module. The `tsup` build has two passes:
 
-1. **Styled build** — uses `rewriteToStyled` esbuild plugin so
+1. **Styled build** — uses the `rewriteToStyled` esbuild plugin so
    cross-component imports within `unstyled/` resolve to the styled
    wrappers (pulling in CSS transitively).
 2. **Unstyled build** — no rewriting; imports stay within `unstyled/`,
@@ -693,7 +692,7 @@ Checklist when creating a new UI primitive:
 All classes use the `ds-` prefix. All library CSS is in `@layer ui` (added at
 build time by `packages/react/scripts/css-layer.mts`), so unlayered consumer
 CSS overrides it with a single class. See "Overriding styles" in
-`packages/react/docs/README.md`.
+`packages/react/docs/Styling.md`.
 
 Each field wrapper carries `data-field="<name>"` for per-field targeting:
 

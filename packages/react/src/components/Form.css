@@ -249,7 +249,7 @@
 }
 
 /* The form-level message region — server messages, what the rules said, and the
-   validation summary. Layout and colour live with <NotificationMessage>; this
+   validation summary. Layout and color live with <NotificationMessage>; this
    only spaces the region off the fields when it sits in flow. */
 .ds-form__messages.ds-notification-stack--inline {
 	margin-block: var(--ds-space-1);

@@ -95,7 +95,7 @@ Every form-level message belongs to exactly one bucket. The bucket selects the o
 | `action` | `undefined` | `setFormMessages` from the submit event's `onSubmit` | Caller's choice |
 | `session` | `undefined` | Business-rule messages returned with a save or delete, or with a failed UI Action, such as `gs.addInfoMessage` output | From the server |
 
-A business rule is server-side script that runs when a record is saved or deleted. A UI Action is a form button that you define on the instance.
+A business rule is a server-side script that runs when the instance saves or deletes a record. A UI Action is a form button that you define on the instance.
 
 ## Message lifetime
 
@@ -105,7 +105,7 @@ A business rule is server-side script that runs when a record is saved or delete
 | `action` | Replaced by every submit attempt. `"ui-action"` messages clear when any custom action, platform UI Action or Cancel starts. `"delete"` messages clear when Delete starts. `"validate"` and `undefined` messages clear on any field edit that leaves no field errors. |
 | `session` | Cleared by every submit attempt, and before the built-in Delete's default delete runs. |
 
-`onSuccess` and `onError` can call `preventDefault()` to stop the form publishing that outcome's messages. See [NowForm](./NowForm.md#onsuccess-and-onerror).
+`onSuccess` and `onError` can call `preventDefault()` to stop the form from publishing that outcome's messages. See [NowForm](./NowForm.md#onsuccess-and-onerror).
 
 ## Placements
 
@@ -114,7 +114,7 @@ A business rule is server-side script that runs when a record is saved or delete
 | `top` | `<NowForm>` | Inside the `<form>`, above the fields | No |
 | `bottom` | `<NowForm>` | Inside the `<form>`, below the fields and above the footer bar | No |
 | `actionbar` | Each `<NowFormActions>` | Inside the bar, after the buttons | No |
-| `toast` | `<NowForm>` | Portaled to `<body>`, fixed at the top centre of the viewport | Yes |
+| `toast` | `<NowForm>` | Portaled to `<body>`, fixed at the top center of the viewport | Yes |
 | `hidden` | Nobody | Not rendered | n/a |
 
 `actionbar` exists only while a bar renders. A `<NowFormActions>` with no visible actions renders nothing, for example under `mode="display"`. Its `actionbar` isn't mounted, and messages fall back.
@@ -139,7 +139,7 @@ session  → toast, top, bottom, actionbar
 
 `hidden` never falls back. A form with `hideActions` and no external bar still shows what blocked a save, at the bottom of the form.
 
-If no placement in the chain is mounted, the service keeps the message and logs one `console.warn` for it. The message renders as soon as a placement in its chain mounts. Changing a `display` option re-routes messages already published.
+If no placement in the chain is mounted, the service keeps the message and logs one `console.warn` for it. The message renders as soon as a placement in its chain mounts. Changing a `display` option reroutes messages already published.
 
 ## Reaching a placement outside the form
 
@@ -198,7 +198,7 @@ messageOptions={{
 
 `onMessage` fires once per published message, not per render. It receives the text as it will render, with `stripMarkup` already applied. Branch on `bucket`, then `operation`: `operation` is `undefined` for `session` messages and for `setFormMessages` output. The form reads the newest `onMessage` on each publish, so an inline function is fine.
 
-`onMessage` runs inside a React state updater. Under `<StrictMode>` in development it can fire twice for one message. Keep it free of side effects, or make them idempotent.
+`onMessage` runs inside a React state updater. Under `<StrictMode>` in development it can fire twice for one message. Keep it free of side effects, or make them safe to run twice.
 
 No option hides the validation rollup. Suppress it with `preventDefault()` on `operation === "validate"`.
 

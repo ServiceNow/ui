@@ -80,8 +80,8 @@ describe("useGlideDelete", () => {
 	});
 
 	/**
-	 * A rule can block a delete just as it can block a save. This used to arrive
-	 * as "Request failed with status code 403".
+	 * A rule can block a delete as it can block a save. The error must not be the
+	 * transport layer's "Request failed with status code 403".
 	 */
 	it("exposes a blocked delete as a structured failure", async () => {
 		vi.mocked(deleteRecord).mockRejectedValue(blockedDelete());

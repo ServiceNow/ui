@@ -379,7 +379,6 @@ function ListView({
 				}
 				return;
 			}
-			// normal mode
 			if (input === "s" || input === "S") enterSortMode();
 			else if (input === "p" || input === "P") enterPageSizeMode();
 			else if (key.upArrow) setSelected((s) => Math.max(0, s - 1));

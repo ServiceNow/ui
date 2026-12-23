@@ -11,7 +11,7 @@ rejects or rewrites a save, rather than when the user's input is invalid.
    loaded for that `incident` + `sysId`.
 3. Saving goes through core's `saveRecord`, which reports three outcomes: the
    write was rejected, the write succeeded but the server didn't keep every
-   value it was sent, or a clean save. The dialog only closes on the last one —
+   value it was sent, or a clean save. The dialog closes only on the last one —
    see the comment block in
    [`IncidentFormDialog.tsx`](./src/client/components/IncidentFormDialog.tsx).
 
@@ -24,11 +24,11 @@ ServiceNow.
 > **Installing this app puts live business rules on `incident` that abort saves
 > and deletes.** Install it on a development instance.
 
-Each rule is gated on the **Short description** starting with a marker, so an
-incident without one behaves normally, and `order: 1000` puts them behind any
-real rule on the table. The rules and what each one demonstrates are documented
-in
-[`incident-probes.now.ts`](./src/fluent/business-rules/incident-probes.now.ts).
+Each rule runs only when the **Short description** starts with a marker, so an
+incident without one behaves normally. `order: 1000` puts the rules behind any
+real rule on the table.
+[`incident-probes.now.ts`](./src/fluent/business-rules/incident-probes.now.ts)
+documents the rules and what each one demonstrates.
 
 | Marker | What it demonstrates |
 |---|---|
@@ -66,8 +66,8 @@ pnpm --filter incident-manager-app typecheck
 ```
 
 The app-level [`tsconfig.json`](./tsconfig.json) covers all of `src/`, and the
-root `pnpm typecheck` picks it up. It exists alongside the three configs the SDK
-scaffolds under `src/` (`client`, `server`, `fluent`) because those cover
-different targets for the build — `now.config.json` points the build at
+root `pnpm typecheck` picks it up. It exists alongside the three configs that
+the SDK scaffolds under `src/` (`client`, `server`, `fluent`). Those configs
+cover different build targets: `now.config.json` points the build at
 `src/server/tsconfig.json`, and none of them include the Fluent `*.now.ts`
 files.

@@ -2,7 +2,7 @@
  * Styled routes using proto CSS (via component imports).
  *
  * The page bodies are built by createRoutePages (see routes.tsx); this module
- * just supplies the styled component set.
+ * supplies the styled component set.
  */
 
 import {
