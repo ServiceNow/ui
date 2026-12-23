@@ -578,12 +578,12 @@ function BackButton({ onBack }: { onBack: () => void }) {
 }
 
 <NowFormProvider>
-	<BackButton onBack={() => navigate(-1)} />
+	<BackButton onBack={showList} />
 	<NowForm table="incident" sysId={sysId} />
 </NowFormProvider>;
 ```
 
-Import `useFormDirty` and `NowFormProvider` from the same entry as `NowForm`: `@servicenow/ui-react/NowForm`, or `@servicenow/ui-react` when the app also uses `NowInstanceProvider`. The form and its readers share a React context only within one entry. See [Import paths](./ImportPaths.md).
+Import `useFormDirty` and `NowFormProvider` from the same entry as `NowForm`: `@servicenow/ui-react/NowForm`, or `@servicenow/ui-react` when the app also uses `NowInstanceProvider` or custom widget parts such as `FieldWrapper`. The form and its readers share a React context only within one entry. See [Import paths](./ImportPaths.md).
 
 For forms built without `NowForm`, `@servicenow/ui-react` also exports the underlying hooks:
 

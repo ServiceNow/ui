@@ -4,7 +4,7 @@
 
 It renders a `<div class="ds-form__actions">` with one `Button` per visible action, followed by the form's `actionbar` message placement.
 
-Import `NowFormActions`, `NowFormProvider` and `useFormActions` from `@servicenow/ui-react/NowForm`, the form's own entry. Each entry bundles its own React contexts. A bar imported from another entry gets a second context and never binds to the form.
+Import `NowFormActions`, `NowFormProvider` and `useFormActions` from the same entry as `NowForm`: `@servicenow/ui-react/NowForm`, the form's own entry, or `@servicenow/ui-react` when the app also uses `NowInstanceProvider` or custom widget parts such as `FieldWrapper`. Each entry bundles its own React contexts. A bar imported from another entry gets a second context and never binds to the form. See [Import paths](./ImportPaths.md).
 
 ## When to use
 
