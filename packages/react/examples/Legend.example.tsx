@@ -12,7 +12,6 @@ export default function Example() {
 				</LegendItem>
 			</Legend>
 
-			{/* A column suits a legend beside a chart. */}
 			<Legend orientation="vertical" aria-label="Incidents by priority">
 				<LegendItem color="var(--ds-color-negative-7)">1 - Critical</LegendItem>
 				<LegendItem color="var(--ds-color-caution-7)">2 - High</LegendItem>

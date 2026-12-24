@@ -3,7 +3,8 @@
 	gap: var(--ds-space-2) var(--ds-space-4);
 	margin: 0;
 	padding: 0;
-	list-style: none;
+	/* Safari drops list semantics for `list-style: none`, but not for an empty string. */
+	list-style-type: "";
 	font-family: var(--ds-font-family-body);
 	font-size: var(--ds-font-size-md);
 	color: var(--ds-text-primary);
