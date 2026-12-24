@@ -11,7 +11,7 @@ body, and an empty state. The page stays interactive while the panel shows.
   the details.
 
 For a focused task that must block the page, use a [Dialog](./Dialog.md). A
-`Dialog` with `placement="end"` looks like a side panel, but it is modal: it
+`Dialog` with `placement="end"` looks like a side panel. It is modal: it
 adds an overlay and traps focus.
 
 ## Basic usage
@@ -173,7 +173,7 @@ custom property on the panel or on an ancestor.
 
 The panel has no `open` state. Render the parts that match your state: the
 header and body when an item is selected, `SidePanelEmpty` when none is. To
-remove the panel, do not render it.
+remove the panel, stop rendering it.
 
 `SidePanelClose` does not close anything by itself. Set `onClick` to clear your
 selection.
