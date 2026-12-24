@@ -72,3 +72,16 @@ it("reports the total on load and again when an in-list filter changes it", asyn
 	await act(() => vi.mocked(loadGlideList).mock.results[2]?.value);
 	expect(onTotalChange.mock.calls).toEqual([[48], [12]]);
 });
+
+it("reports the current total to a handler attached after the load", async () => {
+	vi.mocked(loadGlideList).mockImplementation(async (options) =>
+		resultFor(options),
+	);
+	const onTotalChange = vi.fn();
+	const { rerender } = render(<NowList table="incident" />);
+	await screen.findByText("Email server down");
+
+	rerender(<NowList table="incident" onTotalChange={onTotalChange} />);
+
+	await waitFor(() => expect(onTotalChange.mock.calls).toEqual([[48]]));
+});

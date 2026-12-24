@@ -433,7 +433,7 @@ In table mode, `onTotalChange` receives the number of records that match the
 list's query and the filters the user applies in the list. Use it to show a
 count outside the list, such as in a page header or a tab label. NowList calls
 it after the first load and again each time a load returns a different count.
-When the grouping is on, the count is still records, not groups. When the
+When the list is grouped, the count is still records, not groups. When the
 platform returns no count, NowList does not call it.
 
 ```tsx

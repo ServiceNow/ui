@@ -583,9 +583,10 @@ function GlideBackedList(props: NowListTableProps) {
 
 	const reportedTotal = React.useRef<number | undefined>(undefined);
 	React.useEffect(() => {
-		if (total === undefined || total === reportedTotal.current) return;
+		if (!onTotalChange || total === undefined) return;
+		if (total === reportedTotal.current) return;
 		reportedTotal.current = total;
-		onTotalChange?.(total);
+		onTotalChange(total);
 	}, [total, onTotalChange]);
 
 	// Report a load failure once per distinct error, not per render. `onError`
