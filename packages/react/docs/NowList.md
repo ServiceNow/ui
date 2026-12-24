@@ -7,8 +7,6 @@ It renders a `<table>` inside a `div.ds-list` root.
 
 The unstyled entry is `@servicenow/ui-react/unstyled/NowList`.
 
-A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowList` together from one barrel: `@servicenow/ui-react`, or `@servicenow/ui-react/unstyled` for unstyled components. See [import paths](./ImportPaths.md).
-
 ## When to use
 
 - **Table mode** (`table`): list records from a Glide table. NowList fetches

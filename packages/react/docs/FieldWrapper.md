@@ -5,9 +5,6 @@
 It renders a `<div class="ds-form__field">` with the field's label, required marker and hint,
 then your control.
 
-Import it from the same entry as the `NowForm` it renders under, so the label stays
-wired to the field (see [Import paths](./ImportPaths.md)).
-
 ## When to use
 
 - Inside a custom [widget](./widgets.md), so the field gets the form's label,
@@ -191,12 +188,3 @@ re-exports only `useFieldA11y`, plus the `FieldA11y` type.
 - The wrapper is a `<div>`, not a `<fieldset>`. A `<legend>` from
   `labelTag="legend"` has no grouping semantics there. See
   [Widgets that own their labels](#widgets-that-own-their-labels) for groups.
-
-## Caveats
-
-- In the published build, each subpath entry bundles its own copy of
-  `FieldA11yContext`. `FieldWrapper` from `@servicenow/ui-react/FieldWrapper`,
-  rendered in a `NowForm` from `@servicenow/ui-react/NowForm`, reads `null`: the
-  label gets no `for` and the hint span doesn't render. The same applies to
-  `Input` and the other controls. Import `NowForm`, `FieldWrapper` and the controls
-  from one entry, such as `@servicenow/ui-react`.

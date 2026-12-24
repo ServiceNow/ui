@@ -159,8 +159,6 @@ Two consequences follow from the JSON comparison:
 `useGlideList` ignores `options.instance` and always uses the nearest
 [NowInstanceProvider](./NowInstanceProvider.md).
 
-A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
-
 ## Loading and errors
 
 | Moment | `records` | `loading` | `error` |

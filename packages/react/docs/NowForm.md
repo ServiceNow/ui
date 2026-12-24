@@ -4,8 +4,6 @@
 
 The root element is a `<form>`.
 
-A `NowInstanceProvider` imported from the root barrel does not reach this subpath entry. Import the provider and `NowForm` together from `@servicenow/ui-react`. See [import paths](./ImportPaths.md).
-
 ## When to use
 
 - **Table mode:** you want a record form for a Glide table (a ServiceNow database table). The form loads the schema, the platform's form layout and the record, then saves through the Glide record API.
@@ -557,7 +555,7 @@ function BackButton() {
 </NowFormProvider>;
 ```
 
-Import `useFormDirty` and `NowFormProvider` from `@servicenow/ui-react/NowForm`, the same entry as `NowForm`. The form and its readers share a React context only within one entry.
+Import `useFormDirty` and `NowFormProvider` from `@servicenow/ui-react/NowForm`.
 
 For forms built without `NowForm`, `@servicenow/ui-react` also exports the underlying hooks:
 

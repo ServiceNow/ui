@@ -37,7 +37,7 @@ export type FormDirtyValue = {
 	dirtyFields: string[];
 };
 
-const registered = createRegisteredContext<FormDirtyValue>();
+const registered = createRegisteredContext<FormDirtyValue>("FormDirty");
 
 /** Current form dirty state for descendant/registered consumers. */
 export const FormDirtyContext = registered.ValueContext;

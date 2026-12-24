@@ -16,11 +16,11 @@ import type { UIOptions, WidgetContext } from "@servicenow/ui-sdk";
 import { hintOf, isDisplayMode, isEditable, labelOf } from "@servicenow/ui-sdk";
 import {
 	type CSSProperties,
-	createContext,
 	type ReactElement,
 	type ReactNode,
 	useContext,
 } from "react";
+import { sharedContext } from "../../lib/shared";
 import {
 	Tooltip,
 	TooltipContent,
@@ -46,7 +46,10 @@ export type FieldA11y = {
 	invalid: boolean;
 };
 
-export const FieldA11yContext = createContext<FieldA11y | null>(null);
+export const FieldA11yContext = sharedContext<FieldA11y | null>(
+	"FieldA11y",
+	null,
+);
 
 /**
  * The nearest `<NowForm>` field's a11y wiring, or `null` outside one (a

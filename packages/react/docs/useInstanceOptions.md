@@ -16,7 +16,7 @@ function useInstanceOptions(): InstanceOptions | undefined;
 - To branch on which instance is active, for example by its `baseUrl`.
 
 The package's components and data hooks already call `useInstanceOptions`, so
-they need nothing extra when imported from the same barrel as the provider.
+they need nothing extra.
 
 ## Basic usage
 
@@ -142,13 +142,6 @@ The returned object keeps its identity across re-renders. It changes only when
 `baseUrl` or `withCredentials` changes value, `httpClient` changes identity, or an
 auth hook is added or removed. Put it in a dependency list, as the example does,
 and the effect re-runs only for a real instance change.
-
-## Caveats
-
-- In the published build, each subpath entry bundles its own copy of the
-  provider's context. `useInstanceOptions` from `@servicenow/ui-react` reads only
-  a provider imported from `@servicenow/ui-react`. Import both from the same
-  entry.
 
 ## Related
 

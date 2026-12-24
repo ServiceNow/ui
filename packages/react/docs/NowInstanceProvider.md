@@ -149,12 +149,6 @@ effect on the next request.
 
 ## Caveats
 
-- In the published build, each subpath entry (`@servicenow/ui-react/NowForm`,
-  `@servicenow/ui-react/hooks/useGlideList`, …) bundles its own copy of the
-  provider's context. A provider imported from `@servicenow/ui-react` doesn't
-  reach a component or hook imported from a subpath entry. Import the provider and
-  every component and hook that must see it from one barrel: `@servicenow/ui-react`,
-  or `@servicenow/ui-react/unstyled` for unstyled components.
 - The default transport is one shared client, created on the first request that
   has no `httpClient`. Its built-in `X-UserToken` comes from that first request's
   `getUserToken`, or from `window.g_ck`, and every later default-transport

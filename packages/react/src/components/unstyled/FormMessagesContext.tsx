@@ -11,7 +11,7 @@
 import type { FormMessagesService } from "../../hooks/useFormMessages";
 import { createRegisteredContext, type Registry } from "./registeredContext";
 
-const registered = createRegisteredContext<FormMessagesService>();
+const registered = createRegisteredContext<FormMessagesService>("FormMessages");
 
 /** The nearest form's message service, for renderers and publishers. */
 export const FormMessagesContext = registered.ValueContext;

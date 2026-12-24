@@ -1,6 +1,6 @@
 # Import paths
 
-Which entry each export comes from, and which exports must come from the same entry.
+Which entry each export comes from.
 
 Every page shows the import it needs. The paths follow one scheme:
 
@@ -16,18 +16,9 @@ Every page shows the import it needs. The paths follow one scheme:
 `@servicenow/ui-react/unstyled` is the unstyled barrel. `NowInstanceProvider` and
 `useInstanceOptions` have no subpath of their own; import them from a barrel.
 
-The build bundles each entry on its own. Entries don't share React contexts.
-Three groups of exports talk through context:
-
-- `NowInstanceProvider`, and the `NowForm`, `NowList`, and hooks under it.
-- `NowForm`, and the `FieldWrapper`, `Input`, `ReadOnlyValue`, `Select`, `Textarea`,
-  `Typeahead`, and `useFieldA11y` inside a custom widget.
-- `NowForm` or `NowFormProvider`, and the `NowFormActions`, `FormMessages`,
-  `useFormActions`, and `useFormDirty` that read its state.
-
-If you mix entries within a group, the consumer doesn't see the provider. A
-`NowForm` from `@servicenow/ui-react/NowForm` ignores a `NowInstanceProvider`
-from `@servicenow/ui-react`. Import every member of a group from the root barrel,
+You can mix entries. A provider from one entry reaches the components and hooks
+from any other, styled or unstyled. For example, a `NowList` from
+`@servicenow/ui-react/NowList` uses the `NowInstanceProvider` from
 `@servicenow/ui-react`.
 
 `@servicenow/ui-react` is the complete barrel. `@servicenow/ui-react/unstyled`

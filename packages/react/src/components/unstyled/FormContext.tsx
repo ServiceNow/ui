@@ -6,7 +6,8 @@
 
 import type { UISchema } from "@servicenow/ui-sdk";
 import type { JSONSchema7 } from "json-schema";
-import { createContext, useContext } from "react";
+import { useContext } from "react";
+import { sharedContext } from "../../lib/shared";
 import type { FormMode } from "./formActions";
 
 export type FormContextValue = {
@@ -25,7 +26,7 @@ export type FormContextValue = {
 	mode?: FormMode;
 };
 
-export const FormContext = createContext<FormContextValue | null>(null);
+export const FormContext = sharedContext<FormContextValue | null>("Form", null);
 
 export function useFormContext(): FormContextValue {
 	const ctx = useContext(FormContext);

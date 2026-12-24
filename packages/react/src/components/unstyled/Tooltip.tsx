@@ -1,15 +1,9 @@
 import * as RadixTooltip from "@radix-ui/react-tooltip";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { sharedContext } from "../../lib/shared";
 
-// Marks that a `TooltipProvider` is above. Kept on a global symbol so every
-// import path (root, subpath, styled and unstyled builds) sees the same
-// context, not its own bundled copy.
-const PROVIDER_KEY = Symbol.for("@servicenow/ui-react/TooltipProviderPresent");
-const contexts = globalThis as Record<symbol, React.Context<boolean>>;
-if (!contexts[PROVIDER_KEY])
-	contexts[PROVIDER_KEY] = React.createContext(false);
-const ProviderPresent = contexts[PROVIDER_KEY];
+const ProviderPresent = sharedContext("TooltipProviderPresent", false);
 
 /**
  * Shares timing (`delayDuration`, `skipDelayDuration`) across the tooltips

@@ -1,19 +1,17 @@
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useMemo,
-	useState,
-} from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
+import { sharedContext } from "../../lib/shared";
 
 export type Registry<T> = {
 	register: (value: T | null) => void;
 };
 
 /** A context for a value, plus a registry context to publish it into. */
-export function createRegisteredContext<T>() {
-	const ValueContext = createContext<T | null>(null);
-	const RegistryContext = createContext<Registry<T> | null>(null);
+export function createRegisteredContext<T>(name: string) {
+	const ValueContext = sharedContext<T | null>(name, null);
+	const RegistryContext = sharedContext<Registry<T> | null>(
+		`${name}Registry`,
+		null,
+	);
 	return {
 		ValueContext,
 		RegistryContext,
