@@ -996,7 +996,7 @@ type RecordGroup = {
 	/** The raw field value — stable React key, even when the label is empty. */
 	key: string;
 	/** Header label: the field's display value (or "(empty)" when blank). */
-	label: React.ReactNode;
+	label: string;
 	/** Total in the group. Server-side total when grouped server-side; else the
 	 *  count of loaded rows. */
 	count?: number;
@@ -1029,6 +1029,70 @@ function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
 		group.records.push(record);
 	}
 	return groups;
+}
+
+function groupValueFilter(value: string): ListFilter {
+	return value === ""
+		? { operator: "isempty", value }
+		: { operator: "is", value };
+}
+
+function GroupHeader({
+	label,
+	count,
+	expanded,
+	onToggle,
+	onFilterToGroup,
+}: {
+	label: string;
+	count: number;
+	expanded: boolean;
+	onToggle: () => void;
+	onFilterToGroup?: () => void;
+}) {
+	const chevron = (
+		<span className="ds-list__group-chevron" aria-hidden="true">
+			{expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
+		</span>
+	);
+	const name = <span className="ds-list__group-label">{label}</span>;
+	const countChip = <span className="ds-list__group-count">{count}</span>;
+	if (!onFilterToGroup) {
+		return (
+			<button
+				type="button"
+				className="ds-list__group-toggle"
+				aria-expanded={expanded}
+				onClick={onToggle}
+			>
+				{chevron}
+				{name}
+				{countChip}
+			</button>
+		);
+	}
+	return (
+		<div className="ds-list__group-header">
+			<button
+				type="button"
+				className="ds-list__group-expand"
+				aria-expanded={expanded}
+				aria-label={`Toggle ${label} group`}
+				onClick={onToggle}
+			>
+				{chevron}
+			</button>
+			<button
+				type="button"
+				className="ds-list__group-filter"
+				aria-label={`Filter to ${label}`}
+				onClick={onFilterToGroup}
+			>
+				{name}
+			</button>
+			{countChip}
+		</div>
+	);
 }
 
 /**
@@ -1328,7 +1392,11 @@ function ColumnFilter({
 	}
 	const hasValue = (value: string) =>
 		(operator === "between" ? value.replaceAll(",", "") : value).trim() !== "";
-	const active = unary || hasValue(draft) || hasValue(committedValue);
+	const appliesUnaryOperator =
+		filter !== undefined &&
+		getListFilterOperator(filter.operator)?.unary === true;
+	const active =
+		appliesUnaryOperator || hasValue(draft) || hasValue(committedValue);
 
 	const usesQueryField = (nextOperator: ListFilterOperator) =>
 		queryField !== undefined &&
@@ -1853,6 +1921,15 @@ function ListView({
 			? groupRecords(records, groupBy)
 			: null;
 
+	const groupedColumn = cols.find((col) => col.field === groupBy);
+	const filterToGroup =
+		groupedColumn && canGroup(groupedColumn) && canFilter(groupedColumn)
+			? (value: string) => {
+					onFilterChange?.(groupedColumn.field, groupValueFilter(value));
+					onGroupByChange?.(undefined);
+				}
+			: undefined;
+
 	// Grouped layout adds a leading gutter column (the group toggles + the
 	// expand/collapse-all header control live there), so rows gain a leading cell.
 	const grouped = groups != null;
@@ -2161,6 +2238,9 @@ function ListView({
 								let rowIndex = 0;
 								return groups.map((group) => {
 									const isCollapsed = !expandedGroups.has(group.key);
+									const total = group.count ?? group.records.length;
+									const hidesRows =
+										!isCollapsed && total > group.records.length;
 									return (
 										<tbody key={group.key} className="ds-list__group">
 											<tr className="ds-list__group-row">
@@ -2168,29 +2248,15 @@ function ListView({
 													className="ds-list__group-cell"
 													colSpan={cols.length + (hasGutter ? 1 : 0)}
 												>
-													<button
-														type="button"
-														className="ds-list__group-toggle"
-														aria-expanded={!isCollapsed}
-														onClick={() => toggleGroup(group.key)}
-													>
-														<span
-															className="ds-list__group-chevron"
-															aria-hidden="true"
-														>
-															{isCollapsed ? (
-																<ChevronRightIcon />
-															) : (
-																<ChevronDownIcon />
-															)}
-														</span>
-														<span className="ds-list__group-label">
-															{group.label}
-														</span>
-														<span className="ds-list__group-count">
-															{group.count ?? group.records.length}
-														</span>
-													</button>
+													<GroupHeader
+														label={group.label}
+														count={total}
+														expanded={!isCollapsed}
+														onToggle={() => toggleGroup(group.key)}
+														onFilterToGroup={
+															filterToGroup && (() => filterToGroup(group.key))
+														}
+													/>
 												</td>
 											</tr>
 											{isCollapsed
@@ -2198,6 +2264,20 @@ function ListView({
 												: group.records.map((record) =>
 														renderRow(record, rowIndex++),
 													)}
+											{hidesRows ? (
+												<tr>
+													<td
+														className="ds-list__group-more-cell"
+														colSpan={cols.length + (hasGutter ? 1 : 0)}
+													>
+														Showing {group.records.length} of {total} in this
+														group.
+														{filterToGroup
+															? " Select the group name to see the rest."
+															: null}
+													</td>
+												</tr>
+											) : null}
 										</tbody>
 									);
 								});

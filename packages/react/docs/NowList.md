@@ -397,10 +397,20 @@ picks a group from a menu, `query` no longer changes the group.
 Set `groupable: false` to drop a
 column's menu. In table mode `groupable` defaults to the layout's value.
 
-Each group renders as its own `<tbody>`, headed by a toggle button with the
-group's display value and row count. NowList labels a blank value `(empty)`. Groups
+Each group renders as its own `<tbody>`, with a header that shows the group's
+display value and row count. NowList labels a blank value `(empty)`. Groups
 start collapsed, and they collapse again whenever the grouped field changes. A
 button in the header's leading cell expands or collapses every group.
+
+When the grouped column is visible, groupable and filterable, the header has two
+buttons. The chevron expands or collapses the group. The group name filters the
+list to that group and removes the grouping, so you can page through all its
+rows. An `(empty)` group applies `is empty`. Otherwise, for example with
+`hideFilter`, the whole header is one button that toggles the group.
+
+In table mode, an expanded group can hold more rows than the size selector
+shows. It then ends with a note that gives both counts, for example "Showing 10
+of 20 in this group."
 
 | Detail | Table mode | Data mode |
 | --- | --- | --- |
@@ -662,7 +672,8 @@ NowList renders no retry control in the error state.
   hover or focus, but both stay in the tab order. Every filterable cell with a
   value adds one tab stop.
 - **Groups and pager:** group toggles and the expand-all button set
-  `aria-expanded`. The pager is a `<nav aria-label="Pagination">`. The current
+  `aria-expanded`. When you can filter by the group name, the header's two
+  buttons have the names "Toggle {group} group" and "Filter to {group}". The pager is a `<nav aria-label="Pagination">`. The current
   page button has `aria-current="page"`. The size selector is named "Records per
   page", or "Rows per group" while grouped.
 - **Edit columns:** the dialog is a [Dialog](./Dialog.md). Its listboxes are
