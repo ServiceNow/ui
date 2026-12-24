@@ -194,6 +194,21 @@ describe("createFetchHttpClient — failures", () => {
 		expect(err).toMatchObject({ code: "ERR_CANCELED" });
 	});
 
+	it.each([
+		["ERR_CANCELED", new DOMException("aborted", "AbortError")],
+		["ERR_NETWORK", new TypeError("terminated")],
+	])("rejects a body cut off mid-read with %s", async (code, cause) => {
+		const body = new ReadableStream({
+			start: (stream) => stream.error(cause),
+		});
+		stubFetch(new Response(body, { status: 200 }));
+		const err = await pageClient()
+			.request("/x", "GET", {})
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(InstanceHttpError);
+		expect(err).toMatchObject({ code, cause });
+	});
+
 	it("produces an error that toGlideWriteError classifies from the body", async () => {
 		const detail =
 			"Operation against file 'incident' was aborted by Business Rule 'Block^abc'. Business Rule Stack:Block";

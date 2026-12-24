@@ -4,14 +4,12 @@ import type { HttpMethod } from "./config";
 const USER_TOKEN_HEADER = "X-UserToken";
 const USER_TOKEN_RESPONSE_HEADER = "X-UserToken-Response";
 
-/** The codes an {@link InstanceHttpError} carries, as axios names them. */
 export type InstanceHttpErrorCode =
 	| "ERR_BAD_REQUEST"
 	| "ERR_BAD_RESPONSE"
 	| "ERR_NETWORK"
 	| "ERR_CANCELED";
 
-/** The answer a failed request got, with its parsed body on `data`. */
 export type InstanceHttpErrorResponse = {
 	status: number;
 	statusText: string;
@@ -19,7 +17,6 @@ export type InstanceHttpErrorResponse = {
 	data: unknown;
 };
 
-/** A request that failed with an HTTP error, or that got no response. */
 export class InstanceHttpError extends Error {
 	readonly code: InstanceHttpErrorCode;
 	readonly response?: InstanceHttpErrorResponse;
@@ -41,9 +38,7 @@ export class InstanceHttpError extends Error {
 }
 
 type FetchHttpClientOptions = {
-	/** The page's own CSRF token, read when the first request needs it. */
 	readPageUserToken?: () => string | undefined;
-	/** The page's origin, or `undefined` where there is no page. */
 	readPageOrigin?: () => string | undefined;
 };
 
@@ -169,11 +164,14 @@ function isAbort(error: unknown, signal: AbortSignal | undefined): boolean {
 	return error instanceof Error && error.name === "AbortError";
 }
 
-async function send(url: string, init: RequestInit): Promise<Response> {
+async function orTransportError<T>(
+	work: Promise<T>,
+	signal: AbortSignal | undefined,
+): Promise<T> {
 	try {
-		return await fetch(url, init);
+		return await work;
 	} catch (error) {
-		if (isAbort(error, init.signal ?? undefined))
+		if (isAbort(error, signal))
 			throw new InstanceHttpError("Request aborted", "ERR_CANCELED", {
 				cause: error,
 			});
@@ -183,10 +181,6 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 	}
 }
 
-/**
- * The default transport: `fetch`, plus the page's `X-UserToken` on requests to
- * the page's own origin, refreshed once when a `401` hands back a new one.
- */
 export function createFetchHttpClient({
 	readPageUserToken = readWindowUserToken,
 	readPageOrigin = readWindowOrigin,
@@ -216,7 +210,8 @@ export function createFetchHttpClient({
 		if (token) headers[USER_TOKEN_HEADER] = token;
 
 		const init = buildRequestInit(method, options, headers);
-		let response = await send(target, init);
+		const { signal } = options;
+		let response = await orTransportError(fetch(target, init), signal);
 
 		const refreshedToken = response.headers.get(USER_TOKEN_RESPONSE_HEADER);
 		if (
@@ -226,10 +221,13 @@ export function createFetchHttpClient({
 			refreshedToken !== token
 		) {
 			pageUserToken = refreshedToken;
-			response = await send(target, {
-				...init,
-				headers: { ...headers, [USER_TOKEN_HEADER]: refreshedToken },
-			});
+			response = await orTransportError(
+				fetch(target, {
+					...init,
+					headers: { ...headers, [USER_TOKEN_HEADER]: refreshedToken },
+				}),
+				signal,
+			);
 		}
 
 		if (!response.ok) {
@@ -242,7 +240,10 @@ export function createFetchHttpClient({
 		}
 
 		return {
-			data: await parseBody(response, options.responseType),
+			data: await orTransportError(
+				parseBody(response, options.responseType),
+				signal,
+			),
 			status: response.status,
 		};
 	}
