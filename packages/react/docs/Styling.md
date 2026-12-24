@@ -120,23 +120,18 @@ component, with no chained `.ds-*` selectors and no `!important`:
 }
 ```
 
-The same works for a variant the library doesn't have. A success message, for example,
-is a `neutral` message (announced as a status) restyled with a class:
+The same works for a variant the library doesn't have. For example, this class makes a
+compact message:
 
 ```tsx
-<NotificationMessage level="neutral" className="msg-positive">
+<NotificationMessage level="positive" className="msg-compact">
 	Saved
 </NotificationMessage>
 ```
 
 ```css
-.msg-positive {
-	background: var(--ds-color-positive-1);
-}
-
-.msg-positive .ds-notification__text,
-.msg-positive .ds-notification__icon {
-	color: var(--ds-color-positive-9);
+.msg-compact {
+	padding: var(--ds-space-2) var(--ds-space-3);
 }
 ```
 

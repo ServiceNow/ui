@@ -53,10 +53,7 @@
 	--ds-color-caution-8: #735a00; /* yellow-700 */
 	--ds-color-caution-9: #5c4600; /* yellow-800 */
 
-	/* ===== Category =====
-	 * Identity colors for legends, chart series and tags. Use them in order.
-	 * Four light values are below 3:1 on the surface, so pair them with a label.
-	 */
+	/* ===== Category ===== */
 	--ds-color-category-1: #257de0;
 	--ds-color-category-2: #f47230;
 	--ds-color-category-3: #00b894;
@@ -142,10 +139,10 @@
 	--ds-radius-lg: 1rem; /* --radius-box: cards, popovers, accordions */
 	--ds-radius-xl: 1.3rem; /* dialogs */
 	--ds-radius-full: 999px;
-	--ds-radius-overlay: 0.65rem; /* Horizon --radius-2xl: popovers, menus, select panels */
+	--ds-radius-overlay: 0.65rem;
 
 	/* ===== Sizing ===== */
-	--ds-control-height: 40px; /* md buttons, inputs, selects, tabs */
+	--ds-control-height: 40px;
 
 	/* ===== Shadow ===== */
 	--ds-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);

@@ -27,15 +27,16 @@ import { useState } from "react";
 
 type Note = {
 	id: number;
-	level: "neutral" | "caution" | "negative";
+	level: "neutral" | "positive" | "caution" | "negative";
 	text: string;
 };
 
 const initial: Note[] = [
 	{ id: 1, level: "neutral", text: "Linked tasks were reassigned." },
-	{ id: 2, level: "caution", text: "Two attachments were skipped." },
+	{ id: 2, level: "positive", text: "The change request was approved." },
+	{ id: 3, level: "caution", text: "Two attachments were skipped." },
 	{
-		id: 3,
+		id: 4,
 		level: "negative",
 		text: "This claim is locked and may not be saved.",
 	},
@@ -173,7 +174,7 @@ If the user shouldn't be able to close a message, omit `onDismiss`. A blocking c
 The countdown pauses while the pointer is over the message or focus is inside it. When it resumes, it finishes the time that was left instead of restarting. The timer only calls `onDismiss`. You still remove the message.
 
 ```tsx
-<NotificationMessage level="neutral" autoDismiss={5000} onDismiss={() => close(id)}>
+<NotificationMessage level="positive" autoDismiss={5000} onDismiss={() => close(id)}>
 	Saved.
 </NotificationMessage>
 ```
