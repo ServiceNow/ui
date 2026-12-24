@@ -419,35 +419,42 @@ function CorsScript({
 	);
 }
 
-/**
- * A GraphQL POST with a custom Authorization header is never a "simple
- * request" — the browser always preflights it — so this exercises the exact
- * CORS path a real `<NowForm>`/`<NowList>` fetch would. Any response at all
- * (2xx, 4xx, 5xx) means the browser got past CORS; `fetch` only rejects
- * outright when a preflight/response is blocked or the instance is
- * unreachable — the browser deliberately doesn't say which of those two it
- * was, so neither does the message this resolves to.
- *
- * Resolves to `null` on success, or the failure message otherwise.
- */
+// The custom Authorization header forces a CORS preflight, so this tests CORS as well as the credentials.
 async function testBasicAuthConnection(
 	baseUrl: string,
 	username: string,
 	password: string,
 ): Promise<string | null> {
+	let response: Response;
 	try {
-		await fetch(`${baseUrl.replace(/\/+$/, "")}/api/now/graphql`, {
+		response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/now/graphql`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
 				Authorization: `Basic ${btoa(`${username}:${password}`)}`,
 			},
-			body: JSON.stringify({ query: "{ __typename }" }),
+			body: JSON.stringify({
+				query: "{ GlideListLayout_Query { __typename } }",
+			}),
 		});
-		return null;
 	} catch (err) {
 		return err instanceof Error ? err.message : String(err);
 	}
+	if (!response.ok) return `HTTP ${response.status}`;
+	return connectionProbeFailure(await response.json().catch(() => null));
+}
+
+type ConnectionProbeBody = {
+	data?: { GlideListLayout_Query?: object | null };
+} | null;
+
+function connectionProbeFailure(body: ConnectionProbeBody): string | null {
+	const listLayoutQuery = body?.data?.GlideListLayout_Query;
+	if (listLayoutQuery) return null;
+	// GraphQL runs rejected credentials as guest: it answers 200 with a null list query.
+	return listLayoutQuery === null
+		? "the instance rejected these credentials and ran the request as guest"
+		: "the instance did not return a GraphQL result";
 }
 
 function base64UrlEncode(bytes: Uint8Array): string {

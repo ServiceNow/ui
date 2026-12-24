@@ -69,9 +69,13 @@ describe("Connect", () => {
 	});
 
 	it("stores a basic-auth connection and reloads once the test request resolves", async () => {
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValue(new Response(null, { status: 200 }));
+		const fetchMock = vi.fn().mockResolvedValue(
+			Response.json({
+				data: {
+					GlideListLayout_Query: { __typename: "GlideListLayout_QueryType" },
+				},
+			}),
+		);
 		vi.stubGlobal("fetch", fetchMock);
 
 		render(
@@ -103,15 +107,7 @@ describe("Connect", () => {
 		expect(hasStoredConnection()).toBe(true);
 	});
 
-	it("stores the connection even when the instance responds with an error status", async () => {
-		// The test request only proves the browser got past CORS — any response
-		// (2xx or not) counts as success; only a failed `fetch` (network/CORS
-		// block) is a failure. See testBasicAuthConnection's doc comment.
-		vi.stubGlobal(
-			"fetch",
-			vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
-		);
-
+	async function connectWithBasicAuth() {
 		render(
 			<Connect>
 				<ConnectedFlag />
@@ -126,9 +122,50 @@ describe("Connect", () => {
 		await user.type(screen.getByPlaceholderText("admin"), "admin");
 		await user.type(screen.getByPlaceholderText("••••••••"), "wrong");
 		await user.click(screen.getByRole("button", { name: "Connect" }));
+	}
 
-		await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
-		expect(hasStoredConnection()).toBe(true);
+	it("does not store a connection when GraphQL runs the request as guest", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(
+					Response.json({ data: { GlideListLayout_Query: null } }),
+				),
+		);
+
+		await connectWithBasicAuth();
+
+		expect(await screen.findByText(/ran the request as guest/)).toBeTruthy();
+		expect(window.location.reload).not.toHaveBeenCalled();
+		expect(hasStoredConnection()).toBe(false);
+	});
+
+	it("does not report rejected credentials when the response is not a GraphQL result", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response("<html></html>", { status: 200 })),
+		);
+
+		await connectWithBasicAuth();
+
+		expect(
+			await screen.findByText(/did not return a GraphQL result/),
+		).toBeTruthy();
+		expect(hasStoredConnection()).toBe(false);
+	});
+
+	it("does not store a connection when the instance responds with an error status", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
+		);
+
+		await connectWithBasicAuth();
+
+		expect(await screen.findByText(/HTTP 401/)).toBeTruthy();
+		expect(window.location.reload).not.toHaveBeenCalled();
+		expect(hasStoredConnection()).toBe(false);
 	});
 
 	it("surfaces a failure message and does not store a connection when the request fails outright", async () => {
