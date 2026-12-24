@@ -108,7 +108,7 @@ Pass `value` and `onValueChange` to control the picker, or `defaultValue` to lea
 
 - The calendar opens on the month of the value, or on the current month.
 - A click on a day selects it. In date mode, the calendar then closes.
-- With `withTime`, the calendar stays open. A time input below the grid sets the time, and **Done** closes the calendar. A day picked before a time is set gets the time `00:00`.
+- With `withTime`, the calendar stays open. Set the time in the input below the grid. **Done** closes the calendar. If you pick a day before you set a time, the picker uses `00:00`.
 - Month and weekday names come from `Intl.DateTimeFormat` in `locale`, or in the browser's locale. The week starts on the locale's first day, where the browser reports it (`Intl.Locale` week info). Otherwise it starts on Sunday.
 
 ## Accessibility
@@ -117,8 +117,8 @@ The calendar follows the WAI-ARIA [date picker dialog](https://www.w3.org/WAI/AR
 
 - The calendar button and the dialog have the name "Choose date". Use `labels` to change it.
 - When the calendar opens, focus goes to the selected day, or to today.
-- The month heading is a live region, so a screen reader reads the new month.
-- Each day button has the full date as its name. Today has `aria-current="date"`, and the selected day's cell has `aria-selected="true"`.
+- A screen reader announces the new month, because the month heading is a live region.
+- Each day button has the full date as its name. Today has `aria-current="date"`. The selected day's cell has `aria-selected="true"`.
 
 | Key | Action |
 | --- | --- |

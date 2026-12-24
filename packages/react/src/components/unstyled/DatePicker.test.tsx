@@ -122,6 +122,23 @@ describe("DatePicker", () => {
 			);
 		});
 
+		it("keeps focus and pointer events in the calendar from a wrapping tooltip", async () => {
+			const onFocus = vi.fn();
+			const onPointerMove = vi.fn();
+			render(
+				<div onFocus={onFocus} onPointerMove={onPointerMove}>
+					<DatePicker aria-label="Due" value="2024-06-15" />
+				</div>,
+			);
+			const { user, dialog } = await openCalendar();
+			onFocus.mockClear();
+			onPointerMove.mockClear();
+			await user.hover(dayButton(dialog, "2024-06-20"));
+			await user.keyboard("{ArrowRight}");
+			expect(onPointerMove).not.toHaveBeenCalled();
+			expect(onFocus).not.toHaveBeenCalled();
+		});
+
 		it("selects a clicked day and closes", async () => {
 			const onValueChange = vi.fn();
 			render(

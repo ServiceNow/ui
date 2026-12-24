@@ -120,6 +120,8 @@ Tie-breaking rules for steps 3 and 4:
 | 8 | `type: "number"` or `"integer"`; then `type: "string"` | `number` / `string` |
 | 9 | anything else, including a missing or array `type` | `fallback` |
 
+The `date` and `datetime` kinds render a [DatePicker](./DatePicker.md).
+
 Any other `ui:widget` value has no built-in meaning. It still turns off rule 4,
 so a long string with `ui:widget: "custom"` and no `widgetMap` entry renders as
 `string`.

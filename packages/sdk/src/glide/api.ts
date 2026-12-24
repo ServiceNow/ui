@@ -757,7 +757,7 @@ const NUMERIC_TEXT = /^-?\d{1,15}(?:\.\d+)?$/;
 
 /**
  * A date/time in any of the shapes one arrives in: the platform's own
- * `2026-08-18 11:00:00`, `<input type="datetime-local">`'s `2026-08-18T11:00`
+ * `2026-08-18 11:00:00`, the date-time widget's `2026-08-18T11:00`
  * (seconds omitted when zero), and a bare `2026-08-18`.
  */
 const DATE_TIME_TEXT = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(:\d{2})?)?$/;

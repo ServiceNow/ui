@@ -135,3 +135,35 @@ describe("validateFieldValue — constraints", () => {
 		expect(validateFieldValue(f, "x")).toEqual([]);
 	});
 });
+
+describe("validateFieldValue with dates and times that do not exist", () => {
+	const field = (format: string) =>
+		({ name: "when", schema: { type: "string", format } }) as Parameters<
+			typeof validateFieldValue
+		>[0];
+
+	it.each([
+		"2026-02-31",
+		"2025-02-29",
+		"2026-13-01",
+		"2026-00-10",
+	])("rejects the date %s", (value) => {
+		expect(validateFieldValue(field("date"), value)).toEqual([
+			"Enter a valid date",
+		]);
+	});
+
+	it("accepts a leap day", () => {
+		expect(validateFieldValue(field("date"), "2024-02-29")).toEqual([]);
+	});
+
+	it.each([
+		"2026-02-31T10:00",
+		"2026-03-05 24:00",
+		"2026-03-05T10:60",
+	])("rejects the date-time %s", (value) => {
+		expect(validateFieldValue(field("date-time"), value)).toEqual([
+			"Enter a valid date and time",
+		]);
+	});
+});

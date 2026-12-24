@@ -149,12 +149,10 @@ function formatValue(date: CalendarDate, time: string | null): string {
 	return time ? `${formatIsoDate(date)}T${time}` : formatIsoDate(date);
 }
 
-/** The value the text field shows: Glide's space separator, not the `T`. */
-function displayText(value: string | undefined): string {
+function glideDisplayText(value: string | undefined): string {
 	return (value ?? "").replace("T", " ");
 }
 
-/** Commits typed text: canonical when it parses, `undefined` when empty, else as typed so validation flags it. */
 function valueFromText(text: string, withTime: boolean): string | undefined {
 	const trimmed = text.trim();
 	if (trimmed === "") return undefined;
@@ -172,7 +170,6 @@ type WeekInfoLocale = Intl.Locale & {
 	weekInfo?: { firstDay: number };
 };
 
-/** 0 for Sunday through 6 for Saturday. Falls back to Sunday where `Intl.Locale` has no week data. */
 function firstDayOfWeek(locale: string | undefined): number {
 	try {
 		const info = new Intl.Locale(
@@ -228,6 +225,9 @@ function keyTarget(
 			return null;
 	}
 }
+
+const keepFromFieldTooltip = (event: React.SyntheticEvent) =>
+	event.stopPropagation();
 
 type CalendarProps = {
 	selected: CalendarDate | null;
@@ -403,7 +403,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 			value: string | undefined;
 		} | null>(null);
 		if (draft && draft.value !== value) setDraft(null);
-		const text = draft ? draft.text : displayText(value);
+		const text = draft ? draft.text : glideDisplayText(value);
 
 		const parsed = value ? parseValue(value, withTime) : null;
 		const [open, setOpen] = useState(false);
@@ -488,6 +488,8 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 					align="end"
 					aria-label={labels.trigger}
 					className="ds-datepicker__content"
+					onFocus={keepFromFieldTooltip}
+					onPointerMove={keepFromFieldTooltip}
 					onOpenAutoFocus={(event) => {
 						event.preventDefault();
 						focusedDayRef.current?.focus();
