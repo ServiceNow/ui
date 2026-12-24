@@ -241,9 +241,56 @@ describe("numberWidget", () => {
 	});
 
 	describe("disabled / readOnly", () => {
-		it("sets readOnly via ui:readonly", () => {
-			render(numberWidget(makeCtx({ ui: { "ui:readonly": true } })));
-			expect(screen.getByRole("spinbutton")).toHaveAttribute("readonly");
+		const readOnly = { "ui:readonly": true };
+
+		it.each([
+			[123213, "123,213"],
+			[1234.5, "1.234,50"],
+			[-1234567, "-1 234 567"],
+			[1234567, "1'234'567"],
+			[123213, "1,23,213"],
+		])("shows %s read-only as the display value %s", (value, displayValue) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			const input = screen.getByRole("textbox");
+			expect(input).toHaveAttribute("readonly");
+			expect(input).toHaveValue(displayValue);
+		});
+
+		it("formats a field the schema marks read-only", () => {
+			render(
+				numberWidget(
+					makeCtx({
+						schema: { type: "integer", readOnly: true },
+						value: 123213,
+						displayValue: "123,213",
+					}),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("123,213");
+		});
+
+		it.each([
+			["no display value", 42, undefined, 42],
+			["a stale display value", 5, "1,000", 5],
+			["a cleared value", undefined, "1,000", null],
+		])("keeps the number input with %s", (_, value, displayValue, shown) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			const input = screen.getByRole("spinbutton");
+			expect(input).toHaveAttribute("readonly");
+			expect(input).toHaveValue(shown);
+		});
+
+		it("keeps the same input, and its focus, when it turns read-only", () => {
+			const ctx = { value: 123213, displayValue: "123,213" };
+			const { rerender } = render(numberWidget(makeCtx(ctx)));
+			const input = screen.getByRole("spinbutton");
+			input.focus();
+			rerender(numberWidget(makeCtx({ ...ctx, ui: readOnly })));
+			expect(screen.getByRole("textbox")).toBe(input);
+			expect(input).toHaveFocus();
+			rerender(numberWidget(makeCtx(ctx)));
+			expect(screen.getByRole("spinbutton")).toBe(input);
+			expect(input).toHaveValue(123213);
 		});
 
 		it("sets disabled via ui:disabled", () => {

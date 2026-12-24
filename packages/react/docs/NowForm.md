@@ -572,7 +572,7 @@ For forms built without `NowForm`, `@servicenow/ui-react` also exports the under
 | --- | --- | --- |
 | `"edit"` | Editable | All wired actions |
 | `"create"` | Editable | Delete hidden (unless `delete.hideAction: false`). Save label defaults to "Create". |
-| `"readonly"` | Read-only, not `disabled`. Text inputs keep their chrome (native `readOnly`), a checkbox gets `aria-readonly`, and select and radio fields show the chosen label as text. | Save and Delete always hidden. Cancel, custom and platform actions stay. |
+| `"readonly"` | Read-only, not `disabled`. Text inputs keep their chrome (native `readOnly`), a checkbox gets `aria-readonly`, and select and radio fields show the chosen label as text. A read-only number field shows the server's display value, such as `123,213`. | Save and Delete always hidden. Cancel, custom and platform actions stay. |
 | `"display"` | Flat label/value text, no input chrome. A `user_image` field still shows its image | None, in the footer or in any external `NowFormActions` |
 
 In table mode, omit `mode` to let the form choose `"create"` or `"edit"` from `sysId`. Built-in validation skips fields that render read-only or as display text.

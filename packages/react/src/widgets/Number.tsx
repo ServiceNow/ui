@@ -11,6 +11,17 @@ import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
+function matchingDisplayValue({ value, displayValue }: WidgetContext) {
+	if (!displayValue || value == null || value === "") return undefined;
+	const compact = displayValue.replace(/[\s'’]/g, "");
+	const commaGrouped = compact.replaceAll(",", "");
+	const dotGrouped = compact.replaceAll(".", "").replace(",", ".");
+	const matches = [commaGrouped, dotGrouped].some(
+		(text) => Number(text) === Number(value),
+	);
+	return matches ? displayValue : undefined;
+}
+
 /** Keeps the typed text, so `1.0` isn't rewritten to `1` mid-typing. */
 function NumberField({ ctx }: { ctx: WidgetContext }) {
 	const s = ctx.schema as JSONSchema7;
@@ -32,8 +43,11 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	}
 
 	const empty = v == null || v === "" || Number.isNaN(v);
-	const displayValue =
+	const editText =
 		draft && Object.is(draft.value, v) ? draft.text : empty ? "" : String(v);
+	const readOnly = isReadOnly(ctx);
+	// A native number input can't show digit grouping.
+	const formatted = readOnly ? matchingDisplayValue(ctx) : undefined;
 
 	const onEdit = (e: SyntheticEvent<HTMLInputElement>) => {
 		const input = e.currentTarget;
@@ -60,9 +74,9 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	return (
 		<FieldWrapper ctx={ctx}>
 			<Input
-				type="number"
+				type={formatted ? "text" : "number"}
 				name={ctx.name}
-				value={displayValue}
+				value={formatted ?? editText}
 				step={step}
 				min={typeof s.minimum === "number" ? s.minimum : undefined}
 				max={typeof s.maximum === "number" ? s.maximum : undefined}
@@ -70,7 +84,7 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 				onInput={onEdit}
 				onChange={onEdit}
 				required={ctx.required || undefined}
-				readOnly={isReadOnly(ctx) || undefined}
+				readOnly={readOnly || undefined}
 				disabled={isDisabled(ctx) || undefined}
 				placeholder={placeholderOf(ctx)}
 			/>
