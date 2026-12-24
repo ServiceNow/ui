@@ -24,7 +24,7 @@ export const AlertDialogContent = React.forwardRef<
 	{ className, children, onOpenAutoFocus, onCloseAutoFocus, ...rest },
 	ref,
 ) {
-	const autoFocusHandlers = useFocusReturnToOpener({
+	const { autoFocusHandlers } = useFocusReturnToOpener({
 		onOpenAutoFocus,
 		onCloseAutoFocus,
 	});

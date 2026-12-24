@@ -16,7 +16,7 @@ function isFocusLost() {
 export function useFocusReturnToOpener({
 	onOpenAutoFocus,
 	onCloseAutoFocus,
-}: AutoFocusHandlers): Required<AutoFocusHandlers> {
+}: AutoFocusHandlers) {
 	const openerRef = React.useRef<HTMLElement | null>(null);
 
 	function handleOpenAutoFocus(event: Event) {
@@ -37,8 +37,15 @@ export function useFocusReturnToOpener({
 		if (document.activeElement === opener) event.preventDefault();
 	}
 
+	function forgetOpener() {
+		openerRef.current = null;
+	}
+
 	return {
-		onOpenAutoFocus: handleOpenAutoFocus,
-		onCloseAutoFocus: handleCloseAutoFocus,
+		autoFocusHandlers: {
+			onOpenAutoFocus: handleOpenAutoFocus,
+			onCloseAutoFocus: handleCloseAutoFocus,
+		},
+		forgetOpener,
 	};
 }

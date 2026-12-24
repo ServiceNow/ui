@@ -337,4 +337,52 @@ describe("focus after close", () => {
 		await waitFor(() => expect(onCloseAutoFocus).toHaveBeenCalledOnce());
 		expect(screen.getByRole("button", { name: "Open" })).not.toHaveFocus();
 	});
+
+	it("leaves focus alone after a click outside a non-modal dialog", async () => {
+		const user = userEvent.setup();
+		function NonModalDialog() {
+			const [open, setOpen] = React.useState(false);
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Open
+					</button>
+					<p>Page text</p>
+					<Dialog open={open} onOpenChange={setOpen} modal={false}>
+						<DialogContent aria-describedby={undefined}>
+							<DialogTitle>Title</DialogTitle>
+						</DialogContent>
+					</Dialog>
+				</>
+			);
+		}
+		render(<NonModalDialog />);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await user.click(screen.getByText("Page text"));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(screen.getByRole("button", { name: "Open" })).not.toHaveFocus();
+	});
+
+	it("returns focus to the opener in StrictMode", async () => {
+		const user = userEvent.setup();
+		render(<StateOpenedDialog />, { reactStrictMode: true });
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		await user.keyboard("{Escape}");
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Open" })).toHaveFocus(),
+		);
+	});
+
+	it("returns focus to the opener after an overlay click", async () => {
+		const user = userEvent.setup();
+		render(<StateOpenedDialog />);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		const overlay = document.querySelector<HTMLElement>(".ds-overlay");
+		expect(overlay).not.toBeNull();
+		await user.click(overlay as HTMLElement);
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "Open" })).toHaveFocus(),
+		);
+	});
 });

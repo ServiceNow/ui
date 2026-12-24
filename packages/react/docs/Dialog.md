@@ -256,7 +256,7 @@ const [open, setOpen] = useState(false);
 - Always render `DialogTitle`. Radix points `aria-labelledby` at it. If you omit it, Radix logs a `console.error`. The dialog then has no accessible name.
 - Render `DialogDescription`, or pass `aria-describedby={undefined}` on `DialogContent` to opt out. Without either, Radix logs a `console.warn`.
 - On open, focus moves into the panel and stays trapped there. Escape closes the dialog.
-- On close, focus returns to the element that had focus when the dialog opened, for example the button that set the open state. If that element is gone, focus goes to `DialogTrigger`. Keep one of them mounted so focus has somewhere to land.
+- On close, focus returns to the element that had focus when the dialog opened, for example the button that set the open state. If that element is gone, focus goes to `DialogTrigger`. Keep one of them mounted so focus has somewhere to land. A non-modal dialog that closes from an outside click or focus move leaves focus where you put it.
 - To send focus somewhere else on close, call `event.preventDefault()` in `onCloseAutoFocus` and then move focus yourself.
 - While the dialog is open, Radix hides the rest of the page from assistive technology. It also blocks page scroll and pointer interaction outside the panel.
 - `DialogContent` portals to `<body>`, so an `overflow: hidden` ancestor can't clip it.
