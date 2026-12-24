@@ -91,31 +91,59 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/SidePanel.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/SidePanel.anatomy.generated.md -->
+![SidePanel anatomy: SidePanel, SidePanelHeader, SidePanelTitle, SidePanelClose, SidePanelBody, SidePanelEmpty](./anatomy/SidePanel.svg)
+
+```text
+<SidePanel>
+  <SidePanelHeader>       optional
+    <SidePanelTitle />    optional
+    <SidePanelClose />    optional
+  <SidePanelBody />       optional
+  <SidePanelEmpty />      optional
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/SidePanel.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/SidePanel.props.generated.md -->
 ### `SidePanel`
 
+Renders `<aside>` with the class `ds-side-panel`. The pane, a complementary landmark. Name it with `aria-label` or `aria-labelledby`. Put it in a flex row after the main content.
+
 Accepts every prop of `React.HTMLAttributes<HTMLElement>` (from `@types/react`).
 
 ### `SidePanelHeader`
+
+Renders `<div>` with the class `ds-side-panel__header`. Optional. Flex row for the title and close button. It stays in place while the body scrolls.
 
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `SidePanelTitle`
 
+Renders `<h2>` with the class `ds-side-panel__title`. Optional. Always an `<h2>`. If that breaks the page's heading order, put your own `Heading` inside `SidePanelHeader` instead.
+
 Accepts every prop of `React.HTMLAttributes<HTMLHeadingElement>` (from `@types/react`).
 
 ### `SidePanelClose`
+
+Renders `<button>` with the class `ds-side-panel__close`. Optional. Icon button labelled "Close". It does not close anything by itself, so set `onClick`.
 
 Accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from `@types/react`).
 
 ### `SidePanelBody`
 
+Renders `<div>` with the class `ds-side-panel__body`. Optional. Main content. It scrolls when the panel has a bounded height.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `SidePanelEmpty`
+
+Renders `<div>` with the class `ds-side-panel__empty`. Optional. The state when nothing is selected. Render it in place of the header and body.
 
 Also accepts every prop of `Omit<React.HTMLAttributes<HTMLDivElement>, 'title'>` (from `typescript`).
 

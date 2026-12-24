@@ -98,6 +98,7 @@ export const WithSelection: Story = {
 };
 
 export const PageStaysInteractive: Story = {
+	tags: ["interaction"],
 	render: () => <FloorPlan initialDesk="A-101" />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
