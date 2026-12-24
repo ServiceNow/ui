@@ -99,6 +99,39 @@ describe("AppShell", () => {
 		expect(menu).toHaveAttribute("aria-expanded", "false");
 	});
 
+	it("returns focus to the menu button after the user picks a nav item", async () => {
+		render(<Shell />);
+		const menu = screen.getByRole("button", { name: "Menu" });
+		await userEvent.click(menu);
+
+		await userEvent.click(screen.getByRole("link", { name: "My bookings" }));
+
+		expect(menu).toHaveFocus();
+	});
+
+	it("leaves focus on a nav item while the sidebar is not open", async () => {
+		render(<Shell />);
+		const link = screen.getByRole("link", { name: "My bookings" });
+
+		await userEvent.click(link);
+
+		expect(link).toHaveFocus();
+	});
+
+	it("closes the sidebar on Escape after focus moves out of it", async () => {
+		render(<Shell />);
+		const menu = screen.getByRole("button", { name: "Menu" });
+		await userEvent.click(menu);
+		await userEvent.tab();
+		await userEvent.tab();
+		await userEvent.tab();
+		expect(menu).toHaveFocus();
+
+		await userEvent.keyboard("{Escape}");
+
+		expect(menu).toHaveAttribute("aria-expanded", "false");
+	});
+
 	it("throws a clear error for a part outside AppShell", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		expect(() => render(<AppShellMenuButton />)).toThrow(

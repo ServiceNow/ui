@@ -83,27 +83,55 @@ export default function Example() {
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
+## Anatomy
+
+<!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/AppShell.anatomy.generated.md) -->
+<!-- The below content is automatically added from ./generated/AppShell.anatomy.generated.md -->
+![AppShell anatomy: AppShell, AppShellSidebar, AppShellTitle, AppShellNav, AppShellNavItem, AppShellTopBar, AppShellMenuButton, AppShellContent](./anatomy/AppShell.svg)
+
+```text
+<AppShell>
+  <AppShellSidebar>      controlled by AppShellMenuButton (aria-controls)
+    <AppShellTitle />    optional
+    <AppShellNav>
+      <AppShellNavItem />
+  <AppShellTopBar>
+    <AppShellMenuButton />
+  <AppShellContent />
+```
+<!-- MARKDOWN-AUTO-DOCS:END -->
+
 ## Props
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/AppShell.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/AppShell.props.generated.md -->
 ### `AppShell`
 
+Renders `<div>` with the class `ds-app-shell`. The outer container. It fills the height of its parent, and its own width selects the wide or narrow layout.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `AppShellSidebar`
+
+Renders `<div>` with the class `ds-app-shell__sidebar`. The first column. In the narrow layout it is hidden until the menu button opens it over the content. Controlled by `AppShellMenuButton` (`aria-controls`).
 
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `AppShellTitle`
 
+Renders `<div>` with the class `ds-app-shell__title`. Optional. The app name. It is not a heading.
+
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 
 ### `AppShellNav`
 
+Renders `<nav>` with the class `ds-app-shell__nav`. Holds a `<ul>` of nav items. Name it with `aria-label`.
+
 Accepts every prop of `React.HTMLAttributes<HTMLElement>` (from `@types/react`).
 
 ### `AppShellNavItem`
+
+Renders `<a>` with the class `ds-app-shell__nav-link`. A link inside its own `<li>`. `active` sets `aria-current="page"` and the selected style. `icon` renders before the label and is hidden from assistive technology.
 
 Also accepts every prop of `React.AnchorHTMLAttributes<HTMLAnchorElement>` (from `@types/react`).
 
@@ -114,13 +142,19 @@ Also accepts every prop of `React.AnchorHTMLAttributes<HTMLAnchorElement>` (from
 
 ### `AppShellTopBar`
 
+Renders `<header>` with the class `ds-app-shell__top-bar`. A flex row above the content.
+
 Accepts every prop of `React.HTMLAttributes<HTMLElement>` (from `@types/react`).
 
 ### `AppShellMenuButton`
 
+Renders `<button>` with the class `ds-app-shell__menu-button`. Shows only in the narrow layout. It opens and closes the sidebar.
+
 Accepts every prop of `Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type' \| 'onClick'>` (from `typescript`).
 
 ### `AppShellContent`
+
+Renders `<main>` with the class `ds-app-shell__content`. The current page. It scrolls on its own when the page is longer than the shell.
 
 Accepts every prop of `React.HTMLAttributes<HTMLElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->
@@ -138,7 +172,9 @@ _`AppShell` exports no additional types._
 example `height: 100vh`.
 
 The shell is a grid. `AppShellSidebar` fills the first column. `AppShellTopBar`
-and `AppShellContent` share the second column. Only `AppShellContent` scrolls.
+and `AppShellContent` share the second column. When the page is longer than the
+shell, `AppShellContent` scrolls and the top bar stays in place.
+
 The default sidebar width is 15rem. To change it, set the
 `--ds-app-shell-sidebar-width` custom property on the shell.
 
@@ -147,14 +183,15 @@ The default sidebar width is 15rem. To change it, set the
 The shell is a size container. Its own width, not the viewport width, sets the
 layout. When the shell is narrower than 48rem (768px):
 
-1. The sidebar is hidden, and `AppShellMenuButton` shows.
+1. The shell hides the sidebar and shows `AppShellMenuButton`.
 2. The menu button opens the sidebar over the content and moves focus into the
    sidebar.
 3. The sidebar closes when the user selects a nav item, presses Escape, or
-   clicks the shaded area. Escape and the shaded area return focus to the menu
-   button.
+   clicks the shaded area. Focus then returns to the menu button. If your
+   `onClick` moves focus out of the sidebar, focus stays there.
 
-At 768px and wider, the menu button is hidden and the sidebar always shows.
+At 768px and wider, the shell hides the menu button and always shows the
+sidebar.
 
 ## Current page
 

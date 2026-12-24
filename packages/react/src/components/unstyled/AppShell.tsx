@@ -40,7 +40,7 @@ export function AppShell({
 			},
 			closeSidebar: ({ restoreFocus = false } = {}) => {
 				setSidebarOpen(false);
-				if (restoreFocus) menuButtonRef.current?.focus();
+				if (restoreFocus && sidebarOpen) menuButtonRef.current?.focus();
 			},
 			sidebarRef,
 			menuButtonRef,
@@ -54,6 +54,11 @@ export function AppShell({
 				<div
 					className="ds-app-shell__frame"
 					data-sidebar-open={sidebarOpen || undefined}
+					onKeyDown={(event) => {
+						if (event.key === "Escape" && !event.defaultPrevented) {
+							context.closeSidebar({ restoreFocus: true });
+						}
+					}}
 				>
 					{children}
 					<div
@@ -69,21 +74,15 @@ export function AppShell({
 
 export function AppShellSidebar({
 	className,
-	onKeyDown,
 	...rest
 }: React.HTMLAttributes<HTMLDivElement>) {
-	const { sidebarId, sidebarRef, closeSidebar } =
-		useAppShell("AppShellSidebar");
+	const { sidebarId, sidebarRef } = useAppShell("AppShellSidebar");
 	return (
 		<div
 			ref={sidebarRef}
 			id={sidebarId}
 			tabIndex={-1}
 			className={cx("ds-app-shell__sidebar", className)}
-			onKeyDown={(event) => {
-				onKeyDown?.(event);
-				if (event.key === "Escape") closeSidebar({ restoreFocus: true });
-			}}
 			{...rest}
 		/>
 	);
@@ -124,7 +123,7 @@ export function AppShellNavItem({
 	onClick,
 	...rest
 }: AppShellNavItemProps) {
-	const { closeSidebar } = useAppShell("AppShellNavItem");
+	const { closeSidebar, sidebarRef } = useAppShell("AppShellNavItem");
 	return (
 		<li className="ds-app-shell__nav-item">
 			<a
@@ -132,7 +131,9 @@ export function AppShellNavItem({
 				className={cx("ds-app-shell__nav-link", className)}
 				onClick={(event) => {
 					onClick?.(event);
-					closeSidebar();
+					closeSidebar({
+						restoreFocus: sidebarRef.current?.contains(document.activeElement),
+					});
 				}}
 				{...rest}
 			>

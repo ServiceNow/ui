@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 400" width="1040" height="400" class="ds-docs-anatomy" role="img" aria-labelledby="ds-docs-anatomy-AppShell-title">
+<title id="ds-docs-anatomy-AppShell-title">AppShell anatomy: AppShell, AppShellSidebar, AppShellTitle, AppShellNav, AppShellNavItem, AppShellTopBar, AppShellMenuButton, AppShellContent</title>
+<style>
+.ds-docs-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .ds-docs-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.ds-docs-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.ds-docs-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.ds-docs-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.ds-docs-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.ds-docs-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.ds-docs-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.ds-docs-anatomy .t-bar { fill: var(--a-edge) }
+.ds-docs-anatomy .t-bar-strong { fill: var(--a-strong) }
+.ds-docs-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.ds-docs-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.ds-docs-anatomy .t-dot { fill: var(--a-leader) }
+.ds-docs-anatomy .t-name { fill: var(--a-text) }
+.ds-docs-anatomy .t-props { fill: var(--a-props) }
+.ds-docs-anatomy .t-dashed { stroke-dasharray: 6 4 }
+</style>
+<rect x="0" y="0" width="1040" height="400" rx="16" class="t-tile"/>
+<rect x="300" y="30" width="440" height="340" rx="12" class="t-panel"/>
+<rect x="312" y="42" width="160" height="316" rx="6" class="t-outline"/>
+<rect x="328" y="64" width="100" height="16" rx="8" class="t-bar-strong"/>
+<rect x="320" y="100" width="144" height="132" rx="6" class="t-outline"/>
+<rect x="328" y="108" width="128" height="32" rx="6" class="t-button-strong"/>
+<rect x="328" y="148" width="128" height="32" rx="6" class="t-button"/>
+<rect x="328" y="188" width="128" height="32" rx="6" class="t-button"/>
+<rect x="484" y="42" width="244" height="52" rx="6" class="t-outline"/>
+<rect x="500" y="60" width="20" height="3" rx="2" class="t-bar-strong"/>
+<rect x="500" y="67" width="20" height="3" rx="2" class="t-bar-strong"/>
+<rect x="500" y="74" width="20" height="3" rx="2" class="t-bar-strong"/>
+<rect x="540" y="63" width="110" height="10" rx="5" class="t-bar"/>
+<rect x="484" y="106" width="244" height="252" rx="6" class="t-outline"/>
+<rect x="504" y="128" width="130" height="16" rx="8" class="t-bar-strong"/>
+<rect x="504" y="162" width="200" height="10" rx="5" class="t-bar"/>
+<rect x="504" y="182" width="172" height="10" rx="5" class="t-bar"/>
+<g><polyline points="131,72 312,72 328,72" class="t-outline"/><circle cx="328" cy="72" r="3.5" class="t-dot"/><text data-label="AppShellTitle" y="72" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellTitle</text></g>
+<g><polyline points="157,130 312,130 328,130" class="t-outline"/><circle cx="328" cy="130" r="3.5" class="t-dot"/><text data-label="AppShellNavItem" y="130" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellNavItem</text><text y="149" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">active, icon</text></g>
+<g><polyline points="125,208 304,208 320,208" class="t-outline"/><circle cx="320" cy="208" r="3.5" class="t-dot"/><text data-label="AppShellNav" y="208" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellNav</text></g>
+<g><polyline points="153,270 296,270 312,270" class="t-outline"/><circle cx="312" cy="270" r="3.5" class="t-dot"/><text data-label="AppShellSidebar" y="270" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellSidebar</text></g>
+<g><polyline points="98,340 284,340 300,340" class="t-outline"/><circle cx="300" cy="340" r="3.5" class="t-dot"/><text data-label="AppShell" y="340" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShell</text></g>
+<g><polyline points="890,68 744,68 728,68" class="t-outline"/><circle cx="728" cy="68" r="3.5" class="t-dot"/><text data-label="AppShellTopBar" y="68" x="1016" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellTopBar</text></g>
+<g><polyline points="853,112 540,112 524,78" class="t-outline"/><circle cx="524" cy="78" r="3.5" class="t-dot"/><text data-label="AppShellMenuButton" y="112" x="1016" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellMenuButton</text></g>
+<g><polyline points="883,232 744,232 728,232" class="t-outline"/><circle cx="728" cy="232" r="3.5" class="t-dot"/><text data-label="AppShellContent" y="232" x="1016" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">AppShellContent</text></g>
+</svg>

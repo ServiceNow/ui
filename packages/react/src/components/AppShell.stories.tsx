@@ -103,6 +103,7 @@ export const Default: Story = {
 };
 
 export const Narrow: Story = {
+	tags: ["interaction"],
 	render: () => <HotDesking width={375} />,
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -111,6 +112,7 @@ export const Narrow: Story = {
 		await expect(menu).toHaveAttribute("aria-expanded", "true");
 		await userEvent.click(canvas.getByRole("link", { name: "My bookings" }));
 		await expect(menu).toHaveAttribute("aria-expanded", "false");
+		await expect(menu).toHaveFocus();
 		await expect(
 			canvas.getByRole("heading", { level: 1, name: "My bookings" }),
 		).toBeVisible();
