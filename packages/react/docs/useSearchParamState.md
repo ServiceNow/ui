@@ -8,10 +8,16 @@ import { useSearchParamState } from "@servicenow/ui-react/hooks/useSearchParamSt
 ```
 
 ```ts
-function useSearchParamState<T = string>(
+function useSearchParamState(
+	key: string,
+	defaultValue: string,
+	options?: UseSearchParamStateOptions<string>,
+): [string, SearchParamSetter<string>];
+
+function useSearchParamState<T>(
 	key: string,
 	defaultValue: T,
-	options?: UseSearchParamStateOptions<T>,
+	options: UseSearchParamStateOptions<T> & { parse: (raw: string) => T },
 ): [T, SearchParamSetter<T>];
 ```
 
@@ -110,7 +116,7 @@ export default function Example() {
 | The parameter is in the URL | The hook returns `parse(raw)`. |
 | You set a value | The hook writes `serialize(value)` to the parameter. It keeps all other parameters and the hash. |
 | You set a value whose text equals the default's text | The hook removes the parameter. |
-| You set the value that the URL already holds | The hook writes nothing. |
+| You set the value that the URL already holds | The hook writes nothing and adds no history entry. |
 | The user goes Back or Forward | The hook reads the URL again (`popstate`). |
 | The server renders, or React hydrates | The hook returns `defaultValue`. After hydration, it reads the URL. |
 
@@ -123,8 +129,10 @@ each hook that reads that parameter re-renders.
 
 ## Parse and serialize
 
-The parameter is always text. For any other type, give `parse`. `serialize`
-defaults to `String(value)`, which is correct for numbers and booleans.
+The parameter is always text. For a type other than `string`, you must give
+`parse`, or the call does not type-check. This includes a union of strings, such
+as `"list" | "map"`. `serialize` defaults to `String(value)`, which is correct
+for numbers and booleans.
 
 Define `parse` and `serialize` outside the component. The hook recomputes the
 value when their identity changes, and an object value then gets a new identity.

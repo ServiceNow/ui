@@ -57,7 +57,17 @@ function readValue<T>(
 	return raw === null ? defaultValue : parse(raw);
 }
 
-export function useSearchParamState<T = string>(
+export function useSearchParamState(
+	key: string,
+	defaultValue: string,
+	options?: UseSearchParamStateOptions<string>,
+): [string, SearchParamSetter<string>];
+export function useSearchParamState<T>(
+	key: string,
+	defaultValue: T,
+	options: UseSearchParamStateOptions<T> & { parse: (raw: string) => T },
+): [T, SearchParamSetter<T>];
+export function useSearchParamState<T>(
 	key: string,
 	defaultValue: T,
 	{
@@ -83,9 +93,10 @@ export function useSearchParamState<T = string>(
 					? (next as (previous: T) => T)(previous)
 					: next;
 			const text = serialize(resolved);
-			if (text === serialize(defaultValue)) url.searchParams.delete(key);
-			else url.searchParams.set(key, text);
-			if (url.href === window.location.href) return;
+			const nextRaw = text === serialize(defaultValue) ? null : text;
+			if (url.searchParams.get(key) === nextRaw) return;
+			if (nextRaw === null) url.searchParams.delete(key);
+			else url.searchParams.set(key, nextRaw);
 			const write =
 				history === "push"
 					? window.history.pushState

@@ -105,6 +105,28 @@ describe("useSearchParamState", () => {
 		expect(result.current[0]).toBe("related");
 	});
 
+	it("writes nothing when the parameter does not change", () => {
+		setUrl("?q=a%20b");
+		const lengthBefore = window.history.length;
+		const { result } = renderHook(() =>
+			useSearchParamState("tab", "details", { history: "push" }),
+		);
+
+		act(() => result.current[1]("details"));
+
+		expect(window.history.length).toBe(lengthBefore);
+		expect(window.location.search).toBe("?q=a%20b");
+	});
+
+	it("requires parse for a value that is not any string", () => {
+		renderHook(() => {
+			// @ts-expect-error a number needs parse
+			useSearchParamState("page", 1);
+			// @ts-expect-error a string union needs parse
+			useSearchParamState<"list" | "map">("view", "list");
+		});
+	});
+
 	it("renders the default on the server", () => {
 		setUrl("?tab=history");
 		function Tab() {
