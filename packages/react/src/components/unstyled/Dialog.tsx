@@ -2,6 +2,7 @@ import * as RadixDialog from "@radix-ui/react-dialog";
 import { Cross2Icon } from "@radix-ui/react-icons";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { useFocusReturnToOpener } from "../../lib/useFocusReturnToOpener";
 
 export const Dialog = RadixDialog.Root;
 export const DialogTrigger = RadixDialog.Trigger;
@@ -44,13 +45,28 @@ export const DialogContent = React.forwardRef<
 		hideCloseButton = false,
 		size = "md",
 		placement = "center",
+		onOpenAutoFocus,
+		onCloseAutoFocus,
+		onInteractOutside,
 		...rest
 	},
 	ref,
 ) {
+	const { autoFocusHandlers, forgetOpener } = useFocusReturnToOpener({
+		onOpenAutoFocus,
+		onCloseAutoFocus,
+	});
+	const overlayRef = React.useRef<HTMLDivElement>(null);
+	const handleInteractOutside: NonNullable<typeof onInteractOutside> = (
+		event,
+	) => {
+		onInteractOutside?.(event);
+		const isNonModal = overlayRef.current === null;
+		if (isNonModal && !event.defaultPrevented) forgetOpener();
+	};
 	return (
 		<RadixDialog.Portal>
-			<RadixDialog.Overlay className="ds-overlay" />
+			<RadixDialog.Overlay ref={overlayRef} className="ds-overlay" />
 			<RadixDialog.Content
 				ref={ref}
 				className={cx(
@@ -61,6 +77,8 @@ export const DialogContent = React.forwardRef<
 					className,
 				)}
 				{...rest}
+				{...autoFocusHandlers}
+				onInteractOutside={handleInteractOutside}
 			>
 				{children}
 				{!hideCloseButton ? (

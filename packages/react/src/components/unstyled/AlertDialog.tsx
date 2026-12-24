@@ -1,6 +1,7 @@
 import * as RadixAlertDialog from "@radix-ui/react-alert-dialog";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { useFocusReturnToOpener } from "../../lib/useFocusReturnToOpener";
 
 export const AlertDialog = RadixAlertDialog.Root;
 export const AlertDialogTrigger = RadixAlertDialog.Trigger;
@@ -19,7 +20,14 @@ export interface AlertDialogContentProps
 export const AlertDialogContent = React.forwardRef<
 	HTMLDivElement,
 	AlertDialogContentProps
->(function AlertDialogContent({ className, children, ...rest }, ref) {
+>(function AlertDialogContent(
+	{ className, children, onOpenAutoFocus, onCloseAutoFocus, ...rest },
+	ref,
+) {
+	const { autoFocusHandlers } = useFocusReturnToOpener({
+		onOpenAutoFocus,
+		onCloseAutoFocus,
+	});
 	return (
 		<RadixAlertDialog.Portal>
 			<RadixAlertDialog.Overlay className="ds-overlay" />
@@ -27,6 +35,7 @@ export const AlertDialogContent = React.forwardRef<
 				ref={ref}
 				className={cx("ds-panel", "ds-dialog-content", className)}
 				{...rest}
+				{...autoFocusHandlers}
 			>
 				{children}
 			</RadixAlertDialog.Content>

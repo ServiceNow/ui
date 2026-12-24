@@ -238,6 +238,6 @@ const [target, setTarget] = useState<string | null>(null);
 - Always render `AlertDialogDescription`. Without it, Radix logs a `console.warn`. Passing `aria-describedby={undefined}` does not silence it.
 - When one is rendered, Radix focuses `AlertDialogCancel` on open. Enter then picks the safe answer. Keep initial focus off the destructive action.
 - Focus stays inside the panel while the dialog is open. Escape closes it.
-- On close, focus returns to the trigger. If you unmount the trigger (for example, the row that opened the dialog), focus falls to the document body.
+- On close, focus returns to the element that had focus when the dialog opened, for example the button that set the open state. If that element is gone, focus goes to `AlertDialogTrigger`. If you unmount both (for example, the row that opened the dialog), focus falls to the document body.
 - Radix hides the rest of the page from assistive technology while the dialog is open.
 - Label actions with verbs ("Delete", "Discard changes"), not "OK". A screen-reader user then knows what they agreed to.
