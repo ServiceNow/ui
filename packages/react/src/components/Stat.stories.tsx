@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { expect } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Stat } from "./Stat";
@@ -17,6 +18,12 @@ const availableImports = baseAvailableImports();
 
 export const Default: Story = {
 	args: { value: 12, label: "available" },
+	tags: ["interaction"],
+	play: async ({ canvasElement }) => {
+		const stat = canvasElement.querySelector<HTMLElement>(".ds-stat");
+		await expect(stat).not.toBeNull();
+		await expect(stat?.innerText).toBe("12 available");
+	},
 };
 
 makeLiveEditStory(Default, {

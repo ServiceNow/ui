@@ -1,8 +1,6 @@
 .ds-stat {
 	box-sizing: border-box;
-	display: inline-flex;
-	align-items: baseline;
-	gap: var(--ds-space-1);
+	display: inline-block;
 	padding: var(--ds-space-1) var(--ds-space-3);
 	border-radius: var(--ds-radius-full);
 	font-family: var(--ds-font-family-body);

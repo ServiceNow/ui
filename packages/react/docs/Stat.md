@@ -54,7 +54,7 @@ Also accepts every prop of `Omit<React.HTMLAttributes<HTMLSpanElement>, 'childre
 
 ## Rendering and tones
 
-`Stat` renders `<span class="ds-stat ds-stat--{tone}">`. `className` and rest props go on that span. `StatProps` does not declare `ref`, so TypeScript rejects it. Inside the span, `value` renders in `<span class="ds-stat__value">` and `label` in `<span class="ds-stat__label">`, with a space between them. The value is semibold and uses tabular figures, so counts in a row keep the same width.
+`Stat` renders `<span class="ds-stat ds-stat--{tone}">`. `className` and rest props go on that span. `StatProps` does not declare `ref`, so TypeScript rejects it. Inside the span, `value` renders in `<span class="ds-stat__value">` and `label` in `<span class="ds-stat__label">`. A space separates the two spans. The value is semibold and uses tabular figures, so each digit has the same width.
 
 `tone` uses the same colors as `Badge`:
 
@@ -69,5 +69,5 @@ Also accepts every prop of `Omit<React.HTMLAttributes<HTMLSpanElement>, 'childre
 ## Accessibility
 
 - `Stat` sets no ARIA role. Screen readers read the value and the label as one phrase: "12 available".
-- Color alone is not a status. The label must carry the meaning, and `tone` only reinforces it.
-- If a count changes because of something the user did elsewhere, put the stats inside a live region, such as an element with `role="status"`.
+- Color alone is not a status. Put the meaning in the label. `tone` only reinforces it.
+- If a user action elsewhere changes a count, put the stats inside a live region. For example, use an element with `role="status"`.
