@@ -11,9 +11,21 @@ that node with `createPortal`. The portal keeps the React context, so
 
 ```tsx
 import { Button } from "@servicenow/ui-react/Button";
+import type { Popup } from "leaflet";
+import { useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
-function SitePopup({ popupElement }: { popupElement: HTMLElement }) {
+function SitePopup({
+	popup,
+	popupElement,
+}: {
+	popup: Popup;
+	popupElement: HTMLElement;
+}) {
+	useLayoutEffect(() => {
+		popup.update();
+	}, [popup]);
+
 	return createPortal(
 		<div style={{ display: "grid", gap: 8 }}>
 			<strong>Building 4</strong>
@@ -25,7 +37,12 @@ function SitePopup({ popupElement }: { popupElement: HTMLElement }) {
 ```
 
 Get `popupElement` from the library. In Leaflet, create a `<div>`, pass it to
-`popup.setContent()`, and keep it in state.
+`popup.setContent()`, and keep the popup and the `<div>` in state.
+
+Leaflet measures the popup when it opens. A popup that's already open measured an empty
+`<div>`, so its content overflows. `popup.update()` measures it again. If the content
+changes size, call it again. Each call moves the `<div>` in the DOM. An element inside the
+`<div>` then loses focus.
 
 The popup is inside the map's container. Set `data-theme` and `data-density` on
 `<html>`, as [Styling](./Styling.md#dark-mode-and-density) describes, so that the popup
@@ -36,7 +53,7 @@ and the overlays it opens get them.
 All library CSS is in the cascade layer `ui`. CSS outside any layer wins over layered
 CSS, whatever its specificity. A map library's stylesheet, such as `leaflet.css`, is
 usually unlayered. Its rules win over the components' rules on any element that both
-match. For example, `.leaflet-container a` recolors a link-styled component inside the
+match. For example, `.leaflet-container a` recolors a `NavigationMenuLink` inside the
 popup.
 
 To give the components priority, import the library's stylesheet into a layer that you
@@ -47,6 +64,9 @@ declare before `ui`:
 @import url("leaflet/dist/leaflet.css") layer(vendor);
 ```
 
+- Load this stylesheet before any component. A layer keeps the position of its first
+  declaration. If a component's CSS loads first, `vendor` lands above `ui` and still
+  wins. Import the stylesheet on the first line of your entry file.
 - Do the import in CSS, not in JavaScript. An `import "leaflet/dist/leaflet.css"` in
   JavaScript can't put the stylesheet in a layer.
 - Check that your bundler keeps the `layer()` when it inlines the import.
@@ -80,8 +100,8 @@ A date picker, combobox, or map popup from a library that isn't built on Radix u
 renders its popover in a portal on `<body>`. Inside a modal [Dialog](./Dialog.md), that
 popover is outside the dialog:
 
-- The dialog sets `pointer-events: none` on `<body>`, so the popover can't be clicked.
-- The dialog traps focus, so focus can't move into the popover.
+- The dialog sets `pointer-events: none` on `<body>`. You can't click the popover.
+- The dialog traps focus. You can't move focus into the popover.
 - The dialog closes on Escape before the popover can handle the key. Calling
   `stopPropagation()` in the popover doesn't stop it.
 
