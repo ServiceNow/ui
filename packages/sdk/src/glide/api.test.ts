@@ -1783,6 +1783,51 @@ describe("fetchRecordList", () => {
 			fetchRecordList({ table: "t", instance: { httpClient: client } }),
 		).rejects.toThrow("missing getListLayout");
 	});
+
+	function guestListClient(tableApiFailure?: unknown) {
+		const calls: string[] = [];
+		const client: SnHttpClient = {
+			request: async (url) => {
+				calls.push(url);
+				if (url.endsWith("/api/now/graphql"))
+					return { data: { data: { GlideListLayout_Query: null } } };
+				if (tableApiFailure) throw tableApiFailure;
+				return { data: { result: [{ sys_id: "u1" }] } };
+			},
+		};
+		return { client, calls };
+	}
+
+	it("reports rejected credentials when GraphQL answers as guest and the Table API returns 401", async () => {
+		const { client, calls } = guestListClient(
+			Object.assign(new Error("Request failed with status code 401"), {
+				response: {
+					status: 401,
+					data: { error: { message: "User is not authenticated" } },
+				},
+			}),
+		);
+		await expect(
+			fetchRecordList({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("[ui] Not authenticated");
+		expect(calls).toEqual(["/api/now/graphql", "/api/now/table/sys_user"]);
+	});
+
+	it("reads a 401 from a fetch-style client that sets status on the error", async () => {
+		const { client } = guestListClient(
+			Object.assign(new Error("HTTP 401"), { status: 401 }),
+		);
+		await expect(
+			fetchRecordList({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("[ui] Not authenticated");
+	});
+
+	it("reports no access when GraphQL returns a null list query for an authenticated user", async () => {
+		const { client } = guestListClient();
+		await expect(
+			fetchRecordList({ table: "incident", instance: { httpClient: client } }),
+		).rejects.toThrow("[ui] No access");
+	});
 });
 
 /* ─── fetchAvailableColumns ─── */

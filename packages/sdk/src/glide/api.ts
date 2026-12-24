@@ -1288,6 +1288,40 @@ export type RecordListResult = {
 	groupCount?: number;
 };
 
+// GraphQL answers rejected credentials with 200 as guest; only a REST call returns the 401.
+async function listAccessError(instance?: InstanceOptions): Promise<Error> {
+	const authenticated = await isAuthenticated(instance);
+	return new Error(
+		authenticated
+			? "[ui] No access: GlideListLayout_Query is null for this user"
+			: "[ui] Not authenticated: the instance rejected the credentials (401) and ran the list query as guest",
+	);
+}
+
+async function isAuthenticated(instance?: InstanceOptions): Promise<boolean> {
+	try {
+		await instanceRequest(
+			"/api/now/table/sys_user",
+			"GET",
+			{ params: { sysparm_limit: 1, sysparm_fields: "sys_id" } },
+			instance,
+		);
+		return true;
+	} catch (err) {
+		return httpStatus(err) !== 401;
+	}
+}
+
+function httpStatus(err: unknown): number | undefined {
+	const response = hasKey(err, "response") ? err.response : undefined;
+	const status = hasKey(response, "status")
+		? response.status
+		: hasKey(err, "status")
+			? err.status
+			: undefined;
+	return typeof status === "number" ? status : undefined;
+}
+
 /**
  * Fetch a page of records via the `GlideListLayout_Query.getListLayout`
  * GraphQL backend (the same one the platform Workspace list uses). Returns
@@ -1364,7 +1398,11 @@ export async function fetchRecordList(
 		);
 	}
 
-	const layout = body.data?.GlideListLayout_Query?.getListLayout;
+	const listLayoutQuery = body.data?.GlideListLayout_Query;
+	if (listLayoutQuery === null) {
+		throw await listAccessError(options.instance);
+	}
+	const layout = listLayoutQuery?.getListLayout;
 	if (!layout) {
 		throw new Error("[ui] GraphQL response missing getListLayout");
 	}

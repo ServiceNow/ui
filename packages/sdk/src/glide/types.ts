@@ -278,7 +278,7 @@ export type GraphQLRecordListResponse = {
 	data?: {
 		GlideListLayout_Query?: {
 			getListLayout?: RecordListLayout | null;
-		};
+		} | null;
 	};
 	errors?: GraphQLError[];
 };
