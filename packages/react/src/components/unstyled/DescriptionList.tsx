@@ -1,4 +1,4 @@
-import type React from "react";
+import React from "react";
 import { cx } from "../../lib/cx";
 
 /** `horizontal` puts each label beside its value; `stacked` puts it above. */
@@ -38,11 +38,9 @@ export interface DescriptionListItemProps
 	children?: React.ReactNode;
 }
 
-function isEmpty(value: React.ReactNode) {
-	return (
-		value == null ||
-		value === false ||
-		(typeof value === "string" && value.trim() === "")
+function isBlank(value: React.ReactNode) {
+	return React.Children.toArray(value).every(
+		(child) => typeof child === "string" && child.trim() === "",
 	);
 }
 
@@ -56,7 +54,7 @@ export function DescriptionListItem({
 		<div className={cx("ds-description-list__item", className)} {...rest}>
 			<dt className="ds-description-list__label">{label}</dt>
 			<dd className="ds-description-list__value">
-				{isEmpty(children) ? "—" : children}
+				{isBlank(children) ? "—" : children}
 			</dd>
 		</div>
 	);

@@ -59,6 +59,10 @@ describe("DescriptionListItem", () => {
 		["null", null],
 		["an empty string", ""],
 		["whitespace", "  "],
+		["false", false],
+		["true", true],
+		["an empty array", []],
+		["an array of blanks", [null, false, " "]],
 	])("renders an em dash when the value is %s", (_, value) => {
 		render(
 			<DescriptionList>

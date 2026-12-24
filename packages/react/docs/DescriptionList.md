@@ -92,11 +92,11 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 | `horizontal` (default) | The container is wide enough for a label column and a value column. The label column is as wide as the longest label. |
 | `stacked` | The container is narrow, for example a side panel or a popover. Each label sits above its value, in a smaller font. |
 
-Long values wrap inside the value column. They do not push the list wider than its container.
+Long values wrap inside the value column, so the list stays inside its container.
 
 ## Empty values
 
-When `children` is `undefined`, `null`, `false`, or a blank string, the value renders as an em dash (`—`). `0` renders as `0`. This matches [ReadOnlyValue](./ReadOnlyValue.md).
+A value renders as an em dash (`—`) when `children` is `undefined`, `null`, a boolean, a blank string, or an array that holds only these. `0` renders as `0`. [ReadOnlyValue](./ReadOnlyValue.md) also shows an em dash for a blank string.
 
 ## Accessibility
 
