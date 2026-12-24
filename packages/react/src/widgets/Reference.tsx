@@ -34,11 +34,6 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 	const { table, sysId, data } = useFormContext();
 	const initial = getReferenceSelection(ctx.value, ctx.displayValue);
 
-	// The chosen record's value + display label, tracked locally so picking a
-	// new record updates the shown text immediately. `ctx.displayValue` only
-	// carries the server's initial labels and isn't refreshed on selection, so
-	// we sync from it only on an *external* value change (or to adopt a
-	// late-arriving server label for the value we already hold).
 	const [display, setDisplay] = useState<{ value: string; label: string }>(
 		initial ?? { value: "", label: "" },
 	);
@@ -47,8 +42,6 @@ function ReferenceField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 		setDisplay((prev) => {
 			if (value !== prev.value)
 				return { value, label: ctx.displayValue || value };
-			// Same value: adopt a server label if we only had the raw sys_id.
-			// Not when cleared: `ctx.displayValue` still holds the old record's label.
 			if (
 				value !== "" &&
 				ctx.displayValue &&

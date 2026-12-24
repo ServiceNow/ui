@@ -131,7 +131,7 @@ import { useInstanceOptions } from "./NowInstanceProvider";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Skeleton } from "./Skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
-import { useFieldDisplayValue } from "./useFieldDisplayValue";
+import { useFieldDisplayValues } from "./useFieldDisplayValues";
 
 export type {
 	BucketOptions,
@@ -1285,6 +1285,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		return e;
 	}, [overrides]);
 
+	const labels = useFieldDisplayValues(currentData, displayValues);
+
 	const ctxValue = useMemo(
 		() => ({
 			schema,
@@ -1884,8 +1886,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				field={field}
 				override={overrides.byName[name]}
 				value={currentData[name]}
-				displayValue={displayValues[name]}
+				displayValue={labels.displayValueOf(name)}
 				setValue={setValue}
+				rememberLabel={labels.rememberLabel}
 				formReadOnly={formReadOnly || busy}
 				formDisplayMode={formDisplayMode}
 				errors={shownFieldErrors[name]}
@@ -1985,8 +1988,9 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										field={field}
 										override={overrides.byName[field.name]}
 										value={currentData[field.name]}
-										displayValue={displayValues[field.name]}
+										displayValue={labels.displayValueOf(field.name)}
 										setValue={setValue}
+										rememberLabel={labels.rememberLabel}
 										formReadOnly={formReadOnly || busy}
 										formDisplayMode={formDisplayMode}
 										errors={shownFieldErrors[field.name]}
@@ -2063,6 +2067,7 @@ function FieldRenderer({
 	value,
 	displayValue,
 	setValue,
+	rememberLabel,
 	formReadOnly,
 	formDisplayMode,
 	errors,
@@ -2073,6 +2078,11 @@ function FieldRenderer({
 	value: unknown;
 	displayValue: string | undefined;
 	setValue: (name: string, value: unknown) => void;
+	rememberLabel: (
+		name: string,
+		value: unknown,
+		label: string | undefined,
+	) => void;
 	formReadOnly: boolean;
 	formDisplayMode: "edit" | "display";
 	/** Validation errors for this field (from the last submit attempt). */
@@ -2088,10 +2098,6 @@ function FieldRenderer({
 	// each root sets its own `identifierPrefix`, which is on the app to do.
 	const fieldId = useId();
 	const form = useFormContext();
-	const [shownDisplayValue, rememberLabel] = useFieldDisplayValue(
-		value,
-		displayValue,
-	);
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
@@ -2102,10 +2108,10 @@ function FieldRenderer({
 		),
 		value,
 		setValue: (next: unknown, nextDisplayValue?: string) => {
-			rememberLabel(next, nextDisplayValue);
+			rememberLabel(field.name, next, nextDisplayValue);
 			setValue(field.name, next);
 		},
-		displayValue: shownDisplayValue,
+		displayValue,
 		required: field.required,
 		errors: hasErrors ? errors : undefined,
 		table: form.table,

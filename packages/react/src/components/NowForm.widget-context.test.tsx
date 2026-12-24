@@ -48,6 +48,13 @@ const userForm: LoadGlideFormResult = {
 	actions: null,
 };
 
+const tab = (caption: string, field: string) => ({
+	sysId: caption,
+	caption,
+	captionDisplay: caption,
+	rows: [[{ fields: [field] }]],
+});
+
 let seen: WidgetContext | undefined;
 
 function DepartmentProbe(ctx: WidgetContext) {
@@ -119,6 +126,31 @@ describe("WidgetContext in a table-mode NowForm", () => {
 		fireEvent.click(await screen.findByText("pick without label"));
 		fireEvent.click(screen.getByText("pick the loaded record"));
 		expect(screen.getByTestId("label").textContent).toBe("Product Management");
+	});
+});
+
+describe("a picked label in a tabbed NowForm", () => {
+	beforeEach(() => {
+		vi.mocked(loadGlideForm).mockResolvedValue({
+			...userForm,
+			ui: {
+				layout: {
+					sections: [
+						tab("Organization", "department"),
+						tab("Account", "user_name"),
+					],
+				},
+			},
+		});
+	});
+
+	it("survives a switch to another tab and back", async () => {
+		renderUserForm();
+		fireEvent.click(await screen.findByText("pick with label"));
+		fireEvent.mouseDown(screen.getByRole("tab", { name: "Account" }));
+		expect(screen.queryByTestId("label")).toBeNull();
+		fireEvent.mouseDown(screen.getByRole("tab", { name: "Organization" }));
+		expect(screen.getByTestId("label").textContent).toBe("Finance");
 	});
 });
 
