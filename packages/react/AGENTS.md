@@ -14,13 +14,13 @@ version are in [`docs/`](./docs/README.md), next to this file.
 
 ## Rules
 
-- To show, edit, or list records, use `NowForm` or `NowList` with a `table`. Don't
-  build them from base components.
+- To show, edit, or list records, use `NowForm` or `NowList` with a `table`. The two
+  components replace forms and tables that you build from base components.
 - Import each component from its own entry, such as `@servicenow/ui-react/Button`.
   Exports that share React context must come from the same entry. See
   [`docs/ImportPaths.md`](./docs/ImportPaths.md).
-- Style with the `--ds-*` design tokens. Don't write color values or pixel spacing
-  directly. See [`docs/Styling.md`](./docs/Styling.md).
+- Use the `--ds-*` design tokens for colors and spacing, in place of literal color
+  and pixel values. See [`docs/Styling.md`](./docs/Styling.md).
 - Give each list a `caption`, each dialog a title, each group of controls a name, and
   each icon-only button an `aria-label`. See
   [`docs/Accessibility.md`](./docs/Accessibility.md).

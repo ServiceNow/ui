@@ -7,14 +7,15 @@ component that you use, and follow its example.
 ## Imports
 
 - Import each component from its own entry, such as `@servicenow/ui-react/Button`.
-  The import also loads the component's styles. You don't add a stylesheet.
+  The import also loads the component's styles. No separate
+  stylesheet import is necessary.
 - Import `NowForm`, `NowFormProvider`, `NowFormActions`, `FormMessages`, and
   `useFormDirty` together from `@servicenow/ui-react/NowForm`. They share state
   through React context.
 - If you use `NowInstanceProvider`, import it from `@servicenow/ui-react`. Import
   every `NowForm`, `NowList`, and data hook below it from `@servicenow/ui-react`
-  too. Entries don't share React context, so a provider from one entry is invisible
-  to a component from another. See [Import paths](./ImportPaths.md).
+  too. Entries don't share React context. A provider from one entry is
+  invisible to a component from another. See [Import paths](./ImportPaths.md).
 - Use the styled entries or the unstyled entries for a component, not both. See
   [Styling](./Styling.md).
 
@@ -39,7 +40,8 @@ filter, and page for you.
 ## A list with a record panel
 
 This page lists open incidents. A click on a row opens the record in a side panel.
-After a save or a delete, the panel closes and the list loads again.
+After a save or a delete, the list loads again. A delete also closes the panel. A
+save leaves the panel open. The user can then read the form's messages.
 
 ```tsx
 import {
@@ -94,9 +96,9 @@ export default function IncidentsPage() {
 								table="incident"
 								sysId={openSysId}
 								actions={{
-									onSuccess: () => {
-										closeRecord();
+									onSuccess: (event) => {
 										setListVersion((version) => version + 1);
+										if (event.operation === "delete") closeRecord();
 									},
 								}}
 							/>
@@ -114,36 +116,39 @@ export default function IncidentsPage() {
   [NowField](./NowField.md).
 - To guard navigation when the form has unsaved changes, see
   [Dirty tracking](./NowForm.md#dirty-tracking).
-- A new `key` remounts `NowList`, so it loads the records again.
+- To load the records again, give `NowList` a new `key`.
 
 ## Before you finish
 
 Do these checks on each page that you build.
 
-1. Run the typechecker. A prop that a component doesn't have is a type error. Don't
-   add a prop that the component's props table doesn't list.
-2. Open the page in a browser. Make sure that the browser console shows no errors or
-   warnings when the page loads, and when you save a record.
+1. Run the typechecker. A prop that a component doesn't have is a type error. Use only
+   the props that the component's props table lists.
+2. Open the page in a browser. Make sure that the browser console shows no errors
+   when the page loads, and when you save a record. Read each warning, and fix those
+   that your code causes. To automate this check, copy the
+   [smoke test](https://github.com/ServiceNow/ui/blob/master/examples/react/list-form-app/scripts/smoke.mjs).
 3. Make sure that the components have their styles. If a button looks like a plain
    browser button, an import is wrong, or a global CSS reset removes the styles. See
    [Styling](./Styling.md#with-tailwind-or-other-cascade-layers).
 4. Check the layout:
    - The page has one level-1 `Heading`, and section headings go down one level at a
      time.
-   - A tall form is in a container that scrolls.
+   - If a form is taller than its container, the container scrolls.
    - The page works at the smallest window size that you support.
 5. Check the empty states:
    - Each `NowList` has an `emptyMessage` that tells the user what is missing.
-   - A side panel or a detail area shows content or a message when no record is
-     selected. Don't show an empty panel.
+   - If no record is selected, a side panel or a detail area shows content or a
+     message.
 6. Check the names and labels:
-   - Each `NowList` has a `caption`, and each `Dialog` has a `DialogTitle`.
+   - Each `NowList` has a `caption`.
+   - Each `Dialog` has a `DialogTitle`.
    - Each icon-only button has an `aria-label`.
    - Each group of controls has a name: a `<fieldset>` and `<legend>` for a
      `RadioGroup`, and `aria-label` for a `ToggleGroup`.
-   - Each control that you write yourself inside a `NowForm` field gets its `id`
+   - If you write your own control inside a `NowForm` field, take its `id`
      from `useFieldA11y()`. See [FieldWrapper](./FieldWrapper.md#accessibility).
-7. Use the `--ds-*` design tokens for colors and spacing. Don't write color values
-   or pixel spacing directly. See [Styling](./Styling.md).
+7. Use the `--ds-*` design tokens for colors and spacing, in place of literal color
+   and pixel values. See [Styling](./Styling.md).
 
 For the full list of what your app owns, see [Accessibility](./Accessibility.md).

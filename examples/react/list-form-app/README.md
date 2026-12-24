@@ -45,3 +45,21 @@ Then open `x_snc_nsu_lf_now.do` on your instance.
 pnpm --filter list-form-app build
 pnpm --filter list-form-app deploy
 ```
+
+## Smoke test
+
+`scripts/smoke.mjs` logs in to your instance and opens the deployed page in
+Chromium. It fails if the list doesn't load, the component styles don't apply, or
+the page logs an error. It ignores the errors in `PLATFORM_ERRORS`, which the
+platform's own scripts log.
+
+Deploy the app, and then run these commands:
+
+```bash
+pnpm exec playwright install chromium
+SN_INSTANCE_URL=https://<instance>.service-now.com \
+SN_USERNAME=<user> SN_PASSWORD=<password> \
+pnpm --filter list-form-app smoke
+```
+
+To test your own app, copy the script and change `PAGE` and the two selectors.
