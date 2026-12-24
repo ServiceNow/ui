@@ -412,6 +412,25 @@ export const SN_USER_LANGUAGE_QUERY = /* GraphQL */ `
     }
 `;
 
+/** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */
+export const SN_DECIMAL_SEPARATOR_OPERATION_NAME = "nowUiDecimalSeparator";
+
+/**
+ * The session user's decimal separator (`.` or `,`), which the server expects
+ * in a display-value write.
+ *
+ * @internal Transport-level GraphQL operation constant — unreachable from the public barrel.
+ */
+export const SN_DECIMAL_SEPARATOR_QUERY = /* GraphQL */ `
+    query nowUiDecimalSeparator {
+        GlideClientScriptingEnvironment_Query {
+            ClientScriptingEnvironment_Globals {
+                g_decimal_separator
+            }
+        }
+    }
+`;
+
 /* ─── form UI actions ─── */
 
 /** @internal Transport-level GraphQL operation constant — unreachable from the public barrel. */

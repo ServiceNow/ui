@@ -46,6 +46,8 @@ import {
 	SN_CHOICE_DATA_BATCH_OPERATION_NAME,
 	SN_CHOICE_DATA_OPERATION_NAME,
 	SN_CHOICE_DATA_QUERY,
+	SN_DECIMAL_SEPARATOR_OPERATION_NAME,
+	SN_DECIMAL_SEPARATOR_QUERY,
 	SN_FIELD_NAME_LIST_OPERATION_NAME,
 	SN_FIELD_NAME_LIST_QUERY,
 	SN_FORM_ACTIONS_OPERATION_NAME,
@@ -490,7 +492,7 @@ function toWriteRecordResult(body: unknown): WriteRecordResult {
  */
 export type WriteFormatOptions = {
 	/**
-	 * Read date-times in the user's time zone, as {@link loadGlideForm} returns them, rather than UTC.
+	 * Read date-times in the user's time zone, as {@link loadGlideForm} returns them, rather than UTC, and send numbers with the user's decimal separator.
 	 *
 	 * @default false
 	 */
@@ -508,6 +510,72 @@ function writeParams(options: WriteFormatOptions): {
 				},
 			}
 		: {};
+}
+
+const plainNumberText = (value: number): string =>
+	(value === 0 ? 0 : value).toLocaleString("en-US", {
+		useGrouping: false,
+		maximumSignificantDigits: 21,
+	});
+
+const isFiniteNumber = (value: unknown): value is number =>
+	typeof value === "number" && Number.isFinite(value);
+
+const hasFraction = (value: unknown): boolean =>
+	isFiniteNumber(value) && plainNumberText(value).includes(".");
+
+function numbersAsText(
+	payload: Record<string, unknown>,
+	decimalSeparator = ".",
+): Record<string, unknown> {
+	return Object.fromEntries(
+		Object.entries(payload).map(([name, value]) => [
+			name,
+			isFiniteNumber(value)
+				? plainNumberText(value).replace(".", decimalSeparator)
+				: value,
+		]),
+	);
+}
+
+async function fetchDecimalSeparator(
+	instance?: InstanceOptions,
+): Promise<string> {
+	const body = await instanceRequest(
+		GRAPHQL_PATH,
+		"POST",
+		{
+			data: {
+				operationName: SN_DECIMAL_SEPARATOR_OPERATION_NAME,
+				query: SN_DECIMAL_SEPARATOR_QUERY,
+			},
+		},
+		instance,
+	);
+	const errors: { message?: string }[] = body?.errors ?? [];
+	const failures = errors.filter((e) => !e.message?.includes("FieldUndefined"));
+	if (failures.length) {
+		throw new Error(
+			`[ui] GraphQL error: ${failures.map((e) => e.message).join("; ")}`,
+		);
+	}
+	return (
+		body?.data?.GlideClientScriptingEnvironment_Query
+			?.ClientScriptingEnvironment_Globals?.g_decimal_separator || "."
+	);
+}
+
+// The server misreads JSON numbers (`10000000.5` as 1) and, for display values, `1.5` as 15 in German.
+async function toWireValues(
+	payload: Record<string, unknown>,
+	options: WriteFormatOptions & RequestOptions,
+): Promise<Record<string, unknown>> {
+	const needsSeparator =
+		options.inputDisplayValue && Object.values(payload).some(hasFraction);
+	return numbersAsText(
+		payload,
+		needsSeparator ? await fetchDecimalSeparator(options.instance) : ".",
+	);
 }
 
 /** @category Form API */
@@ -542,7 +610,7 @@ export async function updateRecord(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}/${encodeURIComponent(sysId)}`,
 			"PUT",
 			{
-				data: payload,
+				data: await toWireValues(payload, options),
 				headers: { ...SESSION_MESSAGE_HEADERS },
 				...writeParams(options),
 			},
@@ -591,7 +659,7 @@ export async function insertRecord(
 			`/api/now/ui/glideRecord/${encodeURIComponent(table)}`,
 			"POST",
 			{
-				data: payload,
+				data: await toWireValues(payload, options),
 				headers: { ...SESSION_MESSAGE_HEADERS },
 				...writeParams(options),
 			},
@@ -835,7 +903,7 @@ function reconcileSubmitted(
 	const baseline = options.baseline;
 	const fieldErrors: FieldWriteError[] = [];
 	const serverValues: Record<string, string> = {};
-	for (const [field, submitted] of Object.entries(payload)) {
+	for (const [field, submitted] of Object.entries(numbersAsText(payload))) {
 		if (ignored.has(field)) continue;
 		// A field absent from the response is unreadable, not unchanged.
 		if (!(field in stored)) continue;

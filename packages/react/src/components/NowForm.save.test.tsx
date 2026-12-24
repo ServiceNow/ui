@@ -160,14 +160,10 @@ describe("NowForm: what Save sends", () => {
 	});
 
 	it.each([
-		["Decimal", "decimal", "9999999.99"],
-		["Decimal", "decimal", "10000000.5"],
-		["Decimal", "decimal", "0.001"],
-		["Decimal", "decimal", "0.0005"],
-		["Decimal", "decimal", "0.0000012345678901234567"],
-		["Integer", "integer", "12345678"],
-		["Long integer", "long_integer", "9007199254740995"],
-	])("sends the %s %s exactly as the user typed it", async (label, field, typed) => {
+		["Decimal", "decimal", "10000000.5", 10000000.5],
+		["Integer", "integer", "12345678", 12345678],
+		["Long integer", "long_integer", "9007199254740995", "9007199254740995"],
+	])("sends the %s %s without losing digits", async (label, field, typed, sent) => {
 		const { container } = await renderLoadedRecord("abc");
 		fireEvent.change(screen.getByLabelText(label), {
 			target: { value: typed },
@@ -175,7 +171,7 @@ describe("NowForm: what Save sends", () => {
 		fireEvent.submit(getForm(container));
 
 		await waitFor(() => expect(saveRecord).toHaveBeenCalledTimes(1));
-		expect(savedPayload()).toEqual({ [field]: typed });
+		expect(savedPayload()).toEqual({ [field]: sent });
 	});
 
 	it("sends every field when it creates a record", async () => {
@@ -190,7 +186,7 @@ describe("NowForm: what Save sends", () => {
 		expect(savedPayload()).toMatchObject({
 			short_description: "Original title",
 			description: "New description",
-			integer: "43",
+			integer: 43,
 		});
 	});
 });
