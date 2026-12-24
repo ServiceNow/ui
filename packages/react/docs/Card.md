@@ -129,7 +129,7 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 
 ### `CardFooter`
 
-Renders `<div>` with the class `ds-card__footer`. Optional. Flex row, aligned to the end. Holds metadata and actions.
+Renders `<div>` with the class `ds-card__footer`. Optional. Flex row, aligned to the end and wrapping. Holds metadata and actions.
 
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->

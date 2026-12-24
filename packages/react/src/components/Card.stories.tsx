@@ -275,3 +275,48 @@ export const DarkThemeOnLightHostPage: Story = {
 		await expect(colorOf("footer-text")).toBe(primary);
 	},
 };
+
+export const NarrowFooter: Story = {
+	tags: ["interaction"],
+	render: () => (
+		<Card style={{ width: 240 }}>
+			<CardBody>Desk 2-14</CardBody>
+			<CardFooter>
+				<Button size="sm" variant="tertiary">
+					Edit desk
+				</Button>
+				<Button size="sm" variant="secondary">
+					Check in
+				</Button>
+				<Button size="sm">Book desk</Button>
+			</CardFooter>
+		</Card>
+	),
+	play: async ({ canvas }) => {
+		const button = await canvas.findByRole("button", { name: "Edit desk" });
+		await expect(button.offsetLeft).toBeGreaterThanOrEqual(
+			button.parentElement?.offsetLeft ?? Number.NaN,
+		);
+	},
+};
+
+makeLiveEditStory(NarrowFooter, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button, Card, CardBody, CardFooter } from "@servicenow/ui-react";
+
+export default function Story() {
+  return (
+    <Card style={{ width: 240 }}>
+      <CardBody>Desk 2-14</CardBody>
+      <CardFooter>
+        <Button size="sm" variant="tertiary">Edit desk</Button>
+        <Button size="sm" variant="secondary">Check in</Button>
+        <Button size="sm">Book desk</Button>
+      </CardFooter>
+    </Card>
+  );
+}
+`.trim(),
+});

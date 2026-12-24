@@ -92,7 +92,7 @@ export default defineAnatomy({
 			optional: true,
 			element: "div",
 			className: "ds-card__footer",
-			note: "Flex row, aligned to the end. Holds metadata and actions.",
+			note: "Flex row, aligned to the end and wrapping. Holds metadata and actions.",
 			box: footer,
 			label: "right",
 		},

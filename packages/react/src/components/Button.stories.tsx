@@ -1,6 +1,6 @@
 import { ChevronRightIcon, PlusIcon } from "@radix-ui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
@@ -159,6 +159,7 @@ export default function Story() {
 });
 
 export const FullWidth: Story = {
+	tags: ["interaction"],
 	render: () => (
 		<div
 			style={{
@@ -177,6 +178,11 @@ export const FullWidth: Story = {
 			</Button>
 		</div>
 	),
+	play: async ({ canvas }) => {
+		for (const button of await canvas.findAllByRole("button")) {
+			await expect(button.offsetWidth).toBe(button.parentElement?.clientWidth);
+		}
+	},
 };
 
 makeLiveEditStory(FullWidth, {

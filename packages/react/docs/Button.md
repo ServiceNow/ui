@@ -179,7 +179,7 @@ With `iconOnly`, the button is square: its width follows the height of the chose
 
 ## Laying out actions
 
-A container with two or three actions uses one of two layouts. Do not mix widths or alignments in one group.
+A container with two or three actions uses one of two layouts. Give the buttons in one group the same kind of width and alignment.
 
 | Layout | Use it when | How |
 | --- | --- | --- |
