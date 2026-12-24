@@ -7,7 +7,7 @@ Renders a `<fieldset class="ds-date-stepper">` that holds three [Buttons](./Butt
 ## When to use
 
 - Above a schedule, a booking grid, or a floor plan that shows one day at a time.
-- To move through days one at a time, with a fast way back to today.
+- To move through days one at a time, with one click back to today.
 
 To let the user pick any date, use an `Input` with `type="date"`.
 
@@ -30,7 +30,6 @@ export default function Example() {
 				onValueChange={setDay}
 			/>
 
-			{/* Pass translated labels, a locale, and format options for other languages. */}
 			<DateStepper
 				aria-label="Buchungen am"
 				value={day}
@@ -108,6 +107,9 @@ Set `locale` and `format` to change it:
 ```
 
 The `<time>` element also has a `dateTime` attribute in `YYYY-MM-DD` format.
+
+Do not set `timeZone` in `format`. The buttons and the `dateTime` attribute use local
+time, so the date text can show a different day.
 
 ## Accessibility
 

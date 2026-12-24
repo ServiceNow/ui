@@ -12,7 +12,6 @@ export default function Example() {
 				onValueChange={setDay}
 			/>
 
-			{/* Pass translated labels, a locale, and format options for other languages. */}
 			<DateStepper
 				aria-label="Buchungen am"
 				value={day}
