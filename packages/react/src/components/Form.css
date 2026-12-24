@@ -114,6 +114,16 @@ fieldset.ds-form__field {
 	margin: 0;
 }
 
+fieldset.ds-form__field {
+	min-width: 0;
+}
+
+/* A rendered <legend> is not a flex item, so the wrapper's gap skips it. */
+fieldset.ds-form__field:not(.ds-form__field--radio) > legend {
+	padding: 0;
+	margin-bottom: 0.375rem;
+}
+
 .ds-form__label {
 	font-size: var(--ds-font-size-md);
 	font-weight: var(--ds-font-weight-regular);

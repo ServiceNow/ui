@@ -87,12 +87,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
 /**
  * Label / hint / error scaffolding around a single, hand-built form control.
- * It publishes the label, hint and error ids through `FieldA11yContext`, so
- * `Input`, `Textarea`, `Select`, `Typeahead`, `RadioGroup` and `ToggleGroup`
- * wire their own name and description. For a schema-driven field inside
- * `<NowForm>`, widgets use {@link FieldWrapper} instead: it derives its `ctx`
- * from the form's own field data. NowForm publishes the id/describedby wiring
- * via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
+ * It publishes the label, hint, and error ids through `FieldA11yContext`.
+ * `Input`, `Textarea`, `Select`, `Typeahead`, `RadioGroup`, and `ToggleGroup`
+ * read them to set their own name and description.
+ *
+ * For a schema-driven field inside `<NowForm>`, use {@link FieldWrapper}. It
+ * derives its `ctx` from the field data of the form.
  */
 export interface FieldProps {
 	/** Label text, rendered above the control. */
@@ -119,7 +119,7 @@ export function Field({
 	const outer = useFieldA11y();
 	const baseId = React.useId();
 	const controlId = htmlFor ?? outer?.id ?? baseId;
-	const labelId = label ? `${baseId}-label` : undefined;
+	const labelId = label ? `${baseId}-label` : outer?.labelId;
 	const errorId = error ? `${baseId}-error` : undefined;
 	const hintId = !error && hint ? `${baseId}-hint` : undefined;
 	const describedBy =

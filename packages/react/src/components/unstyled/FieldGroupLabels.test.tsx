@@ -81,6 +81,24 @@ describe("Field names and describes the control it wraps", () => {
 		expect(screen.getByRole("radiogroup", { name: "Floor" })).toBeTruthy();
 	});
 
+	it("keeps the outer label on a group inside a Field with no label", () => {
+		render(
+			<Field label="Floor">
+				<Field hint="Pick one">
+					<RadioGroup>
+						<RadioGroupItem value="1" label="Floor 1" />
+					</RadioGroup>
+				</Field>
+			</Field>,
+		);
+		expect(
+			screen.getByRole("radiogroup", {
+				name: "Floor",
+				description: "Pick one",
+			}),
+		).toBeTruthy();
+	});
+
 	it("keeps an explicit aria-label on the group", () => {
 		render(
 			<Field label="Floor">
@@ -123,11 +141,10 @@ describe("FieldWrapper names group controls in a NowForm widget", () => {
 		function DateParts() {
 			const a11y = useFieldA11y();
 			return (
-				// biome-ignore lint/a11y/useSemanticElements: the repro models a composite widget that is not a fieldset.
-				<div role="group" aria-labelledby={a11y?.labelId}>
+				<fieldset aria-labelledby={a11y?.labelId}>
 					<input aria-label="month" />
 					<input aria-label="day" />
-				</div>
+				</fieldset>
 			);
 		}
 		const widget = (ctx: WidgetContext) => (

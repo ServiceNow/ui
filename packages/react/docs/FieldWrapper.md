@@ -89,7 +89,7 @@ attribute to the wrapper `<div>`, put it in the field's UI options (see
 <!-- The below content is automatically added from ./generated/FieldWrapper.types.generated.md -->
 ### `FieldA11y`
 
-A field's id/describedby/invalid state, published by `<NowForm>` around each field (and by `Field`) so `Input`/`Textarea`/`Select`/`Typeahead` can wire their own `id`/`aria-describedby`/`aria-invalid` without every widget author threading `ctx.errors` through by hand. `FieldWrapper` and `Field` add `labelId`, which `RadioGroup` and `ToggleGroup` read for `aria-labelledby`. An explicit prop on the control always wins over what this reports.
+A field's id, description, and invalid state. `<NowForm>` publishes it around each field, and `Field` publishes it around its control. `Input`, `Textarea`, `Select`, and `Typeahead` read it to set their own `id`, `aria-describedby`, and `aria-invalid`. `RadioGroup` and `ToggleGroup` read `labelId` for `aria-labelledby`. An explicit prop on the control wins over this value.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -175,9 +175,9 @@ group. For a group control, such as radio buttons, pass `labelTag="legend"`.
 </FieldWrapper>
 ```
 
-`RadioGroup` and `ToggleGroup` also set `aria-labelledby` to the label's id and
-`aria-describedby` to the field's hint and error ids. They do this with either
-`labelTag`. An `aria-label` or `aria-labelledby` that you pass wins.
+`RadioGroup` and `ToggleGroup` also set `aria-labelledby` to the label's id.
+They set `aria-describedby` to the field's hint and error ids. They do both with
+either `labelTag`. An `aria-label` or `aria-labelledby` that you pass wins.
 
 For a composite control that you build yourself, such as a date picker made of
 several inputs in a `role="group"` element, set

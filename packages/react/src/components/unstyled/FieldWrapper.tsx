@@ -29,12 +29,11 @@ import {
 } from "./Tooltip";
 
 /**
- * A field's id/describedby/invalid state, published by `<NowForm>` around
- * each field (and by `Field`) so `Input`/`Textarea`/`Select`/`Typeahead` can
- * wire their own `id`/`aria-describedby`/`aria-invalid` without every widget
- * author threading `ctx.errors` through by hand. `FieldWrapper` and `Field` add
- * `labelId`, which `RadioGroup` and `ToggleGroup` read for `aria-labelledby`.
- * An explicit prop on the control always wins over what this reports.
+ * A field's id, description, and invalid state. `<NowForm>` publishes it around
+ * each field, and `Field` publishes it around its control. `Input`, `Textarea`,
+ * `Select`, and `Typeahead` read it to set their own `id`, `aria-describedby`,
+ * and `aria-invalid`. `RadioGroup` and `ToggleGroup` read `labelId` for
+ * `aria-labelledby`. An explicit prop on the control wins over this value.
  */
 export type FieldA11y = {
 	/** Target of the field's `<label htmlFor>`, and the control's own `id`. */
