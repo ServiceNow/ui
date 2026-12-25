@@ -98,6 +98,7 @@ const components = [
 	"Select",
 	"Separator",
 	"Slider",
+	"Stat",
 	"Switch",
 	"Tabs",
 	"Textarea",

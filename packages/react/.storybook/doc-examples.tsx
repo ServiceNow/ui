@@ -53,6 +53,7 @@ import ScrollAreaExample from "../examples/ScrollArea.example";
 import SelectExample from "../examples/Select.example";
 import SeparatorExample from "../examples/Separator.example";
 import SliderExample from "../examples/Slider.example";
+import StatExample from "../examples/Stat.example";
 import SwitchExample from "../examples/Switch.example";
 import TabsExample from "../examples/Tabs.example";
 import TextareaExample from "../examples/Textarea.example";
@@ -110,6 +111,7 @@ const RENDERED = {
 	Select: SelectExample,
 	Separator: SeparatorExample,
 	Slider: SliderExample,
+	Stat: StatExample,
 	Switch: SwitchExample,
 	Tabs: TabsExample,
 	Textarea: TextareaExample,

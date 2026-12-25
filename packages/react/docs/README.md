@@ -65,6 +65,7 @@ form or list, and save changes back.
 - [Icons](./icons.md): the components' own icon set, re-exported.
 - [NotificationMessage](./NotificationMessage.md): a toast or banner message not tied to one field.
 - [Progress](./Progress.md): how far along a task is.
+- [Stat](./Stat.md): a count with a label, such as "12 available".
 
 ## Hooks
 

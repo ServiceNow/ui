@@ -114,6 +114,7 @@ export * from "./components/ScrollArea";
 export * from "./components/Select";
 export * from "./components/Separator";
 export * from "./components/Slider";
+export * from "./components/Stat";
 export * from "./components/Switch";
 export * from "./components/Tabs";
 export * from "./components/Textarea";
