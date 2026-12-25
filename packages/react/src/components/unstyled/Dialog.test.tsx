@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import * as RadixDialog from "@radix-ui/react-dialog";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -454,6 +455,105 @@ describe("aria-describedby", () => {
 					<DialogDescription asChild>
 						<div>This can't be undone.</div>
 					</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
+	it("follows a DialogDescription whose id changes without a remount", async () => {
+		function ChangingId({ id }: { id?: string }) {
+			return (
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Delete desk</DialogTitle>
+						<DialogDescription asChild>
+							<p {...(id ? { id } : {})}>This can't be undone.</p>
+						</DialogDescription>
+					</DialogContent>
+				</Dialog>
+			);
+		}
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		const { rerender } = render(<ChangingId />);
+		const description = screen.getByText("This can't be undone.");
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+		rerender(<ChangingId id="note" />);
+		await waitFor(() =>
+			expect(screen.getByRole("dialog")).not.toHaveAttribute(
+				"aria-describedby",
+			),
+		);
+		rerender(<ChangingId />);
+		await waitFor(() =>
+			expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+				"This can't be undone.",
+			),
+		);
+		expect(screen.getByText("This can't be undone.")).toBe(description);
+	});
+
+	it("closes with an asChild DialogDescription that forwards a void ref callback", async () => {
+		const Forwarding = React.forwardRef<HTMLParagraphElement, { id?: string }>(
+			function Forwarding(props, forwardedRef) {
+				return (
+					<p
+						{...props}
+						ref={(node) => {
+							if (typeof forwardedRef === "function") forwardedRef(node);
+						}}
+					>
+						This can't be undone.
+					</p>
+				);
+			},
+		);
+		const user = userEvent.setup();
+		render(
+			<Dialog defaultOpen>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription asChild>
+						<Forwarding />
+					</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		await user.click(screen.getByRole("button", { name: "Close" }));
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("opens without a warning when a DialogDescription outside DialogContent is already mounted", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const user = userEvent.setup();
+		render(
+			<Dialog modal={false}>
+				<DialogTrigger>Open</DialogTrigger>
+				<DialogDescription>This can't be undone.</DialogDescription>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+				</DialogContent>
+			</Dialog>,
+		);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it("points at a Radix Dialog.Description", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<RadixDialog.Description>
+						This can't be undone.
+					</RadixDialog.Description>
 				</DialogContent>
 			</Dialog>,
 		);
