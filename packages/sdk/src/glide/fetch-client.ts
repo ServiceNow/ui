@@ -52,10 +52,7 @@ function readWindowOrigin(): string | undefined {
 	return window.location?.origin;
 }
 
-const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:)?\/\//i;
-
 function isPageOrigin(url: string, pageOrigin: string | undefined): boolean {
-	if (!ABSOLUTE_URL.test(url)) return true;
 	if (!pageOrigin) return false;
 	try {
 		return new URL(url, pageOrigin).origin === pageOrigin;
@@ -120,8 +117,7 @@ function buildRequestInit(
 ): RequestInit {
 	const init: RequestInit = { method, headers };
 	if (options.signal) init.signal = options.signal;
-	if (options.withCredentials !== undefined)
-		init.credentials = options.withCredentials ? "include" : "omit";
+	if (options.withCredentials) init.credentials = "include";
 	if (options.data === undefined || method === "GET") return init;
 	if (isRawBody(options.data)) {
 		init.body = options.data;
@@ -150,7 +146,7 @@ async function parseBody(
 async function toErrorResponse(
 	response: Response,
 ): Promise<InstanceHttpErrorResponse> {
-	const data = await parseBody(response, undefined).catch(() => undefined);
+	const data = await parseBody(response, undefined);
 	return {
 		status: response.status,
 		statusText: response.statusText,
@@ -210,6 +206,7 @@ export function createFetchHttpClient({
 		if (token) headers[USER_TOKEN_HEADER] = token;
 
 		const init = buildRequestInit(method, options, headers);
+		if (token) init.redirect = "error";
 		const { signal } = options;
 		let response = await orTransportError(fetch(target, init), signal);
 
@@ -224,6 +221,7 @@ export function createFetchHttpClient({
 			response = await orTransportError(
 				fetch(target, {
 					...init,
+					redirect: "error",
 					headers: { ...headers, [USER_TOKEN_HEADER]: refreshedToken },
 				}),
 				signal,
@@ -231,7 +229,10 @@ export function createFetchHttpClient({
 		}
 
 		if (!response.ok) {
-			const errorResponse = await toErrorResponse(response);
+			const errorResponse = await orTransportError(
+				toErrorResponse(response),
+				signal,
+			);
 			throw new InstanceHttpError(
 				`Request failed with status code ${response.status}`,
 				response.status >= 500 ? "ERR_BAD_RESPONSE" : "ERR_BAD_REQUEST",

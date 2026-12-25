@@ -77,16 +77,16 @@ describe("createFetchHttpClient", () => {
 	});
 
 	it("maps withCredentials onto fetch credentials", async () => {
-		const fetchMock = stubFetch(json({}), json({}));
+		const fetchMock = stubFetch(json({}), json({}), json({}));
 		const client = pageClient();
 		await client.request("/a", "GET", { withCredentials: true });
 		await client.request("/a", "GET", {});
+		await client.request("/a", "GET", { withCredentials: false });
 		expect(
-			(fetchMock.mock.calls[0] as unknown as FetchCall)[1].credentials,
-		).toBe("include");
-		expect(
-			(fetchMock.mock.calls[1] as unknown as FetchCall)[1].credentials,
-		).toBeUndefined();
+			fetchMock.mock.calls.map(
+				(call) => (call as unknown as FetchCall)[1].credentials,
+			),
+		).toEqual(["include", undefined, undefined]);
 	});
 });
 
@@ -115,6 +115,40 @@ describe("createFetchHttpClient — user token", () => {
 			{},
 		);
 		expect(headersOf(fetchMock.mock.calls[0])["X-UserToken"]).toBeUndefined();
+	});
+
+	it.each([
+		" https://other.service-now.com/api/now/graphql",
+		"\\\\other.service-now.com/api/now/graphql",
+		"//other.service-now.com/api/now/graphql",
+	])("does not send the page token to another origin written as %j", async (url) => {
+		const fetchMock = stubFetch(json({}));
+		await pageClient().request(url, "POST", {});
+		expect(headersOf(fetchMock.mock.calls[0])["X-UserToken"]).toBeUndefined();
+	});
+
+	it("rejects redirects for requests that carry the page token", async () => {
+		const fetchMock = stubFetch(
+			json({}),
+			json({}, { status: 401, headers: { "X-UserToken-Response": "fresh" } }),
+			json({}),
+		);
+		const client = pageClient();
+		await client.request("/api/now/graphql", "POST", {});
+		await client.request("/api/now/graphql", "POST", {});
+		expect(
+			fetchMock.mock.calls.map(
+				(call) => (call as unknown as FetchCall)[1].redirect,
+			),
+		).toEqual(["error", "error", "error"]);
+	});
+
+	it("follows redirects for requests without the page token", async () => {
+		const fetchMock = stubFetch(json({}));
+		await pageClient().request("https://other.service-now.com/x", "GET", {});
+		expect(
+			(fetchMock.mock.calls[0] as unknown as FetchCall)[1].redirect,
+		).toBeUndefined();
 	});
 
 	it("keeps a token the caller set", async () => {
@@ -202,6 +236,21 @@ describe("createFetchHttpClient — failures", () => {
 			start: (stream) => stream.error(cause),
 		});
 		stubFetch(new Response(body, { status: 200 }));
+		const err = await pageClient()
+			.request("/x", "GET", {})
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(InstanceHttpError);
+		expect(err).toMatchObject({ code, cause });
+	});
+
+	it.each([
+		["ERR_CANCELED", new DOMException("aborted", "AbortError")],
+		["ERR_NETWORK", new TypeError("terminated")],
+	])("rejects an error body cut off mid-read with %s", async (code, cause) => {
+		const body = new ReadableStream({
+			start: (stream) => stream.error(cause),
+		});
+		stubFetch(new Response(body, { status: 403 }));
 		const err = await pageClient()
 			.request("/x", "GET", {})
 			.catch((e: unknown) => e);
