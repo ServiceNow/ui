@@ -100,6 +100,22 @@ describe("Field names and describes the control it wraps", () => {
 		).toBeTruthy();
 	});
 
+	it("names each Input in labelled Fields inside an outer Field", () => {
+		render(
+			<Field label="Birthday">
+				<Field label="Month">
+					<Input />
+				</Field>
+				<Field label="Day">
+					<Input />
+				</Field>
+			</Field>,
+		);
+		const month = screen.getByRole("textbox", { name: "Month" });
+		const day = screen.getByRole("textbox", { name: "Day" });
+		expect(month.id).not.toBe(day.id);
+	});
+
 	it("keeps an explicit aria-label on the group", () => {
 		render(
 			<Field label="Floor">

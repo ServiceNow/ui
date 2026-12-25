@@ -118,7 +118,7 @@ export function Field({
 }: FieldProps) {
 	const outer = useFieldA11y();
 	const baseId = React.useId();
-	const controlId = htmlFor ?? outer?.id ?? baseId;
+	const controlId = htmlFor ?? (label ? baseId : (outer?.id ?? baseId));
 	const labelId = label ? `${baseId}-label` : outer?.labelId;
 	const errorId = error ? `${baseId}-error` : undefined;
 	const hintId = !error && hint ? `${baseId}-hint` : undefined;
