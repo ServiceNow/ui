@@ -241,9 +241,99 @@ describe("numberWidget", () => {
 	});
 
 	describe("disabled / readOnly", () => {
-		it("sets readOnly via ui:readonly", () => {
-			render(numberWidget(makeCtx({ ui: { "ui:readonly": true } })));
+		const readOnly = { "ui:readonly": true };
+
+		it.each([
+			[123213, "123,213"],
+			[1234.5, "1.234,50"],
+			[-1234567, "-1 234 567"],
+			[1234567, "1'234'567"],
+			[123213, "1,23,213"],
+		])("shows %s read-only as the display value %s", (value, displayValue) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			const input = screen.getByRole("textbox");
+			expect(input).toHaveAttribute("readonly");
+			expect(input).toHaveValue(displayValue);
+		});
+
+		it("formats a field the schema marks read-only", () => {
+			render(
+				numberWidget(
+					makeCtx({
+						schema: { type: "integer", readOnly: true },
+						value: 123213,
+						displayValue: "123,213",
+					}),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("123,213");
+		});
+
+		it.each([
+			["no display value", 42, undefined, 42],
+			["a stale display value", 5, "1,000", 5],
+			["a cleared value", undefined, "1,000", null],
+		])("keeps the number input with %s", (_, value, displayValue, shown) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			const input = screen.getByRole("spinbutton");
+			expect(input).toHaveAttribute("readonly");
+			expect(input).toHaveValue(shown);
+		});
+
+		it("drops a display value that an edit made stale, even if it reads as the new value", () => {
+			const ctx = { ui: readOnly, displayValue: "1,000" };
+			const { rerender } = render(
+				numberWidget(makeCtx({ ...ctx, value: 1000 })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("1,000");
+			rerender(numberWidget(makeCtx({ ...ctx, value: 1 })));
+			expect(screen.getByRole("spinbutton")).toHaveValue(1);
+			rerender(
+				numberWidget(makeCtx({ ui: readOnly, value: 1, displayValue: "1" })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("1");
+		});
+
+		it.each([
+			["9007199254740993", "9,007,199,254,740,992"],
+			["9007199254740992", "9,007,199,254,740,993"],
+		])("keeps the number input when %s does not match %s", (value, displayValue) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
 			expect(screen.getByRole("spinbutton")).toHaveAttribute("readonly");
+		});
+
+		it.each([
+			["9007199254740992", "9,007,199,254,740,992.00"],
+			[9007199254740992, "9.007.199.254.740.992,00"],
+		])("formats %s with the zero-padded display value %s", (value, displayValue) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			expect(screen.getByRole("textbox")).toHaveValue(displayValue);
+		});
+
+		it("formats a long integer that matches its display value", () => {
+			render(
+				numberWidget(
+					makeCtx({
+						ui: readOnly,
+						value: "9007199254740993",
+						displayValue: "9,007,199,254,740,993",
+					}),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("9,007,199,254,740,993");
+		});
+
+		it("keeps the same input, and its focus, when it turns read-only", () => {
+			const ctx = { value: 123213, displayValue: "123,213" };
+			const { rerender } = render(numberWidget(makeCtx(ctx)));
+			const input = screen.getByRole("spinbutton");
+			input.focus();
+			rerender(numberWidget(makeCtx({ ...ctx, ui: readOnly })));
+			expect(screen.getByRole("textbox")).toBe(input);
+			expect(input).toHaveFocus();
+			rerender(numberWidget(makeCtx(ctx)));
+			expect(screen.getByRole("spinbutton")).toBe(input);
+			expect(input).toHaveValue(123213);
 		});
 
 		it("sets disabled via ui:disabled", () => {
