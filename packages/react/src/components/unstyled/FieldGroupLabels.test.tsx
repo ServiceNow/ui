@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FieldWrapper, useFieldA11y } from "./FieldWrapper";
 import { Field, Input } from "./Input";
+import { NowField } from "./NowField";
 import { NowForm } from "./NowForm";
 import { RadioGroup, RadioGroupItem } from "./RadioGroup";
 import { ToggleGroup, ToggleGroupItem } from "./Toggle";
@@ -154,5 +155,32 @@ describe("FieldWrapper names group controls in a NowForm widget", () => {
 		);
 		render(<NowForm schema={schema} widgetMap={{ string: widget }} />);
 		expect(screen.getByRole("group", { name: "Floor" })).toBeTruthy();
+	});
+});
+
+describe("the built-in radio widget in a NowForm", () => {
+	it("describes the radio group with the field's description", () => {
+		const schema = {
+			type: "object" as const,
+			properties: {
+				floor: {
+					type: "string" as const,
+					title: "Floor",
+					description: "Where the desk is",
+					enum: ["1", "2"],
+				},
+			},
+		};
+		render(
+			<NowForm schema={schema} selective>
+				<NowField name="floor" widget="radio" />
+			</NowForm>,
+		);
+		expect(
+			screen.getByRole("radiogroup", {
+				name: "Floor",
+				description: "Where the desk is",
+			}),
+		).toBeTruthy();
 	});
 });

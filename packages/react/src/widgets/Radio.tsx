@@ -1,15 +1,11 @@
 import {
-	hintOf,
 	isDisabled,
+	isEditable,
 	isInvalid,
 	isReadOnly,
-	labelOf,
 	optionsOf,
 } from "@servicenow/ui-sdk";
-import {
-	extraHtmlAttrs,
-	withHintTooltip,
-} from "../components/unstyled/FieldWrapper";
+import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { RadioGroup, RadioGroupItem } from "../components/unstyled/RadioGroup";
 import { ReadOnlyValue } from "../components/unstyled/ReadOnlyValue";
 import type { ReactWidget } from "../widget-types";
@@ -17,33 +13,14 @@ import type { ReactWidget } from "../widget-types";
 export const radioWidget: ReactWidget = (ctx) => <RadioField ctx={ctx} />;
 
 function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
-	const hint = hintOf(ctx);
 	const currentValue = ctx.value == null ? "" : String(ctx.value);
 	const options = optionsOf(ctx.schema);
 	const readOnly = isReadOnly(ctx);
 	const disabled = isDisabled(ctx);
-	const editable = !readOnly && !disabled;
-	const showRequired = !!ctx.required && editable;
-	const { extraClass, attrs } = extraHtmlAttrs(ctx.ui);
-	const wrapperClass = `ds-form__field ds-form__field--radio${extraClass ? ` ${extraClass}` : ""}`;
+	const showRequired = !!ctx.required && isEditable(ctx);
 
-	return withHintTooltip(
-		hint,
-		<fieldset
-			className={wrapperClass}
-			data-field={ctx.name}
-			{...(attrs as Record<string, string | number | boolean | undefined>)}
-		>
-			<legend
-				className={`ds-form__label${showRequired ? " ds-form__label--required" : ""}`}
-			>
-				{labelOf(ctx)}
-				{showRequired && (
-					<span className="ds-form__required-marker" aria-hidden="true">
-						{" *"}
-					</span>
-				)}
-			</legend>
+	return (
+		<FieldWrapper ctx={ctx} modifier="radio" labelTag="legend">
 			{readOnly ? (
 				// A radio group has no native read-only state; degrade to the
 				// selected option's label as plain, copyable text.
@@ -75,6 +52,6 @@ function RadioField({ ctx }: { ctx: Parameters<ReactWidget>[0] }) {
 						))}
 				</RadioGroup>
 			)}
-		</fieldset>,
+		</FieldWrapper>
 	);
 }
