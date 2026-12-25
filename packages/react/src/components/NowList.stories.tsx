@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { hasStoredConnection } from "../stories/connect";
 import {
@@ -406,6 +406,35 @@ export const FilterToggleInteraction: Story = {
 		const whileHidden = await tabThrough(user, canvasElement);
 		await expect(whileHidden.length).toBeGreaterThan(0);
 		await expect(whileHidden.filter(inFilterRow)).toEqual([]);
+	},
+};
+
+export const LongOperatorInteraction: Story = {
+	name: "Long operator label stays on one line",
+	tags: ["!dev", "interaction"],
+	args: {
+		records: listRecords,
+		columns: listColumns,
+		caption: "Incidents",
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const body = within(canvasElement.ownerDocument.body);
+		const user = userEvent.setup();
+		const [trigger] = canvas.getAllByRole("combobox", {
+			name: /filter operator/i,
+		});
+
+		await user.click(trigger);
+		await user.click(body.getByRole("option", { name: "does not contain" }));
+		await waitFor(() => expect(trigger).toHaveTextContent("does not contain"));
+		trigger.style.width = "min-content";
+
+		const text = trigger.querySelector("span");
+		if (!text) throw new Error("The operator trigger shows no label.");
+		const label = document.createRange();
+		label.selectNodeContents(text);
+		await expect(label.getClientRects().length).toBe(1);
 	},
 };
 
