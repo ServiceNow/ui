@@ -52,12 +52,16 @@ function readWindowOrigin(): string | undefined {
 	return window.location?.origin;
 }
 
-function isPageOrigin(url: string, pageOrigin: string | undefined): boolean {
-	if (!pageOrigin) return false;
+function resolveOnPageOrigin(
+	url: string,
+	pageOrigin: string | undefined,
+): string | undefined {
+	if (!pageOrigin) return undefined;
 	try {
-		return new URL(url, pageOrigin).origin === pageOrigin;
+		const resolved = new URL(url, pageOrigin);
+		return resolved.origin === pageOrigin ? resolved.href : undefined;
 	} catch {
-		return false;
+		return undefined;
 	}
 }
 
@@ -197,16 +201,18 @@ export function createFetchHttpClient({
 		method: HttpMethod,
 		options: SnHttpRequestOptions,
 	): Promise<SnHttpResponse> {
-		const target = withParams(url, options.params);
+		const requested = withParams(url, options.params);
 		const headers = toStringHeaders(options.headers);
-		const sendsPageToken =
-			!hasHeader(headers, USER_TOKEN_HEADER) &&
-			isPageOrigin(target, readPageOrigin());
+		const pageTarget = hasHeader(headers, USER_TOKEN_HEADER)
+			? undefined
+			: resolveOnPageOrigin(requested, readPageOrigin());
+		const sendsPageToken = pageTarget !== undefined;
+		const target = pageTarget ?? requested;
 		const token = sendsPageToken ? currentPageUserToken() : undefined;
 		if (token) headers[USER_TOKEN_HEADER] = token;
 
 		const init = buildRequestInit(method, options, headers);
-		if (token) init.redirect = "error";
+		if (hasHeader(headers, USER_TOKEN_HEADER)) init.redirect = "error";
 		const { signal } = options;
 		let response = await orTransportError(fetch(target, init), signal);
 
@@ -218,6 +224,7 @@ export function createFetchHttpClient({
 			refreshedToken !== token
 		) {
 			pageUserToken = refreshedToken;
+			await response.body?.cancel().catch(() => undefined);
 			response = await orTransportError(
 				fetch(target, {
 					...init,

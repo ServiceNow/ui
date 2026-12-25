@@ -52,7 +52,7 @@ describe("createFetchHttpClient", () => {
 			params: { sysparm_query: "active=true^name=x y", skip: undefined },
 		});
 		expect(fetchMock.mock.calls[0][0]).toBe(
-			"/api/now/table/x?a=1&sysparm_query=active%3Dtrue%5Ename%3Dx+y",
+			"https://dev1.service-now.com/api/now/table/x?a=1&sysparm_query=active%3Dtrue%5Ename%3Dx+y",
 		);
 	});
 
@@ -143,12 +143,40 @@ describe("createFetchHttpClient — user token", () => {
 		).toEqual(["error", "error", "error"]);
 	});
 
+	it("rejects redirects for requests that carry a caller's token", async () => {
+		const fetchMock = stubFetch(json({}));
+		await pageClient().request("https://other.service-now.com/x", "GET", {
+			headers: { "X-UserToken": "configured" },
+		});
+		expect((fetchMock.mock.calls[0] as unknown as FetchCall)[1].redirect).toBe(
+			"error",
+		);
+	});
+
+	it("sends a page-origin request to the page origin, not to the document base URL", async () => {
+		const fetchMock = stubFetch(json({}));
+		await pageClient().request("/api/now/graphql", "POST", {});
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			"https://dev1.service-now.com/api/now/graphql",
+		);
+	});
+
 	it("follows redirects for requests without the page token", async () => {
 		const fetchMock = stubFetch(json({}));
 		await pageClient().request("https://other.service-now.com/x", "GET", {});
 		expect(
 			(fetchMock.mock.calls[0] as unknown as FetchCall)[1].redirect,
 		).toBeUndefined();
+	});
+
+	it("cancels the body of the 401 before it retries", async () => {
+		const rejected = json(
+			{},
+			{ status: 401, headers: { "X-UserToken-Response": "fresh" } },
+		);
+		stubFetch(rejected, json({ ok: 1 }));
+		await pageClient("stale").request("/api/now/graphql", "POST", {});
+		expect(rejected.bodyUsed).toBe(true);
 	});
 
 	it("keeps a token the caller set", async () => {

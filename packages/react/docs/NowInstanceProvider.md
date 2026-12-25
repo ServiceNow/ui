@@ -156,8 +156,9 @@ effect on the next request.
   every component and hook that must see it from one barrel: `@servicenow/ui-react`,
   or `@servicenow/ui-react/unstyled` for unstyled components.
 - All requests without an `httpClient` share one default transport. It reads
-  `window.g_ck` once and sends it only to the page's own origin. A request that
-  carries this token fails on a redirect, so the token can't follow it. If a subtree
+  `window.g_ck` once and sends it only to the page's own origin, even when the page
+  has a `<base>` element. A request with an `X-UserToken` header fails on a
+  redirect, so the token can't follow it. If a subtree
   needs a different CSRF token, set `getUserToken` on its provider.
 
 ## Related
