@@ -898,6 +898,7 @@ function DataList(props: NowListDataProps) {
 				filters={filters}
 				onFilterChange={handleFilterChange}
 				onFilterToGroup={handleFilterToGroup}
+				groupFilterFields={Object.keys(groupValues)}
 				{...rest}
 			/>
 		</>
@@ -999,11 +1000,8 @@ type ListViewProps = NowListCommonProps & {
 	 * components; the filter row calls it as the user edits.
 	 */
 	onFilterChange?: (field: string, filter: ListFilter | null) => void;
-	/**
-	 * Filter to one group's raw value. Data mode passes it to match the value
-	 * exactly; without it, the view applies an `is` or `is empty` filter.
-	 */
 	onFilterToGroup?: (field: string, value: string) => void;
+	groupFilterFields?: readonly string[];
 	/**
 	 * When typed filter text applies: on each change, or only on Enter. Table
 	 * mode passes `"enter"` (each apply is a server query, as on the platform);
@@ -1384,9 +1382,11 @@ function ColumnFilter({
 	choiceOptions,
 	internalType,
 	queryField,
+	matchesGroupValue = false,
 }: {
 	label: string;
 	filter: ListFilter | undefined;
+	matchesGroupValue?: boolean;
 	typedCommit?: TypedFilterCommit;
 	onChange: (filter: ListFilter | null) => void;
 	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
@@ -1429,7 +1429,10 @@ function ColumnFilter({
 		filter !== undefined &&
 		getListFilterOperator(filter.operator)?.unary === true;
 	const active =
-		appliesUnaryOperator || hasValue(draft) || hasValue(committedValue);
+		matchesGroupValue ||
+		appliesUnaryOperator ||
+		hasValue(draft) ||
+		hasValue(committedValue);
 
 	const usesQueryField = (nextOperator: ListFilterOperator) =>
 		queryField !== undefined &&
@@ -1857,6 +1860,7 @@ function ListView({
 	filters,
 	onFilterChange,
 	onFilterToGroup,
+	groupFilterFields = [],
 	typedFilterCommit,
 	typeRenderers,
 	table,
@@ -1907,7 +1911,10 @@ function ListView({
 	// row stays mounted so CSS can animate it open/closed; while hidden it's
 	// `inert` and `aria-hidden`, so it's unreachable. Without it (the unstyled
 	// default, which has no CSS to hide the row), the row unmounts when hidden.
-	const appliedFilterCount = activeFilterCount(filters);
+	const appliedFilterCount = Object.entries(filters ?? {}).filter(
+		([field, filter]) =>
+			groupFilterFields.includes(field) || isListFilterActive(filter),
+	).length;
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
 	const filterRowMounted =
 		filtersEnabled && (filtersVisible || keepFilterRowMounted);
@@ -2259,6 +2266,9 @@ function ListView({
 																}
 																internalType={col.internalType}
 																queryField={referenceQueryField(col)}
+																matchesGroupValue={groupFilterFields.includes(
+																	col.field,
+																)}
 																choiceOptions={
 																	choiceOptionsByField[col.field] ?? null
 																}

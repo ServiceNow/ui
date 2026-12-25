@@ -1502,6 +1502,11 @@ describe("NowList — data mode grouping", () => {
 		);
 		expect(screen.getByText("INC201")).toBeInTheDocument();
 		expect(screen.queryByText("INC202")).toBeNull();
+		expect(
+			screen.getByRole("button", { name: "Clear all filters" }),
+		).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: /clear team filter/i }));
+		expect(screen.getByText("INC202")).toBeInTheDocument();
 	});
 
 	it.each([
