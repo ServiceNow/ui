@@ -4,6 +4,7 @@ import React from "react";
 import { cx } from "../../lib/cx";
 
 interface DescriptionPresence {
+	descriptionId: string;
 	hasDescription: boolean;
 	registerDescription: () => () => void;
 }
@@ -23,14 +24,19 @@ if (!contexts[PRESENCE_KEY])
 const DescriptionPresenceContext = contexts[PRESENCE_KEY];
 
 export function Dialog(props: RadixDialog.DialogProps) {
+	const descriptionId = React.useId();
 	const [descriptionCount, setDescriptionCount] = React.useState(0);
 	const registerDescription = React.useCallback(() => {
 		setDescriptionCount((count) => count + 1);
 		return () => setDescriptionCount((count) => count - 1);
 	}, []);
 	const presence = React.useMemo(
-		() => ({ hasDescription: descriptionCount > 0, registerDescription }),
-		[descriptionCount, registerDescription],
+		() => ({
+			descriptionId,
+			hasDescription: descriptionCount > 0,
+			registerDescription,
+		}),
+		[descriptionId, descriptionCount, registerDescription],
 	);
 	return (
 		<DescriptionPresenceContext.Provider value={presence}>
@@ -84,10 +90,13 @@ export const DialogContent = React.forwardRef<
 	ref,
 ) {
 	const presence = React.useContext(DescriptionPresenceContext);
-	const describedBy =
-		presence && !presence.hasDescription
-			? { "aria-describedby": undefined }
-			: {};
+	const describedBy = presence
+		? {
+				"aria-describedby": presence.hasDescription
+					? presence.descriptionId
+					: undefined,
+			}
+		: {};
 	return (
 		<RadixDialog.Portal>
 			<RadixDialog.Overlay className="ds-overlay" />
@@ -131,25 +140,24 @@ export const DialogDescription = React.forwardRef<
 	HTMLParagraphElement,
 	React.ComponentPropsWithoutRef<typeof RadixDialog.Description>
 >(function DialogDescription({ className, ...rest }, ref) {
-	const registerDescription = React.useContext(
-		DescriptionPresenceContext,
-	)?.registerDescription;
-	const usesDialogDescriptionId = rest.id === undefined;
+	const presence = React.useContext(DescriptionPresenceContext);
+	const descriptionId = presence?.descriptionId;
+	const registerDescription = presence?.registerDescription;
 	const trackedRef = React.useCallback(
 		(element: HTMLParagraphElement) => {
 			const releaseRef = attachRef(ref, element);
-			const unregister = usesDialogDescriptionId
-				? registerDescription?.()
-				: undefined;
+			const unregister =
+				element.id === descriptionId ? registerDescription?.() : undefined;
 			return () => {
 				unregister?.();
 				releaseRef();
 			};
 		},
-		[ref, registerDescription, usesDialogDescriptionId],
+		[ref, descriptionId, registerDescription],
 	);
 	return (
 		<RadixDialog.Description
+			{...(descriptionId ? { id: descriptionId } : {})}
 			ref={trackedRef}
 			className={cx("ds-dialog-description", className)}
 			{...rest}

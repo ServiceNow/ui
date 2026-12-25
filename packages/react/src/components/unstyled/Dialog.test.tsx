@@ -431,6 +431,37 @@ describe("aria-describedby", () => {
 		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
 	});
 
+	it("is not set when the DialogDescription child has its own id", () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription asChild>
+						<p id="note">Desk 4 is booked.</p>
+					</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+	});
+
+	it("points at a slotted DialogDescription child without its own id", () => {
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription asChild>
+						<div>This can't be undone.</div>
+					</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
 	it("runs the cleanup that a DialogDescription ref callback returns", () => {
 		const cleanup = vi.fn();
 		const ref = vi.fn(() => cleanup);
