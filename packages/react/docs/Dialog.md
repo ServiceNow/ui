@@ -161,7 +161,7 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 
 ### `DialogDescription`
 
-Renders `<p>` with the class `ds-dialog-description`. Supporting line. Omit it only with `aria-describedby={undefined}` on `DialogContent`. It can also sit directly in `DialogContent`. Describes `DialogContent` (`aria-describedby`).
+Renders `<p>` with the class `ds-dialog-description`. Supporting line. Optional. It can also sit directly in `DialogContent`. Describes `DialogContent` (`aria-describedby`).
 
 Accepts every prop of `DialogDescriptionProps` (from `@radix-ui/react-dialog`).
 
@@ -254,7 +254,8 @@ const [open, setOpen] = useState(false);
 ## Accessibility
 
 - Always render `DialogTitle`. Radix points `aria-labelledby` at it. If you omit it, Radix logs a `console.error`. The dialog then has no accessible name.
-- Render `DialogDescription`, or pass `aria-describedby={undefined}` on `DialogContent` to opt out. Without either, Radix logs a `console.warn`.
+- `DialogDescription` is optional. When you render it without an `id`, `DialogContent` points `aria-describedby` at it. Without it, `DialogContent` sets no `aria-describedby`.
+- If you give a description its own `id`, `DialogContent` does not link to it. This also applies to an `id` on `DialogDescription` or on its `asChild` child. To link it, pass that `id` as `aria-describedby` on `DialogContent`.
 - On open, focus moves into the panel and stays trapped there. Escape closes the dialog.
 - On close, focus returns to the trigger. Keep the trigger mounted so focus has somewhere to land.
 - While the dialog is open, Radix hides the rest of the page from assistive technology. It also blocks page scroll and pointer interaction outside the panel.

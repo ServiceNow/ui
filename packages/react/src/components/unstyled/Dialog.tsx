@@ -34,6 +34,41 @@ export interface DialogContentProps
 	placement?: DialogPlacement;
 }
 
+function subscribeToElementIds(onChange: () => void) {
+	const observer = new MutationObserver(onChange);
+	observer.observe(document.body, {
+		subtree: true,
+		childList: true,
+		attributes: true,
+		attributeFilter: ["id"],
+	});
+	return () => observer.disconnect();
+}
+
+const ignoreChanges = () => () => {};
+
+function useElementExists(id: string | undefined) {
+	return React.useSyncExternalStore(
+		id === undefined ? ignoreChanges : subscribeToElementIds,
+		() => id !== undefined && document.getElementById(id) !== null,
+		() => false,
+	);
+}
+
+function ReportId({
+	id,
+	onId,
+}: {
+	id?: string;
+	onId: (id: string | undefined) => void;
+}) {
+	React.useLayoutEffect(() => {
+		onId(id);
+		return () => onId(undefined);
+	}, [id, onId]);
+	return null;
+}
+
 export const DialogContent = React.forwardRef<
 	HTMLDivElement,
 	DialogContentProps
@@ -48,6 +83,9 @@ export const DialogContent = React.forwardRef<
 	},
 	ref,
 ) {
+	const [descriptionId, setDescriptionId] = React.useState<string>();
+	const hasDescription = useElementExists(descriptionId);
+	const describedBy = hasDescription ? {} : { "aria-describedby": undefined };
 	return (
 		<RadixDialog.Portal>
 			<RadixDialog.Overlay className="ds-overlay" />
@@ -60,8 +98,14 @@ export const DialogContent = React.forwardRef<
 					placement === "end" && "ds-dialog-content--end",
 					className,
 				)}
+				{...describedBy}
 				{...rest}
 			>
+				{"aria-describedby" in rest ? null : (
+					<RadixDialog.Description asChild>
+						<ReportId onId={setDescriptionId} />
+					</RadixDialog.Description>
+				)}
 				{children}
 				{!hideCloseButton ? (
 					<RadixDialog.Close className="ds-dialog-close" aria-label="Close">
