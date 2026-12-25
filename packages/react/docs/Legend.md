@@ -56,8 +56,6 @@ export default function Example() {
 
 ## Props
 
-<!-- PROPS-EXPLORER attrs="orientation:horizontal|vertical" width="24rem" height="6rem" -->
-
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Legend.props.generated.md) -->
 <!-- The below content is automatically added from ./generated/Legend.props.generated.md -->
 ### `Legend`
