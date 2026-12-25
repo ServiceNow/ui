@@ -73,6 +73,32 @@ describe("DatePicker", () => {
 			expect(onValueChange).toHaveBeenCalledWith("2024-06-15T09:05");
 		});
 
+		it("shows a keyboard with the date separators", () => {
+			render(<DatePicker aria-label="Due" />);
+			expect(screen.getByRole("textbox")).not.toHaveAttribute("inputmode");
+		});
+
+		it("shows an empty field when the parent clears a controlled value", () => {
+			const { rerender } = render(
+				<DatePicker
+					aria-label="Due"
+					value="2024-06-15"
+					onValueChange={vi.fn()}
+				/>,
+			);
+			fireEvent.change(screen.getByRole("textbox"), {
+				target: { value: "2024-06-20" },
+			});
+			rerender(
+				<DatePicker
+					aria-label="Due"
+					value={undefined}
+					onValueChange={vi.fn()}
+				/>,
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("");
+		});
+
 		it("disables the calendar button when read-only", () => {
 			render(<DatePicker aria-label="Due" readOnly value="2024-06-15" />);
 			expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
@@ -137,6 +163,20 @@ describe("DatePicker", () => {
 			await user.keyboard("{ArrowRight}");
 			expect(onPointerMove).not.toHaveBeenCalled();
 			expect(onFocus).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			["disabled", { disabled: true }],
+			["read-only", { readOnly: true }],
+		])("closes the open calendar when the picker becomes %s", async (_, lock) => {
+			const { rerender } = render(
+				<DatePicker aria-label="Due" value="2024-06-15" />,
+			);
+			await openCalendar();
+			rerender(<DatePicker aria-label="Due" value="2024-06-15" {...lock} />);
+			expect(screen.queryByRole("dialog")).toBeNull();
+			rerender(<DatePicker aria-label="Due" value="2024-06-15" />);
+			expect(screen.queryByRole("dialog")).toBeNull();
 		});
 
 		it("selects a clicked day and closes", async () => {

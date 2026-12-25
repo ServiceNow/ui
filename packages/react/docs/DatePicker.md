@@ -85,7 +85,7 @@ Text for the picker's buttons and controls, for apps that are not in English.
 
 - `ref`, `id`, `name`, `required`, `aria-*`, and the other input attributes go to the text field.
 - `className` goes to the `<span class="ds-input-wrap ds-datepicker">` around the text field and the button.
-- `readOnly` and `disabled` also disable the calendar button.
+- `readOnly` and `disabled` also disable the calendar button, and close the calendar if it is open.
 
 ## Value format
 
@@ -102,7 +102,7 @@ The value is a plain string with no time zone:
 - `undefined`, when the user clears the field.
 - The typed text, when it is not a date. Validation can then flag it. Inside a NowForm, the field shows "Enter a valid date".
 
-Pass `value` and `onValueChange` to control the picker, or `defaultValue` to leave it uncontrolled.
+Pass `value` and `onValueChange` to control the picker, or `defaultValue` to leave it uncontrolled. A controlled picker with `value={undefined}` shows an empty field.
 
 ## Calendar
 

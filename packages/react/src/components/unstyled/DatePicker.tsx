@@ -377,8 +377,8 @@ function Calendar({
  * no time zone.
  */
 export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
-	function DatePicker(
-		{
+	function DatePicker(props, ref) {
+		const {
 			value: valueProp,
 			defaultValue,
 			onValueChange,
@@ -392,12 +392,11 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 			readOnly,
 			placeholder,
 			...inputProps
-		},
-		ref,
-	) {
+		} = props;
 		const labels = { ...DEFAULT_LABELS, ...labelsProp };
+		const isControlled = "value" in props;
 		const [uncontrolled, setUncontrolled] = useState(defaultValue);
-		const value = valueProp !== undefined ? valueProp : uncontrolled;
+		const value = isControlled ? valueProp : uncontrolled;
 		const [draft, setDraft] = useState<{
 			text: string;
 			value: string | undefined;
@@ -406,14 +405,16 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 		const text = draft ? draft.text : glideDisplayText(value);
 
 		const parsed = value ? parseValue(value, withTime) : null;
+		const locked = disabled || readOnly;
 		const [open, setOpen] = useState(false);
+		if (open && locked) setOpen(false);
 		const [focused, setFocused] = useState<CalendarDate>(
 			() => parsed?.date ?? today(),
 		);
 		const focusedDayRef = useRef<HTMLButtonElement | null>(null);
 
 		const commit = (next: string | undefined) => {
-			setUncontrolled(next);
+			if (!isControlled) setUncontrolled(next);
 			onValueChange?.(next);
 		};
 
@@ -440,8 +441,6 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 			commit(formatValue(parsed?.date ?? focused, time));
 		};
 
-		const locked = disabled || readOnly;
-
 		return (
 			<Popover open={open} onOpenChange={onOpenChange}>
 				<PopoverAnchor asChild>
@@ -456,7 +455,6 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
 						<Input
 							ref={ref}
 							type="text"
-							inputMode="numeric"
 							autoComplete="off"
 							size={size}
 							invalid={invalid}
