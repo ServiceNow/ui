@@ -28,7 +28,7 @@
 	flex: none;
 	width: 12px;
 	height: 12px;
-	border: var(--ds-border-width) solid var(--ds-border-subtle);
+	border: var(--ds-border-width) solid var(--ds-border-default);
 	border-radius: 2px;
 	box-sizing: border-box;
 	forced-color-adjust: none;

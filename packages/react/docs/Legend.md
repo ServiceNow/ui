@@ -96,8 +96,9 @@ Also accepts every prop of `React.LiHTMLAttributes<HTMLLIElement>` (from `@types
 so the swatch follows the theme. Use the same value that colors the map or chart, so
 the two can't drift apart.
 
-Each swatch has a 1 px `--ds-border-subtle` border, so a light color stays visible
-on the page background. In forced-colors mode, the swatch keeps its color.
+Each swatch has a 1 px `--ds-border-default` border. The border has at least 3:1
+contrast with the surface in the light and dark themes, so a light color stays
+visible on the page background. In forced-colors mode, the swatch keeps its color.
 
 ## Accessibility
 
