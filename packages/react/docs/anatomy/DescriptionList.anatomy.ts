@@ -28,7 +28,7 @@ export default defineAnatomy({
 			element: "dl",
 			className: "ds-description-list",
 			props: ["layout"] satisfies (keyof DescriptionListProps)[],
-			note: "The list. `horizontal` lines every label up in one column, sized to the longest label. `stacked` puts each label above its value.",
+			note: "The list. `horizontal` lines every label up in one column, as wide as the longest label, up to 40% of the list. `stacked` puts each label above its value.",
 			box: list,
 			label: "left",
 			anchor: { x: list.x, y: 150 },

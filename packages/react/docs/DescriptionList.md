@@ -56,7 +56,7 @@ Each part merges your `className` after its own class and spreads the remaining 
 <!-- The below content is automatically added from ./generated/DescriptionList.props.generated.md -->
 ### `DescriptionList`
 
-Renders `<dl>` with the class `ds-description-list`. The list. `horizontal` lines every label up in one column, sized to the longest label. `stacked` puts each label above its value.
+Renders `<dl>` with the class `ds-description-list`. The list. `horizontal` lines every label up in one column, as wide as the longest label, up to 40% of the list. `stacked` puts each label above its value.
 
 Also accepts every prop of `React.HTMLAttributes<HTMLDListElement>` (from `@types/react`).
 
@@ -89,7 +89,7 @@ Also accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/
 
 | `layout` | Use it when |
 | --- | --- |
-| `horizontal` (default) | The container is wide enough for a label column and a value column. The label column is as wide as the longest label. |
+| `horizontal` (default) | The container is wide enough for a label column and a value column. The label column is as wide as the longest label, up to 40% of the list. A longer label wraps. |
 | `stacked` | The container is narrow, for example a side panel or a popover. Each label sits above its value, in a smaller font. |
 
 Long values wrap inside the value column, so the list stays inside its container.

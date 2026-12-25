@@ -8,6 +8,7 @@
 
 .ds-description-list__label {
 	color: var(--ds-text-secondary);
+	overflow-wrap: anywhere;
 }
 
 .ds-description-list__value {
@@ -16,10 +17,9 @@
 	overflow-wrap: anywhere;
 }
 
-/* Subgrid lines every label up in one column, sized to the longest label. */
 .ds-description-list--horizontal {
 	display: grid;
-	grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+	grid-template-columns: fit-content(40%) minmax(0, 1fr);
 	column-gap: var(--ds-space-4);
 	row-gap: var(--ds-space-2);
 }
