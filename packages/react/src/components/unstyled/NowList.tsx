@@ -849,6 +849,9 @@ function DataList(props: NowListDataProps) {
 	// Filtering is client-side here too — narrow the rows before they reach the
 	// view (so grouping/paging see the filtered set).
 	const [filters, setFilters] = React.useState<ListFilters>({});
+	const [groupValues, setGroupValues] = React.useState<Record<string, string>>(
+		{},
+	);
 	function handleFilterChange(field: string, filter: ListFilter | null) {
 		setFilters((prev) => {
 			const next = { ...prev };
@@ -856,14 +859,35 @@ function DataList(props: NowListDataProps) {
 			else next[field] = filter;
 			return next;
 		});
+		setGroupValues((prev) => {
+			if (!Object.hasOwn(prev, field)) return prev;
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
 	}
-	const filtered = React.useMemo(
-		() =>
-			activeFilterCount(filters) === 0
-				? records
-				: records.filter((record) => recordMatchesFilters(record, filters)),
-		[records, filters],
-	);
+	function handleFilterToGroup(field: string, value: string) {
+		handleFilterChange(field, groupValueFilter(value));
+		setGroupValues((prev) => ({ ...prev, [field]: value }));
+	}
+	const filtered = React.useMemo(() => {
+		const groupFields = Object.keys(groupValues);
+		if (activeFilterCount(filters) === 0 && groupFields.length === 0) {
+			return records;
+		}
+		const textFilters = Object.fromEntries(
+			Object.entries(filters).filter(
+				([field]) => !Object.hasOwn(groupValues, field),
+			),
+		);
+		return records.filter(
+			(record) =>
+				recordMatchesFilters(record, textFilters) &&
+				Object.entries(groupValues).every(
+					([field, value]) => (record.fields[field]?.value ?? "") === value,
+				),
+		);
+	}, [records, filters, groupValues]);
 	return (
 		<>
 			<ListSrStatus text={listStatusText(filtered, undefined)} />
@@ -873,6 +897,8 @@ function DataList(props: NowListDataProps) {
 				onGroupByChange={setGroupBy}
 				filters={filters}
 				onFilterChange={handleFilterChange}
+				onFilterToGroup={handleFilterToGroup}
+				groupFilterFields={Object.keys(groupValues)}
 				{...rest}
 			/>
 		</>
@@ -974,6 +1000,8 @@ type ListViewProps = NowListCommonProps & {
 	 * components; the filter row calls it as the user edits.
 	 */
 	onFilterChange?: (field: string, filter: ListFilter | null) => void;
+	onFilterToGroup?: (field: string, value: string) => void;
+	groupFilterFields?: readonly string[];
 	/**
 	 * When typed filter text applies: on each change, or only on Enter. Table
 	 * mode passes `"enter"` (each apply is a server query, as on the platform);
@@ -996,7 +1024,7 @@ type RecordGroup = {
 	/** The raw field value — stable React key, even when the label is empty. */
 	key: string;
 	/** Header label: the field's display value (or "(empty)" when blank). */
-	label: React.ReactNode;
+	label: string;
 	/** Total in the group. Server-side total when grouped server-side; else the
 	 *  count of loaded rows. */
 	count?: number;
@@ -1031,6 +1059,70 @@ function groupRecords(records: ListRecord[], field: string): RecordGroup[] {
 	return groups;
 }
 
+function groupValueFilter(value: string): ListFilter {
+	return value === ""
+		? { operator: "isempty", value }
+		: { operator: "is", value };
+}
+
+function GroupHeader({
+	label,
+	count,
+	expanded,
+	onToggle,
+	onFilterToGroup,
+}: {
+	label: string;
+	count: number;
+	expanded: boolean;
+	onToggle: () => void;
+	onFilterToGroup?: () => void;
+}) {
+	const chevron = (
+		<span className="ds-list__group-chevron" aria-hidden="true">
+			{expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
+		</span>
+	);
+	const name = <span className="ds-list__group-label">{label}</span>;
+	const countChip = <span className="ds-list__group-count">{count}</span>;
+	if (!onFilterToGroup) {
+		return (
+			<button
+				type="button"
+				className="ds-list__group-toggle"
+				aria-expanded={expanded}
+				onClick={onToggle}
+			>
+				{chevron}
+				{name}
+				{countChip}
+			</button>
+		);
+	}
+	return (
+		<div className="ds-list__group-header">
+			<button
+				type="button"
+				className="ds-list__group-expand"
+				aria-expanded={expanded}
+				aria-label={`Toggle ${label} group`}
+				onClick={onToggle}
+			>
+				{chevron}
+			</button>
+			<button
+				type="button"
+				className="ds-list__group-filter"
+				aria-label={`Filter to ${label}`}
+				onClick={onFilterToGroup}
+			>
+				{name}
+			</button>
+			{countChip}
+		</div>
+	);
+}
+
 /**
  * Per-column header dropdown. Offers "Group by {label}", or "Ungroup by
  * {label}" when this column is the active group. Rendered only when grouping is wired up
@@ -1042,16 +1134,19 @@ function ColumnHeaderMenu({
 	grouped,
 	onGroup,
 	onUngroup,
+	triggerRef,
 }: {
 	label: React.ReactNode;
 	labelText: string;
 	grouped: boolean;
 	onGroup: () => void;
 	onUngroup: () => void;
+	triggerRef?: React.Ref<HTMLButtonElement>;
 }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
+				ref={triggerRef}
 				className="ds-list__th-menu"
 				aria-label={`Column options for ${labelText}`}
 			>
@@ -1287,9 +1382,11 @@ function ColumnFilter({
 	choiceOptions,
 	internalType,
 	queryField,
+	matchesGroupValue = false,
 }: {
 	label: string;
 	filter: ListFilter | undefined;
+	matchesGroupValue?: boolean;
 	typedCommit?: TypedFilterCommit;
 	onChange: (filter: ListFilter | null) => void;
 	/** Resolved choice options for this column (see `useChoiceFilterOptionsBatch`), or `null` for a plain text filter. */
@@ -1328,7 +1425,14 @@ function ColumnFilter({
 	}
 	const hasValue = (value: string) =>
 		(operator === "between" ? value.replaceAll(",", "") : value).trim() !== "";
-	const active = unary || hasValue(draft) || hasValue(committedValue);
+	const appliesUnaryOperator =
+		filter !== undefined &&
+		getListFilterOperator(filter.operator)?.unary === true;
+	const active =
+		matchesGroupValue ||
+		appliesUnaryOperator ||
+		hasValue(draft) ||
+		hasValue(committedValue);
 
 	const usesQueryField = (nextOperator: ListFilterOperator) =>
 		queryField !== undefined &&
@@ -1755,6 +1859,8 @@ function ListView({
 	keepFilterRowMounted = false,
 	filters,
 	onFilterChange,
+	onFilterToGroup,
+	groupFilterFields = [],
 	typedFilterCommit,
 	typeRenderers,
 	table,
@@ -1805,7 +1911,10 @@ function ListView({
 	// row stays mounted so CSS can animate it open/closed; while hidden it's
 	// `inert` and `aria-hidden`, so it's unreachable. Without it (the unstyled
 	// default, which has no CSS to hide the row), the row unmounts when hidden.
-	const appliedFilterCount = activeFilterCount(filters);
+	const appliedFilterCount = Object.entries(filters ?? {}).filter(
+		([field, filter]) =>
+			groupFilterFields.includes(field) || isListFilterActive(filter),
+	).length;
 	const [filtersVisible, setFiltersVisible] = React.useState(true);
 	const filterRowMounted =
 		filtersEnabled && (filtersVisible || keepFilterRowMounted);
@@ -1852,6 +1961,18 @@ function ListView({
 		: groupBy
 			? groupRecords(records, groupBy)
 			: null;
+
+	const groupedColumnMenuRef = React.useRef<HTMLButtonElement>(null);
+	const groupedColumn = cols.find((col) => col.field === groupBy);
+	const filterToGroup =
+		groupedColumn && canGroup(groupedColumn) && canFilter(groupedColumn)
+			? (value: string) => {
+					if (onFilterToGroup) onFilterToGroup(groupedColumn.field, value);
+					else onFilterChange?.(groupedColumn.field, groupValueFilter(value));
+					onGroupByChange?.(undefined);
+					groupedColumnMenuRef.current?.focus();
+				}
+			: undefined;
 
 	// Grouped layout adds a leading gutter column (the group toggles + the
 	// expand/collapse-all header control live there), so rows gain a leading cell.
@@ -2091,6 +2212,11 @@ function ListView({
 															grouped={groupBy === col.field}
 															onGroup={() => onGroupByChange?.(col.field)}
 															onUngroup={() => onGroupByChange?.(undefined)}
+															triggerRef={
+																groupBy === col.field
+																	? groupedColumnMenuRef
+																	: undefined
+															}
 														/>
 													) : null}
 												</div>
@@ -2140,6 +2266,9 @@ function ListView({
 																}
 																internalType={col.internalType}
 																queryField={referenceQueryField(col)}
+																matchesGroupValue={groupFilterFields.includes(
+																	col.field,
+																)}
 																choiceOptions={
 																	choiceOptionsByField[col.field] ?? null
 																}
@@ -2161,6 +2290,9 @@ function ListView({
 								let rowIndex = 0;
 								return groups.map((group) => {
 									const isCollapsed = !expandedGroups.has(group.key);
+									const total = group.count ?? group.records.length;
+									const hidesRows =
+										!isCollapsed && total > group.records.length;
 									return (
 										<tbody key={group.key} className="ds-list__group">
 											<tr className="ds-list__group-row">
@@ -2168,29 +2300,15 @@ function ListView({
 													className="ds-list__group-cell"
 													colSpan={cols.length + (hasGutter ? 1 : 0)}
 												>
-													<button
-														type="button"
-														className="ds-list__group-toggle"
-														aria-expanded={!isCollapsed}
-														onClick={() => toggleGroup(group.key)}
-													>
-														<span
-															className="ds-list__group-chevron"
-															aria-hidden="true"
-														>
-															{isCollapsed ? (
-																<ChevronRightIcon />
-															) : (
-																<ChevronDownIcon />
-															)}
-														</span>
-														<span className="ds-list__group-label">
-															{group.label}
-														</span>
-														<span className="ds-list__group-count">
-															{group.count ?? group.records.length}
-														</span>
-													</button>
+													<GroupHeader
+														label={group.label}
+														count={total}
+														expanded={!isCollapsed}
+														onToggle={() => toggleGroup(group.key)}
+														onFilterToGroup={
+															filterToGroup && (() => filterToGroup(group.key))
+														}
+													/>
 												</td>
 											</tr>
 											{isCollapsed
@@ -2198,6 +2316,20 @@ function ListView({
 												: group.records.map((record) =>
 														renderRow(record, rowIndex++),
 													)}
+											{hidesRows ? (
+												<tr>
+													<td
+														className="ds-list__group-more-cell"
+														colSpan={cols.length + (hasGutter ? 1 : 0)}
+													>
+														Showing {group.records.length} of {total} in this
+														group.
+														{filterToGroup && pagination
+															? " Select the group name to see the rest."
+															: null}
+													</td>
+												</tr>
+											) : null}
 										</tbody>
 									);
 								});

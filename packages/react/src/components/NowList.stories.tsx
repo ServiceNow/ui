@@ -297,13 +297,15 @@ export const RowAndGroupInteraction: Story = {
 		const user = userEvent.setup();
 
 		// ── 1. Expand the "1 - Critical" group. ──────────────────────────────
-		// Groups are collapsed by default; the group header is a button.
-		const criticalBtn = canvas.getByRole("button", { name: /1 - critical/i });
+		// Groups are collapsed by default; the chevron button expands one.
+		const criticalBtn = canvas.getByRole("button", {
+			name: /toggle 1 - critical group/i,
+		});
 		await user.click(criticalBtn);
 		// INC0010001 is the only Critical record in the fixture.
 		await expect(canvas.getByText("INC0010001")).toBeInTheDocument();
 
-		// ── 2. Collapse it by clicking the header again. ─────────────────────
+		// ── 2. Collapse it by clicking the chevron again. ─────────────────────
 		await user.click(criticalBtn);
 		await expect(canvas.queryByText("INC0010001")).not.toBeInTheDocument();
 
@@ -461,12 +463,14 @@ export const GroupedInteraction: Story = {
 
 		// ── 1. All three priority-group header buttons are rendered. ─────────
 		await expect(
-			canvas.getByRole("button", { name: /1 - critical/i }),
+			canvas.getByRole("button", { name: /toggle 1 - critical group/i }),
 		).toBeInTheDocument();
-		const highBtn = canvas.getByRole("button", { name: /2 - high/i });
+		const highBtn = canvas.getByRole("button", {
+			name: /toggle 2 - high group/i,
+		});
 		await expect(highBtn).toBeInTheDocument();
 		await expect(
-			canvas.getByRole("button", { name: /4 - low/i }),
+			canvas.getByRole("button", { name: /toggle 4 - low group/i }),
 		).toBeInTheDocument();
 
 		// ── 2. Expand "2 - High" — both High records become visible. ─────────
