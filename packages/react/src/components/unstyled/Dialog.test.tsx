@@ -365,6 +365,72 @@ describe("aria-describedby", () => {
 		);
 	});
 
+	it("points at a DialogDescription outside DialogContent", () => {
+		render(
+			<Dialog open modal={false}>
+				<DialogDescription>This can't be undone.</DialogDescription>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
+	it("is not set when a DialogDescription renders no element", () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		function NoElement() {
+			return null;
+		}
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription asChild>
+						<NoElement />
+					</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+	});
+
+	it("keeps pointing at the DialogDescription when one with its own id unmounts", () => {
+		function SecondDescription({ shown }: { shown: boolean }) {
+			return (
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Delete desk</DialogTitle>
+						<DialogDescription>This can't be undone.</DialogDescription>
+						{shown ? (
+							<DialogDescription id="note">Desk 4 is booked.</DialogDescription>
+						) : null}
+					</DialogContent>
+				</Dialog>
+			);
+		}
+		const { rerender } = render(<SecondDescription shown />);
+		rerender(<SecondDescription shown={false} />);
+		expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+			"This can't be undone.",
+		);
+	});
+
+	it("is not set when the only DialogDescription has its own id", () => {
+		vi.spyOn(console, "warn").mockImplementation(() => {});
+		render(
+			<Dialog open>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription id="note">Desk 4 is booked.</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-describedby");
+	});
+
 	it("runs the cleanup that a DialogDescription ref callback returns", () => {
 		const cleanup = vi.fn();
 		const ref = vi.fn(() => cleanup);

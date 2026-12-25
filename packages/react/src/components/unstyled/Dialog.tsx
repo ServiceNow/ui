@@ -3,7 +3,42 @@ import { Cross2Icon } from "@radix-ui/react-icons";
 import React from "react";
 import { cx } from "../../lib/cx";
 
-export const Dialog = RadixDialog.Root;
+interface DescriptionPresence {
+	hasDescription: boolean;
+	registerDescription: () => () => void;
+}
+
+// A global symbol, because each build entry bundles its own copy of this module.
+const PRESENCE_KEY = Symbol.for(
+	"@servicenow/ui-react/DialogDescriptionPresence",
+);
+const contexts = globalThis as Record<
+	symbol,
+	React.Context<DescriptionPresence | null>
+>;
+if (!contexts[PRESENCE_KEY])
+	contexts[PRESENCE_KEY] = React.createContext<DescriptionPresence | null>(
+		null,
+	);
+const DescriptionPresenceContext = contexts[PRESENCE_KEY];
+
+export function Dialog(props: RadixDialog.DialogProps) {
+	const [descriptionCount, setDescriptionCount] = React.useState(0);
+	const registerDescription = React.useCallback(() => {
+		setDescriptionCount((count) => count + 1);
+		return () => setDescriptionCount((count) => count - 1);
+	}, []);
+	const presence = React.useMemo(
+		() => ({ hasDescription: descriptionCount > 0, registerDescription }),
+		[descriptionCount, registerDescription],
+	);
+	return (
+		<DescriptionPresenceContext.Provider value={presence}>
+			<RadixDialog.Root {...props} />
+		</DescriptionPresenceContext.Provider>
+	);
+}
+
 export const DialogTrigger = RadixDialog.Trigger;
 export const DialogClose = RadixDialog.Close;
 
@@ -34,20 +69,6 @@ export interface DialogContentProps
 	placement?: DialogPlacement;
 }
 
-type SetHasDescription = (hasDescription: boolean) => void;
-
-// A global symbol, because each build entry bundles its own copy of this module.
-const PRESENCE_KEY = Symbol.for(
-	"@servicenow/ui-react/DialogDescriptionPresence",
-);
-const contexts = globalThis as Record<
-	symbol,
-	React.Context<SetHasDescription | null>
->;
-if (!contexts[PRESENCE_KEY])
-	contexts[PRESENCE_KEY] = React.createContext<SetHasDescription | null>(null);
-const DescriptionPresenceContext = contexts[PRESENCE_KEY];
-
 export const DialogContent = React.forwardRef<
 	HTMLDivElement,
 	DialogContentProps
@@ -62,8 +83,11 @@ export const DialogContent = React.forwardRef<
 	},
 	ref,
 ) {
-	const [hasDescription, setHasDescription] = React.useState(false);
-	const describedBy = hasDescription ? {} : { "aria-describedby": undefined };
+	const presence = React.useContext(DescriptionPresenceContext);
+	const describedBy =
+		presence && !presence.hasDescription
+			? { "aria-describedby": undefined }
+			: {};
 	return (
 		<RadixDialog.Portal>
 			<RadixDialog.Overlay className="ds-overlay" />
@@ -79,9 +103,7 @@ export const DialogContent = React.forwardRef<
 				{...describedBy}
 				{...rest}
 			>
-				<DescriptionPresenceContext.Provider value={setHasDescription}>
-					{children}
-				</DescriptionPresenceContext.Provider>
+				{children}
 				{!hideCloseButton ? (
 					<RadixDialog.Close className="ds-dialog-close" aria-label="Close">
 						<Cross2Icon />
@@ -109,19 +131,45 @@ export const DialogDescription = React.forwardRef<
 	HTMLParagraphElement,
 	React.ComponentPropsWithoutRef<typeof RadixDialog.Description>
 >(function DialogDescription({ className, ...rest }, ref) {
-	const setHasDescription = React.useContext(DescriptionPresenceContext);
-	React.useLayoutEffect(() => {
-		setHasDescription?.(true);
-		return () => setHasDescription?.(false);
-	}, [setHasDescription]);
+	const registerDescription = React.useContext(
+		DescriptionPresenceContext,
+	)?.registerDescription;
+	const usesDialogDescriptionId = rest.id === undefined;
+	const trackedRef = React.useCallback(
+		(element: HTMLParagraphElement) => {
+			const releaseRef = attachRef(ref, element);
+			const unregister = usesDialogDescriptionId
+				? registerDescription?.()
+				: undefined;
+			return () => {
+				unregister?.();
+				releaseRef();
+			};
+		},
+		[ref, registerDescription, usesDialogDescriptionId],
+	);
 	return (
 		<RadixDialog.Description
-			ref={ref}
+			ref={trackedRef}
 			className={cx("ds-dialog-description", className)}
 			{...rest}
 		/>
 	);
 });
+
+function attachRef<T>(ref: React.ForwardedRef<T>, element: T): () => void {
+	if (typeof ref === "function") {
+		const cleanup = ref(element);
+		return typeof cleanup === "function" ? cleanup : () => ref(null);
+	}
+	if (ref) {
+		ref.current = element;
+		return () => {
+			ref.current = null;
+		};
+	}
+	return () => {};
+}
 
 /**
  * Top section of a sectioned dialog: holds the title and description. Use it
