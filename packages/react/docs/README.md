@@ -6,6 +6,7 @@ a props table generated from the source's JSDoc, and notes on when to use someth
 
 ## Guides
 
+- [Quick start for apps](./QuickStart.md): the imports, the components most pages need, a list with a record panel, and a checklist.
 - [Import paths](./ImportPaths.md): which entry each export comes from, and which exports must share one.
 - [Styling](./Styling.md): styled and unstyled entries, design tokens, dark mode and density, and overriding styles.
 - [Localization](./Localization.md): what comes in the user's language, what you can rename, and what's English-only.
