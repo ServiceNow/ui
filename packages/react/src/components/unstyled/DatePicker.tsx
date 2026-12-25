@@ -75,7 +75,9 @@ const DAYS_PER_WEEK = 7;
 const WEEKS_SHOWN = 6;
 
 function toUtc({ year, month, day }: CalendarDate): Date {
-	return new Date(Date.UTC(year, month, day));
+	const date = new Date(0);
+	date.setUTCFullYear(year, month, day);
+	return date;
 }
 
 function fromUtc(date: Date): CalendarDate {
@@ -91,7 +93,7 @@ function addDays(date: CalendarDate, days: number): CalendarDate {
 }
 
 function daysInMonth(year: number, month: number): number {
-	return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+	return toUtc({ year, month: month + 1, day: 0 }).getUTCDate();
 }
 
 function addMonths(date: CalendarDate, months: number): CalendarDate {

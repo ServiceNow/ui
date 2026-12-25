@@ -242,6 +242,21 @@ describe("DatePicker", () => {
 			).toHaveFocus();
 		});
 
+		it("keeps years before 100 in their own century", async () => {
+			const onValueChange = vi.fn();
+			render(
+				<DatePicker
+					aria-label="Due"
+					value="0100-06-15"
+					onValueChange={onValueChange}
+				/>,
+			);
+			const { user, dialog } = await openCalendar();
+			expect(dayButton(dialog, "0100-06-15")).toHaveFocus();
+			await user.keyboard("{Shift>}{PageUp}{/Shift}{Enter}");
+			expect(onValueChange).toHaveBeenCalledWith("0099-06-15");
+		});
+
 		it("changes month with the header buttons", async () => {
 			render(<DatePicker aria-label="Due" value="2024-06-15" locale="en-US" />);
 			const { user, dialog } = await openCalendar();

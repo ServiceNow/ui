@@ -37,7 +37,7 @@ import React, { useState } from "react";
 import { DatePicker, Field } from "@servicenow/ui-react";
 
 export default function Story() {
-  const [due, setDue] = useState("2026-08-18");
+  const [due, setDue] = useState<string | undefined>("2026-08-18");
   return (
     <Field label="Due date" htmlFor="due">
       <DatePicker id="due" value={due} onValueChange={setDue} />
