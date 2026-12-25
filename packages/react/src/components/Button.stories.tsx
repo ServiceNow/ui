@@ -1,6 +1,6 @@
 import { ChevronRightIcon, PlusIcon } from "@radix-ui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react";
-import { fn } from "storybook/test";
+import { expect, fn } from "storybook/test";
 import { makeLiveEditStory } from "storybook-addon-code-editor";
 import { baseAvailableImports } from "../stories/live-edit-imports";
 import { Button } from "./Button";
@@ -152,6 +152,55 @@ export default function Story() {
       <Button size="md">Medium</Button>
       <Button size="lg">Large</Button>
       <Button size="xl">Extra large</Button>
+    </div>
+  );
+}
+`.trim(),
+});
+
+export const FullWidth: Story = {
+	tags: ["interaction"],
+	render: () => (
+		<div
+			style={{
+				display: "flex",
+				flexDirection: "column",
+				gap: 8,
+				width: 240,
+			}}
+		>
+			<Button fullWidth>Book desk</Button>
+			<Button variant="secondary" fullWidth>
+				Check in
+			</Button>
+			<Button variant="tertiary" fullWidth>
+				Edit desk
+			</Button>
+		</div>
+	),
+	play: async ({ canvas }) => {
+		for (const button of await canvas.findAllByRole("button")) {
+			await expect(button.offsetWidth).toBe(button.parentElement?.clientWidth);
+		}
+	},
+};
+
+makeLiveEditStory(FullWidth, {
+	availableImports,
+	code: `
+import React from "react";
+import { Button } from "@servicenow/ui-react";
+
+export default function Story() {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8, width: 240 }}>
+      <Button fullWidth>Book desk</Button>
+      <Button variant="secondary" fullWidth>
+        Check in
+      </Button>
+      <Button variant="tertiary" fullWidth>
+        Edit desk
+      </Button>
     </div>
   );
 }

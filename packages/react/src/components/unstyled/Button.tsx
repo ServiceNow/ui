@@ -28,6 +28,11 @@ export interface ButtonCommonProps
 	 * @default "md"
 	 */
 	size?: ButtonSize;
+	/**
+	 * Stretch the button to the full width of its container.
+	 * @default false
+	 */
+	fullWidth?: boolean;
 }
 
 /** A button with a text label, and optionally an icon on either side. */
@@ -67,6 +72,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 		{
 			variant = "primary",
 			size = "md",
+			fullWidth = false,
 			iconOnly = false,
 			startIcon,
 			endIcon,
@@ -86,6 +92,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 					`ds-button--${variant}`,
 					`ds-button--${size}`,
 					iconOnly && "ds-button--icon",
+					fullWidth && "ds-button--full-width",
 					className,
 				)}
 				{...rest}

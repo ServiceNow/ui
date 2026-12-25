@@ -7,6 +7,7 @@ import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
+	PopoverFooter,
 	PopoverHeader,
 	PopoverTrigger,
 } from "./Popover";
@@ -204,6 +205,72 @@ export default function Story() {
           </PopoverClose>
         </PopoverHeader>
         <p style={{ margin: 0 }}>Choose which updates reach you by email.</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+`.trim(),
+});
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * WithFooter — a right-aligned row of actions, primary last
+ * ───────────────────────────────────────────────────────────────────────── */
+
+export const WithFooter: Story = {
+	render: () => (
+		<Popover>
+			<PopoverTrigger asChild>
+				<Button variant="secondary">Desk 2-14</Button>
+			</PopoverTrigger>
+			<PopoverContent aria-label="Desk 2-14" style={{ width: 280 }}>
+				<PopoverHeader>Desk 2-14</PopoverHeader>
+				<p style={{ margin: 0 }}>
+					Floor 2, North zone. Monitor, standing desk.
+				</p>
+				<PopoverFooter>
+					<PopoverClose asChild>
+						<Button variant="secondary" size="sm">
+							Cancel
+						</Button>
+					</PopoverClose>
+					<Button size="sm">Book desk</Button>
+				</PopoverFooter>
+			</PopoverContent>
+		</Popover>
+	),
+};
+
+makeLiveEditStory(WithFooter, {
+	availableImports,
+	code: `
+import React from "react";
+import {
+  Button,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverFooter,
+  PopoverHeader,
+  PopoverTrigger,
+} from "@servicenow/ui-react";
+
+export default function Story() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="secondary">Desk 2-14</Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label="Desk 2-14" style={{ width: 280 }}>
+        <PopoverHeader>Desk 2-14</PopoverHeader>
+        <p style={{ margin: 0 }}>Floor 2, North zone. Monitor, standing desk.</p>
+        <PopoverFooter>
+          <PopoverClose asChild>
+            <Button variant="secondary" size="sm">
+              Cancel
+            </Button>
+          </PopoverClose>
+          <Button size="sm">Book desk</Button>
+        </PopoverFooter>
       </PopoverContent>
     </Popover>
   );

@@ -111,6 +111,7 @@ Also accepts every prop of `React.ButtonHTMLAttributes<HTMLButtonElement>` (from
 | --- | --- | --- | --- | --- |
 | `variant` | `ButtonVariant` | No | `"primary"` | Visual emphasis. |
 | `size` | `ButtonSize` | No | `"md"` | Height/padding scale. |
+| `fullWidth` | `boolean` | No | `false` | Stretch the button to the full width of its container. |
 
 ### `ButtonLabelProps`
 
@@ -136,7 +137,7 @@ Also accepts every prop of `ButtonCommonProps`.
 | `aria-label` | `string` | Yes | - | The button's accessible name, since it has no visible label. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
-`className`, `ref` (an `HTMLButtonElement`) and rest props go on the `<button>`. The element has the classes `ds-button`, `ds-button--{variant}` and `ds-button--{size}`, plus `ds-button--icon` when `iconOnly` is set.
+`className`, `ref` (an `HTMLButtonElement`) and rest props go on the `<button>`. The element has the classes `ds-button`, `ds-button--{variant}` and `ds-button--{size}`, plus `ds-button--icon` when `iconOnly` is set and `ds-button--full-width` when `fullWidth` is set.
 
 `type` defaults to `"button"`, not the HTML default of `"submit"`. A button inside a form does not submit it unless you set `type="submit"`:
 
@@ -175,6 +176,33 @@ Also accepts every prop of `ButtonCommonProps`.
 | `xl` | 56px | 20px |
 
 With `iconOnly`, the button is square: its width follows the height of the chosen `size`.
+
+## Laying out actions
+
+A container with two or three actions uses one of two layouts. Give the buttons in one group the same kind of width and alignment.
+
+| Layout | Use it when | How |
+| --- | --- | --- |
+| One right-aligned row | The labels fit on one line. Use this in dialogs, cards, and popovers. | Put the buttons in `DialogFooter`, `CardFooter`, or `PopoverFooter`. Put the primary action last. |
+| Stacked, full width | The container is too narrow for one row, for example a side panel on a small screen. | Set `fullWidth` on each button, in a column with a gap. Put the primary action first. |
+
+The footers wrap their buttons onto a new line when the row is too narrow. If your actions often wrap, use the stacked layout.
+
+```tsx
+<PopoverFooter>
+	<Button variant="secondary">Cancel</Button>
+	<Button>Book desk</Button>
+</PopoverFooter>
+
+<div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+	<Button fullWidth>Book desk</Button>
+	<Button variant="secondary" fullWidth>
+		Check in
+	</Button>
+</div>
+```
+
+`fullWidth` sets `width: 100%`. Without it, a button is only as wide as its label, even in a column flex container.
 
 ## Icons
 

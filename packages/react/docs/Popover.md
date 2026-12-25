@@ -23,6 +23,7 @@ import {
 	Popover,
 	PopoverClose,
 	PopoverContent,
+	PopoverFooter,
 	PopoverTrigger,
 } from "@servicenow/ui-react/Popover";
 
@@ -36,21 +37,21 @@ export default function Example() {
 			</PopoverTrigger>
 
 			<PopoverContent align="start">
-				<div style={{ display: "grid", gap: 12, minWidth: 240 }}>
+				<div style={{ minWidth: 240 }}>
 					<Field label="Assignment group" htmlFor="filter-group">
 						<Input id="filter-group" placeholder="Network" />
 					</Field>
-					<div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-						<PopoverClose asChild>
-							<Button variant="secondary" size="sm">
-								Cancel
-							</Button>
-						</PopoverClose>
-						<PopoverClose asChild>
-							<Button size="sm">Apply</Button>
-						</PopoverClose>
-					</div>
 				</div>
+				<PopoverFooter>
+					<PopoverClose asChild>
+						<Button variant="secondary" size="sm">
+							Cancel
+						</Button>
+					</PopoverClose>
+					<PopoverClose asChild>
+						<Button size="sm">Apply</Button>
+					</PopoverClose>
+				</PopoverFooter>
 			</PopoverContent>
 		</Popover>
 	);
@@ -62,7 +63,7 @@ export default function Example() {
 
 <!-- MARKDOWN-AUTO-DOCS:START (FILE:src=./generated/Popover.anatomy.generated.md) -->
 <!-- The below content is automatically added from ./generated/Popover.anatomy.generated.md -->
-![Popover anatomy: Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverClose](./anatomy/Popover.svg)
+![Popover anatomy: Popover, PopoverTrigger, PopoverAnchor, PopoverContent, PopoverHeader, PopoverClose, PopoverFooter](./anatomy/Popover.svg)
 
 ```text
 <Popover>
@@ -71,6 +72,7 @@ export default function Example() {
   <PopoverContent>       controlled by PopoverTrigger (aria-controls)
     <PopoverHeader />    optional
     <PopoverClose />     optional
+    <PopoverFooter />    optional
 ```
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -163,6 +165,12 @@ Standard HTML attributes (`className`, `style`, `aria-*`, event handlers, …) a
 ### `PopoverHeader`
 
 Renders `<div>` with the class `ds-popover-header`. Optional. Title row across the top, divided from the content below. It bleeds through the panel padding to the edge.
+
+Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
+
+### `PopoverFooter`
+
+Renders `<div>` with the class `ds-popover-footer`. Optional. Row of actions across the bottom, right-aligned and wrapping, like `DialogFooter` and `CardFooter`. Put the primary action last.
 
 Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
 <!-- MARKDOWN-AUTO-DOCS:END -->

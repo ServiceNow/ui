@@ -143,6 +143,10 @@
 	width: auto;
 }
 
+.ds-button--full-width {
+	width: 100%;
+}
+
 .ds-button__icon {
 	display: inline-flex;
 	width: 16px;
