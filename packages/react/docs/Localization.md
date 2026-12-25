@@ -48,6 +48,7 @@ ones, not every string:
 | NowList | "Showing 1-20 of 84", "Edit columns", "Available", "Selected", "Loading fields…", "Operator" | "Loading…", "N of M records", "First page", "Previous page", "Next page", "Last page", "Cell actions", column picker and filter labels |
 | Typeahead | "Searching…" | "Clear", "Clear search" |
 | Dialog | – | "Close" |
+| SidePanelClose | – | "Close", unless you set `aria-label` |
 
 The form's default action labels ("Save", "Create", "Delete", "Cancel") are
 English too, unless you set `label` as shown above.

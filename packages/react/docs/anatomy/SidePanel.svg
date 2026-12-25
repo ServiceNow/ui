@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" class="ds-docs-anatomy" role="img" aria-labelledby="ds-docs-anatomy-SidePanel-title">
+<title id="ds-docs-anatomy-SidePanel-title">SidePanel anatomy: SidePanel, SidePanelHeader, SidePanelTitle, SidePanelClose, SidePanelBody, SidePanelEmpty</title>
+<style>
+.ds-docs-anatomy { --a-tile: var(--ds-bg-surface, #ffffff); --a-page: var(--ds-bg-page, #edece9); --a-panel: var(--ds-bg-surface-raised, #ffffff); --a-line: var(--ds-border-subtle, #e3e2df); --a-edge: var(--ds-color-neutral-5, #c2c1be); --a-strong: var(--ds-color-neutral-6, #8a8986); --a-icon: var(--ds-text-tertiary, #656462); --a-accent: var(--ds-color-accent-7, #00283c); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 50%)); --a-text: var(--ds-text-primary, #000000); --a-props: var(--ds-text-secondary, #4d4c4a); --a-leader: var(--ds-color-accent-5, #738a9a); max-width: 100%; height: auto }
+@media (prefers-color-scheme: dark) { .ds-docs-anatomy { --a-tile: var(--ds-bg-surface, #1a1917); --a-page: var(--ds-bg-page, #0d0d0c); --a-panel: var(--ds-bg-surface-raised, #1f1f1d); --a-line: var(--ds-border-subtle, #282725); --a-edge: var(--ds-color-neutral-5, #3e3e3b); --a-strong: var(--ds-color-neutral-6, #696866); --a-icon: var(--ds-text-tertiary, #8e8d8b); --a-accent: var(--ds-color-accent-7, #012b40); --a-overlay: var(--ds-bg-overlay, rgb(0 0 0 / 70%)); --a-text: var(--ds-text-primary, #e8e7e5); --a-props: var(--ds-text-secondary, #acaba9); --a-leader: var(--ds-color-accent-5, #516e80); } }
+.ds-docs-anatomy .t-tile { fill: var(--a-tile); stroke: var(--a-line); stroke-width: 2 }
+.ds-docs-anatomy .t-page { fill: var(--a-page); stroke: var(--a-line) }
+.ds-docs-anatomy .t-overlay { fill: var(--a-overlay); fill-opacity: 0.3; stroke: var(--a-leader) }
+.ds-docs-anatomy .t-panel { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.ds-docs-anatomy .t-button { fill: var(--a-panel); stroke: var(--a-edge); stroke-width: 1.5 }
+.ds-docs-anatomy .t-button-strong { fill: var(--a-accent); stroke: var(--a-edge) }
+.ds-docs-anatomy .t-bar { fill: var(--a-edge) }
+.ds-docs-anatomy .t-bar-strong { fill: var(--a-strong) }
+.ds-docs-anatomy .t-icon { fill: none; stroke: var(--a-icon); stroke-width: 2; stroke-linecap: round }
+.ds-docs-anatomy .t-outline { fill: none; stroke: var(--a-leader); stroke-width: 1.5 }
+.ds-docs-anatomy .t-dot { fill: var(--a-leader) }
+.ds-docs-anatomy .t-name { fill: var(--a-text) }
+.ds-docs-anatomy .t-props { fill: var(--a-props) }
+.ds-docs-anatomy .t-dashed { stroke-dasharray: 6 4 }
+</style>
+<rect x="0" y="0" width="1000" height="500" rx="16" class="t-tile"/>
+<rect x="240" y="30" width="520" height="440" rx="12" class="t-page"/>
+<rect x="264" y="100" width="70" height="34" rx="6" class="t-button"/>
+<rect x="346" y="100" width="70" height="34" rx="6" class="t-button-strong"/>
+<rect x="264" y="146" width="70" height="34" rx="6" class="t-button"/>
+<rect x="346" y="146" width="70" height="34" rx="6" class="t-button"/>
+<rect x="440" y="30" width="320" height="440" rx="12" class="t-panel"/>
+<rect x="456" y="46" width="288" height="48" rx="6" class="t-outline"/>
+<rect x="472" y="63" width="140" height="14" rx="7" class="t-bar-strong"/>
+<path d="M712 64L724 76M724 64L712 76" class="t-icon"/>
+<rect x="456" y="108" width="288" height="150" rx="6" class="t-outline"/>
+<rect x="472" y="130" width="240" height="10" rx="5" class="t-bar"/>
+<rect x="472" y="152" width="200" height="10" rx="5" class="t-bar"/>
+<rect x="472" y="174" width="224" height="10" rx="5" class="t-bar"/>
+<rect x="456" y="278" width="288" height="176" rx="6" class="t-outline t-dashed"/>
+<rect x="578" y="306" width="44" height="44" rx="6" class="t-button"/>
+<rect x="520" y="368" width="160" height="12" rx="6" class="t-bar-strong"/>
+<rect x="536" y="392" width="128" height="10" rx="5" class="t-bar"/>
+<g><polyline points="139,70 456,70 472,70" class="t-outline"/><circle cx="472" cy="70" r="3.5" class="t-dot"/><text data-label="SidePanelTitle" y="70" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SidePanelTitle</text></g>
+<g><polyline points="106,250 424,250 440,250" class="t-outline"/><circle cx="440" cy="250" r="3.5" class="t-dot"/><text data-label="SidePanel" y="250" x="24" text-anchor="start" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SidePanel</text></g>
+<g><polyline points="842,48 760,48 744,48" class="t-outline"/><circle cx="744" cy="48" r="3.5" class="t-dot"/><text data-label="SidePanelHeader" y="48" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SidePanelHeader</text></g>
+<g><polyline points="853,92 748,92 732,70" class="t-outline"/><circle cx="732" cy="70" r="3.5" class="t-dot"/><text data-label="SidePanelClose" y="92" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SidePanelClose</text></g>
+<g><polyline points="858,183 760,183 744,183" class="t-outline"/><circle cx="744" cy="183" r="3.5" class="t-dot"/><text data-label="SidePanelBody" y="183" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SidePanelBody</text></g>
+<g><polyline points="849,366 760,366 744,366" class="t-outline"/><circle cx="744" cy="366" r="3.5" class="t-dot"/><text data-label="SidePanelEmpty" y="366" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="600" class="t-name">SidePanelEmpty</text><text y="385" x="976" text-anchor="end" dominant-baseline="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" class="t-props">icon, title</text></g>
+</svg>

@@ -113,6 +113,7 @@ export * from "./components/ReadOnlyValue";
 export * from "./components/ScrollArea";
 export * from "./components/Select";
 export * from "./components/Separator";
+export * from "./components/SidePanel";
 export * from "./components/Slider";
 export * from "./components/Switch";
 export * from "./components/Tabs";

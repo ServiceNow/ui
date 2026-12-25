@@ -55,6 +55,7 @@ form or list, and save changes back.
 - [NavigationMenu](./NavigationMenu.md): a top-level nav bar with panels.
 - [ScrollArea](./ScrollArea.md): a bounded region with styled scrollbars.
 - [Separator](./Separator.md): a rule between groups.
+- [SidePanel](./SidePanel.md): a non-modal details pane beside the main content.
 - [Tabs](./Tabs.md): alternative views of one subject.
 
 ## Display
