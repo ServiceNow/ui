@@ -1,0 +1,67 @@
+# Docs
+
+- [React](/ui/pr-preview/pr-327/docs/react/llms-full.txt): Components for React apps
+  - [Introduction](/ui/pr-preview/pr-327/docs/react.md): Components for building apps on ServiceNow.
+  - [Getting started](/ui/pr-preview/pr-327/docs/react/getting-started.md): Set up a now-sdk app and render your first component.
+  - [Build with AI](/ui/pr-preview/pr-327/docs/react/ai-development.md): Give a coding agent the docs, and what to tell it, so it builds with the components correctly.
+  - [Import paths](/ui/pr-preview/pr-327/docs/react/import-paths.md): Which entry each export comes from, and which exports must come from the same entry.
+  - [Styling](/ui/pr-preview/pr-327/docs/react/styling.md): Styled and unstyled imports, design tokens, dark mode and density, and overriding the components' CSS.
+  - [Accessibility](/ui/pr-preview/pr-327/docs/react/accessibility.md): What the components handle for keyboard and screen-reader users, and what your app still owns.
+  - [Showcase](/ui/pr-preview/pr-327/docs/react/showcase.md): Every base component on one page, each linked to its own page.
+  - Platform Components
+    - NowForm
+      - [NowForm](/ui/pr-preview/pr-327/docs/react/components/now-form.md): NowForm renders a form from a JSON Schema you pass in (schema mode). In table mode, it loads a Glide table record, renders it, and saves it itself.
+      - [FieldWrapper](/ui/pr-preview/pr-327/docs/react/components/now-form/field-wrapper.md): FieldWrapper is the label-and-layout wrapper a form widget renders its control inside.
+      - [FormMessages](/ui/pr-preview/pr-327/docs/react/components/now-form/form-messages.md): FormMessages renders the nearest NowForm's messages for one placement, as a stack of NotificationMessage cards. Each form holds one message service. The service sorts every form-level message into a bucket and routes the bucket to a placement.
+      - [NowField](/ui/pr-preview/pr-327/docs/react/components/now-form/now-field.md): A marker that configures one field of its parent NowForm. It renders nothing; the form reads its props.
+      - [NowFormActions](/ui/pr-preview/pr-327/docs/react/components/now-form/now-form-actions.md): NowFormActions renders a NowForm's action bar anywhere under the same NowFormProvider.
+      - [Widgets](/ui/pr-preview/pr-327/docs/react/components/now-form/widgets.md): A widget is the function NowForm calls to render one field. Its type is ReactWidget, (ctx: WidgetContext) => ReactNode. This page covers how NowForm picks a widget for a field and how to add or replace one with widgetMap. It also covers the contract a widget must follow.
+      - Hooks
+        - [useDataLookup](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-data-lookup.md): Recomputes derived fields from the table's data-lookup definitions.
+        - [useDependentChoices](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-dependent-choices.md): Keeps the choices of dependent choice fields current in a form that you build from useGlideForm. The hook fetches a field's choices again when its controlling field changes, and clears a value that the new choices do not contain. It returns the form with the current choices in its schema, and the fields whose choices are not ready. It renders nothing.
+        - [useGlideActions](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-glide-actions.md): Loads the UI Actions that the platform form shows for a record.
+        - [useGlideDelete](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-glide-delete.md): Returns a remove function that deletes one record through the instance's GlideRecord UI endpoint (DELETE /api/now/ui/glideRecord/{table}/{sysId}).
+        - [useGlideForm](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-glide-form.md): Loads the JSON Schema, UI layout and field values of one record for a (table, sysId) pair. It calls loadGlideForm from @servicenow/ui-sdk, which sends a GraphQL request to the instance.
+        - [useGlideSubmit](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-glide-submit.md): Returns a submit function that inserts or updates one record through the instance's GlideRecord UI endpoint (/api/now/ui/glideRecord). The sysId argument picks insert or update, and the result reports values the server didn't keep.
+        - [useReferenceLookup](/ui/pr-preview/pr-327/docs/react/components/now-form/hooks/use-reference-lookup.md): Debounced typeahead search over a reference field.
+    - NowList
+      - [NowList](/ui/pr-preview/pr-327/docs/react/components/now-list.md): NowList is a record list styled like the ServiceNow Workspace list, with a toolbar, a per-column filter row and, in table mode, a pager.
+      - Hooks
+        - [useGlideList](/ui/pr-preview/pr-327/docs/react/components/now-list/hooks/use-glide-list.md): Loads one page of records from a Glide table, plus the list layout's columns and the table label. It calls loadGlideList from @servicenow/ui-sdk, which sends one GraphQL request to the instance's GlideListLayout backend.
+    - NowInstanceProvider
+      - [NowInstanceProvider](/ui/pr-preview/pr-327/docs/react/components/now-instance-provider.md): Sets which ServiceNow instance, auth and transport the components and hooks in a subtree use. The provider is a React context provider: it renders only its children and adds no DOM.
+      - Hooks
+        - [useInstanceOptions](/ui/pr-preview/pr-327/docs/react/components/now-instance-provider/hooks/use-instance-options.md): Returns the instance configuration from the nearest NowInstanceProvider, or undefined without one. Pass the result as instance to a @servicenow/ui-sdk call so your own requests go where the surrounding components' requests go.
+  - Base Components
+    - [Accordion](/ui/pr-preview/pr-327/docs/react/components/accordion.md): Stacked sections that expand and collapse.
+    - [AlertDialog](/ui/pr-preview/pr-327/docs/react/components/alert-dialog.md): A modal that interrupts to confirm something consequential.
+    - [Avatar](/ui/pr-preview/pr-327/docs/react/components/avatar.md): A person's picture, with initials or an icon as the fallback.
+    - [Badge](/ui/pr-preview/pr-327/docs/react/components/badge.md): An inline label for status, counts, or categories.
+    - [Button](/ui/pr-preview/pr-327/docs/react/components/button.md): A clickable action, with variants for how much weight it should carry.
+    - [Card](/ui/pr-preview/pr-327/docs/react/components/card.md): A bordered container with optional header, body, and footer parts. Each part is a plain function component that renders one element with a ds-card* class.
+    - [Checkbox](/ui/pr-preview/pr-327/docs/react/components/checkbox.md): A box the user checks to turn one option on or off, with an optional built-in label.
+    - [ContextMenu](/ui/pr-preview/pr-327/docs/react/components/context-menu.md): A menu opened by right-click, or by a long press on touch, on a target region.
+    - [Dialog](/ui/pr-preview/pr-327/docs/react/components/dialog.md): A modal panel over the page, for a focused task.
+    - [DropdownMenu](/ui/pr-preview/pr-327/docs/react/components/dropdown-menu.md): A menu of commands anchored to a button.
+    - [Heading](/ui/pr-preview/pr-327/docs/react/components/heading.md): A page or section title.
+    - [HoverCard](/ui/pr-preview/pr-327/docs/react/components/hover-card.md): A preview card that appears on hover or focus of a link.
+    - [Icons](/ui/pr-preview/pr-327/docs/react/components/icons.md): The icon set the components use themselves, re-exported from @radix-ui/react-icons, plus a loading spinner of this package's own.
+    - [Input](/ui/pr-preview/pr-327/docs/react/components/input.md): A text field with a size scale, error styling, and optional icons, plus the Field wrapper that adds a label, hint, and error message.
+    - [NavigationMenu](/ui/pr-preview/pr-327/docs/react/components/navigation-menu.md): A navigation bar whose items can open panels of links.
+    - [NotificationMessage](/ui/pr-preview/pr-327/docs/react/components/notification-message.md): A message the user did not ask for: what the server said, what a rule decided, what went wrong. NotificationStack groups messages inline or as toasts.
+    - [Popover](/ui/pr-preview/pr-327/docs/react/components/popover.md): A non-modal panel anchored to a trigger, for interactive content.
+    - [Progress](/ui/pr-preview/pr-327/docs/react/components/progress.md): A horizontal bar showing how far along something is.
+    - [RadioGroup](/ui/pr-preview/pr-327/docs/react/components/radio-group.md): A set of options where the user picks one, with every option visible at once.
+    - [ReadOnlyValue](/ui/pr-preview/pr-327/docs/react/components/read-only-value.md): Renders an Input with readOnly, so a resolved field value keeps the shape of an editable field.
+    - [ScrollArea](/ui/pr-preview/pr-327/docs/react/components/scroll-area.md): A scrollable region with styled scrollbars.
+    - [Select](/ui/pr-preview/pr-327/docs/react/components/select.md): A dropdown for picking one value from a list of options.
+    - [Separator](/ui/pr-preview/pr-327/docs/react/components/separator.md): A rule between groups of content.
+    - [Slider](/ui/pr-preview/pr-327/docs/react/components/slider.md): A track-and-thumb control for picking a number or a range.
+    - [Switch](/ui/pr-preview/pr-327/docs/react/components/switch.md): An on/off control for a setting that takes effect immediately.
+    - [Tabs](/ui/pr-preview/pr-327/docs/react/components/tabs.md): Alternative views of the same subject, one visible at a time.
+    - [Textarea](/ui/pr-preview/pr-327/docs/react/components/textarea.md): A multi-line text field with error styling. Inside a NowForm field, it picks up the field's id and aria-* wiring.
+    - [Toggle](/ui/pr-preview/pr-327/docs/react/components/toggle.md): A button that stays pressed or unpressed, alone or in a group.
+    - [Tooltip](/ui/pr-preview/pr-327/docs/react/components/tooltip.md): A label that appears on hover or focus.
+    - [Typeahead](/ui/pr-preview/pr-327/docs/react/components/typeahead.md): A single-select combobox for server-side lists: the user types, and you supply the matching options.
+    - Utilities
+      - [cx](/ui/pr-preview/pr-327/docs/react/components/utilities/cx.md): Join class names, dropping the falsy ones.

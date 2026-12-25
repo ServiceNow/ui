@@ -1,0 +1,48 @@
+3:"$Sreact.fragment"
+4:"/ui/pr-preview/pr-173/_next/static/chunks/3qzlq5yu7q532.js"
+5:"/ui/pr-preview/pr-173/_next/static/chunks/2luyiohlh1glv.js"
+6:"/ui/pr-preview/pr-173/_next/static/chunks/2u2g-iigdz_od.js"
+7:I[39756,["$4","$5","$6"],"default"]
+8:I[37457,["$4","$5","$6"],"default"]
+d:"/ui/pr-preview/pr-173/_next/static/chunks/1kbwiacfecgf-.js"
+e:"/ui/pr-preview/pr-173/_next/static/chunks/44xgj61gm8z_d.js"
+f:"/ui/pr-preview/pr-173/_next/static/chunks/2fzlqkdisyyw4.js"
+10:"/ui/pr-preview/pr-173/_next/static/chunks/2kkgjb36at3el.js"
+11:"/ui/pr-preview/pr-173/_next/static/chunks/0n-hshp3hkuqe.js"
+12:"/ui/pr-preview/pr-173/_next/static/chunks/3wf3_k-lg-2t3.js"
+13:"/ui/pr-preview/pr-173/_next/static/chunks/3j4bc-z0t3wju.js"
+14:"/ui/pr-preview/pr-173/_next/static/chunks/25so3-l8latpu.js"
+15:"/ui/pr-preview/pr-173/_next/static/chunks/14okx7csichx0.js"
+16:I[46830,["$4","$5","$6","$d","$e","$f","$10","$11","$12","$13","$14","$15"],"DocsPage"]
+17:I[46830,["$4","$5","$6","$d","$e","$f","$10","$11","$12","$13","$14","$15"],"DocsTitle"]
+18:I[46830,["$4","$5","$6","$d","$e","$f","$10","$11","$12","$13","$14","$15"],"DocsDescription"]
+19:"MarkdownCopyButton"
+1a:I[18530,["$4","$5","$6","$d","$e","$f","$10","$11","$12","$13","$14","$15"],"$19"]
+1b:I[46830,["$4","$5","$6","$d","$e","$f","$10","$11","$12","$13","$14","$15"],"DocsBody"]
+23:"ViewportBoundary"
+24:I[97367,["$4","$5","$6"],"$23"]
+25:"MetadataBoundary"
+26:I[97367,["$4","$5","$6"],"$25"]
+27:"$Sreact.suspense"
+a:X
+a:C
+b:X
+c:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$3","c",{"children":[["$","$L16",null,{"toc":[],"footer":{"className":"mt-12"},"children":[["$","$L17",null,{"children":"Import paths"}],["$","$L18",null,{"className":"mb-0","children":"Which entry each export comes from, and which exports must come from the same entry."}],["$","div",null,{"className":"flex flex-row gap-2 items-center border-b pb-6","children":["$","$L1a",null,{"markdownUrl":"/docs/react/import-paths.md"}]}],["$","$L1b",null,{"children":[["$","p",null,{"children":"Every page shows the import it needs. The paths follow one scheme:"}],"\n",["$","div",null,{"className":"relative overflow-auto prose-no-margin my-6","tabIndex":0,"children":["$","table",null,{"children":[["$","thead",null,{"children":["$","tr",null,{"children":[["$","th",null,{"children":"What"}],["$","th",null,{"children":"Path"}],["$","th",null,{"children":"Example"}]]}]}],["$","tbody",null,{"children":[["$","tr",null,{"children":[["$","td",null,{"children":"A styled component"}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/<Component>"}]}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/Button"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"The same component, unstyled"}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/unstyled/<Component>"}]}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/unstyled/Button"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"A data hook"}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/hooks/<hook>"}]}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/hooks/useGlideForm"}]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"A utility"}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/<utility>"}]}],["$","td",null,{"children":[["$","code",null,{"children":"@servicenow/ui-react/cx"}],", ",["$","code",null,{"children":"@servicenow/ui-react/icons"}]]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"Anything, from the barrel"}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react"}]}],["$","td",null,{"children":[["$","code",null,{"children":"NowInstanceProvider"}],", ",["$","code",null,{"children":"useInstanceOptions"}],", the ",["$","code",null,{"children":"ReactWidget"}]," type"]}]]}],["$","tr",null,{"children":[["$","td",null,{"children":"The design tokens only"}],["$","td",null,{"children":["$","code",null,{"children":"@servicenow/ui-react/tokens.css"}]}],["$","td",null,{}]]}]]}]]}]}],"\n",["$","p",null,{"children":[["$","code",null,{"children":"@servicenow/ui-react/unstyled"}]," is the unstyled barrel. ",["$","code",null,{"children":"NowInstanceProvider"}]," and\n",["$","code",null,{"children":"useInstanceOptions"}]," have no subpath of their own; import them from a barrel."]}],"\n",["$","p",null,{"children":"The build bundles each entry on its own. Entries don't share React contexts.\nThree groups of exports talk through context:"}],"\n",["$","ul",null,{"children":["\n",["$","li",null,{"children":[["$","code",null,{"children":"NowInstanceProvider"}],", and the ",["$","code",null,{"children":"NowForm"}],", ",["$","code",null,{"children":"NowList"}],", and hooks under it."]}],"\n",["$","li",null,{"children":[["$","code",null,{"children":"NowForm"}],", and the ",["$","code",null,{"children":"FieldWrapper"}],", ",["$","code",null,{"children":"Input"}],", ",["$","code",null,{"children":"ReadOnlyValue"}],", ",["$","code",null,{"children":"Select"}],", ",["$","code",null,{"children":"Textarea"}],",\n",["$","code",null,{"children":"Typeahead"}],", and ",["$","code",null,{"children":"useFieldA11y"}]," inside a custom widget."]}],"\n",["$","li",null,{"children":[["$","code",null,{"children":"NowForm"}]," or ",["$","code",null,{"children":"NowFormProvider"}],", and the ",["$","code",null,{"children":"NowFormActions"}],", ",["$","code",null,{"children":"FormMessages"}],",\n",["$","code",null,{"children":"useFormActions"}],", and ",["$","code",null,{"children":"useFormDirty"}]," that read its state."]}],"\n"]}],"\n",["$","p",null,{"children":["If you mix entries within a group, the consumer doesn't see the provider. A\n",["$","code",null,{"children":"NowForm"}]," from ",["$","code",null,{"children":"@servicenow/ui-react/NowForm"}]," ignores a ",["$","code",null,{"children":"NowInstanceProvider"}],"\nfrom ",["$","code",null,{"children":"@servicenow/ui-react"}],". Import every member of a group from the root barrel,\n","$L1c","."]}],"\n","$L1d","\n","$L1e"]}]]}],["$L1f","$L20"],"$L21"]}],"p":"$@22","v":null,"s":"$b"}}]]
+2:[["children",{"s":{"n":"slug","t":"oc","k":"react/import-paths","s":[]},"h":64,"d":{"r":["$","$3","c",{"children":[null,["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}]}]]}],"p":"$@9","v":"$a","s":"$b"},"c":"$Qc"}]]
+1:[["children",{"s":"docs","h":32,"c":"$Q2"}]]
+0:{"t":{"t":{"s":"","h":80,"c":"$Q1"},"h":{"r":["$","$3","h",{"children":[null,["$","$L24",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","$L26",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$27",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Import paths | ServiceNow UI"}],["$","meta","1",{"name":"description","content":"Which entry each export comes from, and which exports must come from the same entry."}],["$","meta","2",{"name":"robots","content":"noindex, nofollow"}],["$","link","3",{"rel":"canonical","href":"https://servicenow.github.io/ui/pr-preview/pr-173/docs/react/import-paths/"}]]}]}],null]}],null]}],"p":"$@28","v":null,"s":"$b"}},"a":"$@29","u":"$@2a","b":"COnGiFF1_HaNwtcXAaBlP"}
+2b:I[97367,["$4","$5","$6"],"OutletBoundary"]
+1c:["$","code",null,{"children":"@servicenow/ui-react"}]
+1d:["$","p",null,{"children":[["$","code",null,{"children":"@servicenow/ui-react"}]," is the complete barrel. ",["$","code",null,{"children":"@servicenow/ui-react/unstyled"}],"\nlacks ",["$","code",null,{"children":"useGlideActions"}],", ",["$","code",null,{"children":"useGlideDelete"}],", ",["$","code",null,{"children":"UnknownFieldError"}],", ",["$","code",null,{"children":"displayStringOf"}],",\n",["$","code",null,{"children":"isDisplayMode"}],", ",["$","code",null,{"children":"isEditable"}],", and ",["$","code",null,{"children":"resolveInstanceUrl"}],". It also lacks the\n",["$","code",null,{"children":"InstanceConfig"}],", ",["$","code",null,{"children":"InstanceOptions"}],", ",["$","code",null,{"children":"InstanceRequest"}],", ",["$","code",null,{"children":"SnHttpClient"}],", and\n",["$","code",null,{"children":"NowListColumnsChangeEvent"}]," types, and the option and result types of\n",["$","code",null,{"children":"useGlideActions"}]," and ",["$","code",null,{"children":"useGlideDelete"}],"."]}]
+1e:["$","p",null,{"children":"The styled barrel imports every component's CSS, whichever\ncomponents you use. A component's subpath imports only its own CSS."}]
+1f:["$","script","script-0",{"src":"/ui/pr-preview/pr-173/_next/static/chunks/25so3-l8latpu.js","async":true}]
+20:["$","script","script-1",{"src":"/ui/pr-preview/pr-173/_next/static/chunks/14okx7csichx0.js","async":true}]
+21:["$","$L2b",null,{"children":["$","$27",null,{"name":"Next.MetadataOutlet","children":"$@2c"}]}]
+2a:true
+b:300
+2c:null
+b:C
+29:0
+9:"$undefined"
+28:"$undefined"
+22:"$undefined"

@@ -1,0 +1,177 @@
+# useGlideSubmit (/ui/pr-preview/pr-343/docs/react/components/now-form/hooks/use-glide-submit)
+
+```ts
+function useGlideSubmit(
+	table: string,
+	sysId?: string,
+	options: UseGlideSubmitOptions = {},
+): UseGlideSubmitResult;
+```
+
+## When to use [#when-to-use]
+
+- You drive Save yourself from a schema-mode [NowForm](/ui/pr-preview/pr-343/docs/react/components/now-form).
+- You save from a hand-built form and want the insert/update split, partial-save detection and
+  normalized errors.
+
+NowForm in table mode calls `useGlideSubmit` itself and fills in `ignoreFields` and `baseline`
+(see [NowForm: Submit](/ui/pr-preview/pr-343/docs/react/components/now-form#submit)).
+
+## Basic usage [#basic-usage]
+
+```tsx
+import { useGlideSubmit } from "@servicenow/ui-react/hooks/useGlideSubmit";
+import { NowForm } from "@servicenow/ui-react/NowForm";
+import type { JSONSchema7 } from "json-schema";
+import { useState } from "react";
+
+const schema: JSONSchema7 = {
+	type: "object",
+	properties: {
+		short_description: { type: "string", title: "Summary" },
+		description: { type: "string", title: "Description" },
+	},
+	required: ["short_description"],
+};
+
+export default function Example() {
+	const [data, setData] = useState<Record<string, unknown>>({});
+	const [sysId, setSysId] = useState("-1");
+	const { submit, status } = useGlideSubmit("incident", sysId);
+
+	return (
+		<NowForm
+			schema={schema}
+			data={data}
+			onChange={setData}
+			actions={{
+				submit: {
+					label: status === "saving" ? "Saving…" : "Save",
+					onSubmit: async (event) => {
+						const result = await submit(event.data);
+						if (result.status === "partial") {
+							event.setFieldErrors(result.fieldErrors);
+						}
+						if (result.sysId) setSysId(result.sysId);
+					},
+				},
+			}}
+		/>
+	);
+}
+```
+
+## Result [#result]
+
+| Type | Definition | Description |
+| --- | --- | --- |
+| `SubmitStatus` | `'idle' \| 'saving' \| 'error'` | `"error"` lasts until the next `submit`. |
+
+### `SubmitResult` [#submitresult]
+
+Result of a save.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `sysId` | `string` | No | - | The new record's sys_id, on insert. Absent on update. |
+| `status` | `'success' \| 'partial'` | Yes | - | `'partial'` when the server didn't keep every submitted value. |
+| `fieldErrors` | `Record<string, string[]>` | Yes | - | Per-field reasons, keyed by field name, ready to merge into a form's inline errors. |
+| `fieldWriteErrors` | `FieldWriteError[]` | Yes | - | The same reasons with their full detail (submitted vs. stored value). |
+| `serverValues` | `Record<string, string>` | Yes | - | Stored values for the fields the server changed. |
+| `serverMessages` | `ValidationFormMessage[]` | Yes | - | What the rules that ran said, via `gs.addInfoMessage`. Not a failure signal: a rule may narrate a save it allowed. |
+
+### `UseGlideSubmitResult` [#useglidesubmitresult]
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `submit` | `(data: Record<string, unknown>) => Promise<SubmitResult>` | Yes | - | Insert (`sysId` omitted, `""` or `"-1"`) or update the record. Rejects after setting `error`. |
+| `status` | `SubmitStatus` | Yes | - |  |
+| `error` | `GlideWriteError \| null` | Yes | - | The last failure: show `error.message`, branch on `error.kind`, and prefer `error.serverMessages` when a rule explained the refusal itself. |
+
+### `UseGlideSubmitOptions` [#useglidesubmitoptions]
+
+The save options `useGlideSubmit` passes through: all but the record and its values.
+
+Also accepts 'ignoreFields' \| 'baseline' \| 'inputDisplayValue' of `SaveRecordOptions`.
+
+## Insert vs. update [#insert-vs-update]
+
+| `sysId` | Request | `SubmitResult.sysId` |
+| --- | --- | --- |
+| Omitted, `""` or `"-1"` | `POST /api/now/ui/glideRecord/{table}` | The new record's sys_id, when the server returns one |
+| Any other value | `PUT /api/now/ui/glideRecord/{table}/{sysId}` | Absent |
+
+The request body is `data` as passed, serialized as JSON. Both requests send the header
+`X-WantSessionNotificationMessages: true`, plus your configured auth headers. For a
+cross-origin instance, its CORS rules must allow `POST`, `PUT` and those headers.
+
+```ts
+const { sysId } = await submit(data);
+if (sysId) navigate(`/incident/${sysId}`);
+```
+
+## Partial saves [#partial-saves]
+
+A business rule (a server-side script that runs on insert or update) can replace a submitted
+value while the write still succeeds. `submit` detects this by comparing each submitted field
+with the record the server echoes back. A field that differs resolves as follows:
+
+- `status` is `"partial"` instead of `"success"`.
+- `fieldErrors[field]` gets `"The server saved a different value."`.
+- `fieldWriteErrors` gets `{ field, message, value, submitted }`.
+- `serverValues[field]` holds the stored raw value.
+
+The comparison skips fields listed in `ignoreFields` and fields the response omits. With a
+`baseline`, it also skips fields whose submitted value equals the baseline value. Numbers compare
+numerically (`"1.50"` equals `1.5`), and date/time strings compare after normalizing to
+`YYYY-MM-DD HH:mm:ss`. An update whose response carries no record resolves as `"success"`.
+
+## Options [#options]
+
+| Option | Type | Purpose |
+| --- | --- | --- |
+| `ignoreFields` | `string[]` | Fields left out of the comparison. Journal fields (`work_notes`, `comments`) need this: the write succeeds but the column reads back empty. Build the list with `isJournalInternalType(prop["x-snc-internal-type"])` from `@servicenow/ui-sdk`. |
+| `baseline` | `Record<string, unknown>` | The record as loaded. Without it, a value the server derives (such as `priority` from `impact` and `urgency`) reports as discarded input. |
+| `inputDisplayValue` | `boolean` | Set it when the data came from the form loader: its date-times are in the user's time zone, and without this the server reads them as UTC, so every save shifts each date-time by the user's offset. Leave it off for values read from the Table API (UTC). `NowForm` sets it. Defaults to `false`. |
+
+`submit` reads `options` at call time, so a fresh object on every render keeps `submit`
+stable and uses the latest values. `submit` changes identity only when `table`, `sysId` or the
+provider's instance changes. `useGlideSubmit` ignores `options.instance` and uses the nearest
+[NowInstanceProvider](/ui/pr-preview/pr-343/docs/react/components/now-instance-provider).
+
+A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](/ui/pr-preview/pr-343/docs/react/import-paths).
+
+## Status and errors [#status-and-errors]
+
+| Moment | `status` | `error` |
+| --- | --- | --- |
+| First render | `"idle"` | `null` |
+| `submit` called | `"saving"` | cleared to `null` |
+| Resolves (`"success"` or `"partial"`) | `"idle"` | `null` |
+| Rejects | `"error"` (until the next `submit`) | a `GlideWriteError` |
+
+`error.kind` classifies the failure. `error.message` is a fixed, user-safe string per kind:
+
+| `kind` | When |
+| --- | --- |
+| `"business-rule-abort"` | A business rule aborted the write. `error.businessRule` names the rule when the server does. |
+| `"acl"` | An access control denied the write (HTTP `401`/`403`, or ACL text in the response). |
+| `"not-found"` | HTTP `404`. |
+| `"validation"` | HTTP `400`/`409`/`422`, or a failure body with server detail and no HTTP error status. |
+| `"transport"` | No response, or HTTP `5xx`. |
+| `"unknown"` | Anything else. A non-HTTP `Error` keeps its own `message`. |
+
+`error.serverMessages` holds what a refusing rule said through `gs.addErrorMessage`. Prefer it
+over `error.message`. `error.detail` keeps the server's raw text for logs, and `error.cause`
+holds the original thrown value.
+
+`submit` rejects with the original error after setting `error`. For a server failure that error
+is a `GlideWriteFailure` (an `Error` with the user-safe `message` and the `GlideWriteError` on
+`.glideError`). Inside NowForm's `actions.submit.onSubmit`, a throw skips the default save,
+becomes the form's `submitError`, and fires `onError`. Elsewhere, catch the rejection.
+
+## Concurrency and unmount [#concurrency-and-unmount]
+
+- `useGlideSubmit` has no double-submit guard. Each call sends its own request, and `status`
+  reflects whichever call settled last. Disable Save while `status === "saving"`.
+- Unmounting doesn't cancel an in-flight save. The server still writes the record.
