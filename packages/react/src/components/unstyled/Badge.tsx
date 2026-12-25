@@ -1,5 +1,6 @@
 import type React from "react";
 import { cx } from "../../lib/cx";
+import { visuallyHidden } from "../../lib/visuallyHidden";
 
 /** Semantic color of a badge. `outline` is the low-emphasis variant: a transparent background with a `currentColor` border. */
 export type BadgeTone =
@@ -30,19 +31,6 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 	 */
 	dot?: boolean;
 }
-
-// Inline so the label stays hidden in `/unstyled`, without the stylesheet.
-const visuallyHidden: React.CSSProperties = {
-	position: "absolute",
-	width: 1,
-	height: 1,
-	margin: -1,
-	padding: 0,
-	overflow: "hidden",
-	clipPath: "inset(50%)",
-	whiteSpace: "nowrap",
-	border: 0,
-};
 
 export function Badge({
 	tone = "neutral",

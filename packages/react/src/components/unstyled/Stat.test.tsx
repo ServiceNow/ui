@@ -43,4 +43,36 @@ describe("Stat", () => {
 		render(<Stat data-testid="stat" value={0} label="available" />);
 		expect(screen.getByTestId("stat")).toHaveTextContent("0 available");
 	});
+
+	describe("aria-label", () => {
+		it("renders the label as hidden text and hides the visible text", () => {
+			const { container } = render(
+				<Stat value={4} label="P1" aria-label="4 priority 1 incidents" />,
+			);
+			expect(container.querySelector("[aria-label]")).toBeNull();
+			expect(screen.getByText("4")).toHaveAttribute("aria-hidden", "true");
+			expect(screen.getByText("P1")).toHaveAttribute("aria-hidden", "true");
+			expect(screen.getByText("4 priority 1 incidents")).toHaveStyle({
+				position: "absolute",
+				overflow: "hidden",
+			});
+		});
+
+		it("puts aria-label on the stat when it has a role", () => {
+			render(
+				<Stat role="img" value={4} label="P1" aria-label="4 P1 incidents" />,
+			);
+			expect(
+				screen.getByRole("img", { name: "4 P1 incidents" }),
+			).toBeInTheDocument();
+			expect(document.querySelector(".ds-stat__sr-label")).toBeNull();
+		});
+
+		it("leaves the visible text exposed without aria-label", () => {
+			render(<Stat data-testid="stat" value={2} label="free" />);
+			expect(
+				screen.getByTestId("stat").querySelectorAll("[aria-hidden]"),
+			).toHaveLength(0);
+		});
+	});
 });
