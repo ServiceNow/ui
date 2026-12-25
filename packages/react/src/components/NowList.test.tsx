@@ -1479,6 +1479,31 @@ describe("NowList — data mode grouping", () => {
 		expect(screen.queryByText("INC103")).toBeNull();
 	});
 
+	it("filters to a group whose raw value is only whitespace", () => {
+		const spaced = [
+			makeRecord("a", {
+				number: { value: "INC201", displayValue: "INC201" },
+				team: { value: "   ", displayValue: "Blank team" },
+			}),
+			makeRecord("b", {
+				number: { value: "INC202", displayValue: "INC202" },
+				team: { value: "Team A", displayValue: "Team A" },
+			}),
+		];
+		render(
+			<NowList
+				records={spaced}
+				columns={[{ field: "number" }, { field: "team" }]}
+				defaultGroupBy="team"
+			/>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Filter to Blank team" }),
+		);
+		expect(screen.getByText("INC201")).toBeInTheDocument();
+		expect(screen.queryByText("INC202")).toBeNull();
+	});
+
 	it.each([
 		["the grouped column is not shown", [{ field: "number" }]],
 		[

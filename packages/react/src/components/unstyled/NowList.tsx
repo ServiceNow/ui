@@ -860,7 +860,7 @@ function DataList(props: NowListDataProps) {
 			return next;
 		});
 		setGroupValues((prev) => {
-			if (!(field in prev)) return prev;
+			if (!Object.hasOwn(prev, field)) return prev;
 			const next = { ...prev };
 			delete next[field];
 			return next;
@@ -871,9 +871,14 @@ function DataList(props: NowListDataProps) {
 		setGroupValues((prev) => ({ ...prev, [field]: value }));
 	}
 	const filtered = React.useMemo(() => {
-		if (activeFilterCount(filters) === 0) return records;
+		const groupFields = Object.keys(groupValues);
+		if (activeFilterCount(filters) === 0 && groupFields.length === 0) {
+			return records;
+		}
 		const textFilters = Object.fromEntries(
-			Object.entries(filters).filter(([field]) => !(field in groupValues)),
+			Object.entries(filters).filter(
+				([field]) => !Object.hasOwn(groupValues, field),
+			),
 		);
 		return records.filter(
 			(record) =>
