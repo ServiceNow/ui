@@ -211,7 +211,6 @@ describe("toReferenceOption", () => {
 describe("lookupReferences", () => {
 	it("calls the API and maps results to ReferenceOption[]", async () => {
 		const fakeClient: SnHttpClient = {
-			// Simulate sn-http-request: wraps the GQL body in { data: ... }
 			request: async () => ({
 				data: {
 					data: {

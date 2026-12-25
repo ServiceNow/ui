@@ -93,7 +93,6 @@ const FORM_GQL = {
 };
 
 function makeClient(gqlBody: unknown): SnHttpClient {
-	// Simulate sn-http-request: wraps the parsed response body in { data: ... }
 	return { request: async () => ({ data: gqlBody }) };
 }
 

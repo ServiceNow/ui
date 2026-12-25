@@ -47,7 +47,6 @@
 	},
 	"dependencies": {
 		"@types/json-schema": "catalog:",
-		"sn-http-request": "catalog:",
 		"string-strip-html": "catalog:"
 	},
 	"devDependencies": {

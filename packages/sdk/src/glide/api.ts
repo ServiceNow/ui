@@ -7,9 +7,9 @@
  *   - `updateRecord`    — PUT /api/now/ui/glideRecord/{table}/{sys_id} for
  *     save (still REST; no GraphQL mutation in use yet).
  *
- * By default it uses `sn-http-request`, whose factory auto-injects
- * `X-UserToken` from `window.g_ck` against same-origin relative URLs — the
- * right thing inside a ServiceNow UI page.
+ * By default it uses a `fetch`-based client that sends `X-UserToken` from
+ * `window.g_ck` to the page's own origin only — the right thing inside a
+ * ServiceNow UI page.
  *
  * Every request is an instance-relative path issued through
  * {@link instanceRequest}, which resolves it against the configured base URL
@@ -30,12 +30,12 @@ import {
 	type InstanceOptions,
 	type RequestOptions,
 	resolveAuthHeaders,
-	resolveInitialUserToken,
 	resolveInstanceConfig,
 	resolveInstanceUrl,
 } from "./config";
 import { removeQueryTerms } from "./encoded-query";
 import { GlideWriteFailure, throwGlideWriteError } from "./errors";
+import { createFetchHttpClient } from "./fetch-client";
 import { buildFilterQuery, type ListFilters } from "./filters";
 import { InternalColumnTypes } from "./internal-column-types";
 import { readSessionMessages, SESSION_MESSAGE_HEADERS } from "./messages";
@@ -88,7 +88,7 @@ import type {
 
 /**
  * What {@link SnHttpClient.request} resolves: the response, with the parsed
- * body under `data` — the shape axios and `sn-http-request` already return.
+ * body under `data` — the shape axios and the default client already return.
  *
  * Don't resolve the bare body. A GraphQL body is itself `{ data, errors }`, so
  * a bare body can't be told apart from a response, and reading it as one loses
@@ -146,9 +146,9 @@ export type SnHttpRequestOptions = {
 	withCredentials?: boolean;
 	/** A client must then resolve `data` as a `Blob`, such as `await res.blob()`. */
 	responseType?: "blob";
+	/** Cancels the request when it aborts. */
+	signal?: AbortSignal;
 };
-
-type SnHttpFactoryOptions = { xsrfToken?: string; batching?: boolean };
 
 let _defaultHttp: SnHttpClient | null = null;
 
@@ -156,17 +156,9 @@ let _defaultHttp: SnHttpClient | null = null;
  * The transport for one request: the config's own client, else a lazily-created
  * default one shared across all requests that don't supply their own.
  */
-async function resolveHttpClient(
-	config: Readonly<InstanceConfig>,
-): Promise<SnHttpClient> {
+function resolveHttpClient(config: Readonly<InstanceConfig>): SnHttpClient {
 	if (config.httpClient) return config.httpClient;
-	if (_defaultHttp) return _defaultHttp;
-	const mod: { snHttpFactory: (opts: SnHttpFactoryOptions) => SnHttpClient } =
-		await import("sn-http-request");
-	_defaultHttp = mod.snHttpFactory({
-		xsrfToken: await resolveInitialUserToken(config),
-		batching: false,
-	});
+	_defaultHttp ??= createFetchHttpClient();
 	return _defaultHttp;
 }
 
@@ -190,7 +182,7 @@ async function instanceRequest(
 	// Each caller types the body it reads, so the body is left untyped here.
 ): Promise<any> {
 	const config = resolveInstanceConfig(instance);
-	const http = await resolveHttpClient(config);
+	const http = resolveHttpClient(config);
 	const url = resolveInstanceUrl(path, config);
 	const authHeaders = await resolveAuthHeaders({ path, url, method }, config);
 	const { withCredentials } = config;
@@ -223,7 +215,7 @@ function hasKey<K extends string>(
 
 function httpContractError(): Error {
 	return new Error(
-		"[ui] httpClient.request must resolve { data: <parsed body> }, as axios and sn-http-request do, not the parsed body itself: return { data: await res.json() }.",
+		"[ui] httpClient.request must resolve { data: <parsed body> }, as axios does, not the parsed body itself: return { data: await res.json() }.",
 	);
 }
 

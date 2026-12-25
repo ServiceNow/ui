@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	fetchChoiceData,
 	fetchListFilterChoiceOptions,
@@ -6,11 +6,7 @@ import {
 	type SnHttpRequestOptions,
 	updateRecord,
 } from "./api";
-import {
-	resolveInitialUserToken,
-	resolveInstanceConfig,
-	resolveInstanceUrl,
-} from "./config";
+import { resolveInstanceConfig, resolveInstanceUrl } from "./config";
 
 /** Records what the transport was handed for each call. See api.test.ts. */
 function fakeClient(
@@ -352,30 +348,5 @@ describe("resolveInstanceConfig", () => {
 		expect(resolveInstanceUrl("/api/now/graphql", resolved)).toBe(
 			"/api/now/graphql",
 		);
-	});
-});
-
-/* ─── the token the default transport starts with ─── */
-
-describe("resolveInitialUserToken", () => {
-	afterEach(() => {
-		delete (globalThis as { window?: unknown }).window;
-	});
-
-	it("uses the configured token hook", async () => {
-		const config = resolveInstanceConfig({ getUserToken: () => "csrf-1" });
-		await expect(resolveInitialUserToken(config)).resolves.toBe("csrf-1");
-	});
-
-	it("falls back to window.g_ck when no hook is configured", async () => {
-		// Node has no `window`; an instance page does, with the CSRF token on it.
-		(globalThis as { window?: unknown }).window = { g_ck: "g_ck-1" };
-		const config = resolveInstanceConfig();
-		await expect(resolveInitialUserToken(config)).resolves.toBe("g_ck-1");
-	});
-
-	it("resolves empty off-platform, where there is neither", async () => {
-		const config = resolveInstanceConfig();
-		await expect(resolveInitialUserToken(config)).resolves.toBe("");
 	});
 });

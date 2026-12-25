@@ -2,9 +2,9 @@
  * Normalizes a failed instance write into something a UI can act on.
  *
  * A rejected write arrives two ways, neither carrying a usable message:
- * `sn-http-request` reports an HTTP failure as
- * `SnHttpError("Request failed with status code …")` with the parsed body on
- * `err.response.data`, and some endpoints answer `200` with
+ * the default client reports an HTTP failure as
+ * `InstanceHttpError("Request failed with status code …")` with the parsed body
+ * on `err.response.data`, and some endpoints answer `200` with
  * `status: "failure"` in the body instead — so a successful status is not proof
  * the write happened.
  *
@@ -113,8 +113,8 @@ function readServerMessages(err: unknown): ValidationFormMessage[] {
 function readBody(err: unknown): { detail?: string; message?: string } {
 	if (typeof err !== "object" || err === null) return {};
 	const response = (err as { response?: unknown }).response;
-	// sn-http-request parses the body onto `response.data` (SnHttpError.js);
-	// `response.body` covers fetch-style clients passed via `instance: { httpClient }`.
+	// The default client and axios put the body on `response.data`; `response.body`
+	// covers fetch-style clients passed via `instance: { httpClient }`.
 	const candidates = [
 		typeof response === "object" && response !== null
 			? (response as { data?: unknown }).data
@@ -143,7 +143,7 @@ function readBody(err: unknown): { detail?: string; message?: string } {
 	return {};
 }
 
-/** Error codes `sn-http-request` uses when a request never got a response. */
+/** Error codes for a request that never got a response, as axios names them. */
 const TRANSPORT_CODES = new Set([
 	"ERR_NETWORK",
 	"ECONNABORTED",

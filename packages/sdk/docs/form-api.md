@@ -10,9 +10,9 @@ fetching/executing UI actions, and resolving reference fields — plus what
 comes back either way: a write failure (`GlideWriteFailure`) or a business
 rule's own message (`readSessionMessages`).
 
-By default requests use `sn-http-request`, whose factory auto-injects
-`X-UserToken` from `window.g_ck` against same-origin relative URLs — the
-right thing inside a ServiceNow UI page. Off-platform, target a different
+By default requests use a `fetch`-based client. It sends `X-UserToken` from
+`window.g_ck` only to the page's own origin — the right thing inside a
+ServiceNow UI page. Off-platform, target a different
 instance per call via `RequestOptions.instance`, or app-wide via
 `<NowInstanceProvider>` (React) — see [Glide Config](./config.md).
 

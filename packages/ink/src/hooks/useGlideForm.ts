@@ -3,9 +3,8 @@
  * for a (table, sysId) pair via the core `loadGlideForm` GraphQL call.
  * Same contract as the React adapter's hook.
  *
- * Note: `loadGlideForm` relies on `sn-http-request`, which only resolves
- * inside a ServiceNow runtime. A plain-Node CLI won't have that backend, so
- * table mode is for Ink UIs hosted on-platform; offline CLIs use schema mode.
+ * A plain-Node CLI has no `window.g_ck`, so it reaches an instance only through
+ * the instance options (a base URL and auth); offline CLIs use schema mode.
  */
 
 import { type LoadGlideFormResult, loadGlideForm } from "@servicenow/ui-sdk";

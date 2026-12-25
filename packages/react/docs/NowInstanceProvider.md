@@ -155,11 +155,11 @@ effect on the next request.
   reach a component or hook imported from a subpath entry. Import the provider and
   every component and hook that must see it from one barrel: `@servicenow/ui-react`,
   or `@servicenow/ui-react/unstyled` for unstyled components.
-- The default transport is one shared client, created on the first request that
-  has no `httpClient`. Its built-in `X-UserToken` comes from that first request's
-  `getUserToken`, or from `window.g_ck`, and every later default-transport
-  request reuses it. If subtrees need different CSRF tokens, give each its own
-  `httpClient`.
+- All requests without an `httpClient` share one default transport. It reads
+  `window.g_ck` once and sends it only to the page's own origin, even when the page
+  has a `<base>` element. A request with an `X-UserToken` header fails on a
+  redirect, so the token can't follow it. If a subtree
+  needs a different CSRF token, set `getUserToken` on its provider.
 
 ## Related
 
