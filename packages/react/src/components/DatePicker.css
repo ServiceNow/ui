@@ -1,0 +1,102 @@
+.ds-datepicker {
+	width: 100%;
+}
+
+.ds-datepicker__trigger {
+	position: absolute;
+	inset-inline-end: var(--ds-space-1);
+	color: var(--ds-text-secondary);
+}
+
+.ds-panel.ds-datepicker__content {
+	max-width: none;
+	padding: var(--ds-space-3);
+}
+
+.ds-calendar__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--ds-space-2);
+	margin-bottom: var(--ds-space-2);
+}
+
+.ds-calendar__heading {
+	font-weight: var(--ds-font-weight-semibold);
+	text-transform: capitalize;
+}
+
+.ds-calendar__grid {
+	border-collapse: collapse;
+}
+
+.ds-calendar__grid td,
+.ds-calendar__weekday {
+	padding: 1px;
+	text-align: center;
+}
+
+.ds-calendar__weekday {
+	font-size: var(--ds-font-size-xs);
+	font-weight: var(--ds-font-weight-regular);
+	color: var(--ds-text-tertiary);
+	padding-bottom: var(--ds-space-1);
+}
+
+.ds-calendar__day {
+	width: 2.25rem;
+	height: 2.25rem;
+	border: var(--ds-border-width) solid transparent;
+	border-radius: var(--ds-radius-md);
+	background: transparent;
+	color: var(--ds-text-primary);
+	font: inherit;
+	font-size: var(--ds-font-size-sm);
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+
+.ds-calendar__day:hover {
+	background: var(--ds-bg-hover);
+}
+
+.ds-calendar__day:focus-visible {
+	outline: none;
+	box-shadow: var(--ds-ring-focus);
+}
+
+.ds-calendar__day--outside {
+	color: var(--ds-text-tertiary);
+}
+
+.ds-calendar__day[aria-current="date"] {
+	border-color: var(--ds-border-strong);
+	font-weight: var(--ds-font-weight-semibold);
+}
+
+.ds-calendar__day[data-selected],
+.ds-calendar__day[data-selected]:hover {
+	background: var(--ds-color-accent-7);
+	color: var(--ds-text-inverse);
+}
+
+.ds-datepicker__footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--ds-space-3);
+	margin-top: var(--ds-space-3);
+	padding-top: var(--ds-space-3);
+	border-top: var(--ds-border-width) solid var(--ds-border-subtle);
+}
+
+.ds-datepicker__time {
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	font-size: var(--ds-font-size-sm);
+}
+
+.ds-datepicker__time .ds-input {
+	width: auto;
+}

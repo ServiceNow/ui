@@ -1,26 +1,19 @@
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import { DatePicker } from "../components/unstyled/DatePicker";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
-import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
-export const datetimeWidget: ReactWidget = (ctx) => {
-	// Native <input type="datetime-local"> wants "YYYY-MM-DDTHH:MM[:SS]".
-	// If a Glide-shaped "YYYY-MM-DD HH:MM:SS" slips through, normalize the space.
-	const raw = (ctx.value as string | undefined) ?? "";
-	const display = raw.replace(" ", "T");
-
-	return (
-		<FieldWrapper ctx={ctx}>
-			<Input
-				type="datetime-local"
-				name={ctx.name}
-				value={display}
-				onChange={(e) => ctx.setValue(e.target.value || undefined)}
-				required={ctx.required || undefined}
-				readOnly={isReadOnly(ctx) || undefined}
-				disabled={isDisabled(ctx) || undefined}
-				placeholder={placeholderOf(ctx)}
-			/>
-		</FieldWrapper>
-	);
-};
+export const datetimeWidget: ReactWidget = (ctx) => (
+	<FieldWrapper ctx={ctx}>
+		<DatePicker
+			withTime
+			name={ctx.name}
+			value={(ctx.value as string | undefined) ?? ""}
+			onValueChange={ctx.setValue}
+			required={ctx.required || undefined}
+			readOnly={isReadOnly(ctx) || undefined}
+			disabled={isDisabled(ctx) || undefined}
+			placeholder={placeholderOf(ctx)}
+		/>
+	</FieldWrapper>
+);

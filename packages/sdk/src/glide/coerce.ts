@@ -73,7 +73,6 @@ function coerceValue(rawValue: string, el: ElementData): unknown {
 		}
 		case InternalColumnTypes.GlideDateTime:
 		case InternalColumnTypes.DateTime:
-			// "YYYY-MM-DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS" for datetime-local
 			return String(rawValue).replace(" ", "T");
 		case InternalColumnTypes.GlideTime:
 			// Drop a stray date prefix (`1970-01-01 01:30:00`).

@@ -1,15 +1,14 @@
 import { isDisabled, isReadOnly, placeholderOf } from "@servicenow/ui-sdk";
+import { DatePicker } from "../components/unstyled/DatePicker";
 import { FieldWrapper } from "../components/unstyled/FieldWrapper";
-import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
 export const dateWidget: ReactWidget = (ctx) => (
 	<FieldWrapper ctx={ctx}>
-		<Input
-			type="date"
+		<DatePicker
 			name={ctx.name}
 			value={(ctx.value as string | undefined) ?? ""}
-			onChange={(e) => ctx.setValue(e.target.value || undefined)}
+			onValueChange={ctx.setValue}
 			required={ctx.required || undefined}
 			readOnly={isReadOnly(ctx) || undefined}
 			disabled={isDisabled(ctx) || undefined}

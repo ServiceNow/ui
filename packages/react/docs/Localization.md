@@ -48,6 +48,7 @@ ones, not every string:
 | NowList | "Showing 1-20 of 84", "Edit columns", "Available", "Selected", "Loading fields…", "Operator" | "Loading…", "N of M records", "First page", "Previous page", "Next page", "Last page", "Cell actions", column picker and filter labels |
 | Typeahead | "Searching…" | "Clear", "Clear search" |
 | Dialog | – | "Close" |
+| NowForm date and date-time fields | "Time", "Done" | "Choose date", "Previous month", "Next month" |
 
 The form's default action labels ("Save", "Create", "Delete", "Cancel") are
 English too, unless you set `label` as shown above.
@@ -56,4 +57,7 @@ English too, unless you set `label` as shown above.
 
 - **Right-to-left layouts.** Some components use direction-aware CSS, but none
   have been tested in an RTL page.
-- **Dates and numbers.** The library doesn't format them itself.
+- **Dates and numbers.** The library doesn't format them itself. The
+  [DatePicker](./DatePicker.md) calendar is the exception: it takes its month
+  and weekday names from `Intl`, but its text field always shows
+  `YYYY-MM-DD`.

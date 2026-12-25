@@ -40,7 +40,22 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // RFC 3339 full-time is allowed too: fractional seconds and an offset.
 const TIME_RE =
 	/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)?$/i;
-const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/;
+const DATE_TIME_RE =
+	/^(\d{4}-\d{2}-\d{2})[T ]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
+
+function isCalendarDate(text: string): boolean {
+	const date = new Date(`${text}T00:00:00Z`);
+	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
+
+function isDate(text: string): boolean {
+	return DATE_RE.test(text) && isCalendarDate(text);
+}
+
+function isDateTime(text: string): boolean {
+	const match = DATE_TIME_RE.exec(text);
+	return match !== null && isCalendarDate(match[1]);
+}
 
 /**
  * Check a present value against its JSON-Schema constraints (`type` / `format`
@@ -99,9 +114,9 @@ export function validateFieldValue(field: FieldSpec, value: unknown): string[] {
 			!/^\S+:\S+$/.test(str)
 		)
 			errors.push("Enter a valid URL");
-		else if (s.format === "date" && !DATE_RE.test(str))
+		else if (s.format === "date" && !isDate(str))
 			errors.push("Enter a valid date");
-		else if (s.format === "date-time" && !DATE_TIME_RE.test(str))
+		else if (s.format === "date-time" && !isDateTime(str))
 			errors.push("Enter a valid date and time");
 		else if (s.format === "time" && !TIME_RE.test(str))
 			errors.push("Enter a valid time");

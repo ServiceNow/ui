@@ -15,7 +15,7 @@
  * single choke point per-field changes flow through.
  *
  * Values are compared per-key: date/times by `canonicalDateTime` (so the
- * platform's `2026-08-18 11:00:00` and a `datetime-local` widget's
+ * platform's `2026-08-18 11:00:00` and the date-time widget's
  * `2026-08-18T11:00` compare equal), other primitives by `Object.is`, and
  * everything else (arrays, nested objects — e.g. a multi-select's value
  * list) by JSON serialization, so a same-content-different-reference value
