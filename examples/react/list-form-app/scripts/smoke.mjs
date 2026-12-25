@@ -29,7 +29,7 @@ try {
 	});
 
 	await page.goto(`/${PAGE}`);
-	await page.locator("tbody .ds-list__cell").first().waitFor();
+	await page.locator(".ds-list:not([aria-busy]) .ds-list__table").waitFor();
 
 	const radius = await page
 		.getByRole("button", { name: /^\+ New/ })

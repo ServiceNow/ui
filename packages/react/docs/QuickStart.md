@@ -41,7 +41,8 @@ filter, and page for you.
 
 This page lists open incidents. A click on a row opens the record in a side panel.
 After a save or a delete, the list loads again. A delete also closes the panel. A
-save leaves the panel open. The user can then read the form's messages.
+save leaves the panel open. The user can then read the form's messages. When the
+panel closes, focus goes back to the list.
 
 ```tsx
 import {
@@ -55,37 +56,58 @@ import {
 import { Heading } from "@servicenow/ui-react/Heading";
 import { NowForm } from "@servicenow/ui-react/NowForm";
 import { NowList } from "@servicenow/ui-react/NowList";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function IncidentsPage() {
 	const [openSysId, setOpenSysId] = useState<string | null>(null);
 	const [listVersion, setListVersion] = useState(0);
+	const openerRef = useRef<HTMLElement | null>(null);
+	const listAreaRef = useRef<HTMLDivElement>(null);
 
+	const openRecord = (sysId: string) => {
+		openerRef.current =
+			document.activeElement instanceof HTMLElement
+				? document.activeElement
+				: null;
+		setOpenSysId(sysId);
+	};
 	const closeRecord = () => setOpenSysId(null);
+	const focusOpener = (event: Event) => {
+		event.preventDefault();
+		const opener = openerRef.current;
+		if (opener?.isConnected) opener.focus();
+		else listAreaRef.current?.focus();
+	};
 
 	return (
 		<main>
 			<Heading level={1}>Incidents</Heading>
 
-			<NowList
-				key={listVersion}
-				table="incident"
-				query="active=true"
-				caption="Open incidents"
-				emptyMessage="No open incidents."
-				columns={[
-					{ field: "number", label: "Number", width: 120 },
-					{ field: "short_description", label: "Summary" },
-					{ field: "assigned_to", label: "Assigned to" },
-				]}
-				onRowClick={(record) => setOpenSysId(record.sysId)}
-			/>
+			<div ref={listAreaRef} tabIndex={-1}>
+				<NowList
+					key={listVersion}
+					table="incident"
+					query="active=true"
+					caption="Open incidents"
+					emptyMessage="No open incidents."
+					columns={[
+						{ field: "number", label: "Number", width: 120 },
+						{ field: "short_description", label: "Summary" },
+						{ field: "assigned_to", label: "Assigned to" },
+					]}
+					onRowClick={(record) => openRecord(record.sysId)}
+				/>
+			</div>
 
 			<Dialog
 				open={openSysId !== null}
 				onOpenChange={(open) => !open && closeRecord()}
 			>
-				<DialogContent placement="end" size="lg">
+				<DialogContent
+					placement="end"
+					size="lg"
+					onCloseAutoFocus={focusOpener}
+				>
 					<DialogHeader>
 						<DialogTitle>Incident</DialogTitle>
 						<DialogDescription>Edit the incident and save.</DialogDescription>
@@ -117,6 +139,9 @@ export default function IncidentsPage() {
 - To guard navigation when the form has unsaved changes, see
   [Dirty tracking](./NowForm.md#dirty-tracking).
 - To load the records again, give `NowList` a new `key`.
+- A `Dialog` without a `DialogTrigger` has no element to return focus to. In
+  `onCloseAutoFocus`, focus the row that opened the panel. If a save loaded the
+  list again, that row is gone, so focus the area around the list.
 
 ## Before you finish
 
