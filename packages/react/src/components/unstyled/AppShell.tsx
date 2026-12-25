@@ -12,7 +12,16 @@ type AppShellContextValue = {
 	menuButtonRef: React.RefObject<HTMLButtonElement | null>;
 };
 
-const AppShellContext = React.createContext<AppShellContextValue | null>(null);
+// Each entry point bundles its own copy, so the context lives on a global symbol.
+const CONTEXT_KEY = Symbol.for("@servicenow/ui-react/AppShellContext");
+const contexts = globalThis as Record<
+	symbol,
+	React.Context<AppShellContextValue | null>
+>;
+contexts[CONTEXT_KEY] ??= React.createContext<AppShellContextValue | null>(
+	null,
+);
+const AppShellContext = contexts[CONTEXT_KEY];
 
 function useAppShell(part: string): AppShellContextValue {
 	const context = React.useContext(AppShellContext);
