@@ -559,10 +559,12 @@ async function fetchDecimalSeparator(
 			`[ui] GraphQL error: ${failures.map((e) => e.message).join("; ")}`,
 		);
 	}
-	return (
+	const separator: unknown =
 		body?.data?.GlideClientScriptingEnvironment_Query
-			?.ClientScriptingEnvironment_Globals?.g_decimal_separator || "."
-	);
+			?.ClientScriptingEnvironment_Globals?.g_decimal_separator;
+	if (typeof separator === "string" && separator !== "") return separator;
+	if (errors.length) return ".";
+	throw new Error("[ui] The instance returned no decimal separator.");
 }
 
 // The server misreads JSON numbers (`10000000.5` as 1) and, for display values, `1.5` as 15 in German.
@@ -900,7 +902,7 @@ function reconcileSubmitted(
 	options: SaveRecordOptions,
 ): { fieldErrors: FieldWriteError[]; serverValues: Record<string, string> } {
 	const ignored = new Set(options.ignoreFields ?? []);
-	const baseline = options.baseline;
+	const baseline = options.baseline && numbersAsText(options.baseline);
 	const fieldErrors: FieldWriteError[] = [];
 	const serverValues: Record<string, string> = {};
 	for (const [field, submitted] of Object.entries(numbersAsText(payload))) {

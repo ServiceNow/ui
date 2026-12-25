@@ -1089,6 +1089,50 @@ describe("writing numbers", () => {
 		expect(calls).toHaveLength(1);
 	});
 
+	it.each([
+		["no data", { data: null }],
+		["no globals", { data: { GlideClientScriptingEnvironment_Query: {} } }],
+		["an empty separator", separator("")],
+		[
+			"a separator that is not text",
+			{
+				data: {
+					GlideClientScriptingEnvironment_Query: {
+						ClientScriptingEnvironment_Globals: { g_decimal_separator: 5 },
+					},
+				},
+			},
+		],
+	])("does not write when the query returns %s", async (_case, response) => {
+		const { client, calls } = localeClient(response);
+		await expectFailure(
+			updateRecord({
+				table: "incident",
+				sysId: "a",
+				payload: { a: 1.5 },
+				inputDisplayValue: true,
+				instance: { httpClient: client },
+			}),
+		);
+		expect(calls).toHaveLength(1);
+	});
+
+	it("skips a number that matches the baseline in exponent form", async () => {
+		const client: SnHttpClient = {
+			request: async () => ({
+				data: { result: { a: { value: "0.0000002" } } },
+			}),
+		};
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: 1e-7 },
+			baseline: { a: 1e-7 },
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
+
 	it("accepts the dot echo of a fraction it wrote with a comma", async () => {
 		const client: SnHttpClient = {
 			request: async (url) => ({
