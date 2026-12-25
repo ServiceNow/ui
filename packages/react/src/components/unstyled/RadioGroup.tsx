@@ -1,6 +1,7 @@
 import * as RadixRadio from "@radix-ui/react-radio-group";
 import React from "react";
 import { cx } from "../../lib/cx";
+import { sharedContext } from "../../lib/shared";
 
 /**
  * The group wrapper. Owns the selected `value` and the arrow-key roving
@@ -15,7 +16,10 @@ const ARROW_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 // Private. Lets a `RadioGroupItem` tell its group that its own `onFocus`
 // canceled the focus.
 const FocusCanceledContext =
-	React.createContext<React.RefObject<EventTarget | null> | null>(null);
+	sharedContext<React.RefObject<EventTarget | null> | null>(
+		"RadioGroupFocusCanceled",
+		null,
+	);
 
 export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
 	function RadioGroup(

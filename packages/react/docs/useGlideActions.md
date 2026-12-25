@@ -124,8 +124,6 @@ The fetch re-runs when `table`, `sysId`, `view`, `query`, `encodedRecord`, `enab
 provider's instance changes. All option values are primitives, so an inline options object
 doesn't refire the fetch.
 
-A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
-
 Pass `encodedRecord` (the serialized record state, from `form.meta.encodedRecord`) to evaluate
 conditions against that state. Without it, the hook sends an empty `encoded_record`. The hook
 sends no field values, so conditions never see unsaved edits. They re-evaluate when a reload
@@ -137,7 +135,6 @@ A new `encodedRecord` value refetches, and the previous `actions` stay visible m
 `useGlideActions` only lists actions. To run a server action, call `executeFormAction` from
 `@servicenow/ui-sdk`. It sends `POST /api/now/ui/ui_action/{id}` with the serialized form
 values. Pass the provider's instance yourself, because core functions don't read React context.
-Import `useInstanceOptions` and `useGlideActions` from the root barrel, so both see the provider:
 
 ```ts
 import { useGlideActions, useInstanceOptions } from "@servicenow/ui-react";

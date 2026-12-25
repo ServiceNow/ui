@@ -157,7 +157,7 @@ mounted.
 When `form` changes, for example on a reload after a save, the hook uses the
 choices in the new schema.
 
-The hook follows the nearest [NowInstanceProvider](./NowInstanceProvider.md). A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
+The hook follows the nearest [NowInstanceProvider](./NowInstanceProvider.md).
 
 ## Stale responses
 

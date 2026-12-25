@@ -142,16 +142,11 @@ export type {
 	MessagePlacement,
 } from "../../hooks/useFormMessages";
 export { type FormDirtyValue, useFormDirty } from "./FormDirtyContext";
-// Same-entry rule as the action bar above: <FormMessages> reads a React context
-// this entry creates, so it has to ship from here to be the same context.
 export {
 	FormMessages,
 	type FormMessagesProps,
 	type OfferedPlacement,
 } from "./FormMessages";
-// Re-exported from the form's own entry so the action bar and its provider are
-// bundled with <NowForm> — they share one React context only when they
-// live in the same entry (the build ships standalone, un-split entries).
 export {
 	type FormActionOverride,
 	type FormActionsValue,
@@ -337,6 +332,10 @@ export type NowFormSubmitEvent = {
 	setFormMessages: (messages: ValidationFormMessage[]) => void;
 };
 
+const UNKNOWN_FIELD_ERROR = Symbol.for(
+	"@servicenow/ui-react/UnknownFieldError",
+);
+
 /**
  * Thrown by `validateField(name)` for a name not in this form. Distinct from
  * `Error` so `handleSubmit` can tell a typo'd field name (programmer error)
@@ -344,6 +343,22 @@ export type NowFormSubmitEvent = {
  * a misleading `submitError` banner to the end user.
  */
 export class UnknownFieldError extends Error {}
+
+Object.defineProperty(UnknownFieldError.prototype, UNKNOWN_FIELD_ERROR, {
+	value: true,
+});
+Object.defineProperty(UnknownFieldError, Symbol.hasInstance, {
+	value(this: typeof UnknownFieldError, error: unknown) {
+		if (this !== UnknownFieldError) {
+			return Function.prototype[Symbol.hasInstance].call(this, error);
+		}
+		return (
+			typeof error === "object" &&
+			error !== null &&
+			UNKNOWN_FIELD_ERROR in error
+		);
+	},
+});
 
 /**
  * Configuration for the built-in Delete action — see

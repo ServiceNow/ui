@@ -202,11 +202,3 @@ re-exports all of them except `isInvalid`.
 | `optionsOf(schema)` | `Option[]` from `oneOf: [{ const, title }]` or `enum` (+ `enumNames`); `[]` otherwise. |
 | `hasOptions(schema)` | `true` when `enum` or `oneOf` is a non-empty array. |
 | `resolveInstanceUrl(path, config)` | `path` resolved against the instance `baseUrl`; absolute paths pass through. |
-
-## Caveats
-
-- In the published build, each subpath entry bundles its own copy of the field
-  context. A widget that imports `Input` or `FieldWrapper` from a subpath entry,
-  used in a `NowForm` from another entry, loses its label wiring and hint id.
-  Import the form and its widgets' building blocks from one entry, such as
-  `@servicenow/ui-react`.

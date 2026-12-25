@@ -63,7 +63,7 @@ export type FormActionsValue = {
 	formId: string;
 };
 
-const registered = createRegisteredContext<FormActionsValue>();
+const registered = createRegisteredContext<FormActionsValue>("FormActions");
 
 /** Current form action state for descendant/registered action bars. */
 export const FormActionsContext = registered.ValueContext;

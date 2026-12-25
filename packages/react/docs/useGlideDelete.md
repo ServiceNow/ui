@@ -155,7 +155,6 @@ whose body reports `status: "failure"` or `"error"` rejects like an HTTP error.
   `status === "deleting"`, as the example does.
 - Unmounting doesn't cancel an in-flight delete. The server still deletes the record.
 - `remove` changes identity only when `table`, `sysId` or the provider's instance changes.
-- A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
 
 ## Caveats
 

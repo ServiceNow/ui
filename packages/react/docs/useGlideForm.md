@@ -149,8 +149,6 @@ const { form } = useGlideForm("incident", sysId, { view: "esc" });
 `useGlideForm` ignores `options.instance`. It always uses the nearest `NowInstanceProvider`. To
 target another instance, wrap the subtree in a provider.
 
-A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
-
 ## New records
 
 For a new record, omit `sysId`, or pass `""` or `"-1"`. All three load the table's create form

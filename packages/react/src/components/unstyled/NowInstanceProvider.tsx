@@ -9,16 +9,14 @@
  */
 
 import type { InstanceOptions } from "@servicenow/ui-sdk";
-import {
-	createContext,
-	type ReactNode,
-	useContext,
-	useMemo,
-	useRef,
-} from "react";
+import { type ReactNode, useContext, useMemo, useRef } from "react";
+import { sharedContext } from "../../lib/shared";
 
 /** Instance configuration from the nearest provider. */
-const InstanceContext = createContext<InstanceOptions | undefined>(undefined);
+const InstanceContext = sharedContext<InstanceOptions | undefined>(
+	"Instance",
+	undefined,
+);
 
 /**
  * The instance configuration from the nearest `<NowInstanceProvider>`, or

@@ -153,7 +153,7 @@ record, omit `sysId`; the request sends `sysparm_sys_id=-1`.
 `recompute` changes identity when `table`, `sysId`, `fields`, `encodedRecord` or
 the instance changes. Its own arguments don't affect identity.
 
-The hook follows the nearest [NowInstanceProvider](./NowInstanceProvider.md). A provider reaches the hook only when both come from one barrel, because the `/hooks/*` subpath bundles its own context. See [Import paths](./ImportPaths.md).
+The hook follows the nearest [NowInstanceProvider](./NowInstanceProvider.md).
 
 ## When it stays idle
 
