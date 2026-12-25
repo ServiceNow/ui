@@ -773,6 +773,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		data,
 		onClear: (field) => {
 			setData((current) => ({ ...current, [field]: "" }));
+			setDisplayValues(({ [field]: _cleared, ...rest }) => rest);
 			markDirty({ [field]: "" });
 			resetFieldErrorRef.current?.(field);
 			runDataLookups(field, { ...data, [field]: "" });

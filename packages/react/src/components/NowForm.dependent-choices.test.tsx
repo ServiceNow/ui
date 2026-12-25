@@ -346,3 +346,50 @@ describe("NowForm: dependent choice fields", () => {
 		});
 	});
 });
+
+describe("NowForm: a dependent field that the form clears", () => {
+	beforeEach(() => {
+		vi.mocked(loadGlideForm).mockResolvedValue({
+			...hardwareMonitorForm(),
+			displayValues: { subcategory: "Monitor" },
+		});
+		vi.mocked(fetchChoiceData)
+			.mockReset()
+			.mockImplementation(
+				async ({ serializedChanges }) =>
+					choicesByCategory[JSON.parse(serializedChanges ?? "{}").category] ??
+					[],
+			);
+	});
+
+	it("gives a custom widget no label after it clears an edited value", async () => {
+		render(
+			<NowForm table="incident" sysId="INC1" selective>
+				<NowField name="category" />
+				<NowField
+					name="subcategory"
+					render={(ctx) => (
+						<span>
+							<output data-testid="subcategory-label">
+								{ctx.displayValue ?? "(none)"}
+							</output>
+							<button type="button" onClick={() => ctx.setValue("laptop")}>
+								pick laptop
+							</button>
+						</span>
+					)}
+				/>
+			</NowForm>,
+		);
+		expect((await screen.findByTestId("subcategory-label")).textContent).toBe(
+			"Monitor",
+		);
+		fireEvent.click(screen.getByText("pick laptop"));
+		await choose("Category", "Software");
+		await waitFor(() =>
+			expect(screen.getByTestId("subcategory-label").textContent).toBe(
+				"(none)",
+			),
+		);
+	});
+});
