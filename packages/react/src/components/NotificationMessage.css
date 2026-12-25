@@ -15,6 +15,15 @@
 	font-family: var(--ds-font-family-body);
 }
 
+.ds-notification--positive {
+	border-color: color-mix(
+		in srgb,
+		var(--ds-color-positive-7) 10%,
+		var(--ds-bg-surface)
+	);
+	background: var(--ds-color-positive-1);
+}
+
 .ds-notification--negative {
 	border-color: color-mix(
 		in srgb,
@@ -42,6 +51,10 @@
 	color: var(--ds-text-primary);
 }
 
+.ds-notification--positive .ds-notification__icon {
+	color: var(--ds-color-positive-7);
+}
+
 .ds-notification--negative .ds-notification__icon {
 	color: var(--ds-color-negative-7);
 }
@@ -56,6 +69,10 @@
 	font-size: var(--ds-font-size-md);
 	line-height: var(--ds-line-height-normal);
 	color: var(--ds-text-primary);
+}
+
+.ds-notification--positive .ds-notification__text {
+	color: var(--ds-color-positive-8);
 }
 
 .ds-notification--negative .ds-notification__text {
@@ -134,6 +151,10 @@
 
 [dir="rtl"] .ds-notification__timer {
 	transform-origin: right;
+}
+
+.ds-notification--positive .ds-notification__timer {
+	background: var(--ds-color-positive-7);
 }
 
 .ds-notification--negative .ds-notification__timer {

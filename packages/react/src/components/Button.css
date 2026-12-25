@@ -70,7 +70,7 @@
 }
 
 .ds-button--md {
-	height: 40px;
+	height: var(--ds-control-height);
 	padding: 0 var(--ds-space-4);
 	font-size: var(--ds-font-size-md);
 }

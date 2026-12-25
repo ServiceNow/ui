@@ -53,6 +53,16 @@
 	--ds-color-caution-8: #735a00; /* yellow-700 */
 	--ds-color-caution-9: #5c4600; /* yellow-800 */
 
+	/* ===== Category ===== */
+	--ds-color-category-1: #257de0;
+	--ds-color-category-2: #f47230;
+	--ds-color-category-3: #00b894;
+	--ds-color-category-4: #f2a600;
+	--ds-color-category-5: #ee7fac;
+	--ds-color-category-6: #008a17;
+	--ds-color-category-7: #6a4ce2;
+	--ds-color-category-8: #ec4647;
+
 	/* ===== Surfaces ===== */
 	--ds-bg-page: #edece9; /* --theme-background */
 	--ds-bg-surface: #ffffff;
@@ -129,6 +139,10 @@
 	--ds-radius-lg: 1rem; /* --radius-box: cards, popovers, accordions */
 	--ds-radius-xl: 1.3rem; /* dialogs */
 	--ds-radius-full: 999px;
+	--ds-radius-overlay: 0.65rem;
+
+	/* ===== Sizing ===== */
+	--ds-control-height: 40px;
 
 	/* ===== Shadow ===== */
 	--ds-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
@@ -208,6 +222,15 @@
 	--ds-color-caution-7: #9c7a00;
 	--ds-color-caution-8: #b89100;
 	--ds-color-caution-9: #d6ab00;
+
+	--ds-color-category-1: #338ced;
+	--ds-color-category-2: #e76624;
+	--ds-color-category-3: #00a888;
+	--ds-color-category-4: #d28e05;
+	--ds-color-category-5: #e24d8b;
+	--ds-color-category-6: #0aac23;
+	--ds-color-category-7: #9887ef;
+	--ds-color-category-8: #eb6263;
 
 	--ds-bg-page: #0d0d0c;
 	--ds-bg-surface: #1a1917; /* --surface-primary */

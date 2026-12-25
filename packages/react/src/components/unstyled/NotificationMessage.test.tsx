@@ -17,6 +17,7 @@ describe("NotificationMessage", () => {
 	it.each([
 		["negative", "alert"],
 		["caution", "status"],
+		["positive", "status"],
 		["neutral", "status"],
 	] as const)("announces %s with role=%s", (level, role) => {
 		const { container } = render(

@@ -34,6 +34,10 @@ export default function Story() {
 `.trim(),
 });
 
+export const Positive: Story = {
+	args: { level: "positive", children: "Desk 2-14 booked for Tue 18 Nov." },
+};
+
 export const Caution: Story = {
 	args: { level: "caution", children: "Two attachments were skipped." },
 };
@@ -58,6 +62,9 @@ export const AllLevels: Story = {
 	render: () => (
 		<NotificationStack>
 			<NotificationMessage>Linked tasks were reassigned.</NotificationMessage>
+			<NotificationMessage level="positive">
+				Desk 2-14 booked for Tue 18 Nov.
+			</NotificationMessage>
 			<NotificationMessage level="caution">
 				Two attachments were skipped.
 			</NotificationMessage>

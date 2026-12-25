@@ -126,7 +126,7 @@
 .ds-form__input,
 .ds-form__select,
 .ds-form__textarea {
-	height: 40px;
+	height: var(--ds-control-height);
 	padding: 0 var(--ds-space-3);
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
@@ -256,7 +256,7 @@
 }
 
 .ds-form__readonly-value {
-	min-height: 40px;
+	min-height: var(--ds-control-height);
 	display: flex;
 	align-items: center;
 	color: var(--ds-text-primary);

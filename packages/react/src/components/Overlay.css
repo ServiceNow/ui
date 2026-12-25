@@ -65,7 +65,7 @@
 	color: var(--ds-text-primary);
 	border: var(--ds-border-width) solid var(--ds-border-subtle);
 	/* Menu-panel shape; popovers, tooltips and dialogs override it. */
-	border-radius: 0.65rem; /* Horizon --radius-2xl */
+	border-radius: var(--ds-radius-overlay);
 	box-shadow: var(--ds-shadow-lg);
 	/* Portalled to document.body, so `inherit` resolves to the document
        font rather than the app's. */

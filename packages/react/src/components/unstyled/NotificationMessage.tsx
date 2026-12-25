@@ -15,6 +15,7 @@
  */
 
 import {
+	CheckCircledIcon,
 	Cross2Icon,
 	CrossCircledIcon,
 	ExclamationTriangleIcon,
@@ -26,10 +27,11 @@ import { createPortal } from "react-dom";
 import { cx } from "../../lib/cx";
 
 /** How severe a notification is. Drives its color and how it's announced. */
-export type NotificationLevel = "neutral" | "caution" | "negative";
+export type NotificationLevel = "neutral" | "positive" | "caution" | "negative";
 
 const LEVEL_ICONS = {
 	neutral: InfoCircledIcon,
+	positive: CheckCircledIcon,
 	caution: ExclamationTriangleIcon,
 	negative: CrossCircledIcon,
 } satisfies Record<NotificationLevel, React.ComponentType>;
@@ -38,7 +40,7 @@ export interface NotificationMessageProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	/**
 	 * Severity. Sets the color, the icon, and the ARIA role (`negative` renders
-	 * `role="alert"`; `caution` and `neutral` render `role="status"`).
+	 * `role="alert"`; the other levels render `role="status"`).
 	 * @default "neutral"
 	 */
 	level?: NotificationLevel;
