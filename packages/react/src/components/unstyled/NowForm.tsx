@@ -348,8 +348,16 @@ Object.defineProperty(UnknownFieldError.prototype, UNKNOWN_FIELD_ERROR, {
 	value: true,
 });
 Object.defineProperty(UnknownFieldError, Symbol.hasInstance, {
-	value: (error: unknown) =>
-		typeof error === "object" && error !== null && UNKNOWN_FIELD_ERROR in error,
+	value(this: typeof UnknownFieldError, error: unknown) {
+		if (this !== UnknownFieldError) {
+			return Function.prototype[Symbol.hasInstance].call(this, error);
+		}
+		return (
+			typeof error === "object" &&
+			error !== null &&
+			UNKNOWN_FIELD_ERROR in error
+		);
+	},
 });
 
 /**

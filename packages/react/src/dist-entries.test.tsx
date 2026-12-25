@@ -120,6 +120,13 @@ describe("UnknownFieldError", () => {
 		);
 		expect(new Error()).not.toBeInstanceOf(root.UnknownFieldError);
 	});
+
+	it("keeps instanceof checks on a subclass to that subclass", () => {
+		class SpecificFieldError extends root.UnknownFieldError {}
+		expect(new SpecificFieldError()).toBeInstanceOf(SpecificFieldError);
+		expect(new SpecificFieldError()).toBeInstanceOf(nowForm.UnknownFieldError);
+		expect(new root.UnknownFieldError()).not.toBeInstanceOf(SpecificFieldError);
+	});
 });
 
 describe("built entries", () => {
