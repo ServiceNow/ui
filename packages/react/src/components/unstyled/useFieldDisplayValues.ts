@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 type LabelledValue = { value: unknown; label: string | undefined };
 type LabelledValues = Record<string, LabelledValue | undefined>;
@@ -15,6 +15,11 @@ const labelServerValues = (
 			name,
 			{ value: data[name], label: serverLabels[name] },
 		]),
+	);
+
+const withoutNames = (values: LabelledValues, names: string[]) =>
+	Object.fromEntries(
+		Object.entries(values).filter(([name]) => !names.includes(name)),
 	);
 
 export function useFieldDisplayValues(
@@ -40,45 +45,47 @@ export function useFieldDisplayValues(
 		setPicked({});
 	}
 
-	const relabelled = Object.keys({
+	const changedByServer = (name: string) => {
+		const server = serverLabelled[name];
+		if (server?.label !== serverLabels[name]) return true;
+		return (
+			!isSameFieldValue(data[name], server?.value) &&
+			!isSameFieldValue(data[name], picked[name]?.value)
+		);
+	};
+	const rebased = Object.keys({
 		...serverLabelled,
 		...serverLabels,
-	}).filter((name) => serverLabelled[name]?.label !== serverLabels[name]);
-	if (loadedData === labelledLoad && relabelled.length > 0) {
+	}).filter(changedByServer);
+	if (loadedData === labelledLoad && rebased.length > 0) {
 		setServerLabelled((previous) => ({
 			...previous,
-			...labelServerValues(relabelled, data, serverLabels),
+			...labelServerValues(rebased, data, serverLabels),
 		}));
-		setPicked((previous) =>
-			Object.fromEntries(
-				Object.entries(previous).filter(([name]) => !relabelled.includes(name)),
-			),
-		);
+		setPicked((previous) => withoutNames(previous, rebased));
 	}
 
 	const displayValueOf = (name: string): string | undefined => {
 		const value = data[name];
+		const server = serverLabelled[name];
+		const serverLabel =
+			server && isSameFieldValue(server.value, value)
+				? server.label
+				: undefined;
 		const pick = picked[name];
-		const labelled =
-			pick && isSameFieldValue(pick.value, value) ? pick : serverLabelled[name];
-		return labelled && isSameFieldValue(labelled.value, value)
-			? labelled.label
-			: undefined;
+		return pick && isSameFieldValue(pick.value, value)
+			? (pick.label ?? serverLabel)
+			: serverLabel;
 	};
 
-	const rememberLabel = (
-		name: string,
-		next: unknown,
-		label: string | undefined,
-	) => {
-		const server = serverLabelled[name];
-		const serverLabelForNext =
-			server && isSameFieldValue(next, server.value) ? server.label : undefined;
-		setPicked((previous) => ({
-			...previous,
-			[name]: { value: next, label: label ?? serverLabelForNext },
-		}));
-	};
+	const rememberLabel = useCallback(
+		(name: string, next: unknown, label: string | undefined) =>
+			setPicked((previous) => ({
+				...previous,
+				[name]: { value: next, label },
+			})),
+		[],
+	);
 
 	return { displayValueOf, rememberLabel };
 }

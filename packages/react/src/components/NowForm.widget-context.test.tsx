@@ -8,6 +8,7 @@ vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
 		...actual,
 		loadGlideForm: vi.fn(),
 		saveRecord: vi.fn(),
+		runDataLookup: vi.fn(),
 		fetchFormActions: vi.fn().mockResolvedValue(null),
 	};
 });
@@ -15,6 +16,7 @@ vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
 import {
 	type LoadGlideFormResult,
 	loadGlideForm,
+	runDataLookup,
 	saveRecord,
 } from "@servicenow/ui-sdk";
 import { NowField } from "./NowField";
@@ -164,6 +166,33 @@ describe("a NowForm that reloads after Save", () => {
 	});
 });
 
+describe("a data lookup in a table-mode NowForm", () => {
+	it("shows the lookup's label for a new value with the same label text", async () => {
+		vi.mocked(loadGlideForm).mockResolvedValue({
+			...userForm,
+			dataLookupFields: [
+				{
+					field: "user_name",
+					definitions: [{ name: "Department", sysId: "lookup-1" }],
+				},
+			],
+		});
+		vi.mocked(runDataLookup).mockResolvedValue([
+			{
+				name: "department",
+				value: otherDepartment,
+				displayValue: "Product Management",
+			},
+		]);
+		renderUserForm();
+		fireEvent.change(await screen.findByLabelText("User ID"), {
+			target: { value: "abel.t" },
+		});
+		await waitFor(() => expect(seen?.value).toBe(otherDepartment));
+		expect(screen.getByTestId("label").textContent).toBe("Product Management");
+	});
+});
+
 describe("a picked label in a tabbed NowForm", () => {
 	beforeEach(() => {
 		vi.mocked(loadGlideForm).mockResolvedValue({
@@ -190,6 +219,22 @@ describe("a picked label in a tabbed NowForm", () => {
 });
 
 describe("WidgetContext in a schema-mode NowForm", () => {
+	it("shows the supplied label when the data prop changes to a value with the same label text", () => {
+		const form = (department: string) => (
+			<NowForm
+				schema={userForm.schema}
+				data={{ department }}
+				onChange={vi.fn()}
+				displayValues={{ department: "Finance" }}
+			>
+				<NowField name="department" render={DepartmentProbe} />
+			</NowForm>
+		);
+		const { rerender } = render(form(loadedDepartment));
+		rerender(form(otherDepartment));
+		expect(screen.getByTestId("label").textContent).toBe("Finance");
+	});
+
 	it("keeps the label when a controlled form without onChange ignores setValue", () => {
 		const Relabel = (ctx: WidgetContext) => (
 			<span>

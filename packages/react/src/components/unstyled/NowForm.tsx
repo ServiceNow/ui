@@ -1232,15 +1232,15 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		],
 	);
 
-	const setLabelledValue = (
-		name: string,
-		value: unknown,
-		label: string | undefined,
-	) => {
-		if (!acceptsEdits) return;
-		labels.rememberLabel(name, value, label);
-		setValue(name, value);
-	};
+	const { rememberLabel } = labels;
+	const setLabelledValue = useCallback(
+		(name: string, value: unknown, label?: string) => {
+			if (!acceptsEdits) return;
+			rememberLabel(name, value, label);
+			setValue(name, value);
+		},
+		[acceptsEdits, rememberLabel, setValue],
+	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
 
@@ -1314,7 +1314,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			ui,
 			data: currentData,
 			displayValues,
-			setValue,
+			setValue: setLabelledValue,
 			table: glideTable,
 			sysId: glideSysId,
 			mode,
@@ -1324,7 +1324,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			ui,
 			currentData,
 			displayValues,
-			setValue,
+			setLabelledValue,
 			glideTable,
 			glideSysId,
 			mode,
@@ -2095,7 +2095,7 @@ function FieldRenderer({
 	override: FieldOverride | undefined;
 	value: unknown;
 	displayValue: string | undefined;
-	setValue: (name: string, value: unknown, label: string | undefined) => void;
+	setValue: (name: string, value: unknown, label?: string) => void;
 	formReadOnly: boolean;
 	formDisplayMode: "edit" | "display";
 	/** Validation errors for this field (from the last submit attempt). */
