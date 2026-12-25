@@ -45,9 +45,11 @@ function subscribeToElementIds(onChange: () => void) {
 	return () => observer.disconnect();
 }
 
+const ignoreChanges = () => () => {};
+
 function useElementExists(id: string | undefined) {
 	return React.useSyncExternalStore(
-		subscribeToElementIds,
+		id === undefined ? ignoreChanges : subscribeToElementIds,
 		() => id !== undefined && document.getElementById(id) !== null,
 		() => false,
 	);
@@ -60,7 +62,10 @@ function ReportId({
 	id?: string;
 	onId: (id: string | undefined) => void;
 }) {
-	React.useLayoutEffect(() => onId(id), [id, onId]);
+	React.useLayoutEffect(() => {
+		onId(id);
+		return () => onId(undefined);
+	}, [id, onId]);
 	return null;
 }
 
@@ -96,9 +101,11 @@ export const DialogContent = React.forwardRef<
 				{...describedBy}
 				{...rest}
 			>
-				<RadixDialog.Description asChild>
-					<ReportId onId={setDescriptionId} />
-				</RadixDialog.Description>
+				{"aria-describedby" in rest ? null : (
+					<RadixDialog.Description asChild>
+						<ReportId onId={setDescriptionId} />
+					</RadixDialog.Description>
+				)}
 				{children}
 				{!hideCloseButton ? (
 					<RadixDialog.Close className="ds-dialog-close" aria-label="Close">

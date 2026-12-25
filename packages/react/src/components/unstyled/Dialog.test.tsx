@@ -562,6 +562,46 @@ describe("aria-describedby", () => {
 		);
 	});
 
+	const idWatches = (observe: { mock: { calls: unknown[][] } }) =>
+		observe.mock.calls.filter(([, options]) =>
+			(options as MutationObserverInit | undefined)?.attributeFilter?.includes(
+				"id",
+			),
+		);
+
+	it("watches the page only while the panel is open", async () => {
+		const observe = vi.spyOn(MutationObserver.prototype, "observe");
+		const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+		const user = userEvent.setup();
+		render(
+			<Dialog>
+				<DialogTrigger>Open</DialogTrigger>
+				<DialogContent>
+					<DialogTitle>Delete desk</DialogTitle>
+					<DialogDescription>This can't be undone.</DialogDescription>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(idWatches(observe)).toHaveLength(0);
+		await user.click(screen.getByRole("button", { name: "Open" }));
+		expect(idWatches(observe)).toHaveLength(1);
+		await user.keyboard("{Escape}");
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(disconnect).toHaveBeenCalled();
+	});
+
+	it("does not watch the page when the consumer passes aria-describedby", () => {
+		const observe = vi.spyOn(MutationObserver.prototype, "observe");
+		render(
+			<Dialog open>
+				<DialogContent aria-describedby={undefined}>
+					<DialogTitle>Delete desk</DialogTitle>
+				</DialogContent>
+			</Dialog>,
+		);
+		expect(idWatches(observe)).toHaveLength(0);
+	});
+
 	it("runs the cleanup that a DialogDescription ref callback returns", () => {
 		const cleanup = vi.fn();
 		const ref = vi.fn(() => cleanup);
