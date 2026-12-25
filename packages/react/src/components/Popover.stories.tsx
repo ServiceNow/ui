@@ -222,7 +222,7 @@ export const WithFooter: Story = {
 			<PopoverTrigger asChild>
 				<Button variant="secondary">Desk 2-14</Button>
 			</PopoverTrigger>
-			<PopoverContent style={{ width: 280 }}>
+			<PopoverContent aria-label="Desk 2-14" style={{ width: 280 }}>
 				<PopoverHeader>Desk 2-14</PopoverHeader>
 				<p style={{ margin: 0 }}>
 					Floor 2, North zone. Monitor, standing desk.
@@ -260,7 +260,7 @@ export default function Story() {
       <PopoverTrigger asChild>
         <Button variant="secondary">Desk 2-14</Button>
       </PopoverTrigger>
-      <PopoverContent style={{ width: 280 }}>
+      <PopoverContent aria-label="Desk 2-14" style={{ width: 280 }}>
         <PopoverHeader>Desk 2-14</PopoverHeader>
         <p style={{ margin: 0 }}>Floor 2, North zone. Monitor, standing desk.</p>
         <PopoverFooter>
