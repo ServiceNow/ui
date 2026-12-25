@@ -389,6 +389,8 @@ export type NowListTableProps = NowListCommonProps & {
 		columns: NowListColumn[],
 		event: NowListColumnsChangeEvent,
 	) => void | Promise<void>;
+	/** Called with the matching record count when a load returns a new count, such as after the user filters (table mode). */
+	onTotalChange?: (total: number) => void;
 	records?: never;
 };
 
@@ -420,6 +422,7 @@ export type NowListDataProps = NowListCommonProps & {
 	hidePagination?: never;
 	pageSizeOptions?: never;
 	onColumnsChange?: never;
+	onTotalChange?: never;
 };
 
 export type NowListProps = NowListTableProps | NowListDataProps;
@@ -479,6 +482,7 @@ function GlideBackedList(props: NowListTableProps) {
 		// `onError` is a DOM event name, so it must never ride along in `rest`.
 		errorMessage,
 		onError,
+		onTotalChange,
 		...rest
 	} = props;
 
@@ -576,6 +580,17 @@ function GlideBackedList(props: NowListTableProps) {
 	});
 
 	const grouped = !!groupBy;
+
+	const reportedTotal = React.useRef<number | undefined>(undefined);
+	React.useEffect(() => {
+		if (!onTotalChange) {
+			reportedTotal.current = undefined;
+			return;
+		}
+		if (total === undefined || total === reportedTotal.current) return;
+		reportedTotal.current = total;
+		onTotalChange(total);
+	}, [total, onTotalChange]);
 
 	// Report a load failure once per distinct error, not per render. `onError`
 	// may suppress the default banner, so that verdict is state the render
