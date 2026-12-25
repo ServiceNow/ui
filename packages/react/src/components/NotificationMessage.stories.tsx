@@ -186,6 +186,60 @@ export const BottomStackInteraction: Story = {
 	},
 };
 
+export const TallBottomStackInteraction: Story = {
+	name: "Tall bottom stack (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<NotificationStack placement="toast" position="bottom">
+			<NotificationMessage>Older.</NotificationMessage>
+			<NotificationMessage detail={Array(14).fill("Detail line.").join("\n")}>
+				Newest.
+			</NotificationMessage>
+		</NotificationStack>
+	),
+	play: async () => {
+		const [older, newest] = screen.getAllByRole("status");
+		await Promise.all(
+			[older, newest]
+				.flatMap((card) => card.getAnimations())
+				.map((animation) => animation.finished),
+		);
+		const front = newest.getBoundingClientRect();
+		const behind = older.getBoundingClientRect();
+		await expect(front.height).toBeGreaterThan(200);
+		await expect(front.top - behind.top).toBeCloseTo(8, 0);
+	},
+};
+
+export const LongTextInteraction: Story = {
+	name: "Long unbroken text keeps the controls visible (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<div style={{ width: 280 }}>
+			<NotificationMessage
+				action={
+					<Button size="sm" variant="secondary">
+						Undo
+					</Button>
+				}
+				onDismiss={() => {}}
+			>
+				Uploaded quarterly_facilities_occupancy_report_north_campus_final.xlsx
+			</NotificationMessage>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = canvas.getByRole("status").getBoundingClientRect();
+		for (const name of ["Undo", "Dismiss message"]) {
+			const control = canvas.getByRole("button", { name });
+			await expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(
+				card.right,
+			);
+		}
+	},
+};
+
 export const DismissInteraction: Story = {
 	...ToastStack,
 	name: "Dismiss (interaction)",

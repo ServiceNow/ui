@@ -52,7 +52,9 @@
 
 .ds-notification__text {
 	flex: 1;
+	min-width: 0;
 	margin: 0;
+	overflow-wrap: anywhere;
 	font-size: var(--ds-font-size-md);
 	line-height: var(--ds-line-height-normal);
 	color: var(--ds-text-primary);
@@ -179,8 +181,9 @@
 	grid-area: 1 / 1;
 	/* Lifted off the page, so a card needs a shadow; inline it has none. */
 	box-shadow: var(--ds-shadow-lg);
-	/* Scaled from the top edge, so a card behind is revealed below the one in
-	   front rather than centred under it. */
+	/* Scaled from the top edge. In a top stack, a card behind shows below the
+	   one in front, not centred under it. In a bottom stack, it shows the full
+	   step above the one in front at any card height. */
 	transform-origin: top center;
 	transition: transform var(--ds-duration-normal) var(--ds-easing-standard);
 }
@@ -223,12 +226,6 @@
 .ds-notification-stack--top-end,
 .ds-notification-stack--bottom-end {
 	inset-inline-end: var(--ds-space-4);
-}
-
-.ds-notification-stack--bottom > *,
-.ds-notification-stack--bottom-start > *,
-.ds-notification-stack--bottom-end > * {
-	transform-origin: bottom center;
 }
 
 .ds-notification-stack--bottom > :nth-last-child(2),
