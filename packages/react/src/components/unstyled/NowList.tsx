@@ -849,6 +849,9 @@ function DataList(props: NowListDataProps) {
 	// Filtering is client-side here too — narrow the rows before they reach the
 	// view (so grouping/paging see the filtered set).
 	const [filters, setFilters] = React.useState<ListFilters>({});
+	const [groupValues, setGroupValues] = React.useState<Record<string, string>>(
+		{},
+	);
 	function handleFilterChange(field: string, filter: ListFilter | null) {
 		setFilters((prev) => {
 			const next = { ...prev };
@@ -856,14 +859,30 @@ function DataList(props: NowListDataProps) {
 			else next[field] = filter;
 			return next;
 		});
+		setGroupValues((prev) => {
+			if (!(field in prev)) return prev;
+			const next = { ...prev };
+			delete next[field];
+			return next;
+		});
 	}
-	const filtered = React.useMemo(
-		() =>
-			activeFilterCount(filters) === 0
-				? records
-				: records.filter((record) => recordMatchesFilters(record, filters)),
-		[records, filters],
-	);
+	function handleFilterToGroup(field: string, value: string) {
+		handleFilterChange(field, groupValueFilter(value));
+		setGroupValues((prev) => ({ ...prev, [field]: value }));
+	}
+	const filtered = React.useMemo(() => {
+		if (activeFilterCount(filters) === 0) return records;
+		const textFilters = Object.fromEntries(
+			Object.entries(filters).filter(([field]) => !(field in groupValues)),
+		);
+		return records.filter(
+			(record) =>
+				recordMatchesFilters(record, textFilters) &&
+				Object.entries(groupValues).every(
+					([field, value]) => (record.fields[field]?.value ?? "") === value,
+				),
+		);
+	}, [records, filters, groupValues]);
 	return (
 		<>
 			<ListSrStatus text={listStatusText(filtered, undefined)} />
@@ -873,6 +892,7 @@ function DataList(props: NowListDataProps) {
 				onGroupByChange={setGroupBy}
 				filters={filters}
 				onFilterChange={handleFilterChange}
+				onFilterToGroup={handleFilterToGroup}
 				{...rest}
 			/>
 		</>
@@ -974,6 +994,11 @@ type ListViewProps = NowListCommonProps & {
 	 * components; the filter row calls it as the user edits.
 	 */
 	onFilterChange?: (field: string, filter: ListFilter | null) => void;
+	/**
+	 * Filter to one group's raw value. Data mode passes it to match the value
+	 * exactly; without it, the view applies an `is` or `is empty` filter.
+	 */
+	onFilterToGroup?: (field: string, value: string) => void;
 	/**
 	 * When typed filter text applies: on each change, or only on Enter. Table
 	 * mode passes `"enter"` (each apply is a server query, as on the platform);
@@ -1106,16 +1131,19 @@ function ColumnHeaderMenu({
 	grouped,
 	onGroup,
 	onUngroup,
+	triggerRef,
 }: {
 	label: React.ReactNode;
 	labelText: string;
 	grouped: boolean;
 	onGroup: () => void;
 	onUngroup: () => void;
+	triggerRef?: React.Ref<HTMLButtonElement>;
 }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
+				ref={triggerRef}
 				className="ds-list__th-menu"
 				aria-label={`Column options for ${labelText}`}
 			>
@@ -1823,6 +1851,7 @@ function ListView({
 	keepFilterRowMounted = false,
 	filters,
 	onFilterChange,
+	onFilterToGroup,
 	typedFilterCommit,
 	typeRenderers,
 	table,
@@ -1921,12 +1950,15 @@ function ListView({
 			? groupRecords(records, groupBy)
 			: null;
 
+	const groupedColumnMenuRef = React.useRef<HTMLButtonElement>(null);
 	const groupedColumn = cols.find((col) => col.field === groupBy);
 	const filterToGroup =
 		groupedColumn && canGroup(groupedColumn) && canFilter(groupedColumn)
 			? (value: string) => {
-					onFilterChange?.(groupedColumn.field, groupValueFilter(value));
+					if (onFilterToGroup) onFilterToGroup(groupedColumn.field, value);
+					else onFilterChange?.(groupedColumn.field, groupValueFilter(value));
 					onGroupByChange?.(undefined);
+					groupedColumnMenuRef.current?.focus();
 				}
 			: undefined;
 
@@ -2168,6 +2200,11 @@ function ListView({
 															grouped={groupBy === col.field}
 															onGroup={() => onGroupByChange?.(col.field)}
 															onUngroup={() => onGroupByChange?.(undefined)}
+															triggerRef={
+																groupBy === col.field
+																	? groupedColumnMenuRef
+																	: undefined
+															}
 														/>
 													) : null}
 												</div>
@@ -2272,7 +2309,7 @@ function ListView({
 													>
 														Showing {group.records.length} of {total} in this
 														group.
-														{filterToGroup
+														{filterToGroup && pagination
 															? " Select the group name to see the rest."
 															: null}
 													</td>

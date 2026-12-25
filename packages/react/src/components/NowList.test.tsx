@@ -1433,6 +1433,52 @@ describe("NowList — data mode grouping", () => {
 		expect(screen.queryByText("INC002")).toBeNull();
 	});
 
+	it("moves focus to the column options when a group name is selected by keyboard", async () => {
+		const userEvent = (await import("@testing-library/user-event")).default;
+		render(
+			<NowList
+				records={records}
+				columns={[{ field: "number" }, { field: "state" }]}
+				defaultGroupBy="state"
+			/>,
+		);
+		screen.getByRole("button", { name: "Filter to New" }).focus();
+		await userEvent.keyboard("{Enter}");
+		expect(
+			screen.getByRole("button", { name: "Column options for state" }),
+		).toHaveFocus();
+	});
+
+	it("matches a group's raw value exactly when it filters to the group", () => {
+		const teams = [
+			makeRecord("a", {
+				number: { value: "INC101", displayValue: "INC101" },
+				team: { value: " Team A ", displayValue: "Padded team" },
+			}),
+			makeRecord("b", {
+				number: { value: "INC102", displayValue: "INC102" },
+				team: { value: "Team A", displayValue: "Team A" },
+			}),
+			makeRecord("c", {
+				number: { value: "INC103", displayValue: "INC103" },
+				team: { value: "team a", displayValue: "Lowercase team" },
+			}),
+		];
+		render(
+			<NowList
+				records={teams}
+				columns={[{ field: "number" }, { field: "team" }]}
+				defaultGroupBy="team"
+			/>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Filter to Padded team" }),
+		);
+		expect(screen.getByText("INC101")).toBeInTheDocument();
+		expect(screen.queryByText("INC102")).toBeNull();
+		expect(screen.queryByText("INC103")).toBeNull();
+	});
+
 	it.each([
 		["the grouped column is not shown", [{ field: "number" }]],
 		[
@@ -1577,6 +1623,31 @@ describe("NowList — table mode grouping", () => {
 			screen.getByText(
 				"Showing 1 of 42 in this group. Select the group name to see the rest.",
 			),
+		).toBeInTheDocument();
+	});
+
+	it("does not tell the user to select the group name when pagination is hidden", () => {
+		const groups = [makeGroup("1", "Critical", 42)];
+		vi.mocked(useGlideList).mockReturnValue(
+			makeUseGlideListResult({
+				records: groups.flatMap((g) => g.records),
+				groups,
+				groupCount: 1,
+			}),
+		);
+		render(
+			<NowList
+				table="incident"
+				columns={[{ field: "priority" }]}
+				defaultGroupBy="priority"
+				hidePagination
+			/>,
+		);
+		fireEvent.click(
+			screen.getByRole("button", { name: "Toggle Critical group" }),
+		);
+		expect(
+			screen.getByText("Showing 1 of 42 in this group."),
 		).toBeInTheDocument();
 	});
 

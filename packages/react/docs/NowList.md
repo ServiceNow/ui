@@ -673,7 +673,8 @@ NowList renders no retry control in the error state.
   value adds one tab stop.
 - **Groups and pager:** group toggles and the expand-all button set
   `aria-expanded`. When you can filter by the group name, the header's two
-  buttons have the names "Toggle {group} group" and "Filter to {group}". The pager is a `<nav aria-label="Pagination">`. The current
+  buttons have the names "Toggle {group} group" and "Filter to {group}". After you
+  select the group name, focus moves to the column's options button. The pager is a `<nav aria-label="Pagination">`. The current
   page button has `aria-current="page"`. The size selector is named "Records per
   page", or "Rows per group" while grouped.
 - **Edit columns:** the dialog is a [Dialog](./Dialog.md). Its listboxes are
