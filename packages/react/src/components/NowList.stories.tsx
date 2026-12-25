@@ -432,9 +432,9 @@ export const LongOperatorInteraction: Story = {
 
 		const text = trigger.querySelector("span");
 		if (!text) throw new Error("The operator trigger shows no label.");
-		await expect(text.offsetHeight).toBeLessThan(
-			2 * Number.parseFloat(getComputedStyle(trigger).fontSize),
-		);
+		const label = document.createRange();
+		label.selectNodeContents(text);
+		await expect(label.getClientRects().length).toBe(1);
 	},
 };
 
