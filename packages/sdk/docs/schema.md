@@ -291,10 +291,13 @@ Subset of a UI Schema element that applies to a single Control.
 | `schema` | `JSONSchema7` | Yes | - | The JSON Schema for this single property. |
 | `ui` | `UIOptions` | No | - | Optional UI Schema entry for this property. |
 | `value` | `unknown` | Yes | - | Current value of this field (may be undefined). |
-| `setValue` | `(value: unknown) => void` | Yes | - | Called by the widget when the user changes the value. |
-| `displayValue` | `string` | No | - | For reference fields and other cases where the server returned a separate "display" string distinct from the raw value. |
+| `setValue` | `(value: unknown, displayValue?: string) => void` | Yes | - | Called by the widget when the user changes the value. Pass the new value's label as `displayValue`, for example a picked record's name. |
+| `displayValue` | `string` | No | - | The label of the current value: the one passed to `setValue`, else the server's display value while the value is the one the server sent. |
 | `required` | `boolean` | No | - | True if this field is required at the schema level. |
 | `errors` | `string[]` | No | - | Validation errors for this field (from the last submit attempt). Widgets pass `!!errors?.length` as `invalid` to their control so it reflects the error state; the form renders the messages beneath. |
+| `table` | `string` | No | - | The form's Glide table, in table mode only. |
+| `sysId` | `string` | No | - | The form's record sys_id, in table mode only. |
+| `formData` | `Record<string, unknown>` | No | - | The form's current values, including unsaved edits. |
 
 ### `DependentExtension`
 

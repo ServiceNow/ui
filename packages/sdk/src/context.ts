@@ -43,11 +43,14 @@ export type WidgetContext = {
 	ui?: UIOptions;
 	/** Current value of this field (may be undefined). */
 	value: unknown;
-	/** Called by the widget when the user changes the value. */
-	setValue: (value: unknown) => void;
 	/**
-	 * For reference fields and other cases where the server returned a
-	 * separate "display" string distinct from the raw value.
+	 * Called by the widget when the user changes the value. Pass the new
+	 * value's label as `displayValue`, for example a picked record's name.
+	 */
+	setValue: (value: unknown, displayValue?: string) => void;
+	/**
+	 * The label of the current value: the one passed to `setValue`, else the
+	 * server's display value while the value is the one the server sent.
 	 */
 	displayValue?: string;
 	/** True if this field is required at the schema level. */
@@ -58,4 +61,10 @@ export type WidgetContext = {
 	 * error state; the form renders the messages beneath.
 	 */
 	errors?: string[];
+	/** The form's Glide table, in table mode only. */
+	table?: string;
+	/** The form's record sys_id, in table mode only. */
+	sysId?: string;
+	/** The form's current values, including unsaved edits. */
+	formData?: Record<string, unknown>;
 };

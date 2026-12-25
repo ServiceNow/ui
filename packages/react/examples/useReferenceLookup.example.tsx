@@ -4,53 +4,27 @@ import {
 	useReferenceLookup,
 } from "@servicenow/ui-react";
 import type { WidgetContext } from "@servicenow/ui-sdk";
-import { useState } from "react";
 
-export default function Example({
-	ctx,
-	table,
-	sysId,
-	formData,
-}: {
-	ctx: WidgetContext;
-	table: string;
-	sysId: string;
-	formData: Record<string, unknown>;
-}) {
+export default function Example({ ctx }: { ctx: WidgetContext }) {
 	const { setSearch, options, loading, error } = useReferenceLookup({
-		table,
+		table: ctx.table,
 		field: ctx.name,
-		sysId,
+		sysId: ctx.sysId,
 		schema: ctx.schema,
-		formData,
+		formData: ctx.formData,
 	});
-
-	// `ctx.displayValue` doesn't change on a pick, so keep the label here.
-	const value = String(ctx.value ?? "");
-	const [picked, setPicked] = useState({
-		value,
-		label: ctx.displayValue ?? "",
-	});
-	if (picked.value !== value)
-		setPicked({ value, label: ctx.displayValue || value });
 
 	return (
 		<FieldWrapper ctx={ctx}>
 			<Typeahead
-				valueLabel={picked.label}
-				selectedValue={picked.value}
+				valueLabel={ctx.displayValue ?? ""}
+				selectedValue={String(ctx.value ?? "")}
 				options={options}
 				loading={loading}
 				error={error}
 				onSearch={setSearch}
-				onSelect={(option) => {
-					setPicked({ value: option.value, label: option.label });
-					ctx.setValue(option.value);
-				}}
-				onClear={() => {
-					setPicked({ value: "", label: "" });
-					ctx.setValue("");
-				}}
+				onSelect={(option) => ctx.setValue(option.value, option.label)}
+				onClear={() => ctx.setValue("")}
 			/>
 		</FieldWrapper>
 	);

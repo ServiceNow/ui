@@ -105,7 +105,7 @@ import {
 	type FormActionsValue,
 	useFormActionsRegistry,
 } from "./FormActionsContext";
-import { FormContext } from "./FormContext";
+import { FormContext, useFormContext } from "./FormContext";
 import {
 	FormDirtyContext,
 	type FormDirtyValue,
@@ -131,6 +131,7 @@ import { useInstanceOptions } from "./NowInstanceProvider";
 import { ReadOnlyValue } from "./ReadOnlyValue";
 import { Skeleton } from "./Skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./Tabs";
+import { useFieldDisplayValues } from "./useFieldDisplayValues";
 
 export type {
 	BucketOptions,
@@ -772,6 +773,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 		data,
 		onClear: (field) => {
 			setData((current) => ({ ...current, [field]: "" }));
+			setDisplayValues(({ [field]: _cleared, ...rest }) => rest);
 			markDirty({ [field]: "" });
 			resetFieldErrorRef.current?.(field);
 			runDataLookups(field, { ...data, [field]: "" });
@@ -923,6 +925,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
+			loadedData={form.data}
 			dirty={dirty}
 			defaultSave={saveAndRefresh}
 			defaultDelete={deleteRecord}
@@ -975,6 +978,7 @@ type DefaultSaveOutcome = {
 type SchemaDrivenFormProps = NowFormSchemaProps & {
 	glideTable?: string;
 	glideSysId?: string;
+	loadedData?: Record<string, unknown>;
 	defaultSave?: (
 		data: Record<string, unknown>,
 	) => Promise<DefaultSaveOutcome | undefined>;
@@ -1064,6 +1068,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		resetFieldErrorRef,
 		addSessionMessagesRef,
 		dirty: dirtyProp,
+		loadedData,
 		children,
 	} = props;
 
@@ -1200,12 +1205,15 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		resetFieldError,
 	]);
 
+	const acceptsEdits = !isControlled || !!onChange;
+	const labels = useFieldDisplayValues(currentData, displayValues, loadedData);
+
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
 			// Controlled without onChange can't actually apply the update — treat
 			// it as read-only rather than clearing validation state for a value
 			// that hasn't (and can't) change.
-			if (isControlled && !onChange) return;
+			if (!acceptsEdits) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
 			// Re-check only the field that just changed against the baseline —
@@ -1215,7 +1223,24 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			resetFieldError(name);
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange, resetFieldError, markDirty],
+		[
+			currentData,
+			acceptsEdits,
+			isControlled,
+			onChange,
+			resetFieldError,
+			markDirty,
+		],
+	);
+
+	const { rememberLabel } = labels;
+	const setLabelledValue = useCallback(
+		(name: string, value: unknown, label?: string) => {
+			if (!acceptsEdits) return;
+			rememberLabel(name, value, label);
+			setValue(name, value);
+		},
+		[acceptsEdits, rememberLabel, setValue],
 	);
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
@@ -1290,7 +1315,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			ui,
 			data: currentData,
 			displayValues,
-			setValue,
+			setValue: setLabelledValue,
 			table: glideTable,
 			sysId: glideSysId,
 			mode,
@@ -1300,7 +1325,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			ui,
 			currentData,
 			displayValues,
-			setValue,
+			setLabelledValue,
 			glideTable,
 			glideSysId,
 			mode,
@@ -1883,8 +1908,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				field={field}
 				override={overrides.byName[name]}
 				value={currentData[name]}
-				displayValue={displayValues[name]}
-				setValue={setValue}
+				displayValue={labels.displayValueOf(name)}
+				setValue={setLabelledValue}
 				formReadOnly={formReadOnly || busy}
 				formDisplayMode={formDisplayMode}
 				errors={shownFieldErrors[name]}
@@ -1984,8 +2009,8 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										field={field}
 										override={overrides.byName[field.name]}
 										value={currentData[field.name]}
-										displayValue={displayValues[field.name]}
-										setValue={setValue}
+										displayValue={labels.displayValueOf(field.name)}
+										setValue={setLabelledValue}
 										formReadOnly={formReadOnly || busy}
 										formDisplayMode={formDisplayMode}
 										errors={shownFieldErrors[field.name]}
@@ -2071,7 +2096,7 @@ function FieldRenderer({
 	override: FieldOverride | undefined;
 	value: unknown;
 	displayValue: string | undefined;
-	setValue: (name: string, value: unknown) => void;
+	setValue: (name: string, value: unknown, label?: string) => void;
 	formReadOnly: boolean;
 	formDisplayMode: "edit" | "display";
 	/** Validation errors for this field (from the last submit attempt). */
@@ -2086,6 +2111,7 @@ function FieldRenderer({
 	// caveat on `useId()` is that ids from *different* roots can collide unless
 	// each root sets its own `identifierPrefix`, which is on the app to do.
 	const fieldId = useId();
+	const form = useFormContext();
 	const ctx = {
 		name: field.name,
 		schema: field.schema,
@@ -2095,10 +2121,14 @@ function FieldRenderer({
 			formDisplayMode,
 		),
 		value,
-		setValue: (next: unknown) => setValue(field.name, next),
+		setValue: (next: unknown, nextDisplayValue?: string) =>
+			setValue(field.name, next, nextDisplayValue),
 		displayValue,
 		required: field.required,
 		errors: hasErrors ? errors : undefined,
+		table: form.table,
+		sysId: form.sysId,
+		formData: form.data,
 	};
 
 	let content: ReactNode;

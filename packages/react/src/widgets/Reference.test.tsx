@@ -206,7 +206,7 @@ describe("referenceWidget", () => {
 			expect(screen.getByRole("combobox")).toHaveValue("Jane Smith");
 		});
 
-		it("calls ctx.setValue when an option is selected", async () => {
+		it("calls ctx.setValue with the option's value and label when it is selected", async () => {
 			const setValue = vi.fn();
 			vi.mocked(useReferenceLookup).mockReturnValue(
 				makeRefLookup({
@@ -218,7 +218,7 @@ describe("referenceWidget", () => {
 			await userEvent.click(screen.getByRole("combobox"));
 			// Select the option
 			await userEvent.click(screen.getByRole("option", { name: "Alice" }));
-			expect(setValue).toHaveBeenCalledWith("user123");
+			expect(setValue).toHaveBeenCalledWith("user123", "Alice");
 		});
 
 		it("calls ctx.setValue('') when cleared", async () => {

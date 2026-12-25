@@ -173,14 +173,16 @@ function RatingField({ ctx }: { ctx: WidgetContext }) {
 | `schema` | `JSONSchema7` | The field's own schema. |
 | `ui` | `UIOptions \| undefined` | The field's UI options after `<NowField>` overrides and form `mode` defaults. |
 | `value` | `unknown` | The current value. |
-| `setValue` | `(value: unknown) => void` | Report a new value to the form. |
-| `displayValue` | `string \| undefined` | The server's display value, such as a reference field's label. |
+| `setValue` | `(value: unknown, displayValue?: string) => void` | Report a new value to the form. Pass the value's label as `displayValue`, such as a picked record's name. |
+| `displayValue` | `string \| undefined` | The label of the current value: the label from the last `setValue`, else the server's display value while the value is unchanged. |
 | `required` | `boolean \| undefined` | Whether the schema marks the field required. |
 | `errors` | `string[] \| undefined` | Validation errors from the last submit; `undefined` when there are none. |
+| `table` | `string \| undefined` | The form's Glide table, in table mode only. |
+| `sysId` | `string \| undefined` | The form's record `sys_id`, in table mode only. |
+| `formData` | `Record<string, unknown> \| undefined` | The form's current values, including unsaved edits. |
 
-`WidgetContext` doesn't carry the form's `table`, `sysId` or live data. If a
-custom widget needs them (for [useReferenceLookup](./useReferenceLookup.md), say),
-close over your own state when you build `widgetMap`.
+To build a reference widget, pass `table`, `sysId` and `formData` to
+[useReferenceLookup](./useReferenceLookup.md).
 
 ## Schema helpers
 
