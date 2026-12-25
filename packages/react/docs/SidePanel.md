@@ -175,7 +175,8 @@ _`SidePanel` exports no additional types._
 
 `SidePanel` does not position itself. Put it in a flex row after the main
 content. The panel keeps its width (`flex: none`) and the main content takes the
-remaining space. The panel fills the height of the row.
+remaining space. The panel fills the height of the row. If the header and the
+body do not fit in that height, the whole panel scrolls.
 
 The default width is 22.5rem. To change it, set the `--ds-side-panel-width`
 custom property on the panel or on an ancestor.
@@ -198,8 +199,9 @@ selection.
 - `SidePanelTitle` always renders `<h2>`. If that breaks the heading order of
   the page, put your own [Heading](./Heading.md) inside `SidePanelHeader`.
 - The icon of `SidePanelEmpty` has `aria-hidden`. The title carries the message.
-- Some browsers do not put a scroll container in the tab order. If the body can
-  overflow and has no focusable content, keyboard users cannot scroll it. To let
-  them scroll it, set `tabIndex={0}`, `role="region"`, and `aria-label` on
-  `SidePanelBody`. Do this only for a body that can overflow, so that other
-  panels do not get an extra tab stop.
+- Some browsers do not put a scroll container in the tab order.
+  `SidePanelBody` and `SidePanelEmpty` scroll when their content does not fit.
+  If one of them can overflow and has no focusable content, keyboard users
+  cannot scroll it. To let them scroll it, set `tabIndex={0}`, `role="region"`,
+  and `aria-label` on that part. Do this only for a part that can overflow, so
+  that other panels do not get an extra tab stop.

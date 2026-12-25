@@ -9,7 +9,15 @@
 	background: var(--ds-bg-surface);
 	color: var(--ds-text-primary);
 	border-inline-start: var(--ds-border-width) solid var(--ds-border-subtle);
-	overflow: hidden;
+	overflow: auto;
+}
+
+.ds-side-panel[hidden],
+.ds-side-panel__header[hidden],
+.ds-side-panel__close[hidden],
+.ds-side-panel__empty[hidden],
+.ds-side-panel__empty-icon[hidden] {
+	display: none;
 }
 
 .ds-side-panel__header {
@@ -48,12 +56,17 @@
 	cursor: pointer;
 }
 
-.ds-side-panel__close:hover {
+.ds-side-panel__close:hover:not(:disabled) {
 	background: var(--ds-bg-hover);
 }
 
-.ds-side-panel__close:active {
+.ds-side-panel__close:active:not(:disabled) {
 	background: var(--ds-bg-active);
+}
+
+.ds-side-panel__close:disabled {
+	cursor: not-allowed;
+	opacity: var(--ds-opacity-disabled);
 }
 
 .ds-side-panel__close:focus-visible {
@@ -70,7 +83,7 @@
 
 .ds-side-panel__body {
 	flex: 1 1 auto;
-	min-block-size: 0;
+	min-block-size: 6rem;
 	overflow: auto;
 	padding: var(--ds-space-5) var(--ds-space-6);
 	font-size: var(--ds-font-size-md);
@@ -78,7 +91,7 @@
 
 .ds-side-panel__empty {
 	flex: 1 1 auto;
-	min-block-size: 0;
+	min-block-size: 6rem;
 	overflow: auto;
 	display: flex;
 	flex-direction: column;
