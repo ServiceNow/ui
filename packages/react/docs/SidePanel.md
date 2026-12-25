@@ -29,7 +29,7 @@ import {
 	SidePanelHeader,
 	SidePanelTitle,
 } from "@servicenow/ui-react/SidePanel";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const desks = [
 	{ id: "A-101", zone: "Quiet zone", monitor: "Dual 27-inch" },
@@ -40,12 +40,19 @@ const desks = [
 export default function Example() {
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const selected = desks.find((desk) => desk.id === selectedId);
+	const deskButtons = useRef(new Map<string, HTMLButtonElement>());
+
+	function closePanel() {
+		if (selectedId) deskButtons.current.get(selectedId)?.focus();
+		setSelectedId(null);
+	}
 
 	return (
 		<div
 			style={{
 				display: "flex",
-				height: 320,
+				flexWrap: "wrap",
+				minHeight: 320,
 				border: "1px solid var(--ds-border-subtle)",
 				borderRadius: 12,
 				overflow: "hidden",
@@ -55,6 +62,10 @@ export default function Example() {
 				{desks.map((desk) => (
 					<Button
 						key={desk.id}
+						ref={(node) => {
+							if (node) deskButtons.current.set(desk.id, node);
+							else deskButtons.current.delete(desk.id);
+						}}
 						variant={desk.id === selectedId ? "primary" : "secondary"}
 						aria-pressed={desk.id === selectedId}
 						onClick={() => setSelectedId(desk.id)}
@@ -69,7 +80,7 @@ export default function Example() {
 					<>
 						<SidePanelHeader>
 							<SidePanelTitle>Desk {selected.id}</SidePanelTitle>
-							<SidePanelClose onClick={() => setSelectedId(null)} />
+							<SidePanelClose onClick={closePanel} />
 						</SidePanelHeader>
 						<SidePanelBody>
 							<p>{selected.zone}</p>
@@ -187,3 +198,8 @@ selection.
 - `SidePanelTitle` always renders `<h2>`. If that breaks the heading order of
   the page, put your own [Heading](./Heading.md) inside `SidePanelHeader`.
 - The icon of `SidePanelEmpty` has `aria-hidden`. The title carries the message.
+- Some browsers do not put a scroll container in the tab order. If the body can
+  overflow and has no focusable content, keyboard users cannot scroll it. To let
+  them scroll it, set `tabIndex={0}`, `role="region"`, and `aria-label` on
+  `SidePanelBody`. Do this only for a body that can overflow, so that other
+  panels do not get an extra tab stop.

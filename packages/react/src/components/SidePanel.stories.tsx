@@ -1,6 +1,6 @@
 import { CursorArrowIcon } from "@radix-ui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { Button } from "./Button";
 import {
@@ -32,12 +32,19 @@ const desks = [
 function FloorPlan({ initialDesk }: { initialDesk?: string }) {
 	const [selectedId, setSelectedId] = useState(initialDesk ?? null);
 	const selected = desks.find((desk) => desk.id === selectedId);
+	const deskButtons = useRef(new Map<string, HTMLButtonElement>());
+
+	function closePanel() {
+		if (selectedId) deskButtons.current.get(selectedId)?.focus();
+		setSelectedId(null);
+	}
 
 	return (
 		<div
 			style={{
 				display: "flex",
-				height: "100vh",
+				flexWrap: "wrap",
+				minHeight: "100vh",
 				background: "var(--ds-bg-page)",
 			}}
 		>
@@ -54,6 +61,10 @@ function FloorPlan({ initialDesk }: { initialDesk?: string }) {
 				{desks.map((desk) => (
 					<Button
 						key={desk.id}
+						ref={(node) => {
+							if (node) deskButtons.current.set(desk.id, node);
+							else deskButtons.current.delete(desk.id);
+						}}
 						variant={desk.id === selectedId ? "primary" : "secondary"}
 						aria-pressed={desk.id === selectedId}
 						onClick={() => setSelectedId(desk.id)}
@@ -68,7 +79,7 @@ function FloorPlan({ initialDesk }: { initialDesk?: string }) {
 					<>
 						<SidePanelHeader>
 							<SidePanelTitle>Desk {selected.id}</SidePanelTitle>
-							<SidePanelClose onClick={() => setSelectedId(null)} />
+							<SidePanelClose onClick={closePanel} />
 						</SidePanelHeader>
 						<SidePanelBody>
 							<p>Zone: {selected.zone}</p>
@@ -106,9 +117,11 @@ export const PageStaysInteractive: Story = {
 		await expect(
 			canvas.getByRole("heading", { name: "Desk B-201" }),
 		).toBeVisible();
-		await userEvent.click(canvas.getByRole("button", { name: "Close" }));
+		canvas.getByRole("button", { name: "Close" }).focus();
+		await userEvent.keyboard("{Enter}");
 		await expect(
 			canvas.getByText("Select a desk to see its details"),
 		).toBeVisible();
+		await expect(canvas.getByRole("button", { name: "B-201" })).toHaveFocus();
 	},
 };

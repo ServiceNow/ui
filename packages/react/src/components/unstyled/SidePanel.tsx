@@ -71,7 +71,7 @@ export function SidePanelEmpty({
 					{icon}
 				</span>
 			) : null}
-			<p className="ds-side-panel__empty-title">{title}</p>
+			<div className="ds-side-panel__empty-title">{title}</div>
 			{children ? (
 				<div className="ds-side-panel__empty-description">{children}</div>
 			) : null}
