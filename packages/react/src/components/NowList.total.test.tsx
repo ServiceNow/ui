@@ -82,6 +82,9 @@ it("reports the current total to a handler attached after the load", async () =>
 	await screen.findByText("Email server down");
 
 	rerender(<NowList table="incident" onTotalChange={onTotalChange} />);
-
 	await waitFor(() => expect(onTotalChange.mock.calls).toEqual([[48]]));
+
+	rerender(<NowList table="incident" />);
+	rerender(<NowList table="incident" onTotalChange={onTotalChange} />);
+	await waitFor(() => expect(onTotalChange.mock.calls).toEqual([[48], [48]]));
 });

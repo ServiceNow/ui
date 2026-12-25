@@ -583,8 +583,11 @@ function GlideBackedList(props: NowListTableProps) {
 
 	const reportedTotal = React.useRef<number | undefined>(undefined);
 	React.useEffect(() => {
-		if (!onTotalChange || total === undefined) return;
-		if (total === reportedTotal.current) return;
+		if (!onTotalChange) {
+			reportedTotal.current = undefined;
+			return;
+		}
+		if (total === undefined || total === reportedTotal.current) return;
 		reportedTotal.current = total;
 		onTotalChange(total);
 	}, [total, onTotalChange]);
