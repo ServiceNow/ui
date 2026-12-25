@@ -82,6 +82,7 @@
 }
 
 .ds-side-panel__body {
+	box-sizing: border-box;
 	flex: 1 1 auto;
 	min-block-size: 6rem;
 	overflow: auto;
@@ -90,6 +91,7 @@
 }
 
 .ds-side-panel__empty {
+	box-sizing: border-box;
 	flex: 1 1 auto;
 	min-block-size: 6rem;
 	overflow: auto;
