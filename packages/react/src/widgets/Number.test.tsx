@@ -280,6 +280,41 @@ describe("numberWidget", () => {
 			expect(input).toHaveValue(shown);
 		});
 
+		it("drops a display value that an edit made stale, even if it reads as the new value", () => {
+			const ctx = { ui: readOnly, displayValue: "1,000" };
+			const { rerender } = render(
+				numberWidget(makeCtx({ ...ctx, value: 1000 })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("1,000");
+			rerender(numberWidget(makeCtx({ ...ctx, value: 1 })));
+			expect(screen.getByRole("spinbutton")).toHaveValue(1);
+			rerender(
+				numberWidget(makeCtx({ ui: readOnly, value: 1, displayValue: "1" })),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("1");
+		});
+
+		it.each([
+			["9007199254740993", "9,007,199,254,740,992"],
+			["9007199254740992", "9,007,199,254,740,993"],
+		])("keeps the number input when %s does not match %s", (value, displayValue) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			expect(screen.getByRole("spinbutton")).toHaveAttribute("readonly");
+		});
+
+		it("formats a long integer that matches its display value", () => {
+			render(
+				numberWidget(
+					makeCtx({
+						ui: readOnly,
+						value: "9007199254740993",
+						displayValue: "9,007,199,254,740,993",
+					}),
+				),
+			);
+			expect(screen.getByRole("textbox")).toHaveValue("9,007,199,254,740,993");
+		});
+
 		it("keeps the same input, and its focus, when it turns read-only", () => {
 			const ctx = { value: 123213, displayValue: "123,213" };
 			const { rerender } = render(numberWidget(makeCtx(ctx)));

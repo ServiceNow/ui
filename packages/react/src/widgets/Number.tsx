@@ -11,15 +11,41 @@ import { FieldWrapper } from "../components/unstyled/FieldWrapper";
 import { Input } from "../components/unstyled/Input";
 import type { ReactWidget } from "../widget-types";
 
-function matchingDisplayValue({ value, displayValue }: WidgetContext) {
+function isLongInteger(text: string) {
+	return /^-?\d+$/.test(text) && !Number.isSafeInteger(Number(text));
+}
+
+function withoutLeadingZeros(text: string) {
+	return text.replace(/^(-?)0+(?=\d)/, "$1");
+}
+
+function sameNumber(text: string, value: unknown) {
+	const valueText = String(value);
+	if (isLongInteger(text) || isLongInteger(valueText)) {
+		return withoutLeadingZeros(text) === withoutLeadingZeros(valueText);
+	}
+	return Number(text) === Number(value);
+}
+
+function matchingDisplayValue(
+	value: unknown,
+	displayValue: string | undefined,
+) {
 	if (!displayValue || value == null || value === "") return undefined;
 	const compact = displayValue.replace(/[\s'’]/g, "");
 	const commaGrouped = compact.replaceAll(",", "");
 	const dotGrouped = compact.replaceAll(".", "").replace(",", ".");
-	const matches = [commaGrouped, dotGrouped].some(
-		(text) => Number(text) === Number(value),
+	const matches = [commaGrouped, dotGrouped].some((text) =>
+		sameNumber(text, value),
 	);
 	return matches ? displayValue : undefined;
+}
+
+function useValueOfDisplayValue(value: unknown, displayValue?: string) {
+	const [pair, setPair] = useState({ displayValue, value });
+	if (pair.displayValue === displayValue) return pair.value;
+	setPair({ displayValue, value });
+	return value;
 }
 
 /** Keeps the typed text, so `1.0` isn't rewritten to `1` mid-typing. */
@@ -46,8 +72,12 @@ function NumberField({ ctx }: { ctx: WidgetContext }) {
 	const editText =
 		draft && Object.is(draft.value, v) ? draft.text : empty ? "" : String(v);
 	const readOnly = isReadOnly(ctx);
+	const valueOfDisplayValue = useValueOfDisplayValue(v, ctx.displayValue);
 	// A native number input can't show digit grouping.
-	const formatted = readOnly ? matchingDisplayValue(ctx) : undefined;
+	const formatted =
+		readOnly && Object.is(valueOfDisplayValue, v)
+			? matchingDisplayValue(v, ctx.displayValue)
+			: undefined;
 
 	const onEdit = (e: SyntheticEvent<HTMLInputElement>) => {
 		const input = e.currentTarget;
