@@ -15,14 +15,14 @@ function isLongInteger(text: string) {
 	return /^-?\d+$/.test(text) && !Number.isSafeInteger(Number(text));
 }
 
-function withoutLeadingZeros(text: string) {
-	return text.replace(/^(-?)0+(?=\d)/, "$1");
+function canonicalInteger(text: string) {
+	return text.replace(/\.0+$/, "").replace(/^(-?)0+(?=\d)/, "$1");
 }
 
 function sameNumber(text: string, value: unknown) {
 	const valueText = String(value);
 	if (isLongInteger(text) || isLongInteger(valueText)) {
-		return withoutLeadingZeros(text) === withoutLeadingZeros(valueText);
+		return canonicalInteger(text) === canonicalInteger(valueText);
 	}
 	return Number(text) === Number(value);
 }

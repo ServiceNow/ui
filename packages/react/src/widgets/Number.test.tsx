@@ -302,6 +302,14 @@ describe("numberWidget", () => {
 			expect(screen.getByRole("spinbutton")).toHaveAttribute("readonly");
 		});
 
+		it.each([
+			["9007199254740992", "9,007,199,254,740,992.00"],
+			[9007199254740992, "9.007.199.254.740.992,00"],
+		])("formats %s with the zero-padded display value %s", (value, displayValue) => {
+			render(numberWidget(makeCtx({ ui: readOnly, value, displayValue })));
+			expect(screen.getByRole("textbox")).toHaveValue(displayValue);
+		});
+
 		it("formats a long integer that matches its display value", () => {
 			render(
 				numberWidget(
