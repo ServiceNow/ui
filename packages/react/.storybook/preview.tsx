@@ -82,6 +82,7 @@ setupMonaco({
 import "./preview.css";
 import "../src/tokens.css";
 import "../src/components/Accordion.css";
+import "../src/components/AppShell.css";
 import "../src/components/Avatar.css";
 import "../src/components/Badge.css";
 import "../src/components/Button.css";

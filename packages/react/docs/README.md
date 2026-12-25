@@ -50,6 +50,7 @@ form or list, and save changes back.
 ## Layout and navigation
 
 - [Accordion](./Accordion.md): stacked collapsible sections.
+- [AppShell](./AppShell.md): an app layout with a side navigation, a top bar, and a content area.
 - [Card](./Card.md): a bordered container with header, body, and footer slots.
 - [Heading](./Heading.md): a page or section title, rendered as the correct `<h1>` to `<h6>` tag.
 - [NavigationMenu](./NavigationMenu.md): a top-level nav bar with panels.

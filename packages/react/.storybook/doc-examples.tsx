@@ -30,6 +30,7 @@
 import type { ComponentType } from "react";
 import AccordionExample from "../examples/Accordion.example";
 import AlertDialogExample from "../examples/AlertDialog.example";
+import AppShellExample from "../examples/AppShell.example";
 import AvatarExample from "../examples/Avatar.example";
 import BadgeExample from "../examples/Badge.example";
 import ButtonExample from "../examples/Button.example";
@@ -87,6 +88,7 @@ type RenderableExample = ComponentType<Record<string, never>>;
 const RENDERED = {
 	Accordion: AccordionExample,
 	AlertDialog: AlertDialogExample,
+	AppShell: AppShellExample,
 	Avatar: AvatarExample,
 	Badge: BadgeExample,
 	Button: ButtonExample,
