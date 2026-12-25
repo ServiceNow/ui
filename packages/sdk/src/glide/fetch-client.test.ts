@@ -161,6 +161,19 @@ describe("createFetchHttpClient — user token", () => {
 		);
 	});
 
+	it("sends a page-origin request with a caller's token to the page origin", async () => {
+		const fetchMock = stubFetch(json({}));
+		await pageClient().request("/api/now/graphql", "POST", {
+			headers: { "X-UserToken": "configured" },
+		});
+		expect(fetchMock.mock.calls[0][0]).toBe(
+			"https://dev1.service-now.com/api/now/graphql",
+		);
+		expect(headersOf(fetchMock.mock.calls[0])["X-UserToken"]).toBe(
+			"configured",
+		);
+	});
+
 	it("follows redirects for requests without the page token", async () => {
 		const fetchMock = stubFetch(json({}));
 		await pageClient().request("https://other.service-now.com/x", "GET", {});

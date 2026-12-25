@@ -203,10 +203,9 @@ export function createFetchHttpClient({
 	): Promise<SnHttpResponse> {
 		const requested = withParams(url, options.params);
 		const headers = toStringHeaders(options.headers);
-		const pageTarget = hasHeader(headers, USER_TOKEN_HEADER)
-			? undefined
-			: resolveOnPageOrigin(requested, readPageOrigin());
-		const sendsPageToken = pageTarget !== undefined;
+		const pageTarget = resolveOnPageOrigin(requested, readPageOrigin());
+		const sendsPageToken =
+			pageTarget !== undefined && !hasHeader(headers, USER_TOKEN_HEADER);
 		const target = pageTarget ?? requested;
 		const token = sendsPageToken ? currentPageUserToken() : undefined;
 		if (token) headers[USER_TOKEN_HEADER] = token;
