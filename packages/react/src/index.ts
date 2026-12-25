@@ -44,6 +44,7 @@ export * from "./components/Button";
 export * from "./components/Card";
 export * from "./components/Checkbox";
 export * from "./components/ContextMenu";
+export * from "./components/DateStepper";
 export * from "./components/Dialog";
 export * from "./components/DropdownMenu";
 export {

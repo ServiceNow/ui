@@ -1,0 +1,24 @@
+.ds-date-stepper {
+	display: inline-flex;
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	align-items: center;
+	gap: var(--ds-space-1);
+	font-family: var(--ds-font-family-body);
+	color: var(--ds-text-primary);
+}
+
+.ds-date-stepper__date {
+	min-width: 9rem;
+	padding: 0 var(--ds-space-2);
+	font-size: var(--ds-font-size-md);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.ds-date-stepper__date + .ds-button {
+	margin-inline-end: var(--ds-space-2);
+}
