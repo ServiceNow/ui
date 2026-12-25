@@ -124,8 +124,9 @@ The setter accepts a value or an updater function, like `useState`. An updater
 gets the value that the URL holds at the time of the call. Two updaters in one
 event both apply.
 
-All hooks on the page share one subscription. When one hook writes a parameter,
-each hook that reads that parameter re-renders.
+When one hook writes a parameter, each hook on the page that reads that parameter
+re-renders. This also works when one component imports the hook from
+`@servicenow/ui-react` and another from `@servicenow/ui-react/hooks/useSearchParamState`.
 
 ## Parse and serialize
 

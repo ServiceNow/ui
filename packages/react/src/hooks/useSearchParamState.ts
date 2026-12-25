@@ -20,19 +20,19 @@ export type UseSearchParamStateOptions<T> = {
 /** Takes a value, or an updater that gets the value the URL holds now. */
 export type SearchParamSetter<T> = (next: T | ((previous: T) => T)) => void;
 
-const listeners = new Set<() => void>();
+const SEARCH_PARAM_CHANGE_EVENT = "ds-searchparamchange";
 
 function subscribe(onChange: () => void) {
-	listeners.add(onChange);
 	window.addEventListener("popstate", onChange);
+	window.addEventListener(SEARCH_PARAM_CHANGE_EVENT, onChange);
 	return () => {
-		listeners.delete(onChange);
 		window.removeEventListener("popstate", onChange);
+		window.removeEventListener(SEARCH_PARAM_CHANGE_EVENT, onChange);
 	};
 }
 
 function notifyAll() {
-	for (const listener of listeners) listener();
+	window.dispatchEvent(new Event(SEARCH_PARAM_CHANGE_EVENT));
 }
 
 function getSearch() {

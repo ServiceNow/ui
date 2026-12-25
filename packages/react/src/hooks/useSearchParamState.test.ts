@@ -94,6 +94,17 @@ describe("useSearchParamState", () => {
 		expect(second.result.current[0]).toBe("history");
 	});
 
+	it("re-reads the URL when another bundle of the hook writes it", () => {
+		const { result } = renderHook(() => useSearchParamState("tab", "details"));
+
+		act(() => {
+			setUrl("?tab=related");
+			window.dispatchEvent(new Event("ds-searchparamchange"));
+		});
+
+		expect(result.current[0]).toBe("related");
+	});
+
 	it("re-reads the URL on popstate", () => {
 		const { result } = renderHook(() => useSearchParamState("tab", "details"));
 
