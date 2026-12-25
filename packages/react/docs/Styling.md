@@ -46,7 +46,7 @@ not use the category colors for status. For status, use the `positive`, `caution
 
 To make your own controls match the components, use `--ds-control-height` for the
 height of a field or a medium button. Use `--ds-radius-overlay` for the corners of a
-popover or a menu panel.
+menu or a select panel. Use `--ds-radius-lg` for the corners of a popover.
 
 `tokens.css` ignores the host page's theme variables (`--now-*`). To change a value,
 set the `--ds-*` property yourself:
