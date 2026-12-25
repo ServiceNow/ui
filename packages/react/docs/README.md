@@ -63,6 +63,7 @@ form or list, and save changes back.
 - [Badge](./Badge.md): a small inline status or category label.
 - [Button](./Button.md): a clickable action.
 - [Icons](./icons.md): the components' own icon set, re-exported.
+- [Legend](./Legend.md): color swatches with labels that explain a map, plan, or chart.
 - [NotificationMessage](./NotificationMessage.md): a toast or banner message not tied to one field.
 - [Progress](./Progress.md): how far along a task is.
 

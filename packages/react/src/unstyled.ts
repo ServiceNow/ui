@@ -55,6 +55,7 @@ export type {
 export * from "./components/unstyled/Heading";
 export * from "./components/unstyled/HoverCard";
 export * from "./components/unstyled/Input";
+export * from "./components/unstyled/Legend";
 export * from "./components/unstyled/NavigationMenu";
 export * from "./components/unstyled/NotificationMessage";
 export {

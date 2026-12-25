@@ -40,6 +40,7 @@ import DialogExample from "../examples/Dialog.example";
 import DropdownMenuExample from "../examples/DropdownMenu.example";
 import HoverCardExample from "../examples/HoverCard.example";
 import InputExample from "../examples/Input.example";
+import LegendExample from "../examples/Legend.example";
 import NavigationMenuExample from "../examples/NavigationMenu.example";
 import NowFieldExample from "../examples/NowField.example";
 import NowFormExample from "../examples/NowForm.example";
@@ -97,6 +98,7 @@ const RENDERED = {
 	DropdownMenu: DropdownMenuExample,
 	HoverCard: HoverCardExample,
 	Input: InputExample,
+	Legend: LegendExample,
 	NavigationMenu: NavigationMenuExample,
 	NowField: NowFieldExample,
 	NowForm: NowFormExample,
