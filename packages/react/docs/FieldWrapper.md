@@ -3,7 +3,7 @@
 `FieldWrapper` is the label-and-layout wrapper a form widget renders its control inside.
 
 It renders a `<div class="ds-form__field">` with the field's label, required marker and hint,
-then your control.
+then your control. With `labelTag="legend"`, it renders a `<fieldset>` and a `<legend>`.
 
 Import it from the same entry as the `NowForm` it renders under, so the label stays
 wired to the field (see [Import paths](./ImportPaths.md)).
@@ -75,7 +75,7 @@ export default function Example() {
 | `ctx` | `WidgetContext` | Yes | - | Supplies the label, hint and required state. |
 | `modifier` | `string` | No | - | Adds the class `ds-form__field--{modifier}`. |
 | `hideLabel` | `boolean` | No | - | Omit the label. Pass this when the widget renders its own label. |
-| `labelTag` | `'label' \| 'legend'` | No | `"label"` | `"legend"` renders a `<legend>` with no `htmlFor`. |
+| `labelTag` | `'label' \| 'legend'` | No | `"label"` | `"legend"` renders a `<fieldset>` wrapper with a `<legend>`, for a group of controls. |
 | `children` | `React.ReactNode` | Yes | - | The field's control. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
@@ -89,7 +89,7 @@ attribute to the wrapper `<div>`, put it in the field's UI options (see
 <!-- The below content is automatically added from ./generated/FieldWrapper.types.generated.md -->
 ### `FieldA11y`
 
-A field's id/describedby/invalid state, published by `<NowForm>` around each field so `Input`/`Textarea`/`Select`/`Typeahead` can wire their own `id`/`aria-describedby`/`aria-invalid` without every widget author threading `ctx.errors` through by hand. An explicit prop on the control always wins over what this reports.
+A field's id, description, and invalid state. `<NowForm>` publishes it around each field, and `Field` publishes it around its control. `Input`, `Textarea`, `Select`, and `Typeahead` read it to set their own `id`, `aria-describedby`, and `aria-invalid`. `RadioGroup` and `ToggleGroup` read `labelId` for `aria-labelledby`. An explicit prop on the control wins over this value.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ A field's id/describedby/invalid state, published by `<NowForm>` around each fie
 | `hintId` | `string \| undefined` | Yes | - | `id` of the field's hint text, when it has one — always in the DOM (not just while the tooltip is open) so it stays describable. |
 | `describedBy` | `string \| undefined` | Yes | - | Space-separated ids of the hint/error text describing this field. Feed straight to `aria-describedby`. |
 | `invalid` | `boolean` | Yes | - | Whether this field currently has validation errors. |
+| `labelId` | `string` | No | - | `id` of the field's visible label, for a group or composite control's `aria-labelledby`. |
 <!-- MARKDOWN-AUTO-DOCS:END -->
 
 ## What it renders
@@ -108,7 +109,7 @@ this DOM. NowForm owns the outer group and the error list; `FieldWrapper` owns t
 ```html
 <div class="ds-form__field-group">
 	<div class="ds-form__field" data-field="assigned_to">
-		<label class="ds-form__label ds-form__label--required" for="«id»">
+		<label id="«id»-label" class="ds-form__label ds-form__label--required" for="«id»">
 			Assigned to<span class="ds-form__required-marker" aria-hidden="true"> *</span>
 		</label>
 		<span id="«id»-hint" style="«visually hidden»">Who works the incident.</span>
@@ -127,6 +128,8 @@ field and stable across re-renders.
 | --- | --- |
 | `<label>` (or `<legend>`) | `hideLabel` is not set. Text is `labelOf(ctx)`. |
 | `for="«id»"` on the label | `labelTag` is `"label"` and the field is inside a `<NowForm>`. A standalone render has no `for`. |
+| `id="«id»-label"` on the label or legend | The field is inside a `<NowForm>`. `useFieldA11y()` returns it as `labelId`. |
+| `<fieldset>` in place of the `<div>` | `labelTag` is `"legend"`. |
 | `ds-form__label--required` class and the `*` marker | `ctx.required` is `true` and the field is editable: not `ui:readonly`, schema `readOnly`, `ui:disabled` or display mode. |
 | Hint tooltip around the whole `<div>` | `hintOf(ctx)` is non-empty. It opens on hover after 300 ms. |
 | Visually hidden hint `<span id="«id»-hint">` | `hintOf(ctx)` is non-empty and the field is inside a `<NowForm>`. It stays in the DOM while the tooltip is closed. |
@@ -156,11 +159,29 @@ tooltip and hidden hint span still render.
 </FieldWrapper>
 ```
 
-For a control group, such as radio buttons, skip `FieldWrapper`. Render your own
-`<fieldset className="ds-form__field">` with a `<legend>` as its first child, and
-wrap it in `withHintTooltip`, as the built-in radio widget does.
-`labelTag="legend"` puts the `<legend>` inside the wrapper `<div>`, where it
-can't name a `<fieldset>`.
+## Group and composite controls
+
+A `<label for>` names one labelable element, such as an `<input>`. It can't name a
+group. For a group control, such as radio buttons, pass `labelTag="legend"`.
+`FieldWrapper` then renders a `<fieldset className="ds-form__field">` with the
+`<legend>` as its first child, and the legend names the group:
+
+```tsx
+<FieldWrapper ctx={ctx} labelTag="legend">
+	<RadioGroup value={String(ctx.value ?? "")} onValueChange={ctx.setValue}>
+		<RadioGroupItem value="1" label="Floor 1" />
+		<RadioGroupItem value="2" label="Floor 2" />
+	</RadioGroup>
+</FieldWrapper>
+```
+
+`RadioGroup` and `ToggleGroup` also set `aria-labelledby` to the label's id.
+They set `aria-describedby` to the field's hint and error ids. They do both with
+either `labelTag`. An `aria-label` or `aria-labelledby` that you pass wins.
+
+For a composite control that you build yourself, such as a date picker made of
+several inputs in a `role="group"` element, set
+`aria-labelledby={useFieldA11y()?.labelId}` on the group element.
 
 ## Also exported
 
@@ -169,7 +190,7 @@ re-exports only `useFieldA11y`, plus the `FieldA11y` type.
 
 | Export | Signature | Use |
 | --- | --- | --- |
-| `useFieldA11y` | `() => FieldA11y \| null` | The nearest NowForm field's `{ id, hintId, describedBy, invalid }`, or `null` outside one. Use it for a control that isn't `Input`, `Textarea`, `Select` or `Typeahead`. |
+| `useFieldA11y` | `() => FieldA11y \| null` | The nearest field's `{ id, hintId, describedBy, invalid, labelId }`, or `null` outside one. Use it for a control that isn't `Input`, `Textarea`, `Select` or `Typeahead`. |
 | `withHintTooltip` | `(hint: ReactNode, element: ReactElement) => ReactElement` | Wraps `element` in the hint tooltip (300 ms delay). Returns `element` unchanged when `hint` is falsy. For widgets that render their own wrapper. |
 | `extraHtmlAttrs` | `(ui: UIOptions \| undefined) => { extraClass, attrs }` | Splits UI options the way `FieldWrapper` does: `extraClass` from `class`/`className`, `attrs` from the other non-`ui:` keys. |
 | `FieldA11yContext` | React context of `FieldA11y \| null` | The context `useFieldA11y` reads. NowForm provides it. |
@@ -188,9 +209,9 @@ re-exports only `useFieldA11y`, plus the `FieldA11y` type.
 - The hint is a hover tooltip, so touch users don't see it. The hidden span keeps
   it available to screen readers. Put anything a user must read to fill the field
   correctly in the label or a validation message.
-- The wrapper is a `<div>`, not a `<fieldset>`. A `<legend>` from
-  `labelTag="legend"` has no grouping semantics there. See
-  [Widgets that own their labels](#widgets-that-own-their-labels) for groups.
+- A `<label for>` can't name a group. Use `labelTag="legend"` or
+  `useFieldA11y()?.labelId` for groups. See
+  [Group and composite controls](#group-and-composite-controls).
 
 ## Caveats
 

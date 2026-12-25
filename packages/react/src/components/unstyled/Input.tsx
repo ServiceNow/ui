@@ -1,7 +1,7 @@
 import { ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import React from "react";
 import { cx } from "../../lib/cx";
-import { useFieldA11y } from "./FieldWrapper";
+import { FieldA11yContext, useFieldA11y } from "./FieldWrapper";
 
 /** Field height scale: xs 24, sm 32, md 40, lg 48px. */
 export type InputSize = "xs" | "sm" | "md" | "lg";
@@ -87,10 +87,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
 /**
  * Label / hint / error scaffolding around a single, hand-built form control.
- * You own the `id` and pass it via `htmlFor`. For a schema-driven field inside
- * `<NowForm>`, widgets use {@link FieldWrapper} instead: it derives its `ctx`
- * from the form's own field data. NowForm publishes the id/describedby wiring
- * via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
+ * It publishes the label, hint, and error ids through `FieldA11yContext`.
+ * `Input`, `Textarea`, `Select`, `Typeahead`, `RadioGroup`, and `ToggleGroup`
+ * read them to set their own name and description.
+ *
+ * For a schema-driven field inside `<NowForm>`, use {@link FieldWrapper}. It
+ * derives its `ctx` from the field data of the form.
  */
 export interface FieldProps {
 	/** Label text, rendered above the control. */
@@ -99,7 +101,7 @@ export interface FieldProps {
 	hint?: React.ReactNode;
 	/** Validation message below the control. Takes precedence over `hint`. */
 	error?: React.ReactNode;
-	/** `id` of the control the label points at. */
+	/** `id` of the control the label points at. Omit it to let `Input`, `Textarea`, `Select` and `Typeahead` take a generated id. */
 	htmlFor?: string;
 	/** The control itself. */
 	children: React.ReactNode;
@@ -114,21 +116,44 @@ export function Field({
 	children,
 	className,
 }: FieldProps) {
+	const outer = useFieldA11y();
+	const baseId = React.useId();
+	const controlId = htmlFor ?? (label ? baseId : (outer?.id ?? baseId));
+	const labelId = label ? `${baseId}-label` : outer?.labelId;
+	const errorId = error ? `${baseId}-error` : undefined;
+	const hintId = !error && hint ? `${baseId}-hint` : undefined;
+	const describedBy =
+		[hintId, errorId, outer?.describedBy].filter(Boolean).join(" ") ||
+		undefined;
+	const fieldA11y = {
+		id: controlId,
+		labelId,
+		hintId,
+		describedBy,
+		invalid: !!error || !!outer?.invalid,
+	};
+
 	return (
 		<div className={cx("ds-field", className)}>
 			{label ? (
-				<label className="ds-field__label" htmlFor={htmlFor}>
+				<label id={labelId} className="ds-field__label" htmlFor={controlId}>
 					{label}
 				</label>
 			) : null}
-			{children}
+			<FieldA11yContext.Provider value={fieldA11y}>
+				{children}
+			</FieldA11yContext.Provider>
 			{error ? (
-				<span className="ds-field__error">
+				<span id={errorId} className="ds-field__error">
 					<ExclamationTriangleIcon aria-hidden="true" />
 					{error}
 				</span>
 			) : null}
-			{!error && hint ? <span className="ds-field__hint">{hint}</span> : null}
+			{!error && hint ? (
+				<span id={hintId} className="ds-field__hint">
+					{hint}
+				</span>
+			) : null}
 		</div>
 	);
 }

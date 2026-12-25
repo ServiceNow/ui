@@ -3,7 +3,7 @@
  * unless it has a reason not to:
  *
  *   <div class="ds-form__field" data-field="name">
- *     <label class="ds-form__label" for="«field id»">…</label>
+ *     <label id="«field id»-label" class="ds-form__label" for="«field id»">…</label>
  *     <span id="«field id»-hint" style="«visually hidden»">«hint»</span>
  *     {control}
  *   </div>
@@ -29,11 +29,11 @@ import {
 } from "./Tooltip";
 
 /**
- * A field's id/describedby/invalid state, published by `<NowForm>` around
- * each field so `Input`/`Textarea`/`Select`/`Typeahead` can wire their own
- * `id`/`aria-describedby`/`aria-invalid` without every widget author
- * threading `ctx.errors` through by hand. An explicit prop on the control
- * always wins over what this reports.
+ * A field's id, description, and invalid state. `<NowForm>` publishes it around
+ * each field, and `Field` publishes it around its control. `Input`, `Textarea`,
+ * `Select`, and `Typeahead` read it to set their own `id`, `aria-describedby`,
+ * and `aria-invalid`. `RadioGroup` and `ToggleGroup` read `labelId` for
+ * `aria-labelledby`. An explicit prop on the control wins over this value.
  */
 export type FieldA11y = {
 	/** Target of the field's `<label htmlFor>`, and the control's own `id`. */
@@ -44,6 +44,8 @@ export type FieldA11y = {
 	describedBy: string | undefined;
 	/** Whether this field currently has validation errors. */
 	invalid: boolean;
+	/** `id` of the field's visible label, for a group or composite control's `aria-labelledby`. */
+	labelId?: string;
 };
 
 export const FieldA11yContext = createContext<FieldA11y | null>(null);
@@ -87,7 +89,7 @@ export type FieldWrapperProps = {
 	 */
 	hideLabel?: boolean;
 	/**
-	 * `"legend"` renders a `<legend>` with no `htmlFor`.
+	 * `"legend"` renders a `<fieldset>` wrapper with a `<legend>`, for a group of controls.
 	 * @default "label"
 	 */
 	labelTag?: "label" | "legend";
@@ -144,18 +146,18 @@ export function FieldWrapper({
 	const label = labelOf(ctx);
 	const hint = hintOf(ctx);
 	const LabelTag = labelTag;
-	// <legend> has no `for` attribute — a <fieldset> group is named by
-	// containment, not by pointing at one control.
+	const WrapperTag = labelTag === "legend" ? "fieldset" : "div";
 	const labelFor = labelTag === "label" ? a11y?.id : undefined;
+	const labelId = a11y && !hideLabel ? `${a11y.id}-label` : undefined;
 
 	const field = (
-		<div
+		<WrapperTag
 			className={wrapperClass}
 			data-field={ctx.name}
 			{...(attrs as Record<string, string | number | boolean | undefined>)}
 		>
 			{!hideLabel && (
-				<LabelTag className={labelClass} htmlFor={labelFor}>
+				<LabelTag id={labelId} className={labelClass} htmlFor={labelFor}>
 					{label}
 					{showRequired && (
 						<span className="ds-form__required-marker" aria-hidden="true">
@@ -173,8 +175,14 @@ export function FieldWrapper({
 					{hint}
 				</span>
 			)}
-			{children}
-		</div>
+			{a11y ? (
+				<FieldA11yContext.Provider value={{ ...a11y, labelId }}>
+					{children}
+				</FieldA11yContext.Provider>
+			) : (
+				children
+			)}
+		</WrapperTag>
 	);
 
 	return withHintTooltip(hint, field);

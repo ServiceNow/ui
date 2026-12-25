@@ -128,7 +128,7 @@ Inside a `<form>`, Radix renders a hidden `<input type="radio">` per item. Set `
 
 ## Accessibility
 
-- `RadioGroup` renders no visible name. Wrap it in a `<fieldset>` with a `<legend>`, as in the example, or set `aria-labelledby` to a visible heading.
+- `RadioGroup` renders no visible name. Wrap it in a `<fieldset>` with a `<legend>`, as in the example, or set `aria-labelledby` to a visible heading. Inside a [`Field`](./Input.md#field-and-input) or a `FieldWrapper`, it takes the field's label through `aria-labelledby`.
 - `Tab` moves focus into the group (to the selected item, or the first enabled item if none is selected) and out again. It does not step between options.
 - Arrow keys move focus and select the focused item. Focus wraps from the last item to the first (`loop` defaults to `true`).
 - Arrow keys skip disabled items. `Space` selects the focused item. `Enter` does nothing, so it never submits the form.

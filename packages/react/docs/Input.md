@@ -88,14 +88,14 @@ Also accepts every prop of `Omit<React.InputHTMLAttributes<HTMLInputElement>, 's
 
 ### `Field`
 
-Label / hint / error scaffolding around a single, hand-built form control. You own the `id` and pass it via `htmlFor`. For a schema-driven field inside `<NowForm>`, widgets use `FieldWrapper` instead: it derives its `ctx` from the form's own field data. NowForm publishes the id/describedby wiring via context, so `Input`/`Textarea`/`Select`/`Typeahead` pick it up on their own.
+Label / hint / error scaffolding around a single, hand-built form control. It publishes the label, hint, and error ids through `FieldA11yContext`. `Input`, `Textarea`, `Select`, `Typeahead`, `RadioGroup`, and `ToggleGroup` read them to set their own name and description. For a schema-driven field inside `<NowForm>`, use `FieldWrapper`. It derives its `ctx` from the field data of the form.
 
 | Prop | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `label` | `React.ReactNode` | No | - | Label text, rendered above the control. |
 | `hint` | `React.ReactNode` | No | - | Help text below the control. Hidden while `error` is set. |
 | `error` | `React.ReactNode` | No | - | Validation message below the control. Takes precedence over `hint`. |
-| `htmlFor` | `string` | No | - | `id` of the control the label points at. |
+| `htmlFor` | `string` | No | - | `id` of the control the label points at. Omit it to let `Input`, `Textarea`, `Select` and `Typeahead` take a generated id. |
 | `children` | `React.ReactNode` | Yes | - | The control itself. |
 | `className` | `string` | No | - |  |
 <!-- MARKDOWN-AUTO-DOCS:END -->
@@ -128,7 +128,22 @@ Label / hint / error scaffolding around a single, hand-built form control. You o
 </Field>
 ```
 
-`Field` generates no ids and injects nothing into its children. Set `htmlFor` on `Field` and the same `id` on the control. If `label` is falsy, `Field` renders no `<label>`.
+If `label` is falsy, `Field` renders no `<label>`.
+
+`Field` passes its wiring to the control through the field context. Set `htmlFor` on `Field` and the same `id` on the control, or omit both. Without `htmlFor`, `Field` generates an id, and `Input`, `Textarea`, `Select` and `Typeahead` take it. Put one control in each `Field`. A second control without its own `id` takes the same `id`.
+
+A group control has no element that a `<label for>` can name. `RadioGroup` and `ToggleGroup` read the label's id from the field context and set `aria-labelledby` on themselves. An `aria-label` or `aria-labelledby` that you pass wins.
+
+```tsx
+<Field label="Floor">
+	<RadioGroup>
+		<RadioGroupItem value="1" label="Floor 1" />
+		<RadioGroupItem value="2" label="Floor 2" />
+	</RadioGroup>
+</Field>
+```
+
+A composite control that you build yourself reads the same wiring with [`useFieldA11y()`](./FieldWrapper.md#also-exported). Set `aria-labelledby={useFieldA11y()?.labelId}` on its group element.
 
 Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` field context instead. It uses that `id` and `aria-describedby`, and sets `aria-invalid` when the field has errors. An explicit prop on `Input` wins over the context value. [`FieldWrapper`](./FieldWrapper.md) renders the label and hint.
 
@@ -136,21 +151,13 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 
 `Field` renders `error` as `<span class="ds-field__error">` with a warning icon. It renders `hint` as `<span class="ds-field__hint">` only while `error` is falsy. The two never show together.
 
-`Field` does not link either span to the control. Neither span has an `id`, and `Field` sets no `aria-describedby`. `Input` sets `aria-invalid` only if you pass `invalid` (or a `<NowForm>` field reports errors), and `Field`'s `error` has no effect on it. Pass `invalid`, and link a message element that you render yourself:
+Each span has a generated `id`. The control gets the id of the visible span in `aria-describedby`. A screen reader then announces the hint or the error with the control. While `error` is set, `Input`, `Textarea`, `Select` and `Typeahead` also set `aria-invalid`. An explicit `invalid` or `aria-describedby` prop on the control wins.
 
 ```tsx
-<Field label="Caller email" htmlFor="email">
-	<Input
-		id="email"
-		type="email"
-		invalid={!!message}
-		aria-describedby={message ? "email-error" : undefined}
-	/>
-	{message ? <span id="email-error">{message}</span> : null}
+<Field label="Caller email" htmlFor="email" hint="Work address" error={message}>
+	<Input id="email" type="email" />
 </Field>
 ```
-
-`Field`'s `error` span cannot take an `id`, so a hand-built form that needs the message linked must render its own message element, as above. Inside a `<NowForm>`, `FieldWrapper` does this wiring for you.
 
 ## Icons
 
@@ -165,6 +172,6 @@ Inside a `<NowForm>` field, `Input` reads the field's wiring from the `NowForm` 
 
 - Every input needs a name. Use `Field` with `htmlFor`, or `aria-label` when no visible label exists.
 - A placeholder is not a label. It disappears on the first keystroke.
-- `invalid` sets `aria-invalid="true"` but gives no reason. Link a visible message with `aria-describedby`.
+- `invalid` sets `aria-invalid="true"` but gives no reason. Show the reason in `Field`'s `error`, which `Field` links to the control.
 - `readOnly` keeps the input focusable and submitted with its form. `disabled` removes it from the tab order and from submission.
 - The component adds no keyboard behavior. It is a native `<input>`.
