@@ -153,9 +153,7 @@ export function omitUnsavedFields(
 /**
  * The reverse of {@link recordValuesToData}: add seconds to date-times and
  * times, since the server stores `YYYY-MM-DDTHH:mm` as midnight and clears
- * `HH:mm`, and write numbers as plain decimal text, since the server reads a
- * JSON number through Java's exponent form and misreads it (`10000000.5` as 1).
- * Fields {@link omitUnsavedFields} drops are left out.
+ * `HH:mm`. Fields {@link omitUnsavedFields} drops are left out.
  *
  * @internal Used by the NowForm adapters before saving.
  */
@@ -167,14 +165,6 @@ export function dataToWriteValues(
 	const saved = omitUnsavedFields(data, schema);
 	const out = { ...saved };
 	for (const [name, value] of Object.entries(saved)) {
-		if (typeof value === "number" && Number.isFinite(value)) {
-			const plain = value === 0 ? 0 : value;
-			out[name] = plain.toLocaleString("en-US", {
-				useGrouping: false,
-				maximumSignificantDigits: 21,
-			});
-			continue;
-		}
 		if (typeof value !== "string") continue;
 		const prop = properties[name];
 		if (!prop || typeof prop !== "object") continue;

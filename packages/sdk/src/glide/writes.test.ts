@@ -968,3 +968,186 @@ describe("isJournalInternalType", () => {
 			expect(isJournalInternalType(t)).toBe(false);
 	});
 });
+
+describe("writing numbers", () => {
+	type Call = { url: string; method: string; opts: { data?: unknown } };
+
+	function localeClient(globals: unknown) {
+		const calls: Call[] = [];
+		const client: SnHttpClient = {
+			request: async (url, method, opts) => {
+				calls.push({ url, method, opts: opts as Call["opts"] });
+				return {
+					data: url.endsWith("/api/now/graphql") ? globals : { result: {} },
+				};
+			},
+		};
+		const written = () => calls.at(-1)?.opts.data;
+		return { client, calls, written };
+	}
+
+	const separator = (g_decimal_separator: string) => ({
+		data: {
+			GlideClientScriptingEnvironment_Query: {
+				ClientScriptingEnvironment_Globals: { g_decimal_separator },
+			},
+		},
+	});
+
+	const payload = { a: 1.5, b: -1234.5, c: 1e-7, d: 43, text: "1.5" };
+
+	it("writes fractions with the user's decimal separator", async () => {
+		const { client, written } = localeClient(separator(","));
+		for (const sysId of ["a", "-1"]) {
+			await saveRecord({
+				table: "incident",
+				sysId,
+				payload,
+				inputDisplayValue: true,
+				instance: { httpClient: client },
+			});
+			expect(written()).toEqual({
+				a: "1,5",
+				b: "-1234,5",
+				c: "0,0000001",
+				d: "43",
+				text: "1.5",
+			});
+		}
+	});
+
+	it.each([
+		"9999999,99",
+		"10000000,5",
+		"0,001",
+		"0,0005",
+		"0,0000012345678901234567",
+	])("writes %s without losing digits", async (typed) => {
+		const { client, written } = localeClient(separator(","));
+		await updateRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: Number(typed.replace(",", ".")) },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(written()).toEqual({ a: typed });
+	});
+
+	it("does not ask for the separator when no number has a fraction", async () => {
+		const { client, calls, written } = localeClient(separator(","));
+		await updateRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: 43, b: 1e21 },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(calls).toHaveLength(1);
+		expect(written()).toEqual({ a: "43", b: "1000000000000000000000" });
+	});
+
+	it("writes a dot without inputDisplayValue", async () => {
+		const { client, calls, written } = localeClient(separator(","));
+		await updateRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: 10000000.5 },
+			instance: { httpClient: client },
+		});
+		expect(calls).toHaveLength(1);
+		expect(written()).toEqual({ a: "10000000.5" });
+	});
+
+	it("writes a dot on an instance without the globals query", async () => {
+		const { client, written } = localeClient({
+			errors: [{ message: "Validation error of type FieldUndefined" }],
+		});
+		await updateRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: 1.5 },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(written()).toEqual({ a: "1.5" });
+	});
+
+	it("does not write when the separator cannot be read", async () => {
+		const { client, calls } = localeClient({
+			errors: [{ message: "Exception while fetching data" }],
+		});
+		await expectFailure(
+			updateRecord({
+				table: "incident",
+				sysId: "a",
+				payload: { a: 1.5 },
+				inputDisplayValue: true,
+				instance: { httpClient: client },
+			}),
+		);
+		expect(calls).toHaveLength(1);
+	});
+
+	it.each([
+		["no data", { data: null }],
+		["no globals", { data: { GlideClientScriptingEnvironment_Query: {} } }],
+		["an empty separator", separator("")],
+		[
+			"a separator that is not text",
+			{
+				data: {
+					GlideClientScriptingEnvironment_Query: {
+						ClientScriptingEnvironment_Globals: { g_decimal_separator: 5 },
+					},
+				},
+			},
+		],
+	])("does not write when the query returns %s", async (_case, response) => {
+		const { client, calls } = localeClient(response);
+		await expectFailure(
+			updateRecord({
+				table: "incident",
+				sysId: "a",
+				payload: { a: 1.5 },
+				inputDisplayValue: true,
+				instance: { httpClient: client },
+			}),
+		);
+		expect(calls).toHaveLength(1);
+	});
+
+	it("skips a number that matches the baseline in exponent form", async () => {
+		const client: SnHttpClient = {
+			request: async () => ({
+				data: { result: { a: { value: "0.0000002" } } },
+			}),
+		};
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: 1e-7 },
+			baseline: { a: 1e-7 },
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
+
+	it("accepts the dot echo of a fraction it wrote with a comma", async () => {
+		const client: SnHttpClient = {
+			request: async (url) => ({
+				data: url.endsWith("/api/now/graphql")
+					? separator(",")
+					: { result: { a: { value: "1.5", display_value: "1,5" } } },
+			}),
+		};
+		const result = await saveRecord({
+			table: "incident",
+			sysId: "a",
+			payload: { a: 1.5 },
+			inputDisplayValue: true,
+			instance: { httpClient: client },
+		});
+		expect(result.status).toBe("success");
+	});
+});

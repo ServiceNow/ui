@@ -352,7 +352,7 @@ How the server should read the values of a write.
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `inputDisplayValue` | `boolean` | No | `false` | Read date-times in the user's time zone, as `loadGlideForm` returns them, rather than UTC. |
+| `inputDisplayValue` | `boolean` | No | `false` | Read date-times in the user's time zone, as `loadGlideForm` returns them, rather than UTC, and send numbers with the user's decimal separator. |
 
 ### `UpdateRecordOptions`
 
