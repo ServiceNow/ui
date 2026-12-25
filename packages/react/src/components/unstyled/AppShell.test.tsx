@@ -118,6 +118,16 @@ describe("AppShell", () => {
 		expect(link).toHaveFocus();
 	});
 
+	it("leaves focus alone when a visible nav item loses focus to nothing", () => {
+		render(<Shell />);
+		const link = screen.getByRole("link", { name: "My bookings" });
+		link.focus();
+
+		link.blur();
+
+		expect(document.body).toHaveFocus();
+	});
+
 	it("closes the sidebar on Escape after focus moves out of it", async () => {
 		render(<Shell />);
 		const menu = screen.getByRole("button", { name: "Menu" });

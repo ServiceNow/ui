@@ -6,7 +6,7 @@ import {
 } from "@radix-ui/react-icons";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
 	AppShell,
 	AppShellContent,
@@ -116,5 +116,33 @@ export const Narrow: Story = {
 		await expect(
 			canvas.getByRole("heading", { level: 1, name: "My bookings" }),
 		).toBeVisible();
+	},
+};
+
+export const ResizeKeepsFocus: Story = {
+	name: "Resizing moves focus to a visible control (interaction)",
+	tags: ["!dev", "interaction"],
+	render: () => (
+		<div data-testid="resizable">
+			<HotDesking />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const resizable = canvas.getByTestId("resizable");
+		const menu = canvasElement.querySelector(".ds-app-shell__menu-button");
+		await expect(menu).not.toBeNull();
+		resizable.style.width = "1024px";
+		const link = canvas.getByRole("link", { name: "My bookings" });
+		link.focus();
+		await expect(link).toHaveFocus();
+
+		resizable.style.width = "375px";
+		await waitFor(() => expect(menu).toHaveFocus());
+
+		resizable.style.width = "1024px";
+		await waitFor(() =>
+			expect(link.closest(".ds-app-shell__sidebar")).toHaveFocus(),
+		);
 	},
 };

@@ -20,6 +20,21 @@ function useAppShell(part: string): AppShellContextValue {
 	return context;
 }
 
+function isHidden(element: HTMLElement): boolean {
+	// jsdom does not implement checkVisibility.
+	return element.checkVisibility?.() === false;
+}
+
+function moveFocusOffHiddenControl(
+	blurred: EventTarget,
+	sidebar: HTMLElement | null,
+	menuButton: HTMLElement | null,
+) {
+	if (!(blurred instanceof HTMLElement) || !isHidden(blurred)) return;
+	if (sidebar?.contains(blurred)) menuButton?.focus();
+	else if (blurred === menuButton) sidebar?.focus();
+}
+
 export function AppShell({
 	className,
 	children,
@@ -54,6 +69,14 @@ export function AppShell({
 				<div
 					className="ds-app-shell__frame"
 					data-sidebar-open={sidebarOpen || undefined}
+					onBlur={(event) => {
+						if (event.relatedTarget) return;
+						moveFocusOffHiddenControl(
+							event.target,
+							sidebarRef.current,
+							menuButtonRef.current,
+						);
+					}}
 					onKeyDown={(event) => {
 						if (event.key === "Escape" && !event.defaultPrevented) {
 							context.closeSidebar({ restoreFocus: true });
@@ -75,15 +98,15 @@ export function AppShell({
 export function AppShellSidebar({
 	className,
 	...rest
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: Omit<React.HTMLAttributes<HTMLDivElement>, "id">) {
 	const { sidebarId, sidebarRef } = useAppShell("AppShellSidebar");
 	return (
 		<div
-			ref={sidebarRef}
-			id={sidebarId}
 			tabIndex={-1}
 			className={cx("ds-app-shell__sidebar", className)}
 			{...rest}
+			ref={sidebarRef}
+			id={sidebarId}
 		/>
 	);
 }

@@ -115,7 +115,7 @@ Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react
 
 Renders `<div>` with the class `ds-app-shell__sidebar`. The first column. In the narrow layout it is hidden until the menu button opens it over the content. Controlled by `AppShellMenuButton` (`aria-controls`).
 
-Accepts every prop of `React.HTMLAttributes<HTMLDivElement>` (from `@types/react`).
+Accepts every prop of `Omit<React.HTMLAttributes<HTMLDivElement>, 'id'>` (from `typescript`).
 
 ### `AppShellTitle`
 
@@ -193,6 +193,10 @@ layout. When the shell is narrower than 48rem (768px):
 At 768px and wider, the shell hides the menu button and always shows the
 sidebar.
 
+If a layout change hides the control that has focus, the shell moves focus
+to a visible control. Focus in the sidebar
+moves to the menu button. Focus on the menu button moves to the sidebar.
+
 ## Current page
 
 Set `active` on the item for the current page. The item gets
@@ -210,4 +214,6 @@ you decide which item is active.
   Use one shell on each page.
 - `AppShellMenuButton` has `aria-expanded` and `aria-controls`. Its default name
   is "Menu". To rename it, pass `aria-label`.
+- The shell sets the `id` of `AppShellSidebar` for `aria-controls`.
+  `AppShellSidebar` takes no `id` prop.
 - In the narrow layout, the open sidebar does not trap focus.
