@@ -20,17 +20,31 @@ const labelServerValues = (
 export function useFieldDisplayValues(
 	data: Record<string, unknown>,
 	serverLabels: Record<string, string>,
+	loadedData?: Record<string, unknown>,
 ) {
 	const [serverLabelled, setServerLabelled] = useState<LabelledValues>(() =>
 		labelServerValues(Object.keys(serverLabels), data, serverLabels),
 	);
 	const [picked, setPicked] = useState<LabelledValues>({});
+	const [labelledLoad, setLabelledLoad] = useState(loadedData);
+
+	if (loadedData !== labelledLoad) {
+		setLabelledLoad(loadedData);
+		setServerLabelled(
+			labelServerValues(
+				Object.keys(serverLabels),
+				loadedData ?? data,
+				serverLabels,
+			),
+		);
+		setPicked({});
+	}
 
 	const relabelled = Object.keys({
 		...serverLabelled,
 		...serverLabels,
 	}).filter((name) => serverLabelled[name]?.label !== serverLabels[name]);
-	if (relabelled.length > 0) {
+	if (loadedData === labelledLoad && relabelled.length > 0) {
 		setServerLabelled((previous) => ({
 			...previous,
 			...labelServerValues(relabelled, data, serverLabels),

@@ -924,6 +924,7 @@ function GlideBackedForm(props: NowFormTableProps) {
 			data={data}
 			onChange={handleChange}
 			displayValues={displayValues}
+			loadedData={form.data}
 			dirty={dirty}
 			defaultSave={saveAndRefresh}
 			defaultDelete={deleteRecord}
@@ -976,6 +977,7 @@ type DefaultSaveOutcome = {
 type SchemaDrivenFormProps = NowFormSchemaProps & {
 	glideTable?: string;
 	glideSysId?: string;
+	loadedData?: Record<string, unknown>;
 	defaultSave?: (
 		data: Record<string, unknown>,
 	) => Promise<DefaultSaveOutcome | undefined>;
@@ -1065,6 +1067,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		resetFieldErrorRef,
 		addSessionMessagesRef,
 		dirty: dirtyProp,
+		loadedData,
 		children,
 	} = props;
 
@@ -1201,12 +1204,15 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		resetFieldError,
 	]);
 
+	const acceptsEdits = !isControlled || !!onChange;
+	const labels = useFieldDisplayValues(currentData, displayValues, loadedData);
+
 	const setValue = useCallback(
 		(name: string, value: unknown) => {
 			// Controlled without onChange can't actually apply the update — treat
 			// it as read-only rather than clearing validation state for a value
 			// that hasn't (and can't) change.
-			if (isControlled && !onChange) return;
+			if (!acceptsEdits) return;
 			const next = { ...currentData, [name]: value };
 			if (!isControlled) setInternalData(next);
 			// Re-check only the field that just changed against the baseline —
@@ -1216,8 +1222,25 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 			resetFieldError(name);
 			onChange?.(next, { field: name, value });
 		},
-		[currentData, isControlled, onChange, resetFieldError, markDirty],
+		[
+			currentData,
+			acceptsEdits,
+			isControlled,
+			onChange,
+			resetFieldError,
+			markDirty,
+		],
 	);
+
+	const setLabelledValue = (
+		name: string,
+		value: unknown,
+		label: string | undefined,
+	) => {
+		if (!acceptsEdits) return;
+		labels.rememberLabel(name, value, label);
+		setValue(name, value);
+	};
 
 	const overrides = useMemo(() => extractOverrides(children), [children]);
 
@@ -1284,8 +1307,6 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 		}
 		return e;
 	}, [overrides]);
-
-	const labels = useFieldDisplayValues(currentData, displayValues);
 
 	const ctxValue = useMemo(
 		() => ({
@@ -1887,8 +1908,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 				override={overrides.byName[name]}
 				value={currentData[name]}
 				displayValue={labels.displayValueOf(name)}
-				setValue={setValue}
-				rememberLabel={labels.rememberLabel}
+				setValue={setLabelledValue}
 				formReadOnly={formReadOnly || busy}
 				formDisplayMode={formDisplayMode}
 				errors={shownFieldErrors[name]}
@@ -1989,8 +2009,7 @@ function SchemaDrivenForm(props: SchemaDrivenFormProps) {
 										override={overrides.byName[field.name]}
 										value={currentData[field.name]}
 										displayValue={labels.displayValueOf(field.name)}
-										setValue={setValue}
-										rememberLabel={labels.rememberLabel}
+										setValue={setLabelledValue}
 										formReadOnly={formReadOnly || busy}
 										formDisplayMode={formDisplayMode}
 										errors={shownFieldErrors[field.name]}
@@ -2067,7 +2086,6 @@ function FieldRenderer({
 	value,
 	displayValue,
 	setValue,
-	rememberLabel,
 	formReadOnly,
 	formDisplayMode,
 	errors,
@@ -2077,12 +2095,7 @@ function FieldRenderer({
 	override: FieldOverride | undefined;
 	value: unknown;
 	displayValue: string | undefined;
-	setValue: (name: string, value: unknown) => void;
-	rememberLabel: (
-		name: string,
-		value: unknown,
-		label: string | undefined,
-	) => void;
+	setValue: (name: string, value: unknown, label: string | undefined) => void;
 	formReadOnly: boolean;
 	formDisplayMode: "edit" | "display";
 	/** Validation errors for this field (from the last submit attempt). */
@@ -2107,10 +2120,8 @@ function FieldRenderer({
 			formDisplayMode,
 		),
 		value,
-		setValue: (next: unknown, nextDisplayValue?: string) => {
-			rememberLabel(field.name, next, nextDisplayValue);
-			setValue(field.name, next);
-		},
+		setValue: (next: unknown, nextDisplayValue?: string) =>
+			setValue(field.name, next, nextDisplayValue),
 		displayValue,
 		required: field.required,
 		errors: hasErrors ? errors : undefined,

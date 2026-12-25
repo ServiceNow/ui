@@ -1,5 +1,5 @@
 import type { WidgetContext } from "@servicenow/ui-sdk";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
@@ -7,11 +7,16 @@ vi.mock("@servicenow/ui-sdk", async (importOriginal) => {
 	return {
 		...actual,
 		loadGlideForm: vi.fn(),
+		saveRecord: vi.fn(),
 		fetchFormActions: vi.fn().mockResolvedValue(null),
 	};
 });
 
-import { type LoadGlideFormResult, loadGlideForm } from "@servicenow/ui-sdk";
+import {
+	type LoadGlideFormResult,
+	loadGlideForm,
+	saveRecord,
+} from "@servicenow/ui-sdk";
 import { NowField } from "./NowField";
 import { NowForm } from "./NowForm";
 
@@ -129,6 +134,36 @@ describe("WidgetContext in a table-mode NowForm", () => {
 	});
 });
 
+describe("a NowForm that reloads after Save", () => {
+	it("shows the server's label for a new value with the same label text", async () => {
+		vi.mocked(saveRecord).mockResolvedValue({
+			status: "success",
+			fieldErrors: [],
+			serverValues: {},
+			serverMessages: [],
+		});
+		const { container } = renderUserForm();
+		fireEvent.click(await screen.findByText("pick with label"));
+		vi.mocked(loadGlideForm).mockResolvedValue({
+			...userForm,
+			data: { ...userForm.data, department: otherDepartment },
+		});
+		const loadsBeforeSave = vi.mocked(loadGlideForm).mock.calls.length;
+		const form = container.querySelector("form");
+		expect(form).not.toBeNull();
+		fireEvent.submit(form as HTMLFormElement);
+		await waitFor(() =>
+			expect(loadGlideForm).toHaveBeenCalledTimes(loadsBeforeSave + 1),
+		);
+		await waitFor(() =>
+			expect(screen.getByTestId("label").textContent).toBe(
+				"Product Management",
+			),
+		);
+		expect(seen?.value).toBe(otherDepartment);
+	});
+});
+
 describe("a picked label in a tabbed NowForm", () => {
 	beforeEach(() => {
 		vi.mocked(loadGlideForm).mockResolvedValue({
@@ -155,6 +190,31 @@ describe("a picked label in a tabbed NowForm", () => {
 });
 
 describe("WidgetContext in a schema-mode NowForm", () => {
+	it("keeps the label when a controlled form without onChange ignores setValue", () => {
+		const Relabel = (ctx: WidgetContext) => (
+			<span>
+				<output data-testid="label">{ctx.displayValue ?? "(none)"}</output>
+				<button
+					type="button"
+					onClick={() => ctx.setValue(ctx.value, "Replacement")}
+				>
+					relabel
+				</button>
+			</span>
+		);
+		render(
+			<NowForm
+				schema={userForm.schema}
+				data={{ department: loadedDepartment }}
+				displayValues={{ department: "Product Management" }}
+			>
+				<NowField name="department" render={Relabel} />
+			</NowForm>,
+		);
+		fireEvent.click(screen.getByText("relabel"));
+		expect(screen.getByTestId("label").textContent).toBe("Product Management");
+	});
+
 	it("has live values and no table or sysId", () => {
 		render(
 			<NowForm
