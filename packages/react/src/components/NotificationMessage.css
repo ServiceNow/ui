@@ -52,7 +52,9 @@
 
 .ds-notification__text {
 	flex: 1;
+	min-width: 0;
 	margin: 0;
+	overflow-wrap: anywhere;
 	font-size: var(--ds-font-size-md);
 	line-height: var(--ds-line-height-normal);
 	color: var(--ds-text-primary);
@@ -81,6 +83,14 @@
 	color: var(--ds-text-tertiary);
 	font-size: var(--ds-font-size-sm);
 	white-space: pre-wrap;
+}
+
+.ds-notification__action {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--ds-space-2);
+	margin-block: -0.375rem;
 }
 
 .ds-notification__dismiss {
@@ -155,13 +165,10 @@
 	gap: var(--ds-space-2);
 }
 
-/* Toast: floating at the top centre of the viewport. Portaled to <body>, so it
+/* Toast: floating at one edge of the viewport. Portaled to <body>, so it
    inherits nothing from the calling tree and sets its own font. */
 .ds-notification-stack--toast {
 	position: fixed;
-	top: var(--ds-space-4);
-	left: 50%;
-	transform: translateX(-50%);
 	z-index: var(--ds-z-toast);
 	/* Grid rather than flex: every card lands in the same cell, so they overlap
 	   and DOM order paints the newest (last) in front with no z-index needed. */
@@ -174,8 +181,9 @@
 	grid-area: 1 / 1;
 	/* Lifted off the page, so a card needs a shadow; inline it has none. */
 	box-shadow: var(--ds-shadow-lg);
-	/* Scaled from the top edge, so a card behind is revealed below the one in
-	   front rather than centred under it. */
+	/* Scaled from the top edge. In a top stack, a card behind shows below the
+	   one in front, not centred under it. In a bottom stack, it shows the full
+	   step above the one in front at any card height. */
 	transform-origin: top center;
 	transition: transform var(--ds-duration-normal) var(--ds-easing-standard);
 }
@@ -190,6 +198,46 @@
 
 .ds-notification-stack--toast > :nth-last-child(n + 3) {
 	transform: translateY(var(--ds-space-4)) scale(0.92);
+}
+
+.ds-notification-stack--top,
+.ds-notification-stack--top-start,
+.ds-notification-stack--top-end {
+	top: var(--ds-space-4);
+}
+
+.ds-notification-stack--bottom,
+.ds-notification-stack--bottom-start,
+.ds-notification-stack--bottom-end {
+	bottom: var(--ds-space-4);
+}
+
+.ds-notification-stack--top,
+.ds-notification-stack--bottom {
+	left: 50%;
+	transform: translateX(-50%);
+}
+
+.ds-notification-stack--top-start,
+.ds-notification-stack--bottom-start {
+	inset-inline-start: var(--ds-space-4);
+}
+
+.ds-notification-stack--top-end,
+.ds-notification-stack--bottom-end {
+	inset-inline-end: var(--ds-space-4);
+}
+
+.ds-notification-stack--bottom > :nth-last-child(2),
+.ds-notification-stack--bottom-start > :nth-last-child(2),
+.ds-notification-stack--bottom-end > :nth-last-child(2) {
+	transform: translateY(calc(-1 * var(--ds-space-2))) scale(0.96);
+}
+
+.ds-notification-stack--bottom > :nth-last-child(n + 3),
+.ds-notification-stack--bottom-start > :nth-last-child(n + 3),
+.ds-notification-stack--bottom-end > :nth-last-child(n + 3) {
+	transform: translateY(calc(-1 * var(--ds-space-4))) scale(0.92);
 }
 
 /* Horizon toast entrance: rises 20px and scales up from 0.95 while fading in.

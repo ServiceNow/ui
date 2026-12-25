@@ -67,6 +67,8 @@ export interface NotificationMessageProps
 	 * over the message or focus is inside it. Ignored without `onDismiss`.
 	 */
 	autoDismiss?: number;
+	/** A control rendered next to the close button, such as an Undo button. */
+	action?: React.ReactNode;
 }
 
 /**
@@ -108,6 +110,7 @@ export function NotificationMessage({
 	dismissLabel = "Dismiss message",
 	detail,
 	autoDismiss,
+	action,
 	className,
 	children,
 	onMouseEnter,
@@ -154,6 +157,7 @@ export function NotificationMessage({
 				{children}
 				{detail && <span className="ds-notification__detail">{detail}</span>}
 			</div>
+			{action && <div className="ds-notification__action">{action}</div>}
 			{onDismiss && (
 				<button
 					type="button"
@@ -180,13 +184,22 @@ export function NotificationMessage({
 /** Where a stack of notifications sits. */
 export type NotificationPlacement = "inline" | "toast";
 
+/** Which edge and side of the viewport a toast stack floats at. */
+export type NotificationToastPosition =
+	| "top-start"
+	| "top"
+	| "top-end"
+	| "bottom-start"
+	| "bottom"
+	| "bottom-end";
+
 export interface NotificationStackProps
 	extends React.HTMLAttributes<HTMLDivElement> {
 	/**
 	 * `'inline'` stacks the notifications in flow. `'toast'` floats them at the
-	 * top center of the viewport, portaled to `<body>` so nothing in the
-	 * calling tree's overflow or transforms can clip them, and overlaps them so
-	 * the ones behind show as a sliver beneath the front card.
+	 * viewport edge that `position` picks. It portals them to `<body>`, so the
+	 * calling tree's overflow and transforms can't clip them. It overlaps them,
+	 * and the ones behind show as a sliver past the front card.
 	 *
 	 * Either way, order the children oldest-first: a toast stack brings the last
 	 * one to the front.
@@ -194,10 +207,16 @@ export interface NotificationStackProps
 	 * @default "inline"
 	 */
 	placement?: NotificationPlacement;
+	/**
+	 * Where a `'toast'` stack floats in the viewport; inline stacks ignore it.
+	 * @default "top"
+	 */
+	position?: NotificationToastPosition;
 }
 
 export function NotificationStack({
 	placement = "inline",
+	position = "top",
 	className,
 	children,
 	...rest
@@ -207,6 +226,7 @@ export function NotificationStack({
 			className={cx(
 				"ds-notification-stack",
 				`ds-notification-stack--${placement}`,
+				placement === "toast" && `ds-notification-stack--${position}`,
 				className,
 			)}
 			{...rest}

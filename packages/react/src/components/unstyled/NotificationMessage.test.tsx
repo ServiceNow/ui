@@ -92,6 +92,35 @@ describe("NotificationMessage", () => {
 		);
 	});
 
+	it("renders an action between the message and the close button", () => {
+		const onUndo = vi.fn();
+		const { container } = render(
+			<NotificationMessage
+				action={
+					<button type="button" onClick={onUndo}>
+						Undo
+					</button>
+				}
+				onDismiss={vi.fn()}
+			>
+				Desk booked.
+			</NotificationMessage>,
+		);
+		const action = container.querySelector(".ds-notification__action");
+		expect(action).not.toBeNull();
+		expect(action?.previousElementSibling).toHaveClass("ds-notification__text");
+		expect(action?.nextElementSibling).toHaveClass("ds-notification__dismiss");
+		fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+		expect(onUndo).toHaveBeenCalledOnce();
+	});
+
+	it("renders no action element without an action", () => {
+		const { container } = render(
+			<NotificationMessage>Message</NotificationMessage>,
+		);
+		expect(container.querySelector(".ds-notification__action")).toBeNull();
+	});
+
 	it("passes through class and DOM props", () => {
 		const { container } = render(
 			<NotificationMessage className="mine" data-testid="note">
@@ -132,6 +161,39 @@ describe("NotificationStack", () => {
 		expect(stack).toBeInTheDocument();
 		expect(container.contains(stack)).toBe(false);
 		expect(screen.getByText("One")).toBeInTheDocument();
+	});
+
+	it("floats a toast stack at the top by default", () => {
+		render(
+			<NotificationStack placement="toast">
+				<NotificationMessage>One</NotificationMessage>
+			</NotificationStack>,
+		);
+		expect(
+			document.body.querySelector(".ds-notification-stack--toast"),
+		).toHaveClass("ds-notification-stack--top");
+	});
+
+	it("floats a toast stack at the position given", () => {
+		render(
+			<NotificationStack placement="toast" position="bottom-end">
+				<NotificationMessage>One</NotificationMessage>
+			</NotificationStack>,
+		);
+		const stack = document.body.querySelector(".ds-notification-stack--toast");
+		expect(stack).toHaveClass("ds-notification-stack--bottom-end");
+		expect(stack).not.toHaveClass("ds-notification-stack--top");
+	});
+
+	it("ignores position on an inline stack", () => {
+		const { container } = render(
+			<NotificationStack position="bottom">
+				<NotificationMessage>One</NotificationMessage>
+			</NotificationStack>,
+		);
+		expect(container.firstElementChild).not.toHaveClass(
+			"ds-notification-stack--bottom",
+		);
 	});
 
 	// Depth is CSS (`:nth-last-child`), so DOM order is the whole contract.
